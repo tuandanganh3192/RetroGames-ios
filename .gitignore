@@ -1,0 +1,70 @@
+# --- Build outputs ---
+build/
+out/
+dist/
+bin/
+gen/
+obj/
+# res/**/obj/ là ẢNH GAME (Pandoku: biểu tượng mạng et_fish_full), không phải build output: mẫu obj/ ở trên từng nuốt
+# nó -> bản đẩy từ checkout không có file -> live v33 thiếu ảnh (17/11/2026).
+!res/**/obj/
+captures/
+# KHÔNG dùng mẫu trần "classes/": git trên Windows không phân biệt hoa thường nên nó
+# nuốt luôn thư mục mã nguồn frameworks/runtime-src/Classes/, khiến AppDelegate.cpp
+# không bao giờ được commit và bản clone sạch không build được.
+# Thư mục classes/ của build Java vốn đã nằm trong build/ ở trên rồi.
+.externalNativeBuild
+.cxx
+
+# --- IDE / OS ---
+.idea
+.vs/
+.settings/
+*.iml
+*.iws
+*.swp
+.DS_Store
+projectFilesBackup/
+project.properties
+
+# --- Local machine config (never commit) ---
+.gradle
+local.properties
+release.jks
+
+# --- cocos2d-x project junk (from NES) ---
+frameworks/runtime-src/proj.win32/Debug.win32/
+simulator/cache/
+simulator/android/ClientJS-debug.apk
+Workspace/
+
+# --- SDD scratch (not part of the product) ---
+.superpowers/
+
+# --- cache cuc bo cua wrangler (deploy Cloudflare) ---
+.wrangler/
+
+# Keystore sinh boi tools/new-keystore.sh: file .properties chua mat khau tho. Chi commit
+# tren nhanh cua ban app (git add -f; anh chot 01/10/2026 luu keystore trong git o nhanh
+# cua ban app do, repo private), khong len main.
+frameworks/runtime-src/proj.android/keystore/*.properties
+
+# Anh xem thu do tools/gen_system_icons.py sinh ra. Ban that dung trong app da
+# duoc chep sang res/icon_system/, thu muc nay chi de soi pixel luc chinh icon.
+tools/icons/
+# Bytecode Python. Khong ghi `tools/__pycache__/` nua vi mau do chi khop dung mot
+# cap: tools/jsc-protect/__pycache__/ van lot vao git status.
+__pycache__/
+
+# Dump JVM sinh ra khi tien trinh Gradle sap. File nam ngay thu muc dang chay,
+# nang vai MB, khong ai doc. Da lot vao git mot lan (replay_pid72956.log, 3,7 MB)
+# vi khong co dong nay. Khong ghi duong dan cu the: PID doi moi lan sap, va Gradle
+# co the chay tu proj.android/ lan tu goc repo.
+replay_pid*.log
+hs_err_pid*.log
+shots/
+# Keystore rieng tung ban app (tools/new-keystore.sh): cung luat voi .properties o tren -
+# commit tren nhanh cua ban app do bang `git add -f` (anh chot 01/10/2026), khong len main.
+# Dong ignore nay chan keystore cua ban app khac lot vao nhanh dang dung.
+# my-release-key.keystore cu da tracked tu truoc nen khong bi anh huong.
+frameworks/runtime-src/proj.android/keystore/*.keystore

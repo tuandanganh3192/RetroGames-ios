@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>frames</key><dict>
+<key>on_farm_pp_coin</key><dict><key>frame</key><string>{{405,2},{57,58}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{57,58}}</string><key>sourceSize</key><string>{57,58}</string></dict>
+<key>on_farm_pp_x_daily</key><dict><key>frame</key><string>{{2,2},{139,139}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{139,139}}</string><key>sourceSize</key><string>{139,139}</string></dict>
+<key>on_farm_pp_x_shop</key><dict><key>frame</key><string>{{145,2},{129,129}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{129,129}}</string><key>sourceSize</key><string>{129,129}</string></dict>
+<key>on_farm_pp_x_tasks</key><dict><key>frame</key><string>{{278,2},{123,123}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{123,123}}</string><key>sourceSize</key><string>{123,123}</string></dict>
+</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>on_farm_pop.webp</string><key>size</key><string>{2048,256}</string><key>textureFileName</key><string>on_farm_pop.webp</string></dict></dict></plist>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>frames</key><dict>
+<key>ui_vbtn_l</key><dict><key>frame</key><string>{{2,2},{182,180}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{182,180}}</string><key>sourceSize</key><string>{182,180}</string></dict>
+<key>ui_vbtn_m</key><dict><key>frame</key><string>{{188,2},{4,180}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{4,180}}</string><key>sourceSize</key><string>{4,180}</string></dict>
+<key>ui_vbtn_r</key><dict><key>frame</key><string>{{196,2},{172,180}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{172,180}}</string><key>sourceSize</key><string>{172,180}</string></dict>
+</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>dc_vbtn.webp</string><key>size</key><string>{512,256}</string><key>textureFileName</key><string>dc_vbtn.webp</string></dict></dict></plist>

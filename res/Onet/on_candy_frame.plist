@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>frames</key><dict>
+<key>on_candy_board</key><dict><key>frame</key><string>{{0,0},{1390,719}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{1390,719}}</string><key>sourceSize</key><string>{1390,719}</string></dict>
+<key>on_candy_bt_hint</key><dict><key>frame</key><string>{{1548,0},{130,138}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{130,138}}</string><key>sourceSize</key><string>{130,138}</string></dict>
+<key>on_candy_bt_shuffle</key><dict><key>frame</key><string>{{1548,140},{129,154}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{129,154}}</string><key>sourceSize</key><string>{129,154}</string></dict>
+<key>on_candy_bt_time</key><dict><key>frame</key><string>{{1548,296},{129,168}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{129,168}}</string><key>sourceSize</key><string>{129,168}</string></dict>
+<key>on_candy_rail</key><dict><key>frame</key><string>{{1392,0},{154,550}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{154,550}}</string><key>sourceSize</key><string>{154,550}</string></dict>
+</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>on_candy_frame.webp</string><key>size</key><string>{1678,719}</string><key>textureFileName</key><string>on_candy_frame.webp</string></dict></dict></plist>

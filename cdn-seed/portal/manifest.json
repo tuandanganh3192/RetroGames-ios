@@ -1,0 +1,4256 @@
+{
+  "version": 200,
+  "builtFrom": "4fbf41c9",
+  "files": [
+    {
+      "path": "main.jsc",
+      "sha256": "ff470ac2a49681a223e2ba7f9817e9aa18095d8dce3523d7b2fb01e931c6a8cd",
+      "size": 1792
+    },
+    {
+      "path": "project.json",
+      "sha256": "d438c2a3ec48601b66ca33e4f4f518e83a505cb1394630c9b9f1390268df7274",
+      "size": 2528
+    },
+    {
+      "path": "cdn-parts.json",
+      "sha256": "2b9051e1cf295d46e83807f9cb4cdfe9282b8241e86995e57f75649b819401b8",
+      "size": 221969
+    },
+    {
+      "path": "src/Utils/CacheUtils.jsc",
+      "sha256": "93dbf8359911035c7d5d631e2eb32c135a8401dd0127aa691727d04fb731e1bd",
+      "size": 5408
+    },
+    {
+      "path": "src/Utils/NativeUtils.jsc",
+      "sha256": "ec9bb167f49d59d83e41b4df1c85cd31b9a36f073248f0dcec71f3664165b7b0",
+      "size": 13032
+    },
+    {
+      "path": "src/Utils/GameUtils.jsc",
+      "sha256": "0104812db51c70991acdcdebf7669fe696c1477c572bd22659f4429b7c5f49e7",
+      "size": 6796
+    },
+    {
+      "path": "src/Utils/HttpUtils.jsc",
+      "sha256": "715310f50a732d5ce9cf1dcb42fb2152eeb27c56dbc8dcd1f43210dc753babfb",
+      "size": 2896
+    },
+    {
+      "path": "src/Utils/UIUtils.jsc",
+      "sha256": "9c04780f46e486917c4fb88060b3cce808b240d72a7f3dd92d21c2ad914e4731",
+      "size": 7460
+    },
+    {
+      "path": "src/Boot/Sha256.jsc",
+      "sha256": "eadd53c896560e1bde0d07c4661f7d4e89d0e1f0a9a8a8536a47482fdaa123f3",
+      "size": 6128
+    },
+    {
+      "path": "src/Boot/CdnUpdater.jsc",
+      "sha256": "94502660d23cb6cc0f2a074964375fae22d87bed78ea80a8630a73a2b627e3e6",
+      "size": 148160
+    },
+    {
+      "path": "src/Ads/MyGameAds.jsc",
+      "sha256": "a7d921cad4b17b7d3736ea2139e64038153c5a0f91ac6a1046edeaea05639b46",
+      "size": 17884
+    },
+    {
+      "path": "src/Ads/CasualAds.jsc",
+      "sha256": "2efd38f747d58658271d54692578a7ad16577f4a15ca31a5f9e03260eb6243ff",
+      "size": 7312
+    },
+    {
+      "path": "src/Extensions/Geolocation.jsc",
+      "sha256": "fe8d6aa0a6c60260f59937b2da598d753584cfeac89539ec62057be9cef9cf94",
+      "size": 2660
+    },
+    {
+      "path": "src/Extensions/RemoteConfig.jsc",
+      "sha256": "24dd72c0a95f4535e16bcbb7ff338e83973f028637b9a7156acfd477cc89d163",
+      "size": 18296
+    },
+    {
+      "path": "src/Analytics/Analytics.jsc",
+      "sha256": "8bac47e9829168167e5713f3332fae82494bffc5d15bef1a0bb5eb53d5434d4b",
+      "size": 8404
+    },
+    {
+      "path": "src/IAP/InAppPurchase.jsc",
+      "sha256": "f1d38711b81855cfb74883188fb7ca065008f2c1ba815a99b5c41db14d02228b",
+      "size": 3132
+    },
+    {
+      "path": "src/UI/UIMgr.jsc",
+      "sha256": "7c9e273580e52cdfbb2bf69894a74242d872a76b132619cc80db68900122714a",
+      "size": 3680
+    },
+    {
+      "path": "src/UI/BaseUI.jsc",
+      "sha256": "5f84dad76fc0694f427f7146032be05d17eaab9071f1a7b7a62b7b4038f3e0e1",
+      "size": 22456
+    },
+    {
+      "path": "src/UI/GameList.jsc",
+      "sha256": "34e7653a6d030c539fd7bc468e02cfb899741f4a4fc482266ea227b2daf3d26b",
+      "size": 83316
+    },
+    {
+      "path": "src/UI/CasualGameIcons.jsc",
+      "sha256": "87c093e86b1b047fc8b54e5641d554daec2eed792aa62e1233d8236040c51e05",
+      "size": 59932
+    },
+    {
+      "path": "src/UI/GUIs.jsc",
+      "sha256": "f62268dadcaebd3036feb8f4936f36976a43413c66a2b8e240e9705f41881df1",
+      "size": 114252
+    },
+    {
+      "path": "src/UI/Popups.jsc",
+      "sha256": "937851b529a195c01c96281d3f2524b4aa7ec6a3310a7e4b3db070986c260b0e",
+      "size": 27416
+    },
+    {
+      "path": "src/UI/GUIsPortrait.jsc",
+      "sha256": "4df9262561134ba68fad8b8575a715e3242ea01b644027c00f52835c330bf3a6",
+      "size": 326928
+    },
+    {
+      "path": "src/Boot/GuiSplash.jsc",
+      "sha256": "b08e0e0d1d2af1b05513db25fbf76be2483450d02340dafebb6fb66b5c9b4820",
+      "size": 23916
+    },
+    {
+      "path": "res/fonts/font_menu.ttf",
+      "sha256": "e4b40cf9c46cb6f585c327eb0ff69278a03e7c36b5558f73bab400a3b806895d",
+      "size": 21008
+    },
+    {
+      "path": "res/fonts/OFL-Inter.txt",
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+      "size": 4377
+    },
+    {
+      "path": "res/fonts/font_ui.ttf",
+      "sha256": "39f3e04c16c4231abb46fb76bffea8c24ce2b2941d39faafb7eccb7c400cf9c7",
+      "size": 193472
+    },
+    {
+      "path": "res/fonts/OFL-PaytoneOne.txt",
+      "sha256": "7e5431b72c7be7dac1ae96a08f378b30da03efad41bdf73741ae13ef9ddb92ff",
+      "size": 4441
+    },
+    {
+      "path": "res/fonts/font_rubik.ttf",
+      "sha256": "679d3d6bd08b4ad138a493dd61a9136d4aea140a9e4564940b742b15e6b8b386",
+      "size": 39188
+    },
+    {
+      "path": "res/fonts/OFL-Rubik.txt",
+      "sha256": "472cbe7c25441df63e9c7864b43eb3c0f4b3df950c66a76224e6cfe1eae843fb",
+      "size": 4384
+    },
+    {
+      "path": "res/portrait/rp_star_gold.webp",
+      "sha256": "f86be879b61f362c7bc54027cad97bfe2b1500c473998a53a3a0ed76fe3486a9",
+      "size": 17476
+    },
+    {
+      "path": "res/fonts/font_nunito.ttf",
+      "sha256": "ece635fab9c4293db7d2f6bc316d1f8d018f0d51a907bcaad0cd34bb4ba1176a",
+      "size": 39044
+    },
+    {
+      "path": "res/fonts/OFL-Nunito.txt",
+      "sha256": "580df76c95a1ec5ab878ceb25bb3d85c6a076804e9c970c8c6972aea775fdf65",
+      "size": 4385
+    },
+    {
+      "path": "res/portrait/rp_dot.webp",
+      "sha256": "b748e668cbfeac23459de96593606b0e8f86cf0978e59b423a05d9c5015287f2",
+      "size": 364
+    },
+    {
+      "path": "res/portrait/rp_glow.png",
+      "sha256": "a218d8c1f846c99ac0968d37f4e0141b87139860bc518d517932e24176207cfa",
+      "size": 2170
+    },
+    {
+      "path": "res/portrait/rp_halo.png",
+      "sha256": "e888e5954317b3df48611d4cf1a81237e9819466f39476e964246f3a96ca5f06",
+      "size": 4971
+    },
+    {
+      "path": "res/portrait/rp_logo_games.webp",
+      "sha256": "49c0ff2ea276e28437db952c568b34930a123758a2b75243a23f168156bd25df",
+      "size": 30634
+    },
+    {
+      "path": "res/portrait/rp_title_card.webp",
+      "sha256": "19db760b1d9cde9ce394c09010cfdd41e5770ab9cfa2fc0ca4f58f5c77bf5e8a",
+      "size": 22280
+    },
+    {
+      "path": "res/portrait/rp_title_casual.webp",
+      "sha256": "ec4a9eb2d443690dc682bce7edbaea005a67a71fb6510bf1368f5d06260dbdac",
+      "size": 31288
+    },
+    {
+      "path": "res/portrait/rp_title_games.webp",
+      "sha256": "b0aeee6fd0e71e2998d321858d590f17bb658229459eecdee3f6c658add37e5a",
+      "size": 25792
+    },
+    {
+      "path": "res/portrait/rp_title_gba.webp",
+      "sha256": "0759a954101d91642dc3937b3f199ab404dd63c5cd287436a4e1a6b3bc95f992",
+      "size": 16124
+    },
+    {
+      "path": "res/portrait/rp_title_genesis.webp",
+      "sha256": "28eb57516e5ab52fee259681c449e129f60ad0a34bfa5da623c58e7fc5ebd565",
+      "size": 28406
+    },
+    {
+      "path": "res/portrait/rp_title_nes.webp",
+      "sha256": "5ba0ecaf12e0587f35698c1a4e65d3cf6bdcb7b64821a0578b65f1ec028128ec",
+      "size": 15722
+    },
+    {
+      "path": "res/portrait/rp_title_pixel.webp",
+      "sha256": "aff0062bee6b932fd76a5fa4d0db6617049273814160bac24c0cb20fde5cfbd5",
+      "size": 21942
+    },
+    {
+      "path": "res/portrait/rp_title_ps1.webp",
+      "sha256": "01fa749bddcd90c1e9c9d585ae6acf760ce485643519ac49b86e4db050242c38",
+      "size": 15688
+    },
+    {
+      "path": "res/portrait/rp_title_retro.webp",
+      "sha256": "cbb5336ab115d5fcbddc9369e0581498a1710306a815dbf7b19e1d3ce2ce1e41",
+      "size": 25454
+    },
+    {
+      "path": "res/portrait/rp_title_snes.webp",
+      "sha256": "92a696119aff6c041d384a95197c834e30de235b10c58eca62c699c910402816",
+      "size": 20050
+    },
+    {
+      "path": "res/portrait/rp_play.webp",
+      "sha256": "e2cf8ba266359ecd6680536107ae252df5159f959001ff77a536d2a52423d3cf",
+      "size": 6482
+    },
+    {
+      "path": "res/portrait/rp_rays.webp",
+      "sha256": "e207e18dc2699a0307d4b5459250a089c76126a214c4f961a171f46686b9e243",
+      "size": 18382
+    },
+    {
+      "path": "res/portrait/rp_shine.webp",
+      "sha256": "7d2cbdfff92193025f5b5a45e29230ba0ff2cbe195fdc683c0e0cd1e83594d0a",
+      "size": 1496
+    },
+    {
+      "path": "res/portrait/rp_spark.webp",
+      "sha256": "43b85c4ea07c52ba08612bc14f2fb7a7b43f697856ea6e5434937cd93a3b3562",
+      "size": 1194
+    },
+    {
+      "path": "res/portrait/rp_tri.webp",
+      "sha256": "11081d7d1349c610992d8629f8f664b84227194738348b8d4036f5f1bbd712e5",
+      "size": 476
+    },
+    {
+      "path": "res/portrait/rp_tb_bar.webp",
+      "sha256": "ad82734e43a0265e4e73ee8012b41f266935a31773baabf07f9213e05f5b521a",
+      "size": 27098
+    },
+    {
+      "path": "res/portrait/rp_tb_chev.webp",
+      "sha256": "7d8c4b123db02a50ffcacb7ba9306f7a6fd6ee8a01ca411ebce4483bec24ab90",
+      "size": 548
+    },
+    {
+      "path": "res/portrait/rp_tb_chip.webp",
+      "sha256": "4123b7b3b8e13fc55e36e93c5305f2d00c71bec5845dac935c540b6861f31702",
+      "size": 9078
+    },
+    {
+      "path": "res/portrait/rp_tb_ic_cards.webp",
+      "sha256": "acd1c8b81feb444c4a1250dedf45c5a9a45eb3560ee678b6589b1ebfc2d038f3",
+      "size": 4386
+    },
+    {
+      "path": "res/portrait/rp_tb_ic_cards_on.webp",
+      "sha256": "ec029c7d0c8a0cf4f9e523e3137b6e27d91810ea0c57ffd79d7a6608b222db14",
+      "size": 3156
+    },
+    {
+      "path": "res/portrait/rp_tb_ic_casual.webp",
+      "sha256": "f39f7872cf1ab804706179eca30e241fa7a79d122a2e0100732a4a4ee6f51266",
+      "size": 3226
+    },
+    {
+      "path": "res/portrait/rp_tb_ic_casual_on.webp",
+      "sha256": "33f83ff65b77cbcb87a2410b6087bda3563e3437be812c2697dd4d7c32da34b7",
+      "size": 2004
+    },
+    {
+      "path": "res/portrait/rp_tb_ic_retro.webp",
+      "sha256": "ca2d9a2172acf513f3b539dc80d644bef31bcab2241ac7179760ce804da89a99",
+      "size": 5610
+    },
+    {
+      "path": "res/portrait/rp_tb_ic_retro_on.webp",
+      "sha256": "6c50e97d0972f946cc78c99575c55e804eda78740726cc7880dd9694cc4aede4",
+      "size": 4478
+    },
+    {
+      "path": "res/portrait/rp_tb_lb_cards.webp",
+      "sha256": "1358b2e25b133e4dd1c4eb1730cb86dbf13af1ce55ae0ae7c2e02b31e01a11cd",
+      "size": 3978
+    },
+    {
+      "path": "res/portrait/rp_tb_lb_casual.webp",
+      "sha256": "b86ab9d6c9a0ecb84b3c37d10f06056dd7c96f64f25d0237909b9e7c10e42cea",
+      "size": 4346
+    },
+    {
+      "path": "res/portrait/rp_tb_lb_gba.webp",
+      "sha256": "2d0af13455998d7cdb4e532e5a186fa2f73bf58dfd25db34b73a89236c4469ec",
+      "size": 2584
+    },
+    {
+      "path": "res/portrait/rp_tb_lb_genesis.webp",
+      "sha256": "2b425cd55c9b786846169905ddddf31a48d81219edc47f9baae7b494f1d45b9d",
+      "size": 4680
+    },
+    {
+      "path": "res/portrait/rp_tb_lb_nes.webp",
+      "sha256": "e3f682691e1a6d6aa43e4884c67d1257dd1dc090346cfbc32bbe1270baf6eb20",
+      "size": 2162
+    },
+    {
+      "path": "res/portrait/rp_tb_lb_ps1.webp",
+      "sha256": "6cf7b7e6309a0d8cd79f9c60fe4d243dbdb97d9ab47048b2a1f518d9315f6f0d",
+      "size": 1934
+    },
+    {
+      "path": "res/portrait/rp_tb_lb_retro.webp",
+      "sha256": "968b71ee7cd3d7b5c87f8814dad2e98f362d8299b9ff1cb8e2c8b6a366939b4a",
+      "size": 3336
+    },
+    {
+      "path": "res/portrait/rp_tb_lb_snes.webp",
+      "sha256": "2853c6921729ba3263ad22634178edbdb9b245c4fc29b42d592a203777e60f20",
+      "size": 3014
+    },
+    {
+      "path": "res/portrait/rp_tb_lbw_cards.webp",
+      "sha256": "0d169b0dd8f17ff7a84ca083c8925608f497554d204094e024dcf70ac824d840",
+      "size": 6972
+    },
+    {
+      "path": "res/portrait/rp_tb_lbw_casual.webp",
+      "sha256": "496f0f6a470ac923444ee5d364412cf08e92e9148f101607336661d44618eb48",
+      "size": 8306
+    },
+    {
+      "path": "res/portrait/rp_tb_lbw_retro.webp",
+      "sha256": "28ad0e9f5aa9eaf48891ab78eb99716e0afded78d0d2ae8261a72e21ea5b0084",
+      "size": 7290
+    },
+    {
+      "path": "res/portrait/rp_tb_pop.webp",
+      "sha256": "c13b6fc2d7e4cdb26d0132e33a4cb07793b4c87aaf2114adccb1e0afa458dc67",
+      "size": 16554
+    },
+    {
+      "path": "res/portrait/rp_tb_sys_gba.webp",
+      "sha256": "5a5480f6f314133bbe35c520742917db6245ae4226050dec0e84e59ff2594ee2",
+      "size": 9144
+    },
+    {
+      "path": "res/portrait/rp_tb_sys_genesis.webp",
+      "sha256": "43a130c02c20f2649698850df613601c1c3a177a77e4efd0e107c3731084769f",
+      "size": 9522
+    },
+    {
+      "path": "res/portrait/rp_tb_sys_nes.webp",
+      "sha256": "988506f3f08ce072a497c8aba1253b199e13285b14498048e7967b5a33f39b06",
+      "size": 8462
+    },
+    {
+      "path": "res/portrait/rp_tb_sys_ps1.webp",
+      "sha256": "ab3b8e17b08df76e79f801c10d9cca8751e0b0ff2df94cbae5492d5f0a55d126",
+      "size": 11700
+    },
+    {
+      "path": "res/portrait/rp_tb_sys_snes.webp",
+      "sha256": "18496e9b3b2e212ab85e51b455e973bdca1c327e032794367b7b6f57040f4dea",
+      "size": 8700
+    },
+    {
+      "path": "res/portrait/rp_tb_tail.webp",
+      "sha256": "d63bedb2674d54ffc1555f3217e0c8d1e47a720d9632a23013c59b6f517e8e8f",
+      "size": 2374
+    },
+    {
+      "path": "res/portrait/rp_tb_tchip.webp",
+      "sha256": "641449ae686e82f1f4d143cbec70d8cd00c435bcfeff8d591e552fc3289c665a",
+      "size": 6670
+    },
+    {
+      "path": "res/portrait/rp_tb_tile.webp",
+      "sha256": "4b2daa1cdd0b93d51cdc035b755c029f5c0b8ceec9917b21e483331dd2858384",
+      "size": 7404
+    },
+    {
+      "path": "res/portrait/rpl_tb_bar.webp",
+      "sha256": "dc22f06afb9bf4f04e6868bac1716b7e655f15aafba8d3fd93b6970573914c07",
+      "size": 14688
+    },
+    {
+      "path": "res/portrait/rpl_tb_chip.webp",
+      "sha256": "a49cf8481d3b38062af2b66bf0dd7f3dc0896ca3a3cfbcb87f8cd10a040ae877",
+      "size": 9876
+    },
+    {
+      "path": "res/portrait/rpl_tb_pop.webp",
+      "sha256": "635e4f1d4e59a22e947ba60c302ddfc33189b4ad8bf28aff05ad8f6240e834e8",
+      "size": 11792
+    },
+    {
+      "path": "res/portrait/rpl_tb_tail.webp",
+      "sha256": "bd43bc466b05eb5ab0a7d0dc1aa27b0f6c164624fe60a8c730073abcfa0880fb",
+      "size": 2038
+    },
+    {
+      "path": "res/portrait/rpl_tb_tchip.webp",
+      "sha256": "15844ece5ce8a26b6eea7306a7c9b23f2b0091894155995049cc84e44c73997b",
+      "size": 6466
+    },
+    {
+      "path": "res/portrait/rpl_tb_tile.webp",
+      "sha256": "a1321e48a107f61bc0ab078d767069d3eba785b2fdf79bea4f164bf24e185945",
+      "size": 7264
+    },
+    {
+      "path": "res/portrait/rpd_toast.webp",
+      "sha256": "a0c8edce7ff36ed1b8c4f12ef754c69e19ccc1034a4b898e2e6a90e1ff73d777",
+      "size": 11360
+    },
+    {
+      "path": "res/portrait/rpd_toast_dl.webp",
+      "sha256": "010e8305f7c4925332e64f2d06ca0adb5f1b92ee2a163935a18e81ba3f4548bd",
+      "size": 9014
+    },
+    {
+      "path": "res/portrait/rpd_toast_ok.webp",
+      "sha256": "44b4e622f40b16d8bd04df38ef1de7e63459f7d076c371b40a66e4ef811a35b4",
+      "size": 8386
+    },
+    {
+      "path": "res/portrait/rpd_toast_warn.webp",
+      "sha256": "92ad46da98790515b9be0798e3d14bdac082ecec98334d629a6188f1c0d79357",
+      "size": 8312
+    },
+    {
+      "path": "res/portrait/rpl_frame.webp",
+      "sha256": "8b5f1d61e1a3531f8eb2fcec8b41522dd4170281674ec1694d84c03781ec30d1",
+      "size": 11036
+    },
+    {
+      "path": "res/portrait/rpl_play.webp",
+      "sha256": "2003c4b764ef58268c56ff9fc54f09899fe670abaef3f4a2f77401ded8770d0e",
+      "size": 11264
+    },
+    {
+      "path": "res/portrait/rpl_arrow.webp",
+      "sha256": "798f49aeaddc285a97a4ef651ddc9827b8e056df4b1d9385e8db9cb5bfe7c1a7",
+      "size": 9086
+    },
+    {
+      "path": "res/portrait/rpl_close.webp",
+      "sha256": "00ec6e72561ef9e98d512e153d48f50c2905b27f2920e078e8f47e9c11b9fe49",
+      "size": 11426
+    },
+    {
+      "path": "res/portrait/rpl_glass.webp",
+      "sha256": "40a547191cda18392816bfecf4af00a466c9c0493f70a923440b4dd1f4b71fbf",
+      "size": 26898
+    },
+    {
+      "path": "res/portrait/rpl_disc.webp",
+      "sha256": "dca0b1aab26e8551f963f7877b1d2aac9c0d690b64309a66db6e00300fbb389d",
+      "size": 42302
+    },
+    {
+      "path": "res/portrait/rpl_load_track.webp",
+      "sha256": "f9f81f8c57596085e4cedbd9b21c144c89063a589523e93fab6c9efba03b661f",
+      "size": 18908
+    },
+    {
+      "path": "res/portrait/rpl_cover_mask.webp",
+      "sha256": "621677183443965567554aa631b2762b177498b35dcdcd5eb1cf06def53996aa",
+      "size": 258
+    },
+    {
+      "path": "res/portrait/rpl_tile_morning.webp",
+      "sha256": "b880a9265b57280584a6768fcd6a4bbbefd95650daa82c1bb4cd60d333d15823",
+      "size": 16408
+    },
+    {
+      "path": "res/portrait/rpl_tile_noon.webp",
+      "sha256": "93fbbfc3688fe4be880d5e9a24e413b5310637e554439f1ef1e6c0805f449d0f",
+      "size": 16382
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_auto.webp",
+      "sha256": "93d083583557c41bfbc5eb90d20e4719c8a01dfd3657586269f748e5bf88df68",
+      "size": 3090
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_chev.webp",
+      "sha256": "da8877f45fb2135be4f621e046798dfe4680de99d6a3b3a502643c4e5bdbace1",
+      "size": 1180
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_cloud.webp",
+      "sha256": "ad5ec877d181aba577149b1dbb1f06e54c4cae56acafbb9b9b51483d20bc5a6d",
+      "size": 2760
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_dark.webp",
+      "sha256": "79fa41dd02cc80e038f8856c4fffcc13f6208b6ebff903e010ea5ceb49abcf75",
+      "size": 3314
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_dl.webp",
+      "sha256": "13ba93c81050294eb7615325047fcc3cad3004bad4d5f39cc7454e02503ca6db",
+      "size": 1798
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_light.webp",
+      "sha256": "deab33c8b03a275a8669154f949cb2320d1cb4a4e3f9e270419d5d4da4dbd17d",
+      "size": 2788
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_privacy.webp",
+      "sha256": "2184c6c3b1fc3ef5ff3b2e3ca530d4928b7c322b42ff0a176bc551c0c95e9e9e",
+      "size": 2990
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_sd.webp",
+      "sha256": "ae1e58244bd9af47a27f434c6183f19e06dc210c3ab2de00ebc21cb40097bf42",
+      "size": 2420
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_upd.webp",
+      "sha256": "1d801b583c133ab38a998462169dc5d3958b52998c6f242d624d814c098dfea6",
+      "size": 3190
+    },
+    {
+      "path": "res/portrait/rp_pp_ic_wifi.webp",
+      "sha256": "1f885d4ba8d3b89e64ce3ef34c9cee77d67592499361716d84c37fe96161442b",
+      "size": 2956
+    },
+    {
+      "path": "res/portrait/rpd_pp_badge.webp",
+      "sha256": "79a268bfd90453de1c99d74ac935fbeb03867fa1a471f47e2fe1a65fdf5fe4da",
+      "size": 6716
+    },
+    {
+      "path": "res/portrait/rpd_pp_card.webp",
+      "sha256": "5b5f58501d3f2874bdae234acdb4d629dc5cb9a94b2e9e3e09fe6a92061c56eb",
+      "size": 9334
+    },
+    {
+      "path": "res/portrait/rpd_pp_close.webp",
+      "sha256": "be776989eda93366aa2768024b7b3b91280dc60d974a7b344d06dfaec6140c26",
+      "size": 6722
+    },
+    {
+      "path": "res/portrait/rpd_pp_green.webp",
+      "sha256": "2f61b9bf70809b8e809a8bf903a040aa96399b920984f406aff23cd91b7bc8f2",
+      "size": 2214
+    },
+    {
+      "path": "res/portrait/rpd_pp_main.webp",
+      "sha256": "2a0961c46aec32d8f39de10beef72bb3987de7765eb39348003e7a796638b8b0",
+      "size": 1374
+    },
+    {
+      "path": "res/portrait/rpd_pp_row.webp",
+      "sha256": "edbc54ad9494c5714205f1f29b88770ee5c7f431f54ef723473687d3d3757057",
+      "size": 3298
+    },
+    {
+      "path": "res/portrait/rpd_pp_sec.webp",
+      "sha256": "f8fb9396a0b45c9459bbdc78546f7930d5110579806f22d471027dc72151709e",
+      "size": 4694
+    },
+    {
+      "path": "res/portrait/rpl_pp_badge.webp",
+      "sha256": "28afa7e6057da4b487c5d817672f4edc8cdbce45ae066e734d3b29ddc6b06574",
+      "size": 7458
+    },
+    {
+      "path": "res/portrait/rpl_pp_card.webp",
+      "sha256": "a7db5231b46be135c79b12d4eefb8bd6f2008530fbf365ea14a85cca6bc8e66d",
+      "size": 9664
+    },
+    {
+      "path": "res/portrait/rpl_pp_close.webp",
+      "sha256": "ef5fb65aec9bf9cd72118a278b29320a6dadcb2e47fdc443473514fa7c6f45d8",
+      "size": 7814
+    },
+    {
+      "path": "res/portrait/rpl_pp_green.webp",
+      "sha256": "e584dcb777d3e359d6dcdb319592a84ea1a53611bb78e17c4fe7e10199766415",
+      "size": 1564
+    },
+    {
+      "path": "res/portrait/rpl_pp_main.webp",
+      "sha256": "00052c59d8223ecf0b2c03fb247a3811e5a0bb4e8c61a73102f756bc4d5cd3bd",
+      "size": 1136
+    },
+    {
+      "path": "res/portrait/rpl_pp_row.webp",
+      "sha256": "f7774692a44923b32f7e3e33f68db7963379828e24ce9b4950a68877a83429a2",
+      "size": 3628
+    },
+    {
+      "path": "res/portrait/rpl_pp_sec.webp",
+      "sha256": "5d922fa7e5a0e57f4dc73f62ac68a816f7f950d6b0fe8895e05f40955f2ca77a",
+      "size": 4432
+    },
+    {
+      "path": "res/fonts/font_pop_b.ttf",
+      "sha256": "14f0f0a85684e73cfd88d7ae99a1bb06c11fb0e7023507af0d2135770758caff",
+      "size": 21024
+    },
+    {
+      "path": "res/fonts/font_pop_sb.ttf",
+      "sha256": "d1bcdfb14864db7f6b9da542c107d5d93c522636a4b9f60a56e9d2af2f2f7ae4",
+      "size": 21372
+    },
+    {
+      "path": "res/fonts/OFL-Poppins.txt",
+      "sha256": "6be04893d770899a015649c7aa3b582f871b272f8747a92b78b17c3e5c8b2573",
+      "size": 4385
+    },
+    {
+      "path": "res/portrait/rpd_yml.webp",
+      "sha256": "865eca1a53ba1642781c91ba00805c69588982c245576deba3cd368de731cc91",
+      "size": 9800
+    },
+    {
+      "path": "res/portrait/rpd_menu_btn.webp",
+      "sha256": "8a56ec9fd990720a35c51ed7bfc1c69261da1c457c12c89acf074b4a60b7ba02",
+      "size": 9998
+    },
+    {
+      "path": "res/portrait/rpl_yml.webp",
+      "sha256": "b367d8e3d5e526b9dc4881ef115112061b35bb091a7c45ce31b45ee04b7115a8",
+      "size": 10242
+    },
+    {
+      "path": "res/portrait/rpl_menu_btn.webp",
+      "sha256": "4097531d464d265ef54c5ef678f006cfb6c08f2bf06037d0f3dee9c0424109be",
+      "size": 8930
+    },
+    {
+      "path": "res/portrait/rpl_tile_evening.webp",
+      "sha256": "6e5f5f1ea4619643bff441847615f95822155adf7209098c16ad4049192eda23",
+      "size": 16502
+    },
+    {
+      "path": "res/portrait/rpl_bg_retro_morning.webp",
+      "sha256": "98859bf122b3ac1a3095f1b53becc990fc68f1578f2ecc2b603f264cad4f435c",
+      "size": 192552
+    },
+    {
+      "path": "res/portrait/rpl_bg_retro_noon.webp",
+      "sha256": "355728dcd20758d244b2803af0d47b3c366bf2e7e3f12dc90c8b200a80663f17",
+      "size": 186926
+    },
+    {
+      "path": "res/portrait/rpl_bg_retro_evening.webp",
+      "sha256": "9100157f528387d7dca6f0265657ee9158d6ec3471f2b50ee11b172f56739b60",
+      "size": 175578
+    },
+    {
+      "path": "res/portrait/rpl_bg_casual_morning.webp",
+      "sha256": "371de721658b008609e76e605c4c16055aa1c5ecca3ebb0ade990a7ca9af9c26",
+      "size": 142648
+    },
+    {
+      "path": "res/portrait/rpl_bg_casual_noon.webp",
+      "sha256": "59e2a91d838822a22b9400a8ae253b31341d3f5698c4dd512f6dc055060eba8e",
+      "size": 155956
+    },
+    {
+      "path": "res/portrait/rpl_bg_casual_evening.webp",
+      "sha256": "9b55688a55cd6908b247b15d1c0102aeed0d9fcbaaf961d3d2c0be78df79dac5",
+      "size": 142740
+    },
+    {
+      "path": "res/portrait/rpl_bg_cards_morning.webp",
+      "sha256": "bac3f469ae95dde48fbdeb0a06f011073fb4085f4734ab540e8520ba112e76b9",
+      "size": 143312
+    },
+    {
+      "path": "res/portrait/rpl_bg_cards_noon.webp",
+      "sha256": "ec8f1d790468f81f18b0e5b63f60460871a86a8a283e7648766a050719ce9bf7",
+      "size": 169590
+    },
+    {
+      "path": "res/portrait/rpl_bg_cards_evening.webp",
+      "sha256": "dc077b44e180478fd89069afdf4f2f6030f4ef7bc814093afbafbb01863d26cb",
+      "size": 121418
+    },
+    {
+      "path": "res/portrait/rpd_bg_retro.webp",
+      "sha256": "0643a1174be3977f0d6a82e2a7708809f7794fc809a1f16df59ed6b5db12a211",
+      "size": 201804
+    },
+    {
+      "path": "res/portrait/rpd_bg_casual.webp",
+      "sha256": "25b878c8dc0906b178c23329d9a40c73eccac2dca9326418bb69e3eae10fa9da",
+      "size": 141518
+    },
+    {
+      "path": "res/portrait/rpd_bg_cards.webp",
+      "sha256": "81cc3cf1b09f96acc0e3e0e94cffae30e1dd5c65849129b32dba7a2989e99bc5",
+      "size": 104222
+    },
+    {
+      "path": "res/portrait/rpd_frame.webp",
+      "sha256": "c2700710793de1151ccbd870ac838dcd5a6d4057a4d6e8c2d8815928b0d41b14",
+      "size": 10594
+    },
+    {
+      "path": "res/portrait/rpd_play.webp",
+      "sha256": "b6aa76912d4e698246a58ee1146a02558e9c38d5ba6485a8743f9f8976329a6c",
+      "size": 12960
+    },
+    {
+      "path": "res/portrait/rpd_arrow.webp",
+      "sha256": "640cf693928e8c4dd4d1b013b8b7c51aa2245fdb1ac0750d88e1f071cc3561a4",
+      "size": 9594
+    },
+    {
+      "path": "res/portrait/rpd_load_track.webp",
+      "sha256": "534447fdfd34cd45376247f18e391291431bc42d440dff67f21637363fb9d489",
+      "size": 16188
+    },
+    {
+      "path": "res/portrait/rpd_close.webp",
+      "sha256": "0f4f9f35831a7411edfbd7429be9088215b077b98f31a52a257b05b338f5325b",
+      "size": 9876
+    },
+    {
+      "path": "res/portrait/rpd_glass.webp",
+      "sha256": "035111264e360790b2e95171f4e714d07df4bb914e81b485a92ecbc98434147c",
+      "size": 21850
+    },
+    {
+      "path": "res/portrait/rpd_disc.webp",
+      "sha256": "adb64ab5a48fa56ef482a6b9f63e2458432524a98a4da88ddd0f4a8dd5684f71",
+      "size": 33178
+    },
+    {
+      "path": "res/portrait/rpd_tile.webp",
+      "sha256": "05a7476279fc4591aebe4ad405672155a4f8813334c799bd850e7cf185392456",
+      "size": 16422
+    },
+    {
+      "path": "res/portrait/rpd_cover_mask.webp",
+      "sha256": "e2ed432596327430aaaf2815e26a76cb74c1da6873eb1e15db05f88e34523c7b",
+      "size": 258
+    },
+    {
+      "path": "res/portrait/rpd_load_fill_retro.webp",
+      "sha256": "2ef3bc26936f7c1fb1838c55ace2a403b09317f0a53daeaee68ca7754e009c2e",
+      "size": 8518
+    },
+    {
+      "path": "res/portrait/rpd_load_cap_retro.webp",
+      "sha256": "50cee4439d8d101d997b16d188b77cf9df698db6e43b09f12ef0add1573fba53",
+      "size": 524
+    },
+    {
+      "path": "res/portrait/rpd_load_fill_casual.webp",
+      "sha256": "a41b0456c7a355643e2d28d598f01d287edfe1173a7bca65ba46621f3fed86a7",
+      "size": 7860
+    },
+    {
+      "path": "res/portrait/rpd_load_cap_casual.webp",
+      "sha256": "2a7be0a71bcb41ea4994cf2245f496a6e02944e85ee6665d3229138f1958e0ea",
+      "size": 536
+    },
+    {
+      "path": "res/portrait/rpd_load_fill_cards.webp",
+      "sha256": "3bb75f8a33de5aeff06c12d1723d69ce5a7d15bb64c685e181fd679f173cf50c",
+      "size": 6284
+    },
+    {
+      "path": "res/portrait/rpd_load_cap_cards.webp",
+      "sha256": "3a01564bd4daf4de3c4013984d386fe1f9b6670f4893c8df4269a6e27d64252d",
+      "size": 504
+    },
+    {
+      "path": "res/portrait/rpd_ng_frame.webp",
+      "sha256": "8d81b88c39bef56cad312655e2a1ff868c63e576f2f77de9f5ae2e8b87e39636",
+      "size": 10366
+    },
+    {
+      "path": "res/portrait/rpl_ng_frame.webp",
+      "sha256": "90ea9ecdd4a47b9167f4f9f5727b1143a5bd9e2c5fdacb6ffea2676ec89ec767",
+      "size": 10362
+    },
+    {
+      "path": "res/portrait/rp_ng_tag.webp",
+      "sha256": "973787bd1c92c135c66b3cf21750e11625f92c825e271dc7e5abc37d72d68e67",
+      "size": 57854
+    },
+    {
+      "path": "res/portrait/rp_ng_key.webp",
+      "sha256": "5c28cbbcb84bdf4557382df5a05e007f875455dcaae55fcf650eb7346d7bb5dc",
+      "size": 113900
+    },
+    {
+      "path": "res/portrait/rpd_ng_line.webp",
+      "sha256": "d70b5cab45ac57ae88923e825f2cc5aeeef7e627edf49db0f361fd1c5be6657c",
+      "size": 4048
+    },
+    {
+      "path": "res/portrait/rpl_ng_line.webp",
+      "sha256": "05f3864ff3351d3ad6101e81a70045cbfa21f8a1ccefc159384e99c26cf6d62f",
+      "size": 4042
+    },
+    {
+      "path": "res/fonts/font_mont_bi.ttf",
+      "sha256": "5c2644cc75a4400c807f07beb43761f50cce9e35b5f8dd8159a275fd93103ae2",
+      "size": 45080
+    },
+    {
+      "path": "res/fonts/OFL-Montserrat.txt",
+      "sha256": "8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e",
+      "size": 4400
+    },
+    {
+      "path": "res/portrait/rp_srch_btn.webp",
+      "sha256": "27e00f9ceda8ebc08f2fb5835246744fc5ec7ab96b45ecf7df26c8875d2fc62e",
+      "size": 40576
+    },
+    {
+      "path": "res/portrait/rp_srch_btn_on.webp",
+      "sha256": "18f87bf8edf3d94b5064788a85b5e16add880dba76baf9bfeec34b3cf2279b36",
+      "size": 40800
+    },
+    {
+      "path": "res/portrait/rp_srch_cart.webp",
+      "sha256": "98d0065c75d8b68d9b2f4594b1520baf95833059c4a3f1bdb0481a3baae69c8c",
+      "size": 127764
+    },
+    {
+      "path": "res/portrait/rp_srch_cart_jump.webp",
+      "sha256": "0473b0f9ad5f4d3b79fed9bdcf3e84839f9b4196f0e690f9ec3b56034b44b6c4",
+      "size": 109828
+    },
+    {
+      "path": "res/portrait/rp_srch_ctrl.webp",
+      "sha256": "646c157ff8ba745578775bc930568b8f621ca5552d30bc6ad32d5a40b0e593c2",
+      "size": 45664
+    },
+    {
+      "path": "res/portrait/rp_srch_ghost.webp",
+      "sha256": "bd81e796e3df99f5021b2eff566ea1d8eb77e97b93d41de01d483f55631d7397",
+      "size": 31230
+    },
+    {
+      "path": "res/portrait/rp_srch_glass.webp",
+      "sha256": "7388ea0932d6eff75208af44e99a6f6263f1dfe8745e0cf4653e934c04b28340",
+      "size": 15070
+    },
+    {
+      "path": "res/portrait/rp_srch_spark.webp",
+      "sha256": "1c9a734da60d28622282714e1777ee9af58bee226b0de3aacf9b6c1dc4bf5799",
+      "size": 10384
+    },
+    {
+      "path": "res/portrait/rp_srch_m_cart.webp",
+      "sha256": "b837f1f928209c52791acad0c7101787125ab00906eb44a7be0456a06ffa53a1",
+      "size": 19858
+    },
+    {
+      "path": "res/portrait/rp_srch_m_ctrl.webp",
+      "sha256": "bcdd9fcd011be444bc8d1ee5a42663127a9c06f076e252eb7b68838820fc89b2",
+      "size": 13640
+    },
+    {
+      "path": "res/portrait/rp_srch_m_ghost.webp",
+      "sha256": "edab6338920aa4addea3451f14f85782068c0eb837267fd89b39f6d2088e042c",
+      "size": 10496
+    },
+    {
+      "path": "res/portrait/rp_srch_disc.webp",
+      "sha256": "f6d4740620ba381f782beabd581490dab05f5b3b49858b910c307aac9dbccc12",
+      "size": 17822
+    },
+    {
+      "path": "res/portrait/rp_srch_star.webp",
+      "sha256": "7dd5c1f7f912783d1aeb6b461a81a69957f13fb391ad9c91ad5bb62e943defba",
+      "size": 10796
+    },
+    {
+      "path": "res/portrait/rp_srch_comet.webp",
+      "sha256": "1e258b8d46877820ad302964370b54aa428355a8733be17a9ec5f6b704a16e29",
+      "size": 10194
+    },
+    {
+      "path": "res/fonts/font_lilita.ttf",
+      "sha256": "f5b641c45c69d772ee4eda687bc9fda411d5cad6b0b45371491da4580cbc8d59",
+      "size": 28092
+    },
+    {
+      "path": "res/fonts/OFL-LilitaOne.txt",
+      "sha256": "3077b704bffa29e6e890502aa56f1d808b613cb0b78be7802c99689dd88056ca",
+      "size": 4399
+    },
+    {
+      "path": "res/fonts/font_baloo_b.ttf",
+      "sha256": "367de8ef199a280773e28046a1a91180afce211289f85e4fa0a7a28ad98e9012",
+      "size": 36444
+    },
+    {
+      "path": "res/fonts/font_baloo_xb.ttf",
+      "sha256": "0a9590a8a9d9267f9e25670e60b24c28ad439ab8e4b71e28d6987cdbe7cb556c",
+      "size": 36448
+    },
+    {
+      "path": "res/fonts/OFL-Baloo2.txt",
+      "sha256": "2f40feec6161775340be77091f803b14f88e0238a8f18500097a611059968b54",
+      "size": 4382
+    },
+    {
+      "path": "res/GuiGameMenu.json",
+      "sha256": "b9eef27767ee2f13c14d25b591871562315a2d569adf5578164c3e7f7829a384",
+      "size": 36383
+    },
+    {
+      "path": "res/GuiSplash.json",
+      "sha256": "32f83213ae19221d35a6e710c7a0401db942396e208d7a88e451c49863d79d5b",
+      "size": 5529
+    },
+    {
+      "path": "res/PopupNewGame.json",
+      "sha256": "f1aff2464ecc13242618a5d17b3e8eed07d99532ff89cebbd20a47e074689fdb",
+      "size": 13373
+    },
+    {
+      "path": "res/icon_game/ps1/Bloody Roar 2 - Bringer of the New Age (Europe).webp",
+      "sha256": "5b6ad41b697c2a6687a16f0a26192f9f0725aea45dfc669b448fa1928034cf7c",
+      "size": 15530
+    },
+    {
+      "path": "res/icon_game/ps1/Castlevania - Symphony of the Night (USA).webp",
+      "sha256": "7b349992eee94e7c785b0dacfebd2617a8f48049c63088b6f8365c2608920874",
+      "size": 9710
+    },
+    {
+      "path": "res/icon_game/ps1/Disney's Tarzan (USA).webp",
+      "sha256": "ad0c0ac4b9d7b115d250a8ae0fb96000621b5e056bd5b9afe294f28c64f8f7f1",
+      "size": 17734
+    },
+    {
+      "path": "res/icon_game/ps1/Spider-Man 2 - Enter - Electro (USA).webp",
+      "sha256": "b957d73aa5acc86ab69ecbaa64722a6854f12ad29e15e09ecd14c9c134500284",
+      "size": 12282
+    },
+    {
+      "path": "res/icon_game/ps1/Tekken 3 (USA).webp",
+      "sha256": "0d21a7b72c066f0bff07c07b0bb61e0f30e8e1aa87996fd0746ea41f0db8ad06",
+      "size": 14134
+    },
+    {
+      "path": "res/icon_game/ps1/Disney's The Lion King - Simba's Mighty Adventure (USA).webp",
+      "sha256": "2ec194848ce059815698e16edf09eccf5f1e2eb1c47fc650c888511f058433bf",
+      "size": 8026
+    },
+    {
+      "path": "res/icon_game/genesis/Mortal Combat 5 (Unl) [c][!].webp",
+      "sha256": "9f45b3ff66cae724daaa3dc1062945e33ba2deddb55b7f41b6b9c3abbb07e23b",
+      "size": 11108
+    },
+    {
+      "path": "res/icon_game/genesis/Super Mario World (Unl) [b1].webp",
+      "sha256": "2df2188cec9ee7c26c4c33a2ddb5b20f592330eaaa1f87fa5df1de7ab4b75053",
+      "size": 9330
+    },
+    {
+      "path": "res/icon_system/cards.png",
+      "sha256": "27f486e5b64a407a5b26ba542042279736959236e1825a5183eb039038547712",
+      "size": 186
+    },
+    {
+      "path": "res/icon_system/pixel.png",
+      "sha256": "5cddf5663eac42d0655b0e71e83848bb7ae61bc46637757e6294dc32aa1a30c1",
+      "size": 157
+    },
+    {
+      "path": "res/start/splash_icon.png",
+      "sha256": "a8d9a6bdb911b6a90879f4550b4fc9c10d7aa894730b615371de92bae21b8f73",
+      "size": 17598
+    },
+    {
+      "path": "res/icon_casual/square/BrewPop.webp",
+      "sha256": "7270951cfa69fe3b46322efdf1343b3a7218713f0fdbc09f39b127eb5cbbe2ee",
+      "size": 72308
+    },
+    {
+      "path": "res/icon_casual/square/SandHaul.webp",
+      "sha256": "4f97820b70060d2a0d4ef31bb212307e9b26206003cdfc48bd4ca1ee93a80140",
+      "size": 43592
+    },
+    {
+      "path": "res/icon_casual/square/AtticStash.webp",
+      "sha256": "a38048f01d1165e5eb74f1d806ae1c10b88784e4aba812b414502aa221117717",
+      "size": 44978
+    },
+    {
+      "path": "res/icon_casual/square/SweetDash.webp",
+      "sha256": "a078bf4932db24aab1daabfa015d24eada79d09eb68d52b3c98525268993fe66",
+      "size": 232818
+    },
+    {
+      "path": "res/icon_casual/square/HopBox.webp",
+      "sha256": "06bfc0da2466316edca671e69ff1a461441b1cacafb7414130ac413078261460",
+      "size": 46534
+    },
+    {
+      "path": "res/icon_casual/square/ManorMysteries.webp",
+      "sha256": "db141bf5879c530b29180b2ce91cf83a0019403ab93d76dc4db4d22dcc6dd1a3",
+      "size": 308258
+    },
+    {
+      "path": "res/icon_casual/square/AnimalLudo.webp",
+      "sha256": "ab87dd40c20071425d4a1417b96c5d73fc5fb386a0884c1918b604232957750d",
+      "size": 46054
+    },
+    {
+      "path": "res/icon_casual/square/BattleMatch.webp",
+      "sha256": "c0557cd023fbecea4225f528bea1e4b9936526f774b7bd4dbd74584fd66dd45c",
+      "size": 45210
+    },
+    {
+      "path": "res/icon_casual/square/BlockBlast.webp",
+      "sha256": "7f62bc05a1a5c4fff6923a441191c7e0e2a28aad8715198d71108c651620f4a2",
+      "size": 22580
+    },
+    {
+      "path": "res/icon_casual/square/BrickQuest.webp",
+      "sha256": "bfe9bc614e475787bd75bcb8846378cc0dde9a711c70d960a5c56fd802a3a71c",
+      "size": 43806
+    },
+    {
+      "path": "res/icon_casual/square/DragonCastle.webp",
+      "sha256": "806181152d036b235134c71e0d37af7be7b1a82c26cc3f6669ef6d601a819a76",
+      "size": 46522
+    },
+    {
+      "path": "res/icon_casual/square/FlappyBirdHD.webp",
+      "sha256": "9a801ca4b7216eb30a7ca988d5f1ab9c388f7d70984e922d7125cc8598fe9e34",
+      "size": 42506
+    },
+    {
+      "path": "res/icon_casual/square/GalaxyWing.webp",
+      "sha256": "a1167f314b91aebbf52e1bc1c5061253019aa4a4d642a028629bbbb7b1546da6",
+      "size": 37810
+    },
+    {
+      "path": "res/icon_casual/square/Game2048.webp",
+      "sha256": "9a6aaf9c7bd18ed80b004189fe18916b29286006cedd88de4d46a6f022cf5287",
+      "size": 39716
+    },
+    {
+      "path": "res/icon_casual/square/GinRummy.webp",
+      "sha256": "c6d720d931d96eb56dcd9f417f41ce732291edba32b9ab4a1257f7b1f537b175",
+      "size": 39424
+    },
+    {
+      "path": "res/icon_casual/square/Hearts.webp",
+      "sha256": "3eaa91aa132493f35748dfae4e42a85830d965cbafb51319799c2f156aa32b64",
+      "size": 44932
+    },
+    {
+      "path": "res/icon_casual/square/Klondike.webp",
+      "sha256": "518ee6daa5baf25b6a3ff805bc9a521fcc3e5f3f9114850e9a72771d000efef6",
+      "size": 45348
+    },
+    {
+      "path": "res/icon_casual/square/Lines7.webp",
+      "sha256": "c700be3b4c7db1fe428916fdbbb8358c84d2606424cec090a0255d4a5124b1d9",
+      "size": 18452
+    },
+    {
+      "path": "res/icon_casual/square/Meowdoku.webp",
+      "sha256": "c263baa2a683e195b1c514ff7c8a5b66ea63746e012e434b0c22b4efb6514d42",
+      "size": 40550
+    },
+    {
+      "path": "res/icon_casual/square/Minesweeper.webp",
+      "sha256": "752265073edccd6165fe02dc41cc1e48535f297b010dd21a608b7f0c21ff2423",
+      "size": 42948
+    },
+    {
+      "path": "res/icon_casual/square/MonsterHunter.webp",
+      "sha256": "73a5ed530e5700c9ea14c3a9413c3fd6f87e4b8854fce7f7bf92c7a8505d526c",
+      "size": 43758
+    },
+    {
+      "path": "res/icon_casual/square/Onet.webp",
+      "sha256": "536cd34611dc0b46e7b7d9cd87348b4c501f5276774d894929ab507b89056391",
+      "size": 45184
+    },
+    {
+      "path": "res/icon_casual/square/PipoRun.webp",
+      "sha256": "bed6d7d7e992035bfa8ce3c8a53a7a67edcbb5a2e0d562ba02f4bb73c8883902",
+      "size": 33630
+    },
+    {
+      "path": "res/icon_casual/square/PixelFist.webp",
+      "sha256": "4750e1617799ea768803f7c87f20e0b5331ff949bdfd500bd5dbe9a1ed75897f",
+      "size": 45500
+    },
+    {
+      "path": "res/icon_casual/square/PocketSort.webp",
+      "sha256": "acc935a80fa9152ddb11641abfa920e283244f2669269983834e226684bc6b29",
+      "size": 40922
+    },
+    {
+      "path": "res/icon_casual/square/Poker.webp",
+      "sha256": "27bc644e557c9662bc6825758cb3ac10fdae5cfd7c600226cc903596d1717c87",
+      "size": 41280
+    },
+    {
+      "path": "res/icon_casual/square/Pusoy.webp",
+      "sha256": "5c46c74567a19ca74869b68ee775b14449290e38621c7da38ab9b1b957911e60",
+      "size": 41936
+    },
+    {
+      "path": "res/icon_casual/square/PusoyDos.webp",
+      "sha256": "37f0189112d05021c80d7a08aa15f56cb4aaead243740c8061fdaac158196403",
+      "size": 38526
+    },
+    {
+      "path": "res/icon_casual/square/RoyalMatch.webp",
+      "sha256": "cbfe2e1fb20580b01426660014b0e082ab0ecd98158dd27c6e760ca0e9cff812",
+      "size": 43156
+    },
+    {
+      "path": "res/icon_casual/square/SkewerSort.webp",
+      "sha256": "72c6bf6539a35d59c377c8bec5c1ecd65524e914be2ba8fd490b5606ab87cd6d",
+      "size": 42130
+    },
+    {
+      "path": "res/icon_casual/square/SkewerSort_halloween.webp",
+      "sha256": "3ffe92e808c67c6798e47af932a6c263c860e619dc5240a4d7912b511ae971b8",
+      "size": 43540
+    },
+    {
+      "path": "res/icon_casual/square/Spades.webp",
+      "sha256": "b724ceae1c4c54322c2a16d9d9748d897f4bce1dc83407b8cf56a30b78f18437",
+      "size": 33894
+    },
+    {
+      "path": "res/icon_casual/square/Stack.webp",
+      "sha256": "29ce847f47bac301a41529d4bebfa5bc7831d1754452e5f98e074277b193ab1d",
+      "size": 22532
+    },
+    {
+      "path": "res/icon_casual/square/Tongits.webp",
+      "sha256": "fc35cfc4d66582f1dd6dedda41cbddd5c7b383bf5f20d9260a3aa10ab4500fff",
+      "size": 44114
+    },
+    {
+      "path": "res/icon_casual/square/Tonk.webp",
+      "sha256": "ea9a4f871009cd420903d31b3245502014d0f10c4d6597d2d2a5acf586f5641f",
+      "size": 40676
+    },
+    {
+      "path": "res/icon_casual/square/TriPeaks.webp",
+      "sha256": "b88f66d4ed317614c0655cf4778fe27a303d5583b979363e91f6c49fd3192c0a",
+      "size": 43392
+    },
+    {
+      "path": "res/icon_casual/square/TwoCars.webp",
+      "sha256": "1eddcb83d4467f31182a8005c8489d085a10f4191a8b685667b395ccc84328c2",
+      "size": 43422
+    },
+    {
+      "path": "res/icon_casual/banner/Meowdoku.webp",
+      "sha256": "fc2136037b9bc56302c0b7958c064ec9cd6bb473948c3fb650cfe407545a69d1",
+      "size": 80192
+    },
+    {
+      "path": "res/icon_casual/banner/Minesweeper.webp",
+      "sha256": "c3a29c400160880648f8cac2ad46b69c1b9082b16e17b80d7365efca06aed28e",
+      "size": 66630
+    },
+    {
+      "path": "res/icon_casual/banner/Game2048.webp",
+      "sha256": "5d5d19a50c46b2d84b89c05108d03f92aea57386d64d96f258a36438e390d3ff",
+      "size": 67670
+    },
+    {
+      "path": "res/icon_casual/banner/BlockBlast.webp",
+      "sha256": "9cf3cee0e228f54f576272ab2aa58be816e98b03e543d39377ab5ad84ae8eb8e",
+      "size": 44742
+    },
+    {
+      "path": "res/icon_casual/banner/BrickQuest.webp",
+      "sha256": "0b958a21f88526bec1d467e9e6209a6cedba26847ae317a18eec741f7b524b42",
+      "size": 77398
+    },
+    {
+      "path": "res/icon_casual/banner/TwoCars.webp",
+      "sha256": "33bb375a58c00984bfbc3d5488a2837ec730ebbfab6dc88bfdab0be2be3d88b9",
+      "size": 95812
+    },
+    {
+      "path": "res/icon_casual/banner/Lines7.webp",
+      "sha256": "fe8da8990ee9cd1d50d654291b6ea9c925a5f25c81ba7242b0a7bae129414157",
+      "size": 38666
+    },
+    {
+      "path": "res/icon_casual/banner/Stack.webp",
+      "sha256": "19632b4cfac252006cf245fab05c5435d8b2d39e653cd8b3b7e3db592fc471a1",
+      "size": 43640
+    },
+    {
+      "path": "res/icon_casual/banner/RoyalMatch.webp",
+      "sha256": "073f21cc788a9e1e38d972a4911503d910e66b91757ddd48584bbf8ad0fca5a4",
+      "size": 115584
+    },
+    {
+      "path": "res/icon_casual/banner/Onet.webp",
+      "sha256": "b77587671a48cd0b1a124021265d9ff32047aa1b16a9b70e8ce00634d93c4e2c",
+      "size": 102380
+    },
+    {
+      "path": "res/icon_casual/banner/FlappyBirdHD.webp",
+      "sha256": "e55b14dd160f8dc247c5d2cc74759a33ab699d0dcf552761144e73f8bebab0ed",
+      "size": 67220
+    },
+    {
+      "path": "res/icon_casual/banner/GalaxyWing.webp",
+      "sha256": "2c57da1d754abcc3137a5b38240ec9c9d76839810520b1e031b400d583ef70e4",
+      "size": 89366
+    },
+    {
+      "path": "res/icon_casual/banner/BattleMatch.webp",
+      "sha256": "1d586a4fc8f29a95cfafcc4e17c17cb6ea9b0d58860e373f9ac200bee8c7a5b6",
+      "size": 91958
+    },
+    {
+      "path": "res/icon_casual/banner/MonsterHunter.webp",
+      "sha256": "1f53f811cdc00c2d26574d6a07b65543a11867755f10da24fa5f836af24e2200",
+      "size": 74946
+    },
+    {
+      "path": "res/icon_casual/banner/PocketSort.webp",
+      "sha256": "b30cb5a72a3f89fae217d56630b1922c3c917133997d3420a3ae48f6f0066d12",
+      "size": 79272
+    },
+    {
+      "path": "res/icon_casual/banner/SkewerSort.webp",
+      "sha256": "f18a82a2f63936c85d2fa71598ce5fd95ef37d8f4f763fbe2319382f4e723438",
+      "size": 100666
+    },
+    {
+      "path": "res/icon_casual/banner/SkewerSort_halloween.webp",
+      "sha256": "dcd83e6b587d66bd97e3f30c9fac4c2df6cc889c728fcd47a5ff79441ae9f78e",
+      "size": 101760
+    },
+    {
+      "path": "res/icon_casual/banner/PipoRun.webp",
+      "sha256": "c82431e46c4f2971e24d96cce38e49b4106bea4698de8ed9d7678c7edeb83105",
+      "size": 71606
+    },
+    {
+      "path": "res/icon_casual/banner/DragonCastle.webp",
+      "sha256": "63250e42ec8f1507884984cdba469f3e09c4303ab952e660959ce306a80be7ac",
+      "size": 110998
+    },
+    {
+      "path": "res/icon_casual/banner/PixelFist.webp",
+      "sha256": "f073824fa31fd265dc7abfb5a12bac83077838e24ae3e53227882ead7b9032f4",
+      "size": 100714
+    },
+    {
+      "path": "res/icon_casual/banner/BrewPop.webp",
+      "sha256": "23d107a30e0e523d9d7c0f8acacdc1f5fee80977760eabd16784fc0d85ad7745",
+      "size": 97418
+    },
+    {
+      "path": "res/icon_casual/banner/SandHaul.webp",
+      "sha256": "44d7acb6abb9838581c2f9fc7846932f73897df9f18b7960283e9b963129c64d",
+      "size": 100102
+    },
+    {
+      "path": "res/icon_casual/banner/AtticStash.webp",
+      "sha256": "702d5c6df9984dd25181f463dc0ac6ef698baafb98ac37bd49081ba2fdb4285c",
+      "size": 103554
+    },
+    {
+      "path": "res/icon_casual/banner/SweetDash.webp",
+      "sha256": "471f04508a057d1c978ce961e0dc88ca6b5ca382d8a49afcc9ef2240152fab14",
+      "size": 603134
+    },
+    {
+      "path": "res/icon_casual/banner/ManorMysteries.webp",
+      "sha256": "5e1ab0a9ba099da3eb823b7ab59bf715b898ab7e933482e8b8ef12400b73a3bd",
+      "size": 814420
+    },
+    {
+      "path": "res/icon_casual/banner/AnimalLudo.webp",
+      "sha256": "aaeea66995513075380dd95a27d278119f160069f4bbccd48fd4209946989b3f",
+      "size": 96162
+    },
+    {
+      "path": "res/icon_casual/banner/GinRummy.webp",
+      "sha256": "0f6af9ce28c64bc75cf44ce830c1d01acd765618c767c9854951b48d24ccc290",
+      "size": 91180
+    },
+    {
+      "path": "res/icon_casual/banner/Pusoy.webp",
+      "sha256": "259ba3e135c8e84e12aab70a601f8279d458705544c1a4011528c72e4366e997",
+      "size": 125962
+    },
+    {
+      "path": "res/icon_casual/banner/PusoyDos.webp",
+      "sha256": "5280690147a54148b20704666a56ff995d91c9a2873c7e1e58e33faf696a65c0",
+      "size": 98752
+    },
+    {
+      "path": "res/icon_casual/banner/Tongits.webp",
+      "sha256": "e071ed7c1adcb7cfbf16ed34f6cefefcbaf2bd30922025b037bea547269981ab",
+      "size": 139004
+    },
+    {
+      "path": "res/icon_casual/banner/Tonk.webp",
+      "sha256": "b866ea168843da0a4d01abf5f77dd90f2f11c940b8b10856aef60e08b15af798",
+      "size": 96928
+    },
+    {
+      "path": "res/icon_casual/banner/Poker.webp",
+      "sha256": "ad6f99c2f4409fe0d5bd9ee2f8b9cb3b3eb21168f8f3946c3f595860a096e201",
+      "size": 109294
+    },
+    {
+      "path": "res/icon_casual/banner/Hearts.webp",
+      "sha256": "c41716b4e76c4cd972407adbc4d04c60cbd5c8229ceaa297e94b85d429de1a4c",
+      "size": 114000
+    },
+    {
+      "path": "res/icon_casual/banner/Spades.webp",
+      "sha256": "00da4c5001abe01962b878437c675c30fdf1d5dbe8181f91592f66c149acab79",
+      "size": 99912
+    },
+    {
+      "path": "res/icon_casual/banner/Klondike.webp",
+      "sha256": "e0037f4660d6b9e80bb7033d04440b5ccbc20a12d7ef32a8683d12e61c4adae5",
+      "size": 127612
+    },
+    {
+      "path": "res/icon_casual/banner/TriPeaks.webp",
+      "sha256": "e582dc4ab9feac0a01079fe7003ff3666afa857d8c9f612c777917c81f85c144",
+      "size": 124938
+    },
+    {
+      "path": "res/icon_game/banner/nes_super_mario_bros.webp",
+      "sha256": "faa96b963e0bde7128feaa0292ed4469374f3f93bd4d2a25fbe824abdac5cc45",
+      "size": 18024
+    },
+    {
+      "path": "res/icon_game/banner/nes_super_mario_bros_3.webp",
+      "sha256": "ce7341ca9d4a8b56f8d81b77527b4c9f516b76ffcba484824df77ccd43ede605",
+      "size": 20808
+    },
+    {
+      "path": "res/icon_game/banner/nes_the_legend_of_zelda.webp",
+      "sha256": "73c4c82fdbeebb77182cefa6e09b6f4e5b3e141026e9413b501b5efe999db300",
+      "size": 37496
+    },
+    {
+      "path": "res/icon_game/banner/nes_tetris.webp",
+      "sha256": "be12424d45bc79671c6c3e07c3cf0c497f3f9fe1bf86078cd44027fa549b3496",
+      "size": 20698
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_mario_world.webp",
+      "sha256": "77783e6f3ef27597df6d52ba38eda1e7ebd16ba71c4dd447923d8835ad8ec453",
+      "size": 15930
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_mario_kart.webp",
+      "sha256": "79c7fdac5937eb56bdf466e230cc472363ae0be14931a4a39532c78966b440e2",
+      "size": 27998
+    },
+    {
+      "path": "res/icon_game/banner/snes_donkey_kong_country.webp",
+      "sha256": "4a6e5160bf3cf39f09cd0b03f46c619ff46eb10f2458a4ca4b021257071cbbff",
+      "size": 41804
+    },
+    {
+      "path": "res/icon_game/banner/gba_mario_kart_super_circuit.webp",
+      "sha256": "49119ac06e4151db88b17929b6241ae57e7127ad5845a0a1c671a959240c33a1",
+      "size": 32998
+    },
+    {
+      "path": "res/icon_game/banner/gba_fire_emblem.webp",
+      "sha256": "5549cc1e8509ac6899e7e76fbb4be35fdcbce62e6834f752459c1d2bb17cb37a",
+      "size": 40654
+    },
+    {
+      "path": "res/icon_game/banner/gba_super_mario_advance_4_super_mario_bros_3.webp",
+      "sha256": "d2112a9acd1a5fc427ff54a41b333b1f5654f83d59ac5fff7ca75c4113a1dc45",
+      "size": 22278
+    },
+    {
+      "path": "res/icon_game/banner/genesis_aladdin.webp",
+      "sha256": "aa2b504411ff3f5cd17e26994c41168db3da740fbcc85711a65c6bd595999dcd",
+      "size": 33028
+    },
+    {
+      "path": "res/icon_game/banner/ps1_castlevania_symphony_of_the_night.webp",
+      "sha256": "bf4c7b739e313b7a5b0659fdd6a2a64e8200d7f41da0bbc2d31d87e99b835284",
+      "size": 17638
+    },
+    {
+      "path": "res/icon_game/banner/ps1_x_men_vs_street_fighter.webp",
+      "sha256": "a149f8337c7213cdba5d9ba1e0a775fa902092c3cbfe7d9a96ca2018c3bb078a",
+      "size": 34258
+    },
+    {
+      "path": "res/icon_game/banner/ps1_the_lion_king_simba_s_mighty_adventure.webp",
+      "sha256": "05701888928b25604e402e9ee0b8ee557e3957fe7c2a165faf66a03aa9cc2d8e",
+      "size": 20656
+    },
+    {
+      "path": "res/icon_game/Super_mario_brothers2.webp",
+      "sha256": "739deddcf82bfcd38b0f32df094c00e0c7d1c45d18a00fca42556db4a8d93f67",
+      "size": 9492
+    },
+    {
+      "path": "res/icon_game/banner/nes_super_mario_bros_2.webp",
+      "sha256": "1eb3d9c8d4eedc121f1c233efff3734dc6f8f6ef63e20ac1f3a4cc2d4cbbbafd",
+      "size": 25742
+    },
+    {
+      "path": "res/icon_game/Super Mario World.webp",
+      "sha256": "d5316157f73de07970cb37034a7acaf1e9d09823c70094f7b521f40c1e24d888",
+      "size": 8028
+    },
+    {
+      "path": "res/icon_game/banner/nes_super_mario_world.webp",
+      "sha256": "77783e6f3ef27597df6d52ba38eda1e7ebd16ba71c4dd447923d8835ad8ec453",
+      "size": 15930
+    },
+    {
+      "path": "res/icon_game/Kage (J).webp",
+      "sha256": "b5ba6f1c0f6bacd4214b424225205af2714f2ea1c9a48f07301a4cfc70dbdd20",
+      "size": 14290
+    },
+    {
+      "path": "res/icon_game/banner/nes_kage.webp",
+      "sha256": "c5fca1bfed5194ed5109ac1348a2b129a24ab3710a859b2046335260bd4a72cc",
+      "size": 37146
+    },
+    {
+      "path": "res/icon_game/Contra Force (U) [p1].webp",
+      "sha256": "82ba4b2d849eea07cbd4286342790b17c80a4b64bbdce31ef57a06b49154a4e2",
+      "size": 17132
+    },
+    {
+      "path": "res/icon_game/banner/nes_contra_force.webp",
+      "sha256": "30b21bdbe75091c5c511821dba3a3c5c5d7dc160f80c1e787b44ec0c39c68c7f",
+      "size": 53516
+    },
+    {
+      "path": "res/icon_game/Kung Fu (U).webp",
+      "sha256": "a3448b15627b1d56f583674cd7ed04517e1b4da64338f3a81316416cc6d04ef6",
+      "size": 12184
+    },
+    {
+      "path": "res/icon_game/banner/nes_kung_fu.webp",
+      "sha256": "3c4ecb4ed3b330b4037f2841b8401f06c0a4ea169aa2b595a37a7be071820f91",
+      "size": 18970
+    },
+    {
+      "path": "res/icon_game/Yie Ar Kung-Fu (J) (V1.4).webp",
+      "sha256": "934cc1c028e932049a13e86052de9247adc7807492a24451b368aa74e4485230",
+      "size": 12430
+    },
+    {
+      "path": "res/icon_game/banner/nes_yie_ar_kung_fu.webp",
+      "sha256": "0d3f9dc0510636a8a2d78de1193c098363a14d33bdac76f181a366cf3232d1c1",
+      "size": 26786
+    },
+    {
+      "path": "res/icon_game/Adventure_island3.webp",
+      "sha256": "2b4f348ecfea19289f34f447b1cb72aee5df9b5c22e72a68d836abba14d0f8e6",
+      "size": 17974
+    },
+    {
+      "path": "res/icon_game/banner/nes_adventure_island_3.webp",
+      "sha256": "3c72be0a448e794e045c8958ff6312ac29a00a4d9122f562f0bba87f036e1c0f",
+      "size": 50442
+    },
+    {
+      "path": "res/icon_game/Zelda 2 - The Adventure of Link (U).webp",
+      "sha256": "d5e8d7fbeb8f1ce9a47ba25564b113255c4e7b0ed4c438f6606de3a165b55551",
+      "size": 6748
+    },
+    {
+      "path": "res/icon_game/banner/nes_zelda_2.webp",
+      "sha256": "7411958abb1bcee575e027d2768a787d33a9c6009bd05f518582b29ca66c6912",
+      "size": 13800
+    },
+    {
+      "path": "res/icon_game/Mega Man (E) [!].webp",
+      "sha256": "43b54bafb99b18ab08db6beda2d136138582ede762503ba5f2cc30ebc2108a85",
+      "size": 12196
+    },
+    {
+      "path": "res/icon_game/banner/nes_mega_man.webp",
+      "sha256": "f2805297507ef8409a25e5b1cf90c8c9627db2a48b3f0a9152f82fe5d8fa218e",
+      "size": 16516
+    },
+    {
+      "path": "res/icon_game/Mega Man 3 (U) [!].webp",
+      "sha256": "c9c134585ca1b9e9108a6c2e5744eb52fef082636b97c3bd0cde101b74877971",
+      "size": 16870
+    },
+    {
+      "path": "res/icon_game/banner/nes_mega_man_3.webp",
+      "sha256": "92e7c2b1b68e3d69a4be0858f54b29de8331cdd8ee83ae869c009a4425cc4c61",
+      "size": 41576
+    },
+    {
+      "path": "res/icon_game/Mega Man 4 (U).webp",
+      "sha256": "3012a2b2da33c3c791378ccf6c78b8fd049e108d960eeab42c80256bfe56f874",
+      "size": 16252
+    },
+    {
+      "path": "res/icon_game/banner/nes_mega_man_4.webp",
+      "sha256": "fbd6f4914cd143f03db339c4f629a9439fb0ac6e1875fcdd441b36dcb3bcdd18",
+      "size": 36036
+    },
+    {
+      "path": "res/icon_game/Guerrilla_War_(U).webp",
+      "sha256": "b486e37ecdfba15d898039e84a5fcbe32dd61cbd7e6bc27192bf36b247853920",
+      "size": 19154
+    },
+    {
+      "path": "res/icon_game/banner/nes_guerrilla_war.webp",
+      "sha256": "65df215b5847830c31bb1dbb311e0832bd8370bf97e9e22cfe3762b66f60d760",
+      "size": 63528
+    },
+    {
+      "path": "res/icon_game/Donkey Kong Classics (U).webp",
+      "sha256": "28a03164e416890a24de0fc23b32ad8ac4dedd3e5f7504b32d02639d543591e4",
+      "size": 15354
+    },
+    {
+      "path": "res/icon_game/banner/nes_donkey_kong_classics.webp",
+      "sha256": "d776df2bc30ed747b30c765767c6f399767b130565f57fa85d62308504134429",
+      "size": 20638
+    },
+    {
+      "path": "res/icon_game/Jackal (U).webp",
+      "sha256": "f73903805850c2342f72ae7229528265b0c1a393523900f314da6999d48788bf",
+      "size": 13272
+    },
+    {
+      "path": "res/icon_game/banner/nes_jackal.webp",
+      "sha256": "d6b09213d85a6200231bd34b23987c9b6082cc9b97936da0eb1e86b6e853c046",
+      "size": 29212
+    },
+    {
+      "path": "res/icon_game/Bomberman 2 (U).webp",
+      "sha256": "65c69c579ce1f9e64de38e0b9d7b5e04007abf80c0b4d1248820166f66c72731",
+      "size": 13812
+    },
+    {
+      "path": "res/icon_game/banner/nes_bomber_man_2.webp",
+      "sha256": "4d84881662fa32ec320a769c9c0e75826c7ab7a55832c6d4d24920f02a3b3ad3",
+      "size": 21886
+    },
+    {
+      "path": "res/icon_game/Legend of Kage, The (U).webp",
+      "sha256": "d4a06a5e6411d7e3dd23b13b17828e923d6de08200bebbcec9d0784543c5ed3a",
+      "size": 14908
+    },
+    {
+      "path": "res/icon_game/banner/nes_the_legend_of_kage.webp",
+      "sha256": "93fd9af2a9c1032ce6126ab2d4e4be6ca41a21e551c4a01aba156bd92df4cf62",
+      "size": 48456
+    },
+    {
+      "path": "res/icon_game/Circus Charlie (J) [p1].webp",
+      "sha256": "fb7f01aa89053ff097b23259e7812c184ef3b8a8ed202b11107a0ef771d9f156",
+      "size": 15758
+    },
+    {
+      "path": "res/icon_game/banner/nes_circus_charlie.webp",
+      "sha256": "6ea61bb2c937fd2b91e42f4711bbb7ded106d7f2b25a822e397bd33d100a582c",
+      "size": 46226
+    },
+    {
+      "path": "res/icon_game/Legend of Pokemon, The (Hack).webp",
+      "sha256": "3b4f90eda129259bf7ab90a0dc3031ae2924b43b94835473c642784bd2469075",
+      "size": 12576
+    },
+    {
+      "path": "res/icon_game/banner/nes_pokemon.webp",
+      "sha256": "9979e32fbb0204191e2b7112e5c5d43618467830da059ce3ed0b52df90682d85",
+      "size": 26716
+    },
+    {
+      "path": "res/icon_game/Street Fighter 3.webp",
+      "sha256": "41daa0eaace8d205569f3caf859615c407d54b0376533dceefb8e9193238c45c",
+      "size": 13530
+    },
+    {
+      "path": "res/icon_game/banner/nes_street_fighter_3.webp",
+      "sha256": "206bc736ae16f40ae59323abffdc80b6cec103c2e3ce28331aebeb3c90d89163",
+      "size": 26106
+    },
+    {
+      "path": "res/icon_game/Street_fighter_2010.webp",
+      "sha256": "32842ee538e667efb8adf4c4740ab9f0e961184f141d5fdc64ed3615f55bcd8e",
+      "size": 16152
+    },
+    {
+      "path": "res/icon_game/banner/nes_street_fighter_2010.webp",
+      "sha256": "f1ae8c14680556feeea8d62c456152ad41afa9492394f08611681a4fcab0d3dd",
+      "size": 36380
+    },
+    {
+      "path": "res/icon_game/Dr Mario (E).webp",
+      "sha256": "b06b3ab8187064f08b9e6cc82a2f45839f3f9a703bf429a49c17031ca3e996e6",
+      "size": 15120
+    },
+    {
+      "path": "res/icon_game/banner/nes_dr_mario.webp",
+      "sha256": "2946f7ef78cfd1691fa4dbc6a62926882b09e40013022409dfe55f934ead8ab2",
+      "size": 30290
+    },
+    {
+      "path": "res/icon_game/Battletoads Double Dragon (U).webp",
+      "sha256": "ad57a42af6bbb11bec0c807b666c4024a9dbebd0c32b271552a358602fe7d752",
+      "size": 16214
+    },
+    {
+      "path": "res/icon_game/banner/nes_battletoads_2_dragon.webp",
+      "sha256": "0bba47aa2e0c1e3c60047a5120b33f3ca164f03fad9fdc718eea7b1f9d4c448e",
+      "size": 22112
+    },
+    {
+      "path": "res/icon_game/Top Gun (U).webp",
+      "sha256": "ee2eaf47fe5df938330c93c673065efd7e3cad928d25831870810fdb76c877d9",
+      "size": 11594
+    },
+    {
+      "path": "res/icon_game/banner/nes_top_gun.webp",
+      "sha256": "a2d5e0c5879d0c39bd88aa01e80532da1b0895ef36669e66ce05c9c0418a525a",
+      "size": 24814
+    },
+    {
+      "path": "res/icon_game/Galaga (J) [h1].webp",
+      "sha256": "099d357bd36dd8572b6555d383cb33dc3a322951dcc7d1033b887529c8ef7df2",
+      "size": 14986
+    },
+    {
+      "path": "res/icon_game/banner/nes_galaga.webp",
+      "sha256": "fec50898a5e1800fe936b729af82885676b86b21bb1d05622b8158f216a212c8",
+      "size": 32098
+    },
+    {
+      "path": "res/icon_game/Ikari Warriors (E).webp",
+      "sha256": "5208272cb89beec5267129dc6b81365f19816e486d4aa82a69516d678080b4c9",
+      "size": 17672
+    },
+    {
+      "path": "res/icon_game/banner/nes_ikari_warriors.webp",
+      "sha256": "4b69e5030a53bf2e06a763988161cd2dcf308e9557e3cd2c7a5a0962de164e52",
+      "size": 50240
+    },
+    {
+      "path": "res/icon_game/Spy Hunter (U).webp",
+      "sha256": "93a4601dd26d3a5b021e04e048523256c9f7d57897fcd503a629136c77863068",
+      "size": 11530
+    },
+    {
+      "path": "res/icon_game/banner/nes_spy_hunter.webp",
+      "sha256": "db6b14f0b1a39a1d1c2cd46680bdf679d48aa3b3890dfa7d53f87ed1b506e3e5",
+      "size": 26280
+    },
+    {
+      "path": "res/icon_game/Journey to Silius (U).webp",
+      "sha256": "b3fcdfd1965a71fd1f099229da15d57a115464af18b7b4bf259b4899387e71c4",
+      "size": 11152
+    },
+    {
+      "path": "res/icon_game/banner/nes_journey_to_silius.webp",
+      "sha256": "7d20e266a77e4a5e715921ad050932996ff46dd9cb2e05c2942c606d5d1b4dbe",
+      "size": 25844
+    },
+    {
+      "path": "res/icon_game/Teenage Mutant Ninja Turtles 3 (U).webp",
+      "sha256": "cd6527e29c73e15325eedb6640eacf2be01d487baf9b2c5ede04bebf451b21c8",
+      "size": 19170
+    },
+    {
+      "path": "res/icon_game/banner/nes_ninja_turtles_3.webp",
+      "sha256": "e2ccad45d00bdbb19b5fd153e9f17eb147b92f98bd19c8969f73683bdc54cb4f",
+      "size": 37560
+    },
+    {
+      "path": "res/icon_game/Teenage Mutant Ninja Turtles Tournament Fighters (U).webp",
+      "sha256": "71621aa7e3e289c253fa2362eab1aeb035abc2d00254e47db8d4124bac470b5c",
+      "size": 16096
+    },
+    {
+      "path": "res/icon_game/banner/nes_ninja_turtles_fighters.webp",
+      "sha256": "731728d9cdf2f222c701b1ca82164245c68dfa63a6ddd8f02935440e6b86b086",
+      "size": 30606
+    },
+    {
+      "path": "res/icon_game/Chip 'n Dale Rescue Rangers (U) [!].webp",
+      "sha256": "1092b85950c0764e102f55b489556b19a16076205a3a5ef4dbdb7aa8b6deaa67",
+      "size": 18450
+    },
+    {
+      "path": "res/icon_game/banner/nes_chip_n_dale.webp",
+      "sha256": "a4c4cab2ec2de0f41e124510347fcc78b3f0ac82a986bec68be2f4aa910b9ee6",
+      "size": 59462
+    },
+    {
+      "path": "res/icon_game/Chip 'n Dale Rescue Rangers 2 (U).webp",
+      "sha256": "410792e700a0d36bfa86128b7fc17c7366d054f250da56deb6e90e3cfbe5636d",
+      "size": 15258
+    },
+    {
+      "path": "res/icon_game/banner/nes_chip_n_dale_2.webp",
+      "sha256": "43e57d3fd9b52494e29bc26e08e8c1c8f93edff96344c740bfac69b6e227286e",
+      "size": 34378
+    },
+    {
+      "path": "res/icon_game/Astyanax.webp",
+      "sha256": "35f0ca0e55cffd314c42b3c4b03c94657a94c0997a0e94bd56576f6ed54f0cc2",
+      "size": 15078
+    },
+    {
+      "path": "res/icon_game/banner/nes_astyanax.webp",
+      "sha256": "7f437dd6ac1600db79b7ecef7ba57d97027ef12222d2813eeebb4c98bce01d1d",
+      "size": 46890
+    },
+    {
+      "path": "res/icon_game/Little Samson (U).webp",
+      "sha256": "73c115b31445837a38e5693754ae6031bb6bb24a10c4ba354183dc6150fb2654",
+      "size": 15292
+    },
+    {
+      "path": "res/icon_game/banner/nes_little_samson.webp",
+      "sha256": "401bce4b87b0459dd28ef26c4e77e3f987b28333a22ed3159f0d2a114220b384",
+      "size": 35236
+    },
+    {
+      "path": "res/icon_game/little_nemo.webp",
+      "sha256": "764af94e513d07dc9014c04be8ccc4e164508ca27e84838143da7fab9be09fd4",
+      "size": 16466
+    },
+    {
+      "path": "res/icon_game/banner/nes_little_nemo.webp",
+      "sha256": "0e6062310ac832e1995c60739b8988ab33030b15e3bc9c6a7d9b005baf16fe2a",
+      "size": 33550
+    },
+    {
+      "path": "res/icon_game/river_city_ransom.webp",
+      "sha256": "59afde828180e25c6ca6a0dc33f4064f4414c39bbb20078fedd1aabc01ad19ac",
+      "size": 15656
+    },
+    {
+      "path": "res/icon_game/banner/nes_river_city_ransom.webp",
+      "sha256": "a99459326d789a0316a93d06a495b3b4e5c4b7b90aaf1e833b9d05e14d2fd218",
+      "size": 37426
+    },
+    {
+      "path": "res/icon_game/Popeye (JU) (PRG 1) [!].webp",
+      "sha256": "e04563dc38c767360fcd95ffccc967a1f484eebd148f0f63608a787125312839",
+      "size": 6414
+    },
+    {
+      "path": "res/icon_game/banner/nes_popeye.webp",
+      "sha256": "d5de1da8201ab8a1b542807391de52f3cce7c06372abd3c6a1e9142d3ceedd1f",
+      "size": 11038
+    },
+    {
+      "path": "res/icon_game/1943 (U).webp",
+      "sha256": "9988f9b17b0e4579a9519c6a520e60ce335c83eef150c42e86e936540806461e",
+      "size": 17032
+    },
+    {
+      "path": "res/icon_game/banner/nes_1943.webp",
+      "sha256": "a754e93622f6438688c717eb787563218f684b4d5a785981892e58adb70bb93b",
+      "size": 46132
+    },
+    {
+      "path": "res/icon_game/Pac-Man (U) [!].webp",
+      "sha256": "108bf27942f7d1c3ded03bd1c1c660fe3af3c6c421ef7ef329c2cccf50f74998",
+      "size": 10696
+    },
+    {
+      "path": "res/icon_game/banner/nes_pac_man.webp",
+      "sha256": "708e2b3a4d1dff69ac084df7147f3e1050803fb3e5670463bec3ae87f48bc4d0",
+      "size": 20678
+    },
+    {
+      "path": "res/icon_game/Aladdin.webp",
+      "sha256": "08d93c52c35370d66c2a8e5e217793be4efb955dedfaf96f3d33e8a1bc52d084",
+      "size": 9454
+    },
+    {
+      "path": "res/icon_game/banner/nes_aladdin.webp",
+      "sha256": "4e9c58c8b758726129767336631fc3534fd34674518eac145680b20d6bc3d698",
+      "size": 25094
+    },
+    {
+      "path": "res/icon_game/Super Aladdin.webp",
+      "sha256": "2135465cb28f7fa58f59481c747e0aceba60e8e30f04b4776a112add7cc5ed1f",
+      "size": 11362
+    },
+    {
+      "path": "res/icon_game/banner/nes_super_aladdin.webp",
+      "sha256": "97b3f282cc402efa155d47aedc1a88d3ad848d32ccb8463e7d10bae4ac4f3224",
+      "size": 23210
+    },
+    {
+      "path": "res/icon_game/Ninja Gaiden 3 - The Ancient Ship of Doom (U).webp",
+      "sha256": "be5957ab072df1a70bc66554560e457be91f5774265c800b5b360dc724ff198a",
+      "size": 17212
+    },
+    {
+      "path": "res/icon_game/banner/nes_ninja_gaiden_3.webp",
+      "sha256": "bb9b0df1511df054fbd21c8719e7f0b50eae3e8b7a22525ed6af00dc544bcbdd",
+      "size": 44666
+    },
+    {
+      "path": "res/icon_game/Kid_icarus.webp",
+      "sha256": "4e16d1aa112ffa92587e8eb676b818aa7ae67477a263003ef24dc80d4e8dd9c4",
+      "size": 9654
+    },
+    {
+      "path": "res/icon_game/banner/nes_kid_icarus.webp",
+      "sha256": "0faf26689c3a8daafca89b1ebbfec7930bf35cffccbd807728893227ac2492f3",
+      "size": 18190
+    },
+    {
+      "path": "res/icon_game/Mike Tyson's Punch-Out!! (U) (PRG 1) [h1].webp",
+      "sha256": "8cb28fda7c486bdc21ef777063285ef091462b14f8a7e759e6dcea9858172685",
+      "size": 9398
+    },
+    {
+      "path": "res/icon_game/banner/nes_mike_tyson_s_punch_out.webp",
+      "sha256": "d137ab8a16659c266b2786da9978e3c34b09ada754cc37a46b5a731053494570",
+      "size": 22108
+    },
+    {
+      "path": "res/icon_game/Ring King (U).webp",
+      "sha256": "7a7e44e9b27e175b23f69b33dee2a086d56727bd88cdbdaf1f4a8bbf2d4f4e0b",
+      "size": 10682
+    },
+    {
+      "path": "res/icon_game/banner/nes_ring_king.webp",
+      "sha256": "b60dbb2aadf92fd08ea528b7a524cec349ceaec45b3dff4c761e855ff4ae6c68",
+      "size": 32852
+    },
+    {
+      "path": "res/icon_game/Baseball Stars (U).webp",
+      "sha256": "a847f69ccf94ecc48dea0143350a3af3396e35bac541eff69b68bced27b6756c",
+      "size": 18742
+    },
+    {
+      "path": "res/icon_game/banner/nes_baseball_stars.webp",
+      "sha256": "5b151fdeacbfb861eacc15b6a353d2110fad5b92b95c018f8c5a96102fb6b251",
+      "size": 52544
+    },
+    {
+      "path": "res/icon_game/blades_of_steel.webp",
+      "sha256": "e6e03806a1d9950782a61352776545d1b0228541bdf9ab373c05f4bfb18f1fc3",
+      "size": 16070
+    },
+    {
+      "path": "res/icon_game/banner/nes_blades_of_steel.webp",
+      "sha256": "8b7de9bb727b77fdf74bef00bc3b5ffa89dbe598b084f236d83c280cc90593ca",
+      "size": 48406
+    },
+    {
+      "path": "res/icon_game/Tecmo_super_bowl.webp",
+      "sha256": "f2a0c6e34dc37510960d7d6de325295cf4d1a6dd7e0a844765ea795ed2a3ae0c",
+      "size": 10148
+    },
+    {
+      "path": "res/icon_game/banner/nes_tecmo_super_bowl.webp",
+      "sha256": "046816c0a1d551d5d166b6c1fadec13868657b266b8d0bf16d4ed31f0914882e",
+      "size": 18602
+    },
+    {
+      "path": "res/icon_game/Ice Hockey (U).webp",
+      "sha256": "1087bf35ca931f77a84693ce5ee0889c95d24f829303a79cbfcfd88f98cdeb1a",
+      "size": 9844
+    },
+    {
+      "path": "res/icon_game/banner/nes_ice_hockey.webp",
+      "sha256": "bbf83c82ccad082311a9918d0f5c1fdf0f023a6c7d038ead2dc32c44f5efa313",
+      "size": 25606
+    },
+    {
+      "path": "res/icon_game/Captain Tsubasa (J) [T-Eng].webp",
+      "sha256": "bc6308213719f7dacbd85b43a9c6d6d5530a911ef43203d1aa9a9700135172b8",
+      "size": 14056
+    },
+    {
+      "path": "res/icon_game/banner/nes_captain_tsubasa.webp",
+      "sha256": "d9901916a8f97026af35146ffd5088f08473648b74bc573e598ff7b7fc8e7a29",
+      "size": 28468
+    },
+    {
+      "path": "res/icon_game/Gargoyle's_quest2.webp",
+      "sha256": "ed0ba34f64bfabc79c7e04e531d4142108c78646442904a11d1d54419b7ce3c5",
+      "size": 16072
+    },
+    {
+      "path": "res/icon_game/banner/nes_gargoyle_s_quest_2.webp",
+      "sha256": "dfad1a9e4c6df669c974af52d7941b64969595d7b1a3a60c8450cd347e53fcf6",
+      "size": 34196
+    },
+    {
+      "path": "res/icon_game/Goonies 2, The (U).webp",
+      "sha256": "a0396c9e9e4b5e20e0a98d6bd16efc70940d87efda298fdd0ea729cf6064d581",
+      "size": 18634
+    },
+    {
+      "path": "res/icon_game/banner/nes_the_goonies_2.webp",
+      "sha256": "7cff0c607db2998b495c4a3ec1f147cfd9892ddc60c2e65ffb4138806a3d3434",
+      "size": 46674
+    },
+    {
+      "path": "res/icon_game/Snake Rattle'n Roll (U).webp",
+      "sha256": "06b2b60d90db2f3c4af3858ca82c950e8f73bb6a0bbcfe75f8b6a6d99d7d746a",
+      "size": 13522
+    },
+    {
+      "path": "res/icon_game/banner/nes_snake_rattle_roll.webp",
+      "sha256": "e3ba1d52f6b5d409498b3a027394932985ab926f27a84a4aef66e8c70228dde8",
+      "size": 30466
+    },
+    {
+      "path": "res/icon_game/Crystalis (U).webp",
+      "sha256": "bef8b274faa94f984827478801efd31f912b32ef31ebab78536d1f509e8ac5c6",
+      "size": 17466
+    },
+    {
+      "path": "res/icon_game/banner/nes_crystalis.webp",
+      "sha256": "80cf87ce71fc90db66b8375b63aa2fbf6ba8c5a5376b80a2e21cdffbe74a55da",
+      "size": 53560
+    },
+    {
+      "path": "res/icon_game/Duck Tales (U).webp",
+      "sha256": "54bee2d9c4b8e94d967e40970dc5fc5656bf52dd02c732d07e03de493277eebc",
+      "size": 13208
+    },
+    {
+      "path": "res/icon_game/banner/nes_duck_tales.webp",
+      "sha256": "9f8deebb52cbe9dac6eded07d1280aab97f8ef625ff89d2f465cdb9ec259b53e",
+      "size": 32588
+    },
+    {
+      "path": "res/icon_game/Balloon Fight (E).webp",
+      "sha256": "0c18f10ee62845e44925c3559ea97a5e03f01f10a3954f821f509b238e44b0aa",
+      "size": 8268
+    },
+    {
+      "path": "res/icon_game/banner/nes_balloon_fight.webp",
+      "sha256": "48e3a5bc445cc60adbeb5ca656d41d2037960c32a0106cd9e080c9ebb84e5fd7",
+      "size": 10950
+    },
+    {
+      "path": "res/icon_game/Double_dragon2.webp",
+      "sha256": "00ec62bd10f0a7df2a132b41e6cb17fd2c0591534e2f2227793001f25d08b1fa",
+      "size": 18924
+    },
+    {
+      "path": "res/icon_game/banner/nes_double_dragon_2.webp",
+      "sha256": "491cfc3d2ad69fd94474afb6580b33f90fe6b53568389bede908493aeb6f8d08",
+      "size": 47208
+    },
+    {
+      "path": "res/icon_game/Double_dragon3.webp",
+      "sha256": "4f6f1bc528dcd1aa444612d2628d1f5ee8432f78972697dc44dc4741112511cc",
+      "size": 15928
+    },
+    {
+      "path": "res/icon_game/banner/nes_double_dragon_3.webp",
+      "sha256": "148f2efbaeca01bd5a960f02107602f1de3a47ff8058777f3c4322e5aa0824f3",
+      "size": 45198
+    },
+    {
+      "path": "res/icon_game/Excitebike (E).webp",
+      "sha256": "406836c9f0d10bb6b917b41f77966d82d050fa19644c34d1ad525da2758115b9",
+      "size": 6546
+    },
+    {
+      "path": "res/icon_game/banner/nes_excite_bike.webp",
+      "sha256": "3e16c7e7a352c781a735864990180ef09e6eb02e062fb41230b2425a47161f4c",
+      "size": 28910
+    },
+    {
+      "path": "res/icon_game/Ice Climber (U).webp",
+      "sha256": "c7284a6546ba094cdb2d81bea5bfa7b9f3e424b1ebb701a43b78f56e48d96a4f",
+      "size": 6840
+    },
+    {
+      "path": "res/icon_game/banner/nes_ice_climber.webp",
+      "sha256": "784e6abb0d52b2311526ec2560433ac7b14d3f5be2c3a492dc3292146f52918a",
+      "size": 16178
+    },
+    {
+      "path": "res/icon_game/Kid_niki.webp",
+      "sha256": "e45562d9df2fd92fcf326f815c904718ca0835fbda5dfda17ff06a84b615e3ce",
+      "size": 14306
+    },
+    {
+      "path": "res/icon_game/banner/nes_kid_niki.webp",
+      "sha256": "f57cc7419d5337438be283fdef95c790b6803c404a09e28312d7b7c39e7f2eba",
+      "size": 27070
+    },
+    {
+      "path": "res/icon_game/Kirby's_adventure.webp",
+      "sha256": "a79c6d9fee11c783b44803d7324d883dd05b4283d885aab3aa44807b4446bfe1",
+      "size": 9950
+    },
+    {
+      "path": "res/icon_game/banner/nes_kirby_s_adventure.webp",
+      "sha256": "b8640b633eab3d17c4e429440dec7519cfdc492957183244faace6b3d3753584",
+      "size": 22064
+    },
+    {
+      "path": "res/icon_game/Lode Runner (J) [p1].webp",
+      "sha256": "cd577a0e6e57b1cd4417e8158838a42a97dffb61a7f5fa35e58fc0bace3ff738",
+      "size": 13304
+    },
+    {
+      "path": "res/icon_game/banner/nes_lode_runner.webp",
+      "sha256": "cfb3341df4446318f78133df5d1ddd6ccb908b1b82aaa8856e73361f923628ed",
+      "size": 10780
+    },
+    {
+      "path": "res/icon_game/Metal Storm (U).webp",
+      "sha256": "378fbff2e9defe8e51c8beef5becbb64e79d9ca99bd777653289fe6deefa5cdb",
+      "size": 15482
+    },
+    {
+      "path": "res/icon_game/banner/nes_metal_storm.webp",
+      "sha256": "9f749d0a568cff8761427fe89993f1d807baa56183d3001af323334a3d64b2ac",
+      "size": 40184
+    },
+    {
+      "path": "res/icon_game/Terminator 2 - Judgement Day (U).webp",
+      "sha256": "6155e4fe0692e4e1bc26897d722318fa41f968bd063672e3792d331fd13a4816",
+      "size": 8664
+    },
+    {
+      "path": "res/icon_game/banner/nes_terminator_2_judgement_day.webp",
+      "sha256": "d8cdbcc5ff1b8498d71705092f5eb075ab038487e61f99b23dc627ead8d86fef",
+      "size": 12482
+    },
+    {
+      "path": "res/icon_game/Transformers - Comvoy no Nazo [p1].webp",
+      "sha256": "f4b0b0d1b152bf8c6c2923896bdcbbbe814ab4b5c88439212aff8ddc26e2aae1",
+      "size": 16800
+    },
+    {
+      "path": "res/icon_game/banner/nes_transformers.webp",
+      "sha256": "27e0bb9a9ba2a73048b3a97b8ce817e39c5ca781931e9502f4018a1a4abf0c0f",
+      "size": 42750
+    },
+    {
+      "path": "res/icon_game/metroid.webp",
+      "sha256": "209bfc35724f25355b578b4a6361cdb3d103d935392798f5178098c4cb664030",
+      "size": 7760
+    },
+    {
+      "path": "res/icon_game/banner/nes_metroid.webp",
+      "sha256": "24146e3ba24b817f6a30061d0f11d44e34c5ea2958481dd949e294ae50032797",
+      "size": 20222
+    },
+    {
+      "path": "res/icon_game/Power Blade (U) [!].webp",
+      "sha256": "f77029712a27aa4b309de5c2799d5f20b7be98f0ca23a3399377d1013714ae2f",
+      "size": 15016
+    },
+    {
+      "path": "res/icon_game/banner/nes_power_blade.webp",
+      "sha256": "dd88c63de2622c620faf4b1387148cc19110806e3e2b4b9e56a3769185564ace",
+      "size": 43716
+    },
+    {
+      "path": "res/icon_game/Batman - Return of the Joker (U).webp",
+      "sha256": "aea3d6e448093b994be7f61813aeb997dc646dffa35894e814576d2e1de272a5",
+      "size": 16956
+    },
+    {
+      "path": "res/icon_game/banner/nes_batman.webp",
+      "sha256": "af61ea9558d8cd2db74744f94da6975a4e61a4c9e8cdc7ea70d8447068fc71bc",
+      "size": 48586
+    },
+    {
+      "path": "res/icon_game/Superman (U).webp",
+      "sha256": "d510c0f1f67636f2bb505461917b0b39fbfe192f821d465514e79ef33b2f4256",
+      "size": 18424
+    },
+    {
+      "path": "res/icon_game/banner/nes_superman.webp",
+      "sha256": "1b2540ba29620ab1dfb192f5c1b4e8f5a9d897c23c227705afc1af8f661b7efc",
+      "size": 53680
+    },
+    {
+      "path": "res/icon_game/Rygar.webp",
+      "sha256": "b5f10811a470645c2cfdc7b617b2f4ee02f1340ade7d510342c8dc15705e837e",
+      "size": 13396
+    },
+    {
+      "path": "res/icon_game/banner/nes_rygar.webp",
+      "sha256": "b189bb59076bc86b82530f6a00aad886605a8d49013cb9ba6cef1e4567d6e547",
+      "size": 39878
+    },
+    {
+      "path": "res/icon_game/Rush'n Attack (U).webp",
+      "sha256": "c050d88b8b16ab338de2eb1c7d909ab3e9869404871173db0a52d6a2bdb5cfcb",
+      "size": 13624
+    },
+    {
+      "path": "res/icon_game/banner/nes_rush_n_attack.webp",
+      "sha256": "cc7049176f4105369826970b8703462059febaa7b642c3963ce2270bdf570cea",
+      "size": 21372
+    },
+    {
+      "path": "res/icon_game/Tom & Jerry (and Tuffy) (U).webp",
+      "sha256": "312b7dcf3cd1666df399c9a639fb0c2e602ac925d98aeec11c44cb3c06f81413",
+      "size": 11650
+    },
+    {
+      "path": "res/icon_game/banner/nes_tom_jerry.webp",
+      "sha256": "63c7374423099647a5ef19da14ea8b28d529286ea9a7113bcc21eee2a8c64e35",
+      "size": 25928
+    },
+    {
+      "path": "res/icon_game/Fester's Quest (U).webp",
+      "sha256": "875e908cad97e3449ae058cbb52a5753cc03862231f724cd8c1390310f008863",
+      "size": 11652
+    },
+    {
+      "path": "res/icon_game/banner/nes_fester_quest.webp",
+      "sha256": "196389a699a2286802e1c5aa727f50ac5b83ca41cb98b0a268436a09682e87b5",
+      "size": 35248
+    },
+    {
+      "path": "res/icon_game/Faxanadu.webp",
+      "sha256": "9becadd37fddb63ba98a9bf5f5438156f6c577539b5aacac5df3bc8298ac0981",
+      "size": 10488
+    },
+    {
+      "path": "res/icon_game/banner/nes_faxanadu.webp",
+      "sha256": "745a7e8a4dfe5fbca92382305d02bddc9195ff750a0f570976699fd38d7b1784",
+      "size": 30070
+    },
+    {
+      "path": "res/icon_game/Dragon_warrior3.webp",
+      "sha256": "22fa25b2496c443424d7d44ec1770222b9971f4d269f28620aa49152d09c3f23",
+      "size": 13264
+    },
+    {
+      "path": "res/icon_game/banner/nes_dragon_warrior_3.webp",
+      "sha256": "4226b6b7d8cafe0d99d9c0d6fc7a012779ffb49b4634db2e1a8eee204b9af685",
+      "size": 18704
+    },
+    {
+      "path": "res/icon_game/Bionic Commando (U).webp",
+      "sha256": "446dcb391bdfa7473ee1b74e204b02d782f266ad0a17cbc258fa0ad9c17589da",
+      "size": 16466
+    },
+    {
+      "path": "res/icon_game/banner/nes_bionic_commando.webp",
+      "sha256": "637887e143004b40f6e54145a9ffd0ea28f0eef7f6abaa7a4b13b5be3d83c950",
+      "size": 48250
+    },
+    {
+      "path": "res/icon_game/Bucky O'Hare (U).webp",
+      "sha256": "3e35f0be4a282e45c406d8b2b4a040433a0f50b187ecff31446f5adddaf8045a",
+      "size": 23978
+    },
+    {
+      "path": "res/icon_game/banner/nes_bucky_o_hare.webp",
+      "sha256": "a28ec57026081572e38388335ada2c2982e35569002b2a75f5c51d5b7b53503a",
+      "size": 75084
+    },
+    {
+      "path": "res/icon_game/Jetman.webp",
+      "sha256": "583c6f5c53634324f2eda407a45f9ad5a92dd3838137a3c843bdd691d7719381",
+      "size": 7214
+    },
+    {
+      "path": "res/icon_game/banner/nes_jetman.webp",
+      "sha256": "c94d1dfb83c2fd8b5cbd923ce041f213361751baf338650d50a1a779edad3ecb",
+      "size": 14724
+    },
+    {
+      "path": "res/icon_game/Demon Sword (U).webp",
+      "sha256": "5ea2c57ca05ac5ccea3b63bb9126368ebfa64056184b0f8d64231418f6e2f093",
+      "size": 16238
+    },
+    {
+      "path": "res/icon_game/banner/nes_demon_sword.webp",
+      "sha256": "f9708f3c00d4c8284f3cd4acefc8b8107f39e1f4b87e35e52d9b6402d3045d02",
+      "size": 36708
+    },
+    {
+      "path": "res/icon_game/Kickle Cubicle (U).webp",
+      "sha256": "e8d6b8c73fc7321491b812c8462e8fd7c60dcca0b5b5ad79fa84da7e6bb982f1",
+      "size": 15094
+    },
+    {
+      "path": "res/icon_game/banner/nes_kickle_cubicle.webp",
+      "sha256": "b4ea2dae9f5363e1e87d636a1038771471aa84c7429f1ae6426eaa2ffc6d8219",
+      "size": 38728
+    },
+    {
+      "path": "res/icon_game/Mitsume ga Tooru (J).webp",
+      "sha256": "37d3b4d1239ab91923677b191282c393f102d297bac34c3268d720c4509bb8cc",
+      "size": 9612
+    },
+    {
+      "path": "res/icon_game/banner/nes_mitsume_ga_tooru.webp",
+      "sha256": "efded8fe4eb692d45582b9fc3725c29174f9ef07981edfee52aaa9e0911bf7b2",
+      "size": 17020
+    },
+    {
+      "path": "res/icon_game/RC Pro-Am (PC10).webp",
+      "sha256": "100fd3c0fa0d43dd776e40b02104d17bc061b58dec8f67ca92c6d7fc5168e68c",
+      "size": 9662
+    },
+    {
+      "path": "res/icon_game/banner/nes_rc_pro_am_1.webp",
+      "sha256": "f6eec1984fa1784bf5dd3b5fd72a450a9f450882fa1e4f6df82b04d9640b5702",
+      "size": 18590
+    },
+    {
+      "path": "res/icon_game/RC Pro-Am 2 (U).webp",
+      "sha256": "0becc56182baf9a64b6836049034d74c704de71733607760ca57c2ab0915ccac",
+      "size": 16736
+    },
+    {
+      "path": "res/icon_game/banner/nes_rc_pro_am_2.webp",
+      "sha256": "6abb6a905c6441a7a59e2ae4b807b9780bf01268b098daab7fa86661d1eddb42",
+      "size": 50636
+    },
+    {
+      "path": "res/icon_game/Skate or Die! (U).webp",
+      "sha256": "2a9b46e4873e44fcabaf089f91658f31580f767dbbb1065c6e72b822e662fe3a",
+      "size": 16476
+    },
+    {
+      "path": "res/icon_game/banner/nes_skate_or_die.webp",
+      "sha256": "9512f8b97d971f597bdeda7ae7df215afebd5b18b1ba9abefae09fba2a3adf03",
+      "size": 34836
+    },
+    {
+      "path": "res/icon_game/Solstice (U).webp",
+      "sha256": "eaf1c17847196dfec2b769cc9aaf43fa45be5c22156a72160b21293a92b636ed",
+      "size": 15972
+    },
+    {
+      "path": "res/icon_game/banner/nes_solstice.webp",
+      "sha256": "ffff0c54be6abf72dca2115669151dd1135f56433f32ee4ed643b72305c6ae9b",
+      "size": 32230
+    },
+    {
+      "path": "res/icon_game/adventures_of_Lolo3.webp",
+      "sha256": "3f6c6689ec3b19d6d83f7ba6e26cf8884d5b875fecf815d66e14582e45780fd1",
+      "size": 16670
+    },
+    {
+      "path": "res/icon_game/banner/nes_adventures_of_lolo_3.webp",
+      "sha256": "1bb2cbcb30ddce126da541cb11f35cd3bec0c78870f32d8b6d85f52667eef04c",
+      "size": 41814
+    },
+    {
+      "path": "res/icon_game/Wizards & Warriors (U).webp",
+      "sha256": "8969238ffb7a4425dc396b1f1ce5a9ca520db9a416f5db0df91e321485757ba8",
+      "size": 17442
+    },
+    {
+      "path": "res/icon_game/banner/nes_wizards_warriors.webp",
+      "sha256": "c33c86bb93dd1951029485f50e71ca157262c6e2ecec1f725d1aa514a45bc1cd",
+      "size": 45030
+    },
+    {
+      "path": "res/icon_game/Wizards & Warriors 3 (U).webp",
+      "sha256": "cf2f467c07d07bcae940c7aa0315d4cd314e9afb1cadc765e40bf2015c40097b",
+      "size": 14444
+    },
+    {
+      "path": "res/icon_game/banner/nes_wizards_warriors_3.webp",
+      "sha256": "4431930afecf7b957f57a24b74b7f3098ad0a39b9d8d44875436bf543f903ee8",
+      "size": 35712
+    },
+    {
+      "path": "res/icon_game/Zombie Nation (U).webp",
+      "sha256": "017b85362fa0e4142739147e30c4dd2cb9c75889ade7980db9ce3386d4f8bb02",
+      "size": 17620
+    },
+    {
+      "path": "res/icon_game/banner/nes_zombie_nation.webp",
+      "sha256": "03a93a482828e64f875a84135d24fff488f39af314a342704a2f52bf39c88118",
+      "size": 57312
+    },
+    {
+      "path": "res/icon_game/Section_z.webp",
+      "sha256": "4c985b71559bc2041d325925101a0b59c758cce39d604465a87475c1c9c5df34",
+      "size": 10750
+    },
+    {
+      "path": "res/icon_game/banner/nes_section_z.webp",
+      "sha256": "0cbd0e580753d6261a095fb8e55574495ce6dd80ec999f5cce17f8a607a16f65",
+      "size": 26106
+    },
+    {
+      "path": "res/icon_game/snes/Aladdin (U) [!].webp",
+      "sha256": "7afebdfde739e418e1f8264dae64a0b6854483956366b7e0e0d771963708cfb8",
+      "size": 10910
+    },
+    {
+      "path": "res/icon_game/banner/snes_aladdin.webp",
+      "sha256": "92c740cacc4e73395bc5c6be6c12017798c954ef7410dde7907bf23a1fe50f5a",
+      "size": 19874
+    },
+    {
+      "path": "res/icon_game/snes/Dixie Kong's Double Trouble (U).webp",
+      "sha256": "3f550b7851886f10883d3bd059304c37b1d408ed37ed5ee7a324f631af0c2f9c",
+      "size": 16788
+    },
+    {
+      "path": "res/icon_game/banner/snes_dixie_kong_s_double_trouble.webp",
+      "sha256": "c0af56b29c1f038e23b0710f321fca148d1a91f60994603e287c1752f3f40daa",
+      "size": 44530
+    },
+    {
+      "path": "res/icon_game/snes/Donkey Kong Country 2-Diddys Kong Quest(U)1.1[!].webp",
+      "sha256": "ea65a8b7e8ce1e57bddd0e5afd2ae4099dab0bb6eaf969b277955821257f71cf",
+      "size": 18142
+    },
+    {
+      "path": "res/icon_game/banner/snes_donkey_kong_country_2_diddys_kong_quest.webp",
+      "sha256": "8ab156a5331bd850cd4cf359af77d0ccb4319902146a31b6a964b38bf6a19e4e",
+      "size": 52596
+    },
+    {
+      "path": "res/icon_game/snes/Donkey Kong Country 3-Dixie K Double Trouble(U)[!].webp",
+      "sha256": "f1e4b27b0a0687a3737718800646c11bd05af2a62084a07bc5cc2165f2d5ed29",
+      "size": 16622
+    },
+    {
+      "path": "res/icon_game/banner/snes_donkey_kong_country_3_dixie_k_double_trouble.webp",
+      "sha256": "db29239811f5b33e88a2c64c10c7abd485976c1e95b477a226c42a5692a40ca4",
+      "size": 44514
+    },
+    {
+      "path": "res/icon_game/snes/Dragon Ball Z - Ultime Menace (F).webp",
+      "sha256": "1de383038ea192308d168cdaa179a832edf840e29cd8c3251318b71a882a119b",
+      "size": 12358
+    },
+    {
+      "path": "res/icon_game/banner/snes_dragon_ball_z_ultime_menace.webp",
+      "sha256": "bf23abdd873c220ca6bea4df7a20f52782b780a23af765b87481c5c5bb4a5d0f",
+      "size": 32910
+    },
+    {
+      "path": "res/icon_game/snes/Earthbound (U).webp",
+      "sha256": "22cfb6edb1bcef7bb485fde7f2a2d6de973be80f09f5fa65c6ed93f8f57b877d",
+      "size": 10394
+    },
+    {
+      "path": "res/icon_game/banner/snes_earthbound.webp",
+      "sha256": "407f2faff2efd9732803526f0fc1f9db55925e0986b53438095b5ee0e8afa4b0",
+      "size": 19892
+    },
+    {
+      "path": "res/icon_game/snes/Goof Troop (U) [!].webp",
+      "sha256": "6b8181797889813b019b1ed9c28ebeedbfb210b8d5be9040367127d2a99d6eb6",
+      "size": 10990
+    },
+    {
+      "path": "res/icon_game/banner/snes_goof_troop.webp",
+      "sha256": "3754576097ad9502f6b32e96cbbeb3b5b6dfeec73bb1be484fcd16228c9dbdbd",
+      "size": 48912
+    },
+    {
+      "path": "res/icon_game/snes/Kirby Super Star (U) [!].webp",
+      "sha256": "be47ae972196698be168f51bc32556b7c5f9f56f314d63af0f2ab5e94e30ac9c",
+      "size": 12708
+    },
+    {
+      "path": "res/icon_game/banner/snes_kirby_super_star.webp",
+      "sha256": "33432f5668cf148d1704495fb922f00caaf004ad1f9dd5f31dbe6afe750a6200",
+      "size": 22250
+    },
+    {
+      "path": "res/icon_game/snes/Kirby's Dream Land 3 (U).webp",
+      "sha256": "68b217930fa2e0efa3f2d0819cdc5686cc5df324c7c00b7fdf65248b6379caef",
+      "size": 12938
+    },
+    {
+      "path": "res/icon_game/banner/snes_kirby_s_dream_land_3.webp",
+      "sha256": "20b71eae6cd15e0e00b66bb8b8aee4431c47524a4fd033e8d24227fd951e0ac7",
+      "size": 36004
+    },
+    {
+      "path": "res/icon_game/snes/Lion King, The (U).webp",
+      "sha256": "009ca7d6ba199ee1e99f615819c09659562bb6c64fabebc91aa687040da8bfec",
+      "size": 9930
+    },
+    {
+      "path": "res/icon_game/banner/snes_the_lion_king.webp",
+      "sha256": "e34a3465d10b255ce4c1ed6cedf6588c3fe3a4a1152d55938a3f4c9baa351aba",
+      "size": 18994
+    },
+    {
+      "path": "res/icon_game/snes/Mega Man X 2 (U).webp",
+      "sha256": "cfcc4a4341d5383d366255c82d9e0bf2b601cfc8bd44f7d4442714a3eb4ed2e1",
+      "size": 11256
+    },
+    {
+      "path": "res/icon_game/banner/snes_mega_man_x_2.webp",
+      "sha256": "ed7c2af2332b5862fef5cfa11f87cd90ebae8544f929f09e3487bab7bcddaa92",
+      "size": 23998
+    },
+    {
+      "path": "res/icon_game/snes/Mega Man X 3 (U).webp",
+      "sha256": "a13e22083b0458a081cd1f8bd605f76a62633bb90e1417cde02b8dab904fc946",
+      "size": 13630
+    },
+    {
+      "path": "res/icon_game/banner/snes_mega_man_x_3.webp",
+      "sha256": "9feb70fdc6177a10fa775a5dd4cabe58a23e870852ade63db2060cb0d94bcc66",
+      "size": 31818
+    },
+    {
+      "path": "res/icon_game/snes/Mortal Kombat (U).webp",
+      "sha256": "ec5737b1cde81fdbcc2cbde5890a301fa5db4981833659eba029d2e12f52e6de",
+      "size": 14706
+    },
+    {
+      "path": "res/icon_game/banner/snes_mortal_kombat.webp",
+      "sha256": "674d04ed02b3496d79cf40424c0d8b22f57de55cbf6f08bdff81dfd10a3a9584",
+      "size": 33422
+    },
+    {
+      "path": "res/icon_game/snes/Ms. Pac-Man (U).webp",
+      "sha256": "426ac7c9682e5501f8059536403dc5c99379bce588dab7aaa5b8e378c68785b4",
+      "size": 11106
+    },
+    {
+      "path": "res/icon_game/banner/snes_ms_pac_man.webp",
+      "sha256": "935641e70eb1bcb6f077a8c449d85ecc692017d25c62d357243e736816a06919",
+      "size": 19284
+    },
+    {
+      "path": "res/icon_game/snes/Sonic the Hedgehog (Unl) [p1].webp",
+      "sha256": "79564c2f9eefc093f61691ac5816ae62316d3ae39cfbd83bd74ca1762728c202",
+      "size": 14180
+    },
+    {
+      "path": "res/icon_game/banner/snes_sonic_the_hedgehog.webp",
+      "sha256": "6f6dd3d424d43d4a4a387cd293eaae7235fe6267b111661118c8d6413dde7f7e",
+      "size": 26872
+    },
+    {
+      "path": "res/icon_game/snes/Spider-Man (U).webp",
+      "sha256": "98953dfbae27382bcb2b494677401305fd6ad5651190fbadc6e4f6470964b07e",
+      "size": 20358
+    },
+    {
+      "path": "res/icon_game/banner/snes_spider_man.webp",
+      "sha256": "180bf153d85461407101fd924b1b69fe7bf98993847b23a74618ce740815f3ef",
+      "size": 56050
+    },
+    {
+      "path": "res/icon_game/snes/Super Bomberman 4 (J).webp",
+      "sha256": "c51eee5ad4ad95168fc507ee85c993c880e09db6c39dc0e0fc4f986df64ece89",
+      "size": 14836
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_bomberman_4.webp",
+      "sha256": "10e97d9eb9f6891cd942415b13ae46a606b2c2b6b883777ccf07af4ac6189fe3",
+      "size": 37110
+    },
+    {
+      "path": "res/icon_game/snes/Super Bomberman 5 (J).webp",
+      "sha256": "e3bf8e1ba81079b12a939348659cc82912d74df1920925ec87b858f7efbb0552",
+      "size": 17246
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_bomberman_5.webp",
+      "sha256": "f4dab899f8298f8fb8501fb9c196b44186e2aa2e72402817ca1c5f80a563cd37",
+      "size": 61632
+    },
+    {
+      "path": "res/icon_game/snes/Super Donkey Kong 3 (V1.0) (J).webp",
+      "sha256": "c5dceb1a75789dcb133e4a81594a99853cf1a8afe91ec87b84247f999f724300",
+      "size": 14700
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_donkey_kong_3.webp",
+      "sha256": "39e238d0263339cdc37567a7171af55096788ddc741cc35d8f570a986ef6e044",
+      "size": 41662
+    },
+    {
+      "path": "res/icon_game/snes/Super Mario All-Stars & World (E) [!].webp",
+      "sha256": "25b7e3127ab711a8684df6ac22d60bbee222d601e2fd3adc64f9d411c95d67e8",
+      "size": 12630
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_mario_all_stars_world.webp",
+      "sha256": "adbae2b45e959ef6c6178f94198f70933540c55c895adc3b243e932510e823ef",
+      "size": 29232
+    },
+    {
+      "path": "res/icon_game/snes/Super Mario All-Stars (U) [!].webp",
+      "sha256": "d54bd1712bbe9a3273a5c2e6d3559afc27648cff25a880c3c383903d988ea6bc",
+      "size": 16050
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_mario_all_stars.webp",
+      "sha256": "4138c674a92c142fc2942c281cfdbca60b045a27108b8cd978a03d1447051657",
+      "size": 35784
+    },
+    {
+      "path": "res/icon_game/snes/Super Mario RPG - Legend of the Seven Stars (U) [!].webp",
+      "sha256": "4c971cfe027f3df9145847ab108132df1260bf634c8ba85a170ec4a18e2ed8a2",
+      "size": 15342
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_mario_rpg_legend_of_the_seven_stars.webp",
+      "sha256": "b20f379b6bcc026b94286469e1ace4d54371a8bb8c2bf0dda9f6d8236d671572",
+      "size": 29820
+    },
+    {
+      "path": "res/icon_game/snes/Super Mario World 2 - Yoshi's Island (U) (V1.1).webp",
+      "sha256": "2d14ff2c91934eb063520d45141c36e9a24cfca72599b4e66d2e847752d6bb94",
+      "size": 14504
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_mario_world_2_yoshi_s_island.webp",
+      "sha256": "58f0b68acea9606e2743c85c14fb31ff7c1e49f38588ca19ddb3eb17f14fd362",
+      "size": 30024
+    },
+    {
+      "path": "res/icon_game/snes/Super Punch-Out!! (U).webp",
+      "sha256": "1d2b008bce263e7b1785e17f68952b8868bc9b96af63a23dc4ef2402267ddf8b",
+      "size": 12626
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_punch_out.webp",
+      "sha256": "4edaa99bab409986e9b15d0937a3562ecbf908e27fb1826b52ba171e7ee36b16",
+      "size": 28288
+    },
+    {
+      "path": "res/icon_game/snes/Superstar Soccer 2 - Ronaldinho 97 (U) [p1][!].webp",
+      "sha256": "f8b0fc9a7896476bd7e42182ffd6f4b17fc51474f569382a422a1f55a4ce07ab",
+      "size": 15868
+    },
+    {
+      "path": "res/icon_game/banner/snes_superstar_soccer_2_ronaldinho_97.webp",
+      "sha256": "b7cd7731101a6d06158cb62cfa588767874a84ab2da73a8554a9f7f5ae962a20",
+      "size": 43072
+    },
+    {
+      "path": "res/icon_game/snes/Ultimate Mortal Kombat 3 (U).webp",
+      "sha256": "0a0602482ad25f325d076e49311aa50002475b0d176092481c325ab49bda8c28",
+      "size": 14736
+    },
+    {
+      "path": "res/icon_game/banner/snes_ultimate_mortal_kombat_3.webp",
+      "sha256": "be6dfe0ed0d087cbcfc8bc8e398f4c6c18057a446e30b932e501de9528012be9",
+      "size": 31582
+    },
+    {
+      "path": "res/icon_game/snes/X-Men - Mutant Apocalypse (U).webp",
+      "sha256": "343e6cfb64b7f64340e94bd0a96b82405bd3e075f161cba0072cc3f90d602192",
+      "size": 15440
+    },
+    {
+      "path": "res/icon_game/banner/snes_x_men_mutant_apocalypse.webp",
+      "sha256": "78d1cf25f96cd5b714504cf89e55069045424d5f704c8f98a653c9d51c0fe182",
+      "size": 27354
+    },
+    {
+      "path": "res/icon_game/gba/Boukyaku no Senritsu (J)(Independent).webp",
+      "sha256": "578dc616c73464f7558c99d6d46136f7d4317deda1cf107689e68df7470cf2bb",
+      "size": 8352
+    },
+    {
+      "path": "res/icon_game/banner/gba_boukyaku_no_senritsu.webp",
+      "sha256": "9c3f45e53f140a1c0348e14dbcf4280f4f6c813f71238169291a183298b87ff3",
+      "size": 28260
+    },
+    {
+      "path": "res/icon_game/gba/Classic NES - Super Mario Bros. GBA.webp",
+      "sha256": "a87ed792684108786950600438a13a7bd30c67fdd560c3e50be27ff34adb653f",
+      "size": 10138
+    },
+    {
+      "path": "res/icon_game/banner/gba_classic_nes_super_mario_bros.webp",
+      "sha256": "3442e757626fffdcf3d543fcc22a53beb3a3ca7440dbe9af42914400df790ce9",
+      "size": 16992
+    },
+    {
+      "path": "res/icon_game/gba/Classic NES - the Legend of Zelda GBA.webp",
+      "sha256": "b82ac4fde7315cafdf654165fa78453cb520c097fc1e709ad5166c53cfdedded",
+      "size": 5410
+    },
+    {
+      "path": "res/icon_game/banner/gba_classic_nes_the_legend_of_zelda.webp",
+      "sha256": "477c35298c74bac780984b0968fb7f599fccdaf0782a09859a8f15524310b0b4",
+      "size": 19200
+    },
+    {
+      "path": "res/icon_game/gba/Donkey Kong Country 3 GBA.webp",
+      "sha256": "6abbded7ad29b8f232b3b7ecb60b2470f04d08c4a1bca97be89fac28f70bb008",
+      "size": 15696
+    },
+    {
+      "path": "res/icon_game/banner/gba_donkey_kong_country_3.webp",
+      "sha256": "8d8317eaf9254e596a320bbb5bd7634536f8434c9bf5e5042383b51bd58a69c2",
+      "size": 34580
+    },
+    {
+      "path": "res/icon_game/gba/Donkey Kong Country GBA.webp",
+      "sha256": "ad3065de8461f43a4d6cae895e4a1aeec8c302e56ed9da5c6d8ba805cf6876d2",
+      "size": 17018
+    },
+    {
+      "path": "res/icon_game/banner/gba_donkey_kong_country.webp",
+      "sha256": "eb1b87f132eacffa11cced70a7c87f94c136eeef6bbd22e325847ea6bc432296",
+      "size": 35234
+    },
+    {
+      "path": "res/icon_game/gba/Dragonball GT - Transformation GBA.webp",
+      "sha256": "34a2760b5d87ac3afbadc0dae0b535c0c8a43da82a616a9d687f9645f6cf725f",
+      "size": 14104
+    },
+    {
+      "path": "res/icon_game/banner/gba_dragonball_gt_transformation.webp",
+      "sha256": "96ba8bc544accc98fdad28d76c1317684b9aa43ac853fc510389e86d180f8257",
+      "size": 35904
+    },
+    {
+      "path": "res/icon_game/gba/Dragonball Z - the Legacy of Goku GBA.webp",
+      "sha256": "bc6a9175d03bf737a7233fd84f9d32f26d06026d2db4fa41c1da4f879cf21472",
+      "size": 12324
+    },
+    {
+      "path": "res/icon_game/banner/gba_dbz_legacy_of_goku.webp",
+      "sha256": "2e239bcb80e4211f65704111162a44f3b8aefa89e00142ea8aa1651cee86418e",
+      "size": 41456
+    },
+    {
+      "path": "res/icon_game/gba/FIFA 2007 GBA.webp",
+      "sha256": "44cdc5124c6cdab3234b622a061960b5552a285c5015fcd87153c88b2c0363a6",
+      "size": 11870
+    },
+    {
+      "path": "res/icon_game/banner/gba_fifa_2007.webp",
+      "sha256": "400969db382b6724f4dda6edc87d72ce7f342c26b8ab609c2dc95c2d15096437",
+      "size": 28748
+    },
+    {
+      "path": "res/icon_game/gba/Grand Theft Auto Advance (U).webp",
+      "sha256": "9b9ea3758550cd8022f1cda6fd3163313b3b6c04f92d42681638c55b2c4544b7",
+      "size": 10026
+    },
+    {
+      "path": "res/icon_game/banner/gba_grand_theft_auto_advance.webp",
+      "sha256": "ec85952cc785745b8afb065172a1ad2e5d813e4a6e4f7fc9d2ab7ef3a6621f39",
+      "size": 17760
+    },
+    {
+      "path": "res/icon_game/gba/Kirby - Nightmare in Dreamland (U) [!].webp",
+      "sha256": "3ff00daa7da19d13280319abae86e1f4ce195b421bf7be56a7fb5cda4239661f",
+      "size": 6920
+    },
+    {
+      "path": "res/icon_game/banner/gba_kirby_nightmare_in_dreamland.webp",
+      "sha256": "bc4dab1d3e07db39fe02f8c864bd192e36e2f6134898148c82e862ac24fcbd10",
+      "size": 13558
+    },
+    {
+      "path": "res/icon_game/gba/Kirby And The Amazing Mirror (E)(Rising Sun).webp",
+      "sha256": "50295d2c3c953eba6795491304872619041f4830acd2950eb2b80d5e17ac6aaf",
+      "size": 14698
+    },
+    {
+      "path": "res/icon_game/banner/gba_kirby_and_the_amazing_mirror.webp",
+      "sha256": "8516d3e68046c6dd82088c4bbb69dfc6b50f40ae5e4a09ecd1ef3f265058f2b0",
+      "size": 33684
+    },
+    {
+      "path": "res/icon_game/gba/Legend of Zelda, The - A Link To The Past Four Swords (U) [!].webp",
+      "sha256": "90750055570dade6b88fc077c98d46295b24387cc9634da85d2a1ffa221c69c0",
+      "size": 13808
+    },
+    {
+      "path": "res/icon_game/banner/gba_the_legend_of_zelda_a_link_to_the_past_four_swords.webp",
+      "sha256": "b00e3cd5204dd10012650192243e65bb3dfcff2c81f3843cb22e2fe83eae1a1e",
+      "size": 21740
+    },
+    {
+      "path": "res/icon_game/gba/Madagascar (E)(Rising Sun).webp",
+      "sha256": "ce1bf27411401c52d2f4dd76bbc97afa588527e7379b871b05e0ffeda7adda77",
+      "size": 15924
+    },
+    {
+      "path": "res/icon_game/banner/gba_madagascar.webp",
+      "sha256": "fcebfc8ba50b862715a7c81b44a7454cd558e26ccc13c389377512d105fa1043",
+      "size": 41292
+    },
+    {
+      "path": "res/icon_game/gba/Mario & Luigi - Superstar Saga (U).webp",
+      "sha256": "54ceca3e9923dcfaf6d435671e9f8655446becfa24120678640d219364717504",
+      "size": 22550
+    },
+    {
+      "path": "res/icon_game/banner/gba_mario_luigi_superstar_saga.webp",
+      "sha256": "39ed4e0eca2c822341a4994fa29260afca7d65f7bb3789c010806d86b3261cd7",
+      "size": 46098
+    },
+    {
+      "path": "res/icon_game/gba/Mario Party Advance (U).webp",
+      "sha256": "2d11f28b31b3de52aee5387606dc48fc15fe7b2e32250764341283f0f896848f",
+      "size": 14214
+    },
+    {
+      "path": "res/icon_game/banner/gba_mario_party_advance.webp",
+      "sha256": "f25f9948116759ab7697abc2592acf43247b4cd4c8063f770ece9bccf4ef2f41",
+      "size": 34558
+    },
+    {
+      "path": "res/icon_game/gba/Mortal Kombat Advance (U).webp",
+      "sha256": "a8b61fc7d2398605fcdd54438eed3e630009e0c22eb6ac19d7a5390e8707f9e8",
+      "size": 5718
+    },
+    {
+      "path": "res/icon_game/banner/gba_mortal_kombat_advance.webp",
+      "sha256": "9e0898d49d224f0a5ca9a5f6a5027fef68b2ac3a8ab0a2480b491c819ce0521d",
+      "size": 12004
+    },
+    {
+      "path": "res/icon_game/gba/Mother 3 (Eng. Translation 1.1).webp",
+      "sha256": "b66c6715db72cc577523b8c19b780fc7ac3928be960be5f0525dfa0844b9089e",
+      "size": 11382
+    },
+    {
+      "path": "res/icon_game/banner/gba_mother_3.webp",
+      "sha256": "b63186594cc430a1a0f83b7a77daf26bb937b667b4371b9635d18d210dc37448",
+      "size": 23874
+    },
+    {
+      "path": "res/icon_game/gba/Naruto - Ninja Council (U).webp",
+      "sha256": "dd5c7e6371743b9b337a45a4c6d6f0fb04fbf90969be1359fce2729a48714527",
+      "size": 13808
+    },
+    {
+      "path": "res/icon_game/banner/gba_naruto_ninja_council.webp",
+      "sha256": "12f1997add2cb9d2c58730a9aa684266907d711165eaeef7c01967c510c699de",
+      "size": 29786
+    },
+    {
+      "path": "res/icon_game/gba/One Piece - Going Baseball Haejeok Yaku (K)(Independent).webp",
+      "sha256": "9a4299b65637d7431a4d1d2f04b315dc1e0089ac060682ed42f5ff62e16c78ec",
+      "size": 19844
+    },
+    {
+      "path": "res/icon_game/banner/gba_one_piece_going_baseball_haejeok_yaku.webp",
+      "sha256": "cb5c7d49ee841c01852ae9ad63310146e9d0ba59f9667118f220407e70a446d0",
+      "size": 54962
+    },
+    {
+      "path": "res/icon_game/gba/Pokemon - Leaf Green Version (U) (V1.1).webp",
+      "sha256": "a35b34d0058a49cad9c734917aed3dc3433ceca6b83b7f3fc2d305253d062553",
+      "size": 11078
+    },
+    {
+      "path": "res/icon_game/banner/gba_pokemon_leaf_green_version.webp",
+      "sha256": "98f5fa1a85a12dce7eda7234931da85ab3e4539bbb098ebf812d909489486282",
+      "size": 25684
+    },
+    {
+      "path": "res/icon_game/gba/Pokemon - Ruby Version (U) (V1.1).webp",
+      "sha256": "5206c4da19892611facd078c4676c8d905be8e87e1b905ba729373b59a0a3107",
+      "size": 10610
+    },
+    {
+      "path": "res/icon_game/banner/gba_pokemon_ruby_version.webp",
+      "sha256": "4bf61363145ca868fe9492c1135a4307a4694268f1e188a90fef4bebbf1e5c24",
+      "size": 19312
+    },
+    {
+      "path": "res/icon_game/gba/Pokemon - Sapphire Version (U) (V1.1).webp",
+      "sha256": "25dce109f22779babd282b0a32cfa2baea985f17ccac1231fb0c6e6a28a17356",
+      "size": 9004
+    },
+    {
+      "path": "res/icon_game/banner/gba_pokemon_sapphire_version.webp",
+      "sha256": "73af3c7e2762d1c8005718de62787e7d00faaadc60c6b876cb04be289136b48c",
+      "size": 19118
+    },
+    {
+      "path": "res/icon_game/gba/Pokemon Mystery Dungeon - Red Rescue Team (U).webp",
+      "sha256": "302d48ea35a2c8ceabaa8ae673758e117e1967f0e8a506610fa15f854892532b",
+      "size": 17532
+    },
+    {
+      "path": "res/icon_game/banner/gba_pokemon_mystery_dungeon_red_rescue_team.webp",
+      "sha256": "db3c414d2c88e6ce5dbbc3b1a06ec429cebb110b14507c87898e62b1ca57776e",
+      "size": 26166
+    },
+    {
+      "path": "res/icon_game/gba/Pokemon White Version by MB Hacks (Blue Hack)_GoombaV2.2.webp",
+      "sha256": "09a6b48848858b0ad1c934ffe0c48d4171a418af80cfdd4c239bc15fe2d4775c",
+      "size": 10576
+    },
+    {
+      "path": "res/icon_game/banner/gba_pokemon_blue_version.webp",
+      "sha256": "09d9818b0e0929711bb6d4a3ac8b4ca37f7ea851ac967140f58767f70d222726",
+      "size": 26752
+    },
+    {
+      "path": "res/icon_game/gba/Power Pro Kun Pocket 7 (J)(Caravan).webp",
+      "sha256": "182480e06aa0e417fed5c91f8e3ad049177aa9b458b754120e698d9c68e15730",
+      "size": 8502
+    },
+    {
+      "path": "res/icon_game/banner/gba_power_pro_kun_pocket_7.webp",
+      "sha256": "e7806aa8c802122f8e9ecc9a59e7f4cdee106998c0509f01a0bf1db4e23a9c71",
+      "size": 16790
+    },
+    {
+      "path": "res/icon_game/gba/Robots (E)(Caravan).webp",
+      "sha256": "2d9f65ae9ac5c33282af4f25b959733df9ce924ee8fdcb76411d7d965bee408c",
+      "size": 15016
+    },
+    {
+      "path": "res/icon_game/banner/gba_robots.webp",
+      "sha256": "8a4a9b00f2376fcd886834b387fd10afe16c1b7ebfcc9e3a0cc519c0b8b14bdc",
+      "size": 37108
+    },
+    {
+      "path": "res/icon_game/gba/Super Mario Advance (U) [!].webp",
+      "sha256": "e2aaf9d294557f469aff901deccfb721fe34a1a9ff4dfd69c4e954c77c0fd1c1",
+      "size": 13854
+    },
+    {
+      "path": "res/icon_game/banner/gba_super_mario_advance.webp",
+      "sha256": "867542da79bb8b8b4a58f23efb174ed2d37c76c97d5b9dbaa42e615f1b5306a0",
+      "size": 23098
+    },
+    {
+      "path": "res/icon_game/gba/Super Mario Advance 2 - Super Mario World (U) [!].webp",
+      "sha256": "bc704d90a27d77401d0067b82dac39640fd088ecebb041ddd05d3d40857b2fe0",
+      "size": 10896
+    },
+    {
+      "path": "res/icon_game/banner/gba_super_mario_advance_2_super_mario_world.webp",
+      "sha256": "b036356242c69cb63df73f43030972390b5b2a4a81aa771d5044a04f50d7508e",
+      "size": 26860
+    },
+    {
+      "path": "res/icon_game/gba/Super Mario Advance 3 - Yoshi's Island (U) [!].webp",
+      "sha256": "19c8efee213781e96062597fd4ee7fb854f7e33aacf5a8b72e75ebe6ca37fc27",
+      "size": 14082
+    },
+    {
+      "path": "res/icon_game/banner/gba_super_mario_advance_3_yoshi_s_island.webp",
+      "sha256": "d7a1fd11c0a9fdd23f0806828b19c29d612348aa79d8f87686355ce935ec121f",
+      "size": 31066
+    },
+    {
+      "path": "res/icon_game/gba/The Simpson's Road Rage (E)(Suxxors).webp",
+      "sha256": "f7c3b8aec21862d88627b98c5968fc73687a867dc3e993db331e0b78c6bc38b9",
+      "size": 10146
+    },
+    {
+      "path": "res/icon_game/banner/gba_the_simpson_s_road_rage.webp",
+      "sha256": "320b8b955e8fa04cbab8c8a18f133c663514cad4f62ebba8c74377d53dcd8268",
+      "size": 29812
+    },
+    {
+      "path": "res/icon_game/gba/Wario Land 4 (UE) [!].webp",
+      "sha256": "84608f8da5218d9139c4ec12770a9054fb1390b4d59e8571f4d64b94b6f925ff",
+      "size": 20788
+    },
+    {
+      "path": "res/icon_game/banner/gba_wario_land_4.webp",
+      "sha256": "ff81620e408214d58d2f519e77c95568f96f52f4bed2c6a4e5da0d2d43f2d5dc",
+      "size": 53448
+    },
+    {
+      "path": "res/icon_game/genesis/Altered Beast (JU) (REV 01) [!].webp",
+      "sha256": "e4b152db3d0c58e863e3e01d3f8584607d2fd7c440ea5f9bdf843e291f9a6d89",
+      "size": 15286
+    },
+    {
+      "path": "res/icon_game/banner/genesis_altered_beast.webp",
+      "sha256": "e0d4942892d66aabf52328a735aa696edc92c9e82a540bb492dc519306d90794",
+      "size": 34660
+    },
+    {
+      "path": "res/icon_game/genesis/Batman (E).webp",
+      "sha256": "c0bb6706f158bee25a0c8118b903a98e8b462f2f6b89729040eeb68dffbec599",
+      "size": 10156
+    },
+    {
+      "path": "res/icon_game/banner/genesis_batman.webp",
+      "sha256": "d91948256fa273b606d3ec32e9929255d3565f5a799c700be0d1b1c8eb3705a2",
+      "size": 24658
+    },
+    {
+      "path": "res/icon_game/genesis/Dune - The Battle for Arrakis (E).webp",
+      "sha256": "3438caca1cdb6ec7746cc406d37c54829e33fb532f85be9ef210695bb4b9859e",
+      "size": 16124
+    },
+    {
+      "path": "res/icon_game/banner/genesis_dune_the_battle_for_arrakis.webp",
+      "sha256": "813e367004682033bad1f70615c75a4e2b3b9da0316659de2d6343897d37e84f",
+      "size": 36714
+    },
+    {
+      "path": "res/icon_game/genesis/Mega Man - The Wily Wars (E).webp",
+      "sha256": "38b24313c603fee439b1e0a2855b6576f04a48f6de736361b5500af3b0f2f555",
+      "size": 15924
+    },
+    {
+      "path": "res/icon_game/banner/genesis_mega_man_the_wily_wars.webp",
+      "sha256": "4d5d913712cbdc4cd5c4b6316a043e270a6c8cb897330f96295c63c93b5d7c6f",
+      "size": 38202
+    },
+    {
+      "path": "res/icon_game/banner/genesis_mortal_combat_5.webp",
+      "sha256": "1526962b2ee49c9d8018cd7a3c14d7738f658bb8532186e522ee028ac210d75d",
+      "size": 27036
+    },
+    {
+      "path": "res/icon_game/genesis/Mortal Kombat (JUE) (REV 00) [!].webp",
+      "sha256": "aab088304e33d05e4008e6f552c142194de6919d48638c0385377bf6485c0cf2",
+      "size": 7722
+    },
+    {
+      "path": "res/icon_game/banner/genesis_mortal_kombat.webp",
+      "sha256": "defc7376324a20b331d741113f01446cf9cbe60f3f5561c964c1ae90e946655e",
+      "size": 42232
+    },
+    {
+      "path": "res/icon_game/genesis/Mortal Kombat 3 (4) [!].webp",
+      "sha256": "8dcea1117170b20c9e1fafda775276db19f8edfeb194ee6c81aa2c9f91b45740",
+      "size": 5664
+    },
+    {
+      "path": "res/icon_game/banner/genesis_mortal_kombat_3.webp",
+      "sha256": "2629757a9e8e62470a17b2d556e1c563f9474f231b526e4294b9589ddae78de5",
+      "size": 11454
+    },
+    {
+      "path": "res/icon_game/genesis/Pac-Man 2 - The New Adventures (U) [!].webp",
+      "sha256": "b7bb425e8662a2775124f118cdc93f8d40805567873e085ba454bd76c86d0456",
+      "size": 14904
+    },
+    {
+      "path": "res/icon_game/banner/genesis_pac_man_2_the_new_adventures.webp",
+      "sha256": "809522681facc7ff3132aa4c31342efd390f4975acbf424cc9588ee3eace01a1",
+      "size": 30124
+    },
+    {
+      "path": "res/icon_game/genesis/Quack Shot Starring Donald Duck (JUE) (REV 01) [!].webp",
+      "sha256": "cd7cafa547bff8fb20d2ebb32e5ea6a131e1b033c29352db2c862580c4d69f5b",
+      "size": 15260
+    },
+    {
+      "path": "res/icon_game/banner/genesis_quack_shot_starring_donald_duck.webp",
+      "sha256": "eaf261e182abcfa28a053f9e59f8c7bf38e472decbf9706358399ecaf778e3db",
+      "size": 41024
+    },
+    {
+      "path": "res/icon_game/genesis/Rambo III (JUE) (REV 00).webp",
+      "sha256": "cf2628c18ce0184eafac1930b21cf6e186cc818e081e729d5c4ff196768e5352",
+      "size": 14064
+    },
+    {
+      "path": "res/icon_game/banner/genesis_rambo_iii.webp",
+      "sha256": "ef306e667cbc95b4b05a0a1477c97db5fe89d5ffae14be2bff82f29a9f083247",
+      "size": 38114
+    },
+    {
+      "path": "res/icon_game/genesis/Road Rash 3 (UEJ) [!].webp",
+      "sha256": "0c4f739b29ea83da77b3a5c55bb27f4075e77c8d3e4a3de52bd4047ed5394c3e",
+      "size": 13462
+    },
+    {
+      "path": "res/icon_game/banner/genesis_road_rash_3.webp",
+      "sha256": "ace4c9008e8cd10113db0298f059ffc9f311dd723ca95b0ca4117088096539e7",
+      "size": 24232
+    },
+    {
+      "path": "res/icon_game/genesis/Sonic and Knuckles (JUE) [!].webp",
+      "sha256": "1c446572a634ff6ac26025a796d3849c011f7578f17701e8520cd884240d59ef",
+      "size": 6840
+    },
+    {
+      "path": "res/icon_game/banner/genesis_sonic_and_knuckles.webp",
+      "sha256": "478390f5ccae220cb7a3d72e295b83eff3d1be073ecea6e95b1194fbb69eb6c1",
+      "size": 45324
+    },
+    {
+      "path": "res/icon_game/genesis/Sonic and Knuckles & Sonic 2 (JUE) [!].webp",
+      "sha256": "1a7ab87f93df840318707c414a8280942ceeb91baa6b38d28ab4f70b26851715",
+      "size": 16394
+    },
+    {
+      "path": "res/icon_game/banner/genesis_sonic_and_knuckles_2.webp",
+      "sha256": "fd8e5d9c1dff3247c5b93e062c4c4bfcbbbc2323a4e24c3df0d05cb7e9fbb164",
+      "size": 32560
+    },
+    {
+      "path": "res/icon_game/genesis/Sonic and Knuckles & Sonic 3 (JUE) [!].webp",
+      "sha256": "6827d52f397fe3e6fe254fd09ed9c9249432866b5e7d17a637b3434ac231c9eb",
+      "size": 19544
+    },
+    {
+      "path": "res/icon_game/banner/genesis_sonic_and_knuckles_3.webp",
+      "sha256": "164c7845600dd311e0051f29447e408d7b0317114eb68d37ca6ac179f58fe060",
+      "size": 46718
+    },
+    {
+      "path": "res/icon_game/genesis/Sonic Spinball (E) [!].webp",
+      "sha256": "4bc32329176d03489f54156c1aefd41e77de87e5b478528266ae305fd48f0fc9",
+      "size": 15944
+    },
+    {
+      "path": "res/icon_game/banner/genesis_sonic_spinball.webp",
+      "sha256": "b471ef78a5034b2611811bba3a3a9ac953ee59121b25bac061613f77194222c2",
+      "size": 41196
+    },
+    {
+      "path": "res/icon_game/genesis/Spider-Man and Venom - Maximum Carnage (JUE) [!].webp",
+      "sha256": "26d975ec04ffc3acd2aeaf342236677d0d7435424b7e60d011e5bd5d93001f87",
+      "size": 20740
+    },
+    {
+      "path": "res/icon_game/banner/genesis_spider_man_and_venom_maximum_carnage.webp",
+      "sha256": "64d768cb903ab7e13e8a2b9d3fa28294e23806c46a41a124bd9f05f3e8cbbcf8",
+      "size": 50286
+    },
+    {
+      "path": "res/icon_game/genesis/Story of Thor, The - A Successor of The Light (8) (Eng).webp",
+      "sha256": "7871917710ab04606b36702eb0d71bba95a4e77100c4eaede1d9709d66afe8c2",
+      "size": 15890
+    },
+    {
+      "path": "res/icon_game/banner/genesis_the_story_of_thor_a_successor_of_the_light.webp",
+      "sha256": "3c350530783e0534c7ac514f75246576ede0597564567519bb4eefefa023714b",
+      "size": 40224
+    },
+    {
+      "path": "res/icon_game/genesis/Street Fighter 2 Special Champion Edition (E) [!].webp",
+      "sha256": "f7b43d9cc85dd777761a73d55371e99bb7f051c049ea729f224e47c5b5f4d2f6",
+      "size": 14772
+    },
+    {
+      "path": "res/icon_game/banner/genesis_street_fighter_2_special_champion_edition.webp",
+      "sha256": "d195569db82ebd3388f46c7044b58913a82abbc4866066fe0d37c867170fbde2",
+      "size": 41242
+    },
+    {
+      "path": "res/icon_game/genesis/Street Fighter 2 Turbo (U) [h1].webp",
+      "sha256": "668612da7f475f910fc91f4f84072da6b5d648cb224d47c59b0e89c93df32868",
+      "size": 14838
+    },
+    {
+      "path": "res/icon_game/banner/genesis_street_fighter_2_turbo.webp",
+      "sha256": "3adbc6ee810658f58b8a8d5427792e3df576ea4fd7d721ee270dfb32e1ed322a",
+      "size": 43298
+    },
+    {
+      "path": "res/icon_game/genesis/Streets of Rage (JUE) (REV 00) [!].webp",
+      "sha256": "404db7154a965da433f7d1663823d679125bb9f1dc2bb73958408498d83bc623",
+      "size": 17698
+    },
+    {
+      "path": "res/icon_game/banner/genesis_streets_of_rage.webp",
+      "sha256": "f9c2df83ca51da5169c55c8ae968455198f062a79f096be128dd7422eeb541d0",
+      "size": 56622
+    },
+    {
+      "path": "res/icon_game/banner/genesis_super_mario_bros.webp",
+      "sha256": "a4276f9a9c605194565ad0411263ade3c3bca51ce1abd526b6d8083c8063380d",
+      "size": 10468
+    },
+    {
+      "path": "res/icon_game/genesis/Teenage Mutant Ninja Turtles - The Hyperstone Heist (U) [!].webp",
+      "sha256": "9a2113b7b69b7c1e3e28c49be31e3a786f8699cf23cf6064a49a48aa2ae1b362",
+      "size": 20166
+    },
+    {
+      "path": "res/icon_game/banner/genesis_teenage_mutant_ninja_turtles_the_hyperstone_heist.webp",
+      "sha256": "27db560156b894da9c3e8a8aa4d233a12b3613ca865bbbd551b64f665dbd9dca",
+      "size": 66992
+    },
+    {
+      "path": "res/icon_game/genesis/Tiny Toon Adventures - Buster's Hidden Treasure (E) [!].webp",
+      "sha256": "7c9f31ff4e1b9874cff1cf8b0478855715a88f783bf0f5e7ee5c0f37f34d2a28",
+      "size": 15456
+    },
+    {
+      "path": "res/icon_game/banner/genesis_tiny_toon_adventures_buster_s_hidden_treasure.webp",
+      "sha256": "90a243af9f312521d0fab1cddc2ed01fcdffd5c4368d0e0d6f64b68065f58604",
+      "size": 41714
+    },
+    {
+      "path": "res/icon_game/genesis/Top Gear 2 (U) [!].webp",
+      "sha256": "8998e21e387125185adcad95984f0b8b0a5f9439800840a7f9150e22fa72a8e9",
+      "size": 9936
+    },
+    {
+      "path": "res/icon_game/banner/genesis_top_gear_2.webp",
+      "sha256": "273a5f4ab4557e5d0bcdfa429e1813f16668f818ecec79e8b06e5a62992f112b",
+      "size": 18540
+    },
+    {
+      "path": "res/icon_game/genesis/Toy Story (8) [!].webp",
+      "sha256": "a31a664d9f4447e5713b01e175786c427e032429a38db65de949449f1f903941",
+      "size": 10262
+    },
+    {
+      "path": "res/icon_game/banner/genesis_toy_story.webp",
+      "sha256": "7f5842348eda74d8b73d308074291eaed2f83984e162888972c5364d2ff7eb72",
+      "size": 22692
+    },
+    {
+      "path": "res/icon_game/genesis/X-Men (E).webp",
+      "sha256": "352121479ac8befa4e674539b3603be38d26c0668ad34136dd226fd8e19da761",
+      "size": 14056
+    },
+    {
+      "path": "res/icon_game/banner/genesis_x_men.webp",
+      "sha256": "dacf4443af5a979ab6770b7ce46ff230d55d2dd4684d7078e5a24f8afa861d56",
+      "size": 28108
+    },
+    {
+      "path": "res/icon_game/genesis/X-Men 2 - Clone Wars (JEU) [!].webp",
+      "sha256": "6b01bc10f17d603316139a52a2a1fab89fb4393233cc1c329d4506e464235e82",
+      "size": 20118
+    },
+    {
+      "path": "res/icon_game/banner/genesis_x_men_2_clone_wars.webp",
+      "sha256": "a87a246d8fddbfd15cc6f9994867deb8710b806de4ee02bf2c76129c74fd2bdb",
+      "size": 70960
+    },
+    {
+      "path": "res/icon_game/Super Mario Bros (E).webp",
+      "sha256": "d4ca7c8da1f36c27634dbff39db8c76c69587af74ed1cb26c80a54805fd906a1",
+      "size": 6474
+    },
+    {
+      "path": "res/icon_game/Super_mario_brothers3.webp",
+      "sha256": "b5945260e6487c6af3c167aab3c1b4596c408efb2f7caf7c6750457f18f71ae4",
+      "size": 7650
+    },
+    {
+      "path": "res/icon_game/zelda.webp",
+      "sha256": "96373b920ad4239edd5bc5132e8c7b636c2fb53a0f6b158b13e03ce2ed1c7207",
+      "size": 5206
+    },
+    {
+      "path": "res/icon_game/Mega Man 2 (E) [!].webp",
+      "sha256": "778025974681bccaae6171dfaf7467603dd6c5c52a4542c1e09b82de86b6df25",
+      "size": 10430
+    },
+    {
+      "path": "res/icon_game/banner/nes_mega_man_2.webp",
+      "sha256": "6fa5530dd55c6581638fe58efd0f975f43975e71537711f836946ef4bc5483c4",
+      "size": 36500
+    },
+    {
+      "path": "res/icon_game/Tetris (U) [!].webp",
+      "sha256": "50987bb4ba0bfe05c9f135f7f43b86143fd4a45c4fab559ad9f08ae098cb53e7",
+      "size": 10868
+    },
+    {
+      "path": "res/icon_game/Double Dragon (U).webp",
+      "sha256": "b133d55db93dfec370f03efa1b06458baec8469c92f6b7575942e65b65741fe7",
+      "size": 13216
+    },
+    {
+      "path": "res/icon_game/banner/nes_double_dragon.webp",
+      "sha256": "f60c05e3a6ff852ec856e4b73f6026779d09c9c4ce2eb4fce609d98203ba397d",
+      "size": 22788
+    },
+    {
+      "path": "res/icon_game/snes/Super Mario World (U) [!].webp",
+      "sha256": "5d743e9f7244326717e3e88aacddf2745e797b5afecde8b50d5b467a35c5be93",
+      "size": 9942
+    },
+    {
+      "path": "res/icon_game/snes/Super Mario Kart (U) [!].webp",
+      "sha256": "c900082a9df9dad0bb427d85bcdbe38620823d398d537e897f2f82873883ece9",
+      "size": 15474
+    },
+    {
+      "path": "res/icon_game/snes/Donkey Kong Country (U) (V1.2) [!].webp",
+      "sha256": "a7edb1fa3f4152fbaabfd3e83bdbc739e14fa339b8a53a8ff036e76264ae0580",
+      "size": 16350
+    },
+    {
+      "path": "res/icon_game/snes/Legend of Zelda, The - A Link to the Past (U) [!].webp",
+      "sha256": "5b406aa948496736e2736ec73130f46bc486d6b6c238a7064b4dfd9783cf8150",
+      "size": 9098
+    },
+    {
+      "path": "res/icon_game/banner/snes_the_legend_of_zelda_a_link_to_the_past.webp",
+      "sha256": "0e87c1c1e65f07e34255c019f20ef20b9e4c7e0b6ae4fb9ec95a54a8c171c956",
+      "size": 22052
+    },
+    {
+      "path": "res/icon_game/snes/Mega Man X (E).webp",
+      "sha256": "416a76439fb2bd65f48d87cb0988108ddd2f75d0c6f6d92e32598ea8c31ec2b2",
+      "size": 16324
+    },
+    {
+      "path": "res/icon_game/banner/snes_mega_man_x.webp",
+      "sha256": "261db895d9c8ee6a369d352bb0485f2474c9c8b08674d0f27df5518621999352",
+      "size": 26614
+    },
+    {
+      "path": "res/icon_game/snes/Super Metroid (JU) [!].webp",
+      "sha256": "af0a178d2460a3ac76f8f431e58771c10c9ae85c8b0af3ba0eb17f2fffa597c7",
+      "size": 13118
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_metroid.webp",
+      "sha256": "8549e4b9cfc289807015e820499c223eb2ab26818b93fae6545207378572b81c",
+      "size": 16796
+    },
+    {
+      "path": "res/icon_game/snes/Mortal Kombat II (U) (V1.1).webp",
+      "sha256": "2ed654b649c0555d551ff08f39efb98448b3f9c1edb54c58aeb32dcd7d733e56",
+      "size": 7050
+    },
+    {
+      "path": "res/icon_game/banner/snes_mortal_kombat_ii.webp",
+      "sha256": "210f181d4645fa9b31b2fca288b00ab3b122710ebafa689324b65ff467c64f61",
+      "size": 11974
+    },
+    {
+      "path": "res/icon_game/gba/Pokemon - Emerald Version (U).webp",
+      "sha256": "606216dd34f39e9941011ba8a0fad81cf7887ef51908d2b86ee07ee5fbe84d9f",
+      "size": 12970
+    },
+    {
+      "path": "res/icon_game/banner/gba_pokemon_emerald_version.webp",
+      "sha256": "28750f5c0c5f7df72bc932d9a38cfb397554db796e50b6270d38ba4f7b0d06be",
+      "size": 24926
+    },
+    {
+      "path": "res/icon_game/banner/gba_pokemon_fire_red_version.webp",
+      "sha256": "7bf1c6dd5e9daaa9bde447ffa761b353023d07ca46fa72798a07b8298c1b7f04",
+      "size": 21670
+    },
+    {
+      "path": "res/icon_game/gba/Mario Kart Super Circuit (U) [!].webp",
+      "sha256": "0a9594e1a984b200512b85890cd5275baa9b943fd676e9ae2eff9842e9550857",
+      "size": 11330
+    },
+    {
+      "path": "res/icon_game/gba/Metroid - Fusion (E)(FlashAdvance).webp",
+      "sha256": "cc4a788255331ff74057744d6eb980898dc3bedea94eb423e806f1eaafeb504d",
+      "size": 10782
+    },
+    {
+      "path": "res/icon_game/banner/gba_metroid_fusion.webp",
+      "sha256": "50e1989e3b740488a19821455ae3884e6cc5aea3a0d32d43593a46b636c302c1",
+      "size": 25932
+    },
+    {
+      "path": "res/icon_game/gba/Super Mario Advance 4 - Super Mario Bros. 3 (U) (V1.1).webp",
+      "sha256": "ef58a9a69b7fac6cbd9e36bf3158a91a04e40cc3d7fc05a86f8c5cfb94801792",
+      "size": 10432
+    },
+    {
+      "path": "res/icon_game/genesis/Sonic the Hedgehog (JUE) [!].webp",
+      "sha256": "9402279ada1c36b9c321048db49cd1eb66a7011a3d0738c547ddfc8b6a540904",
+      "size": 12936
+    },
+    {
+      "path": "res/icon_game/banner/genesis_sonic_the_hedgehog.webp",
+      "sha256": "4ea1e5214f6afc5a1821bf06aad59581c49816058a972d0221b0905dfcde25b8",
+      "size": 29964
+    },
+    {
+      "path": "res/icon_game/genesis/Streets of Rage 2 (U) [!].webp",
+      "sha256": "05d08cc681e0445fb73318696c170f4ea15831cdd05152fbc9dea4ebde0f25bd",
+      "size": 14454
+    },
+    {
+      "path": "res/icon_game/banner/genesis_streets_of_rage_2.webp",
+      "sha256": "1ae19a07ba9e288fd73b99a14658a58bd079403f68d159e193da8da1915b7eca",
+      "size": 40308
+    },
+    {
+      "path": "res/icon_game/genesis/Ultimate Mortal Kombat 3 (UE).webp",
+      "sha256": "703f68658edc4b123b224c6dc03e342d0ccf01467526999b7f91ab30c20821cc",
+      "size": 14464
+    },
+    {
+      "path": "res/icon_game/banner/genesis_ultimate_mortal_kombat_3.webp",
+      "sha256": "929c5bdeb1cd0751321d2821dbc15e4cab8c6a941940746e71ef7e48c4498991",
+      "size": 39332
+    },
+    {
+      "path": "res/icon_game/genesis/Aladdin (E) [!].webp",
+      "sha256": "e0715e8d8c8316f0b81cdc7b7c94e6db0a3bf3e402028702a8dfad5381b8b41a",
+      "size": 15668
+    },
+    {
+      "path": "res/icon_game/genesis/Lion King, The (UEJ) [!].webp",
+      "sha256": "8df99bdd2678c4b6a3dd20189b53b7d9bee563eb379fb8ab3cb89a87b4cec77a",
+      "size": 16162
+    },
+    {
+      "path": "res/icon_game/banner/genesis_the_lion_king.webp",
+      "sha256": "8174d689d4e1d2a1333e72713b141524e10087965fb3bf3eecb5834fb78f9aa5",
+      "size": 37730
+    },
+    {
+      "path": "res/icon_game/ps1/Mega Man X5 (USA).webp",
+      "sha256": "4a65c2a36d602927ab2a67fd9376d682091c498b3caae376836444d6b4c3009a",
+      "size": 12024
+    },
+    {
+      "path": "res/icon_game/banner/ps1_mega_man_x5.webp",
+      "sha256": "db73217960433c2f3def60febe114600c6028bf53a2953d69fa7a1139b2e25a3",
+      "size": 29888
+    },
+    {
+      "path": "res/icon_game/banner/ps1_spider_man_2_enter_electro.webp",
+      "sha256": "6a87c005e757e9c481393ab29bb9d68e26d7882b3bb59a07d65fa06968824984",
+      "size": 16406
+    },
+    {
+      "path": "res/icon_game/ps1/X-Men vs. Street Fighter (USA).webp",
+      "sha256": "7f82bf269884ca15b1dbc10cc5db69c121ad30f9f3a20115b7ae53f6363a8a4a",
+      "size": 14934
+    },
+    {
+      "path": "res/icon_game/Adventure Island Classic.webp",
+      "sha256": "d54462914c7377ebded063dd416ce67e3e7db9050d5ef2cbb5644ad0cc61fc3c",
+      "size": 15638
+    },
+    {
+      "path": "res/icon_game/banner/nes_adventure_island_1.webp",
+      "sha256": "fa8c7134f4218cd2ae2f1f1b0d433bd998d87d521180fc4e777a59fd66e1f925",
+      "size": 35028
+    },
+    {
+      "path": "res/icon_game/Bomberman (U).webp",
+      "sha256": "f5db539b4a371c302595283e783162ced1be998a1e273a55422da2f55f946069",
+      "size": 8616
+    },
+    {
+      "path": "res/icon_game/banner/nes_bomber_man.webp",
+      "sha256": "c39e52292d274c4a4b4e5c8203bc72e44248724b39e2b9983fb5e8190f2820fe",
+      "size": 14834
+    },
+    {
+      "path": "res/icon_game/Castlevania 2 - Simon's Quest (U).webp",
+      "sha256": "b30fa1dbde0d8d04eb44c18021ec249cd6621127758647ff63dec7f88be8f6b8",
+      "size": 17078
+    },
+    {
+      "path": "res/icon_game/banner/nes_castlevania_2.webp",
+      "sha256": "847e02c0ae9e9d26d912b69b71062410ef25b7f2fb3a520b207aa565f0bf2286",
+      "size": 32090
+    },
+    {
+      "path": "res/icon_game/Battletoads (U) [p1].webp",
+      "sha256": "b79f679afce62524513d0e25aad1e71c88415ffea0ef0d150b5911d154e9a5ac",
+      "size": 16276
+    },
+    {
+      "path": "res/icon_game/banner/nes_battletoads.webp",
+      "sha256": "5de39d65bdefb4d9dc7d90c236cf8f4dc345c3def292de428d1c230cc8d9b3a2",
+      "size": 33904
+    },
+    {
+      "path": "res/icon_game/Teenage_mutant_ninja_turtles.webp",
+      "sha256": "8da943d7175e167667a36a5f5bb4ae0833efc9bf994d076363de8a5faa313efc",
+      "size": 16988
+    },
+    {
+      "path": "res/icon_game/banner/nes_ninja_turtles_1.webp",
+      "sha256": "f8e6a1b1b8979b863aadf55c80533aa39cbcffce49a5b4d63de2aeefdda55e9b",
+      "size": 45400
+    },
+    {
+      "path": "res/icon_game/Snow Bros (U).webp",
+      "sha256": "35c5d9acb2ab40379a5fba276187587b4a991f7915924046e4f7a0e1dcb33007",
+      "size": 14042
+    },
+    {
+      "path": "res/icon_game/banner/nes_snow_bros.webp",
+      "sha256": "c13cc68e719cd10b4703c1e11b6c0396f9e56c9aa3530bc6d9294aed4fea05b0",
+      "size": 32368
+    },
+    {
+      "path": "res/icon_game/Ghosts'n Goblins (U).webp",
+      "sha256": "df8871b123378b78982648223ca977a091192af6568a087fa97e8c249b2cfd5f",
+      "size": 9568
+    },
+    {
+      "path": "res/icon_game/banner/nes_ghosts_n_goblins.webp",
+      "sha256": "a2d8183f1f317b7ec1712901bb9eb9a69e460e5a8ca1f91ff503cbb0e67089d6",
+      "size": 20772
+    },
+    {
+      "path": "res/icon_game/Prince of Persia (U).webp",
+      "sha256": "3601877d22c8670d402842a1eb614493ec0b4c0ef475eb9fce69a0b8f8364207",
+      "size": 14084
+    },
+    {
+      "path": "res/icon_game/banner/nes_prince_of_persia.webp",
+      "sha256": "03504fd4a4894f6a087e08cba4e688ba16d28c13fee45950344a1ade3fb85cd6",
+      "size": 40460
+    },
+    {
+      "path": "res/icon_game/Ninja_gaiden2.webp",
+      "sha256": "8d606ff09a1d3f901d6c7279fa36e898f5b5f1219774f951234e33a6d99cc710",
+      "size": 12904
+    },
+    {
+      "path": "res/icon_game/banner/nes_ninja_gaiden_2.webp",
+      "sha256": "8d1550c66613d2ad2b2f56a2185cd700c2db31745c53dd9cd1a08dff32602b67",
+      "size": 32308
+    },
+    {
+      "path": "res/icon_game/Blaster Master (U).webp",
+      "sha256": "22b4d56dc9515a6694e81d788d91faf253fe3cd1d1cabaf954fa2f0bf8b6f92b",
+      "size": 16244
+    },
+    {
+      "path": "res/icon_game/banner/nes_blaster_master.webp",
+      "sha256": "f11e823c2f1b7ce355ac6625139ada6aa6ceee224b280102723ef91b5b3be437",
+      "size": 48998
+    },
+    {
+      "path": "res/icon_game/snes/Aero Fighters (U).webp",
+      "sha256": "54398460adeb33058cd4894a898eef66bc52a19ba67c3ac618f1da1950c948d4",
+      "size": 13470
+    },
+    {
+      "path": "res/icon_game/banner/snes_aero_fighters.webp",
+      "sha256": "9a2c6200ca5bfe78801127a67d05defe8b16b806a7eea26eb6c04c72947f6aa1",
+      "size": 26172
+    },
+    {
+      "path": "res/icon_game/snes/Dragon Ball Z - Super Butoden (F).webp",
+      "sha256": "9ee572fc1f48570dd2f722c87f0e6b622267fc02cb7457f5551d11fefe5ced95",
+      "size": 8510
+    },
+    {
+      "path": "res/icon_game/banner/snes_dragon_ball_z_super_butoden.webp",
+      "sha256": "e7d47a78245ef119b45f32405d1c47680c17c3c187f9f3dcae8c55403cc50f6a",
+      "size": 20422
+    },
+    {
+      "path": "res/icon_game/snes/International Superstar Soccer (U) [!].webp",
+      "sha256": "723ac879997fa3edb60147ac4ec6ee9198af6b2ab16ec3716da1fa68c9eabc29",
+      "size": 18840
+    },
+    {
+      "path": "res/icon_game/banner/snes_international_superstar_soccer.webp",
+      "sha256": "f123390231620d833b0dc4d2cae0cfbf85f552c1522853458e3a9a0d2fedf969",
+      "size": 50816
+    },
+    {
+      "path": "res/icon_game/snes/Killer Instinct (U) (V1.1) [!].webp",
+      "sha256": "38f376c5830bed720a89becc3ffa6b059594ba4e954c7e45e58892072772fd76",
+      "size": 15914
+    },
+    {
+      "path": "res/icon_game/banner/snes_killer_instinct.webp",
+      "sha256": "c8167c739225323c689b77deb2e0c37a3937ec87eaffe6a39abe6839224b1433",
+      "size": 42656
+    },
+    {
+      "path": "res/icon_game/snes/Mighty Morphin Power Rangers - The Movie (U).webp",
+      "sha256": "a45393bdc8aeeab238de037cccd504a764423928510d97dadaa1f61e062ebc3f",
+      "size": 8758
+    },
+    {
+      "path": "res/icon_game/banner/snes_mighty_morphin_power_rangers_the_movie.webp",
+      "sha256": "a73b63066f41fb3a2ea7fa2ef94b6d3546ad414f88977e14533c6673cf5eb6bb",
+      "size": 22568
+    },
+    {
+      "path": "res/icon_game/snes/Street Fighter Alpha 2 (U) [!].webp",
+      "sha256": "28fee815e376017463a9c90b4ffe56f6d7bb481fcea8ff8199ac159e96202e56",
+      "size": 12382
+    },
+    {
+      "path": "res/icon_game/banner/snes_street_fighter_alpha_2.webp",
+      "sha256": "5662c72d30956152be34a745d49841f01bca0ca88f9540d032c295fa6a682758",
+      "size": 22370
+    },
+    {
+      "path": "res/icon_game/snes/Super Bomberman 3 (E).webp",
+      "sha256": "be00e7f4dc8d98bdf63738d09ad01e3a62f2acbe90044657ca8e7107bce17fc3",
+      "size": 15654
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_bomberman_3.webp",
+      "sha256": "e4c508e8bed8b98bcf7c194e9d806811d4fc86bbd6a246cfe943c26374dc1ae8",
+      "size": 29874
+    },
+    {
+      "path": "res/icon_game/snes/Top Gear 2 (U) [!].webp",
+      "sha256": "55db2a9aae271b9b396117e9c0e29914c9995e0fefe419742b3c5ef3b5624dc5",
+      "size": 11580
+    },
+    {
+      "path": "res/icon_game/banner/snes_top_gear_2.webp",
+      "sha256": "e84b1a347705aff134ef6a99c2a6594398858a383659d89a017721af8944fabd",
+      "size": 19224
+    },
+    {
+      "path": "res/icon_game/snes/Top Gear 3000 (E).webp",
+      "sha256": "a627e1a5c5a84fae9728f5cb425bd09c1325998402aade6d84cec3eb8b38a196",
+      "size": 16172
+    },
+    {
+      "path": "res/icon_game/banner/snes_top_gear_3000.webp",
+      "sha256": "2f14223298e60012e423a6401a5a10cb13b445892f706ebfdba3d6508779f912",
+      "size": 50530
+    },
+    {
+      "path": "res/icon_game/snes/Zombies Ate My Neighbors (U) [!].webp",
+      "sha256": "83d4280705a77414b19cc6925186eee4f40d4005d1e54858754c77089b8ab884",
+      "size": 17174
+    },
+    {
+      "path": "res/icon_game/banner/snes_zombies_ate_my_neighbors.webp",
+      "sha256": "0ccf8d46a7ca1029808a12d15d577c767e6a581de1be05297653addbd9c84963",
+      "size": 45402
+    },
+    {
+      "path": "res/icon_game/gba/Advance Rally (J)(Eurasia).webp",
+      "sha256": "03d0d320185ce31b1b3d3d6057573fa7e9647af51a4e894dadc19b52909cb52d",
+      "size": 11592
+    },
+    {
+      "path": "res/icon_game/banner/gba_advance_rally.webp",
+      "sha256": "43721b2bf8de71985826c636b8ba97fa8016f713b86c16a564981469f503cbcf",
+      "size": 29752
+    },
+    {
+      "path": "res/icon_game/gba/Bomber-Man Max 2 Blue GBA.webp",
+      "sha256": "f1a8fe6512f3f53126d999fe00b0df79c5b5cb260a2e92ace5233392d1468c8d",
+      "size": 11902
+    },
+    {
+      "path": "res/icon_game/banner/gba_bomber_man_max_2_blue.webp",
+      "sha256": "b3f25713c60acca2e28290df5925b828a30590abb7e217ac270e812b67d820d8",
+      "size": 24152
+    },
+    {
+      "path": "res/icon_game/gba/Crash Bandicoot - the Huge Adventure GBA.webp",
+      "sha256": "eba05826567bbc57b089729ce8a2dcf23c05d7e284082cf0d740f351e93e93ed",
+      "size": 16434
+    },
+    {
+      "path": "res/icon_game/banner/gba_crash_bandicoot_the_huge_adventure.webp",
+      "sha256": "bae5c8f1f39721d2bc33c15674f8980610decb02fc8758b1ef9dfe0d488e3bc7",
+      "size": 41746
+    },
+    {
+      "path": "res/icon_game/gba/Dragonball - Advanced Adventure GBA.webp",
+      "sha256": "056d5a6ee14847882414d1ab611602f26e24ea9cc84945748eda23ca437b464f",
+      "size": 12814
+    },
+    {
+      "path": "res/icon_game/banner/gba_dragonball_advanced_adventure.webp",
+      "sha256": "d2ecfcde03a9b1a3198f6ba99bc882e7e92bedc0de3b5a4e65d3c4c1b947cae3",
+      "size": 30770
+    },
+    {
+      "path": "res/icon_game/gba/Dragonball Z - Supersonic Warriors GBA.webp",
+      "sha256": "09051a119caa91621146b41faf2ea59318cc7af28b84a423018d828299713a18",
+      "size": 18286
+    },
+    {
+      "path": "res/icon_game/banner/gba_dragonball_z_supersonic_warriors.webp",
+      "sha256": "9d9d8ddeadfa2c1dfba9f26b7c42403ba04e779f6bbd32abf19b117a252808e7",
+      "size": 51220
+    },
+    {
+      "path": "res/icon_game/gba/Megaman Zero 4 (U).webp",
+      "sha256": "0f27e4eccdde683863f3bec61a3507bac764e9790c9d721b880a2a94142f9985",
+      "size": 13672
+    },
+    {
+      "path": "res/icon_game/banner/gba_megaman_zero_4.webp",
+      "sha256": "53081b1ddc2541b7aebedd0b0e1e14f66d13dc5898936334428df9408a11056e",
+      "size": 37236
+    },
+    {
+      "path": "res/icon_game/gba/Naruto - Ninja Council 2 (U).webp",
+      "sha256": "59875bc64c7c0a12a79b417f70bd966ed9e7366cbb4f558450fd3949c6f33128",
+      "size": 12888
+    },
+    {
+      "path": "res/icon_game/banner/gba_naruto_ninja_council_2.webp",
+      "sha256": "6c2f04c71ed4fb14c5e167784e2bd9a86df98986819189ced3b4b825cf17706c",
+      "size": 26014
+    },
+    {
+      "path": "res/icon_game/gba/Phantasy Star Collection (E)(Patience).webp",
+      "sha256": "3da773359520d267d25b55d257621a6d77cf73c64830ed24e3078eed7f2d28ee",
+      "size": 15362
+    },
+    {
+      "path": "res/icon_game/banner/gba_phantasy_star_collection.webp",
+      "sha256": "89810679ac585d435ec0356e8c7ad5ed6287146666d01191f035811f7c00c54a",
+      "size": 29762
+    },
+    {
+      "path": "res/icon_game/gba/Yggdra Union (J)(Caravan).webp",
+      "sha256": "a056b3ce4f4cef79106dfd14ec1c75550cb48acb93797376835431cdf8514cbf",
+      "size": 19046
+    },
+    {
+      "path": "res/icon_game/banner/gba_yggdra_union.webp",
+      "sha256": "a676d0a2615b14e7a1d1bb70a5aa955718701faad1705e4e7fb2c2d6db38ca68",
+      "size": 56260
+    },
+    {
+      "path": "res/icon_game/gba/Yu-Gi-Oh! - GX Duel Academy (U).webp",
+      "sha256": "f41df124775c290b0998edf581d6deb70ff07e468cda246a8800b4877d3d69e9",
+      "size": 16436
+    },
+    {
+      "path": "res/icon_game/banner/gba_yu_gi_oh_gx_duel_academy.webp",
+      "sha256": "4192ceb238e3f611dad09e561cb1b7f83eeb66da68fa9a3310e7b1b84f15a0ea",
+      "size": 36398
+    },
+    {
+      "path": "res/icon_game/genesis/Alex Kidd in the Enchanted Castle (E) [!].webp",
+      "sha256": "6a27cb0468e623db137bf5c1fe1d7cbf8e6bddcfae7bf160ce14ce3fa86d69bc",
+      "size": 17804
+    },
+    {
+      "path": "res/icon_game/banner/genesis_alex_kidd_in_the_enchanted_castle.webp",
+      "sha256": "a76bf877c9e9e1b7f47e923bf31925d2773b6a952477900b1f9ec68d592fa624",
+      "size": 48360
+    },
+    {
+      "path": "res/icon_game/genesis/Golden Axe II (JUE) [!].webp",
+      "sha256": "cf1fffa708c2812238756bf5dd329e0be0819eec499a026a214e5d4581a280b2",
+      "size": 14222
+    },
+    {
+      "path": "res/icon_game/banner/genesis_golden_axe_ii.webp",
+      "sha256": "95d69ccb9e6e9734f011f066eea90d0cc88df346390212e77d35150255162177",
+      "size": 36630
+    },
+    {
+      "path": "res/icon_game/genesis/Revenge of Shinobi, The (JUE) (REV 03).webp",
+      "sha256": "f45e9af66b45b8523e56f518a80388ef9590f2a98480f5132adcb0e779f0699a",
+      "size": 10176
+    },
+    {
+      "path": "res/icon_game/banner/genesis_the_revenge_of_shinobi.webp",
+      "sha256": "92dc2aef52396d3c61054a7cd87273a7ec5077a046bdbf27e483358a58a6a521",
+      "size": 18332
+    },
+    {
+      "path": "res/icon_game/genesis/Road Rash II (UEJ) [!].webp",
+      "sha256": "61144fa41485390e068214234436b35f8f19e89440c7884b445c36040a0e9bb9",
+      "size": 9962
+    },
+    {
+      "path": "res/icon_game/banner/genesis_road_rash_ii.webp",
+      "sha256": "5ed41ef9bc8b90506d7c3ba3626059195c07abd5e2ec0ecde714a94cd70cee6b",
+      "size": 17920
+    },
+    {
+      "path": "res/icon_game/genesis/Shining Force II (E) [!].webp",
+      "sha256": "79e9eaa368d82508c312bd9d0b326cb12711be90ab249728559fd732d2478939",
+      "size": 16560
+    },
+    {
+      "path": "res/icon_game/banner/genesis_shining_force_ii.webp",
+      "sha256": "16f499f296c18e1f3f27f93362ceaeb4c57d7d51a80fc7c45a6e767bc006ba4e",
+      "size": 42756
+    },
+    {
+      "path": "res/icon_game/genesis/Sonic the Hedgehog 3 (E).webp",
+      "sha256": "8f3a3ecde1650ea0e2d47f49193ddef730c17cc4967157af9cb74ea5f98beaae",
+      "size": 19020
+    },
+    {
+      "path": "res/icon_game/banner/genesis_sonic_the_hedgehog_3.webp",
+      "sha256": "e530b299854b17df06f11a28b045ccab63c6659689e74c2651070b2959fa3930",
+      "size": 63986
+    },
+    {
+      "path": "res/icon_game/genesis/Streets of Rage 3 (E).webp",
+      "sha256": "ec9e579b1b562f76fd5d2b61313aad132a9e2acbef5fd5c9567dec171eff6a18",
+      "size": 17008
+    },
+    {
+      "path": "res/icon_game/banner/genesis_streets_of_rage_3.webp",
+      "sha256": "6313af453e66acb606946c972169b60066df4f9de1d948b7eea484b326aa2a7a",
+      "size": 50196
+    },
+    {
+      "path": "res/icon_game/genesis/Sunset Riders (U) [!].webp",
+      "sha256": "726bc925fe6281b0bee1c53e9c8ffe7e9cd033e3d5b04e4a5eaef4a88b4a023f",
+      "size": 18586
+    },
+    {
+      "path": "res/icon_game/banner/genesis_sunset_riders.webp",
+      "sha256": "c55e7d9e6083df14944b70449a64fce677319f906af7c86833445ceb10c59813",
+      "size": 52586
+    },
+    {
+      "path": "res/icon_game/genesis/Toejam & Earl (U) (REV 02).webp",
+      "sha256": "6011e410abff379f23b21c73c0d5a5fb9ec86b7e287e9f60615c0e2188e985f3",
+      "size": 9860
+    },
+    {
+      "path": "res/icon_game/banner/genesis_toejam_earl.webp",
+      "sha256": "38b8d0666e3a09294474dad7b461753bb733def60ed720f4d6eec08fbca9df40",
+      "size": 21506
+    },
+    {
+      "path": "res/icon_game/genesis/Wonder Boy In Monster World (UE) [!].webp",
+      "sha256": "a7b78228dd80619626a2856cc961e1124aac1e0f91cb9e0a21d0f287b92ed6f1",
+      "size": 14422
+    },
+    {
+      "path": "res/icon_game/banner/genesis_wonder_boy_in_monster_world.webp",
+      "sha256": "6e7f5e5a04a33808e7edbb4585a929921efd2c9d39d700269240d1052c86c4e9",
+      "size": 34250
+    },
+    {
+      "path": "res/icon_game/ps1/Disney's Aladdin in Nasira's Revenge (USA).webp",
+      "sha256": "7041929e7e15c590e73d383cc7616d75b09c137ca2795db1196fd91a89ab37aa",
+      "size": 15372
+    },
+    {
+      "path": "res/icon_game/banner/ps1_aladdin_in_nasira_s_revenge.webp",
+      "sha256": "6d2b889abe2bf82eb6ba87356a804ccbb617b604ba4dcdcd0c8638e9c909e7c6",
+      "size": 35110
+    },
+    {
+      "path": "res/icon_game/ps1/Disney's Hercules Action Game (USA) (Rerelease).webp",
+      "sha256": "f539049873745916ad59cf2ca63b26e8a0a6353461efc4bb85da657240ee20bd",
+      "size": 13708
+    },
+    {
+      "path": "res/icon_game/banner/ps1_hercules_action_game.webp",
+      "sha256": "ebcbeff2f84b4dc8bf40c86763d96f02ae98c0eddc4d7a6106dc6f138d99f376",
+      "size": 27548
+    },
+    {
+      "path": "res/icon_game/banner/ps1_tarzan.webp",
+      "sha256": "c4eb24123d66d8b7402ceb317ba68920f0250081ac180f74c43a883b268d24df",
+      "size": 31620
+    },
+    {
+      "path": "res/icon_game/Contra (KC).webp",
+      "sha256": "407c517122b3c6b131b4feb7797b96b634feff9a9b8c3b838d896d72b0622f11",
+      "size": 14146
+    },
+    {
+      "path": "res/icon_game/banner/nes_contra.webp",
+      "sha256": "1a0ccc9aef904f7a2f6f9774ab57c7837f0d2d3b69b10a4bcba7d5eceadbba15",
+      "size": 42466
+    },
+    {
+      "path": "res/icon_game/Castlevania.webp",
+      "sha256": "581c1620785bbe2df5e44544a1130253aaa9ca6c69f729b6f72706f76de036f7",
+      "size": 14166
+    },
+    {
+      "path": "res/icon_game/banner/nes_castlevania.webp",
+      "sha256": "c2c2ee3a02c241f18d9fa11122cb9db715632a71e7647561ccbaf7f361e11919",
+      "size": 36692
+    },
+    {
+      "path": "res/icon_game/Battle City (J).webp",
+      "sha256": "8749413787f6820fcc136b987b4619e89d0ce126eac4c762f740f549b5808add",
+      "size": 15012
+    },
+    {
+      "path": "res/icon_game/banner/nes_battle_city.webp",
+      "sha256": "f6f4f0813c96eee86b6169dcf3bc6dc73dc43eeefe6eb0b567e4ed4c8590458a",
+      "size": 33088
+    },
+    {
+      "path": "res/icon_game/Teenage Mutant Ninja Turtles 2 (U).webp",
+      "sha256": "1aeddf8e2b64b35d3edf4597d59d07d77c72942a62a80ce76880621d04ae848e",
+      "size": 21740
+    },
+    {
+      "path": "res/icon_game/banner/nes_ninja_turtles_2.webp",
+      "sha256": "a5490cf8f86d1c8f13f86218a88aac913a34c6994e1ae71ddf812df8abfc9759",
+      "size": 69872
+    },
+    {
+      "path": "res/icon_game/snes/Chrono Trigger (U) [!].webp",
+      "sha256": "be892633ba70aa984c2b77550937bd1ba2bcdf5a26c194168842b659a6dadd46",
+      "size": 17036
+    },
+    {
+      "path": "res/icon_game/banner/snes_chrono_trigger.webp",
+      "sha256": "10f42775556e6068fccd3df4141445ae60dbbb6a034e174fa01dffe251f83b38",
+      "size": 54326
+    },
+    {
+      "path": "res/icon_game/snes/Street Fighter II Turbo (U).webp",
+      "sha256": "0f861b642b76fbd1f888c5a8ad9da7db3ad1ab4fab6fcac06bb0fd086352d855",
+      "size": 16384
+    },
+    {
+      "path": "res/icon_game/banner/snes_street_fighter_ii_turbo.webp",
+      "sha256": "e7212a1aaeb193b048c8a6bdf46acd0c21d9fd2aa23ac5cf6a8c73a9f4ab4342",
+      "size": 48728
+    },
+    {
+      "path": "res/icon_game/snes/Contra III - The Alien Wars (U) [!].webp",
+      "sha256": "1b147dfe349d072bedf405fa951b1c9b4ff9944ff7461a64b048d200780c7490",
+      "size": 17766
+    },
+    {
+      "path": "res/icon_game/banner/snes_contra_iii_the_alien_wars.webp",
+      "sha256": "8def300daf69940cc3e1c2db01ad1469e577a290b775630469282f5560456d39",
+      "size": 49070
+    },
+    {
+      "path": "res/icon_game/gba/Pokemon - Fire Red Version (U) (V1.1).webp",
+      "sha256": "72b6c86e72c19853f343bddf6aba1e8031f9e6a022cb33656da8bd440b32e673",
+      "size": 11362
+    },
+    {
+      "path": "res/icon_game/gba/Legend of Zelda, The - The Minish Cap (U).webp",
+      "sha256": "96b0a27e7b7849996e7d4ed94cd41189357ceeb583f42e9ce1c1ce2c4c428df5",
+      "size": 11982
+    },
+    {
+      "path": "res/icon_game/banner/gba_the_legend_of_zelda_the_minish_cap.webp",
+      "sha256": "4f25a08b9c152acc8861fc2c02f3da3a77e5ff6918267e0fd64d3307e8fd1c45",
+      "size": 30876
+    },
+    {
+      "path": "res/icon_game/gba/Golden Sun (UE) [!].webp",
+      "sha256": "8bf7c48887300af33f9ce5e8412013fa342ad8c35e02a0f2c477c10f9aa9fe29",
+      "size": 16752
+    },
+    {
+      "path": "res/icon_game/banner/gba_golden_sun.webp",
+      "sha256": "577658c99f19ec5bc96d750a074346f0e857a6f99a979bf019be61bfce723728",
+      "size": 43362
+    },
+    {
+      "path": "res/icon_game/gba/Fire Emblem (E)(Independent).webp",
+      "sha256": "3b9858af87b5930ba725383eaf96faa9d627f74a1c770d00bad8adb84cc9f83f",
+      "size": 14404
+    },
+    {
+      "path": "res/icon_game/gba/Sonic Advance 3 (U) (M6).webp",
+      "sha256": "f7b66d8d96d25b883dff60045de89fdfc09e161fc0f43c6a3e8dabb34a4443ec",
+      "size": 14610
+    },
+    {
+      "path": "res/icon_game/banner/gba_sonic_advance_3.webp",
+      "sha256": "9bad1167ae38e11dba8d4614a0717f0ae51618b2b727a2926d00156b6a36cca4",
+      "size": 29352
+    },
+    {
+      "path": "res/icon_game/gba/Dragonball Z - Buu's Fury GBA.webp",
+      "sha256": "c02235af8d4d17205e61b207626a9910ef475f1a58ff7ac30578e3a80913e38a",
+      "size": 13588
+    },
+    {
+      "path": "res/icon_game/banner/gba_dragonball_z_buu_s_fury.webp",
+      "sha256": "11d0caab5cc1863650c8442a68f8a7ad396f15dfb93106eb87e19fdb1cf51b12",
+      "size": 22062
+    },
+    {
+      "path": "res/icon_game/genesis/Sonic the Hedgehog 2 (JUE) [!].webp",
+      "sha256": "a169ce430ed2cd3f4902524fcdd88e834a8bf086a6f274f1edcab2b0dc7ecf41",
+      "size": 9052
+    },
+    {
+      "path": "res/icon_game/banner/genesis_sonic_the_hedgehog_2.webp",
+      "sha256": "5a8444049f43f5fe6cd58f269956f9cd287009a66fbf3ea338e0d7ed28f87ce7",
+      "size": 45564
+    },
+    {
+      "path": "res/icon_game/genesis/Golden Axe (JU) (REV 00) [!].webp",
+      "sha256": "1ba59a2bc6388a04d80cdc343f3edd3b09959e221af4f6bac08af8b052e550d8",
+      "size": 17880
+    },
+    {
+      "path": "res/icon_game/banner/genesis_golden_axe.webp",
+      "sha256": "04b5050d6e9b093e040af994c938547fd414732f1ce7d9813b7c3dcc84ed23df",
+      "size": 41826
+    },
+    {
+      "path": "res/icon_game/genesis/Earthworm Jim (E) [!].webp",
+      "sha256": "706aba7ca85f23e181c6ecc8905daaa4de3bd67befda76d670b00dbb6027e52e",
+      "size": 16284
+    },
+    {
+      "path": "res/icon_game/banner/genesis_earthworm_jim.webp",
+      "sha256": "26b1005cc39ef4b45f1e10e34c7a5b2321822ef8915c0654cc089d0c64dc993a",
+      "size": 29468
+    },
+    {
+      "path": "res/icon_game/genesis/Comix Zone (1) [!].webp",
+      "sha256": "9b31319b8a9f6cc9afe1cc337a97a2669fd5265908bb87ea96e75341b4e2b846",
+      "size": 19010
+    },
+    {
+      "path": "res/icon_game/banner/genesis_comix_zone.webp",
+      "sha256": "a794341dd1de94528a3ad2f28bb5d6d497c7366876d02d13ac058d558f80174b",
+      "size": 70048
+    },
+    {
+      "path": "res/icon_game/genesis/Contra - Hard Corps (U) [!].webp",
+      "sha256": "c8f05e31d69a501f75b408aa495b5d026fa036504e37544af1d703cab8a2c6d6",
+      "size": 16738
+    },
+    {
+      "path": "res/icon_game/banner/genesis_contra_hard_corps.webp",
+      "sha256": "b4315f12c764ed9ffca6c466ba978969d208a2582a12a9dde3fed3ef34e1b9a3",
+      "size": 39216
+    },
+    {
+      "path": "res/icon_game/banner/ps1_tekken_3.webp",
+      "sha256": "3eb12e632244807889611acd0f37fe786604230aa263ad1b48d8b35432ab4c02",
+      "size": 22356
+    },
+    {
+      "path": "res/icon_game/ps1/Crash Bash (USA).webp",
+      "sha256": "2cb48593509da10e7a1f03d215667099becdbf245e9db21071797c0be50698e4",
+      "size": 14816
+    },
+    {
+      "path": "res/icon_game/banner/ps1_crash_bash.webp",
+      "sha256": "cbc67a8d5820bebe1c11d40e5e5c2c0f0bfc8c9cb0dc7574470f2443201be3ce",
+      "size": 36204
+    },
+    {
+      "path": "res/icon_game/ps1/Metal Slug X (USA).webp",
+      "sha256": "ef4f0ee7da640a44ac7b436cdaa1dd5dab39299e5dcbc2d58f3093243766015c",
+      "size": 14594
+    },
+    {
+      "path": "res/icon_game/banner/ps1_metal_slug_x.webp",
+      "sha256": "48ee1b535c85bde87c9d9c7f4cb02ee6e75f50cfc2ee17796424a3518240af2a",
+      "size": 33530
+    },
+    {
+      "path": "res/icon_game/ps1/Dragon Ball Z - Ultimate Battle 22 (Europe).webp",
+      "sha256": "bab51fca99d20adf03821cf6279a383e36263752408d91c708a361135c988954",
+      "size": 18614
+    },
+    {
+      "path": "res/icon_game/banner/ps1_dragon_ball_z_ultimate_battle_22.webp",
+      "sha256": "97da7be4f9ee87b274fc3380f160bff4044522a6e068a5d3b82ce20fb0ddf606",
+      "size": 57578
+    },
+    {
+      "path": "res/icon_game/banner/ps1_bloody_roar_2.webp",
+      "sha256": "1ca456ea708820d7844ee455b7c45736011fcce8884565ff4f51505c7fe07672",
+      "size": 38172
+    },
+    {
+      "path": "res/icon_game/ps1/Bomberman World (USA).webp",
+      "sha256": "5fe33f4f6fb84d11239e7f588fff35eca5b1b687b4c7a43835b1f91a8682875a",
+      "size": 15518
+    },
+    {
+      "path": "res/icon_game/banner/ps1_bomberman_world.webp",
+      "sha256": "80aabefa2e1ed0fca921d8b0494611e0f484857b47db83cf9d75cd047561a832",
+      "size": 38844
+    },
+    {
+      "path": "res/icon_game/Super C (U).webp",
+      "sha256": "f96d1b93dad3e9e96db1effac9c15d70bc776c73d935b2627d2a4b5fbadb7d6f",
+      "size": 16198
+    },
+    {
+      "path": "res/icon_game/banner/nes_super_c.webp",
+      "sha256": "2e9c84f3a8ebcb5471da7b9f2ae16d68fc4a85524aee3c257ec63d1178bf02ae",
+      "size": 44238
+    },
+    {
+      "path": "res/icon_game/Life_force.webp",
+      "sha256": "26d1e9e37ffd01928e8668379ebe4741b96ddb8a52a9b46e1fd75923123e5a79",
+      "size": 9914
+    },
+    {
+      "path": "res/icon_game/banner/nes_life_force.webp",
+      "sha256": "d2f9de07af81cc2996110422f254fd0d204c2cdd5272fa20d0549b98b76af1c0",
+      "size": 22756
+    },
+    {
+      "path": "res/icon_game/final_fantasy.webp",
+      "sha256": "de35db498ed6544842d73db69cc5f3fcf3adbff8b996f33c23e938ef9b913090",
+      "size": 9766
+    },
+    {
+      "path": "res/icon_game/banner/nes_final_fantasy.webp",
+      "sha256": "78f06c2b34f667e3521e995d8b5cc9fc575e50d09a45133d4207100515757794",
+      "size": 23578
+    },
+    {
+      "path": "res/icon_game/Bubble Bobble (U).webp",
+      "sha256": "dd8a785bbc645b86a4668911bf6114c2c996a467725dcf7906ee85dffac69d79",
+      "size": 16162
+    },
+    {
+      "path": "res/icon_game/banner/nes_bubble_bobble.webp",
+      "sha256": "a25b6519797f84a5e5d71b7ec34b208a66c68562a7c2ce5f80a0f2b2364b6e7b",
+      "size": 30428
+    },
+    {
+      "path": "res/icon_game/Adventure_island2.webp",
+      "sha256": "0708e34e3ac4fae9799819ca03c3befa6ffc6c28309ab570f4a858b8796db06e",
+      "size": 17470
+    },
+    {
+      "path": "res/icon_game/banner/nes_adventure_island_2.webp",
+      "sha256": "ebd7136d619e18b57937a6f6c6e98c109a8bdc629d5c9e9499202922861bd442",
+      "size": 46474
+    },
+    {
+      "path": "res/icon_game/metal gear.webp",
+      "sha256": "a6b43ba3754484cda4e0b5c7e464d56a9fadec9de5857cb295833017ce6e368f",
+      "size": 18174
+    },
+    {
+      "path": "res/icon_game/banner/nes_metal_gear.webp",
+      "sha256": "85667596ef04b84576bae145394bd87ff93bc6ffb3c54cb228e653bbf0807282",
+      "size": 36898
+    },
+    {
+      "path": "res/icon_game/snes/Final Fantasy 3 (V1.1) (U) [!].webp",
+      "sha256": "494fee99c28fca55adb8b857b398c9dba1bb43462c5a6d92539518e97b6f28d4",
+      "size": 7176
+    },
+    {
+      "path": "res/icon_game/banner/snes_final_fantasy_3.webp",
+      "sha256": "05b6acd6a51715a9bca0d61585a4c3b745fb05a1e1fd8f9969aade8c07d910db",
+      "size": 14346
+    },
+    {
+      "path": "res/icon_game/snes/Super Street Fighter II - The New Challengers (U).webp",
+      "sha256": "0005e28c9f737131d69720d5a05add4d78c4a1e7038e8b4f380c1e53778f101a",
+      "size": 12982
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_street_fighter_ii_the_new_challengers.webp",
+      "sha256": "d9934da979372e520c6c1f07ceca46532f973cc979b7a2973dcf3771436d9592",
+      "size": 19104
+    },
+    {
+      "path": "res/icon_game/snes/Teenage Mutant Ninja Turtles IV - Turtles in Time (U) [!].webp",
+      "sha256": "a4056423eff97b64c2ffdf15dc7d251a2aebad92a22df39eeb83b9b2f8ea8ba8",
+      "size": 18816
+    },
+    {
+      "path": "res/icon_game/banner/snes_teenage_mutant_ninja_turtles_iv_turtles_in_time.webp",
+      "sha256": "2778952b3213b03dc21e0ac1290f6a7c9795c5db0e3742d729644ec846be287a",
+      "size": 51722
+    },
+    {
+      "path": "res/icon_game/snes/Sunset Riders (U).webp",
+      "sha256": "2660d0e0b1c9c9b8a416e6e66eaaa0c04b25e1389c5e85334608c706a1d1b537",
+      "size": 18160
+    },
+    {
+      "path": "res/icon_game/banner/snes_sunset_riders.webp",
+      "sha256": "d65dc4b3f0741efe4ad43817de7432967f271508238684d615bdc7c7a56baae2",
+      "size": 52442
+    },
+    {
+      "path": "res/icon_game/snes/Super Bomberman 2 (U) [!].webp",
+      "sha256": "1530a55724a2da419cee42200fb6009794a26bccf04cfd4f1c45e4458ea71d2a",
+      "size": 16108
+    },
+    {
+      "path": "res/icon_game/banner/snes_super_bomberman_2.webp",
+      "sha256": "7fab76e1dc945086aa0e16b9ff2c8de45b0abcf726cb24d03db039c7c78d15e5",
+      "size": 29690
+    },
+    {
+      "path": "res/icon_game/snes/Top Gear (U) [!].webp",
+      "sha256": "1700a8b6b7c1271d4e759a3b99211886e70e57b852c14253c9ddf928384e23fe",
+      "size": 8214
+    },
+    {
+      "path": "res/icon_game/banner/snes_top_gear.webp",
+      "sha256": "858bd4f78af0149ae2e987db06a3b5f66ffb1506545d22a1bcb443688c0c21db",
+      "size": 17252
+    },
+    {
+      "path": "res/icon_game/snes/Final Fight 3 (U).webp",
+      "sha256": "2f9474eec37191aa630512cdddf556fc156e7abd035a68f7360736fa90973b0e",
+      "size": 16346
+    },
+    {
+      "path": "res/icon_game/banner/snes_final_fight_3.webp",
+      "sha256": "a4e37d029969b453dc6b9cbb73e7119205d49186530f27d12ef7d66656c09e98",
+      "size": 46118
+    },
+    {
+      "path": "res/icon_game/gba/Fire Emblem - the Sacred Stones GBA.webp",
+      "sha256": "bcf1c781d4f93c94b292ef0265ef7246be05d3f69b4571c38f91926e91403106",
+      "size": 14588
+    },
+    {
+      "path": "res/icon_game/banner/gba_fire_emblem_the_sacred_stones.webp",
+      "sha256": "c8fb604e9521a4ad7387eb0b313f875e74e7de601fe220f0c1f30505005fc81c",
+      "size": 38294
+    },
+    {
+      "path": "res/icon_game/gba/Final Fantasy - Tactics Advanced GBA.webp",
+      "sha256": "aa2ed3aeaf017545b07771a640882c2e288f37ddb4d539a8aa415a2f0b692fb3",
+      "size": 10864
+    },
+    {
+      "path": "res/icon_game/banner/gba_final_fantasy_tactics_advanced.webp",
+      "sha256": "eca27478a2745cf76a806f0e7c26d76e8d6325692bd5b1089edc5e964bb25e7a",
+      "size": 34490
+    },
+    {
+      "path": "res/icon_game/gba/Metal Slug Advance (U).webp",
+      "sha256": "c0798f5e23a744924019ff1506fdbba46a6c865b6c717b8930d6d5c911bb03e8",
+      "size": 20764
+    },
+    {
+      "path": "res/icon_game/banner/gba_metal_slug_advance.webp",
+      "sha256": "9f83552dd76cd33e139cf4d981d7280a225ddb7a26c3b08df88863cb4bc3890c",
+      "size": 73354
+    },
+    {
+      "path": "res/icon_game/gba/Dragonball Z - the Legacy of Goku 2 GBA.webp",
+      "sha256": "78f5afe19ab386d3e7e7f326a2b4451161874f12d559d0a72eddb29e163d81fa",
+      "size": 16804
+    },
+    {
+      "path": "res/icon_game/banner/gba_dbz_legacy_of_goku_2.webp",
+      "sha256": "12688f50f10c8a368f531a270de92c7198f78be9e1905cb30b0352ce9a3c1c9e",
+      "size": 32784
+    },
+    {
+      "path": "res/icon_game/genesis/Castlevania - Bloodlines (U) [!].webp",
+      "sha256": "4cb0bc3ac9b500752db97a673ee5ece97db94958136a46c954f56207f2454692",
+      "size": 18622
+    },
+    {
+      "path": "res/icon_game/banner/genesis_castlevania_bloodlines.webp",
+      "sha256": "715dd93c68c70e0e4489fbd1a1fa32a614327785207357942b1a9bdbaac29682",
+      "size": 47346
+    },
+    {
+      "path": "res/icon_game/genesis/Shinobi 3 - Return of the Ninja Master (U) [!].webp",
+      "sha256": "259827eb13bc678fba65442bba25d52490fb4778789a5fa60b871ee06ae233df",
+      "size": 13700
+    },
+    {
+      "path": "res/icon_game/banner/genesis_shinobi_3_return_of_the_ninja_master.webp",
+      "sha256": "b45353e7bc761974fb79aa7b75eb6507b19dc85ac097c03473a203d13375379c",
+      "size": 30306
+    },
+    {
+      "path": "res/icon_game/genesis/Ristar (UE) [!].webp",
+      "sha256": "0268be391ad49ab941c76f15dac8f6309a3b7ae784f3af3f6a76fda47bceeab0",
+      "size": 13698
+    },
+    {
+      "path": "res/icon_game/banner/genesis_ristar.webp",
+      "sha256": "0de683340863af5693293a4aa6897d4d7618947c118f017441229aca99331b13",
+      "size": 23024
+    },
+    {
+      "path": "res/icon_game/genesis/Vectorman (U).webp",
+      "sha256": "0f0b8e42a823421ef4e2df300ca52ccb8b439e6b7b6537459a55c0cfe4ef2549",
+      "size": 17468
+    },
+    {
+      "path": "res/icon_game/banner/genesis_vectorman.webp",
+      "sha256": "069a1c27b94c0fcc940d8da16438c015631e76a2dc46932039eb774e0dd712a2",
+      "size": 43114
+    },
+    {
+      "path": "res/icon_game/ps1/Road Rash (USA).webp",
+      "sha256": "b203eaabef10ad3348e650cd8f439d6470ae62ee6139d47ea20504cea1477289",
+      "size": 15342
+    },
+    {
+      "path": "res/icon_game/banner/ps1_road_rash.webp",
+      "sha256": "8da534f9f0acf0ac87c7cad8644044fcda8365ef7bf85ca49faed213a1892a72",
+      "size": 39560
+    },
+    {
+      "path": "res/icon_game/ps1/Tomba! 2 - The Evil Swine Return (USA).webp",
+      "sha256": "d6e1eb98d3189e194a2a00b577fa71cbce0dfaccb6f4f87fcdd81f10bdb8bfea",
+      "size": 16574
+    },
+    {
+      "path": "res/icon_game/banner/ps1_tomba_2_the_evil_swine_return.webp",
+      "sha256": "2c1468d4dad093110d9061d6953bd293db45c3d0bb5496df4e9adb9bcfce9593",
+      "size": 49612
+    }
+  ]
+}
