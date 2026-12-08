@@ -2138,8 +2138,12 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         this.RP_HEADER_H += top;
         this.RP_LOGO_Y += top;
         this.RP_PRIVACY_Y += top;
-        this.RP_CAT_Y += bottom;
-        this.RP_MENU_PAD += bottom;
+        // Thanh thể loại: anh 08/12 (TestFlight bản 6) "chỉ cao vừa đủ hơn thanh ngang của iPhone" -> đáy thanh ngay trên
+        // vạch home (vạch nằm ~13 pt cuối của vùng an toàn 34 pt) thay vì trên cả vùng an toàn: đáy thanh = 0,6 x safeBottom
+        // (iPhone 17 Pro Max ~20 pt, hở vạch ~7 pt); lưới được thêm chỗ, đáy bớt trống.
+        var catLift = Math.max(0, Math.round(bottom * 0.6) - 16);
+        this.RP_CAT_Y += catLift;
+        this.RP_MENU_PAD += catLift;
         cc.log("RP iOS safe area: top " + top + " bottom " + bottom + " (winH " + Math.round(H) + ")");
     },
 

@@ -4,7 +4,7 @@
 # Bien moi truong cua workflow (App Store Connect > Xcode Cloud > workflow > Environment):
 #   RG_JSC_XXTEA_KEY   BAT BUOC, danh dau Secret. Khoa XXTEA cung khoa Android (PROP_JSC_XXTEA_KEY).
 #   RG_CORES           auto (mac dinh) | prebuilt | build | none  - core libretro arm64 (muc 3 duoi)
-#   RG_IOS_BUNDLED_JS  1 (mac dinh) = JS trong goi; 0 = di CDN nhu Android (khi portal CDN co nhanh iOS)
+#   RG_IOS_BUNDLED_JS  0 (mac dinh tu 08/12) = di CDN portals/ios/<bundle id> nhu Android; 1 = chi JS trong goi
 #   RG_DISPLAY_NAME    ten duoi icon (mac dinh "Portrait Portal" = app_name ban Android test)
 #   RG_MARKETING_VERSION  CFBundleShortVersionString (mac dinh giu Info.plist)
 #   RG_DEVICE_FAMILY   vd "1" = chi iPhone (mac dinh giu "1,2")

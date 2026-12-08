@@ -34,5 +34,8 @@
 
 @property(nonatomic, readonly) RootViewController* viewController;
 
+/** RGSceneDelegate goi khi scene noi vao: dung cua so + cocos (truoc day trong didFinishLaunching). */
+- (void)rgConnectScene:(UIWindowScene *)scene;
+
 @end
 

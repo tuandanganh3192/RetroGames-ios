@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "builtFrom": "53a90398",
+  "version": 2,
+  "builtFrom": "4f6bcf3c",
   "files": [
     {
       "path": "main.jsc",
@@ -114,8 +114,8 @@
     },
     {
       "path": "src/UI/GUIsPortrait.jsc",
-      "sha256": "1ff6331832abf3b414116db4d25fca4be74c03e6919a7ce10d2a7662758d554d",
-      "size": 329632
+      "sha256": "3cccb83885508d0e8868bc8eda13336352fbc3fdb2fc3cc5054d3fc6e11c234d",
+      "size": 329720
     },
     {
       "path": "src/UI/IOSPremiumUI.jsc",

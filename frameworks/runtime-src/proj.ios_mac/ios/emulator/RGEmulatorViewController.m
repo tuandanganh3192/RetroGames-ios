@@ -51,6 +51,243 @@ static void rgLog(int level, const char *msg)
     if (level >= RG_LOG_INFO) NSLog(@"RGEmu: %s", msg);
 }
 
+// ── bảng menu ‖ (anh 08/12, TestFlight bản 6): thứ tự Remove Ads (nổi, đầu) > Resume > Restart > Save & exit, mỗi
+// dòng có icon như menu ‖ Android (bảng teal viền xanh nhạt, icon trắng). UIAlertController không gắn icon được -> bảng
+// riêng, trình bày overFullScreen để presentedViewController / _menuShowing chạy y như alert cũ.
+@interface RGPauseMenuItem : NSObject
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, copy) NSString *symbol;
+@property (nonatomic) BOOL hero;
+@property (nonatomic, copy) void (^action)(void);
+@end
+@implementation RGPauseMenuItem
+@end
+
+@interface RGPmHeroButton : UIButton
+@property (nonatomic, strong) CAGradientLayer *grad;
+@end
+@implementation RGPmHeroButton
+- (void)layoutSubviews
+{
+    [super layoutSubviews];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.grad.frame = self.bounds;
+    [CATransaction commit];
+}
+@end
+
+@interface RGPauseMenuController : UIViewController
+@property (nonatomic, copy) NSArray<RGPauseMenuItem *> *items;
+@property (nonatomic, copy) void (^onDismissResume)(void);
+@property (nonatomic) UIInterfaceOrientationMask orientations;
+@end
+
+@implementation RGPauseMenuController {
+    UIView *_panel;
+    BOOL _done;
+}
+
+- (instancetype)init
+{
+    if ((self = [super init])) {
+        self.modalPresentationStyle = UIModalPresentationOverFullScreen;
+        self.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
+        _orientations = UIInterfaceOrientationMaskAll;
+    }
+    return self;
+}
+
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations { return _orientations; }
+- (BOOL)prefersStatusBarHidden { return YES; }
+- (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeAll; }
+
+static UIColor *rgPmHex(uint32_t c, CGFloat a)
+{
+    return [UIColor colorWithRed:((c >> 16) & 255) / 255.0 green:((c >> 8) & 255) / 255.0 blue:(c & 255) / 255.0 alpha:a];
+}
+
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor colorWithWhite:0 alpha:0.5];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapOutside:)];
+    tap.cancelsTouchesInView = NO;
+    [self.view addGestureRecognizer:tap];
+
+    _panel = [[UIView alloc] init];
+    _panel.translatesAutoresizingMaskIntoConstraints = NO;
+    _panel.backgroundColor = rgPmHex(0x0E2A33, 0.95);
+    _panel.layer.cornerRadius = 16;
+    _panel.layer.borderWidth = 1.5;
+    _panel.layer.borderColor = rgPmHex(0x8FE3EC, 0.85).CGColor;
+    _panel.layer.shadowColor = rgPmHex(0x5FD3E0, 1).CGColor;
+    _panel.layer.shadowOpacity = 0.35;
+    _panel.layer.shadowRadius = 14;
+    _panel.layer.shadowOffset = CGSizeZero;
+    [self.view addSubview:_panel];
+
+    UILabel *title = [[UILabel alloc] init];
+    title.text = kMenuTitle.uppercaseString;
+    title.textColor = rgPmHex(0xBFEFF4, 1);
+    title.font = [UIFont systemFontOfSize:15 weight:UIFontWeightHeavy];
+    title.textAlignment = NSTextAlignmentCenter;
+
+    UIStackView *stack = [[UIStackView alloc] init];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 0;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [stack addArrangedSubview:title];
+    [title.heightAnchor constraintEqualToConstant:40].active = YES;
+    for (NSUInteger i = 0; i < self.items.count; i++) {
+        RGPauseMenuItem *it = self.items[i];
+        if (it.hero) {
+            UIView *wrap = [[UIView alloc] init];
+            UIButton *b = [self heroButton:it index:i];
+            [wrap addSubview:b];
+            [NSLayoutConstraint activateConstraints:@[
+                [b.leadingAnchor constraintEqualToAnchor:wrap.leadingAnchor constant:14],
+                [b.trailingAnchor constraintEqualToAnchor:wrap.trailingAnchor constant:-14],
+                [b.topAnchor constraintEqualToAnchor:wrap.topAnchor constant:2],
+                [b.bottomAnchor constraintEqualToAnchor:wrap.bottomAnchor constant:-10],
+                [b.heightAnchor constraintEqualToConstant:54]]];
+            [stack addArrangedSubview:wrap];
+        } else {
+            UIView *sep = [[UIView alloc] init];
+            sep.backgroundColor = rgPmHex(0x8FE3EC, 0.25);
+            [sep.heightAnchor constraintEqualToConstant:1].active = YES;
+            [stack addArrangedSubview:sep];
+            UIButton *b = [self rowButton:it index:i];
+            [b.heightAnchor constraintEqualToConstant:50].active = YES;
+            [stack addArrangedSubview:b];
+        }
+    }
+    [_panel addSubview:stack];
+    CGFloat w = MIN(340, MIN(self.view.bounds.size.width, self.view.bounds.size.height) * 0.88);
+    [NSLayoutConstraint activateConstraints:@[
+        [_panel.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_panel.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+        [_panel.widthAnchor constraintEqualToConstant:w],
+        [stack.leadingAnchor constraintEqualToAnchor:_panel.leadingAnchor],
+        [stack.trailingAnchor constraintEqualToAnchor:_panel.trailingAnchor],
+        [stack.topAnchor constraintEqualToAnchor:_panel.topAnchor constant:4],
+        [stack.bottomAnchor constraintEqualToAnchor:_panel.bottomAnchor constant:-6]]];
+}
+
+- (void)viewWillAppear:(BOOL)animated
+{
+    [super viewWillAppear:animated];
+    _panel.transform = CGAffineTransformMakeScale(0.86, 0.86);
+    _panel.alpha = 0;
+    [UIView animateWithDuration:0.32 delay:0 usingSpringWithDamping:0.72 initialSpringVelocity:0.4 options:0 animations:^{
+        self->_panel.transform = CGAffineTransformIdentity;
+        self->_panel.alpha = 1;
+    } completion:nil];
+}
+
+- (void)viewDidAppear:(BOOL)animated
+{
+    [super viewDidAppear:animated];
+    [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+}
+
+- (UIImage *)symbol:(NSString *)name size:(CGFloat)pt
+{
+    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:pt weight:UIImageSymbolWeightBold];
+    return [[UIImage systemImageNamed:name withConfiguration:cfg] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+}
+
+- (UIButton *)rowButton:(RGPauseMenuItem *)it index:(NSUInteger)i
+{
+    UIButton *b = it.hero ? [RGPmHeroButton buttonWithType:UIButtonTypeCustom] : [UIButton buttonWithType:UIButtonTypeCustom];
+    b.tag = (NSInteger)i;
+    UIImageView *icon = [[UIImageView alloc] initWithImage:[self symbol:it.symbol size:(it.hero ? 20 : 18)]];
+    icon.tintColor = it.hero ? rgPmHex(0x3A1E00, 1) : UIColor.whiteColor;
+    icon.contentMode = UIViewContentModeCenter;
+    icon.translatesAutoresizingMaskIntoConstraints = NO;
+    icon.userInteractionEnabled = NO;
+    UILabel *l = [[UILabel alloc] init];
+    l.text = it.title.uppercaseString;
+    l.textColor = it.hero ? rgPmHex(0x3A1E00, 1) : UIColor.whiteColor;
+    l.font = it.hero ? [UIFont systemFontOfSize:18 weight:UIFontWeightHeavy]
+                     : [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    l.adjustsFontSizeToFitWidth = YES;
+    l.minimumScaleFactor = 0.75;
+    l.translatesAutoresizingMaskIntoConstraints = NO;
+    l.userInteractionEnabled = NO;
+    [b addSubview:icon];
+    [b addSubview:l];
+    [NSLayoutConstraint activateConstraints:@[
+        [icon.leadingAnchor constraintEqualToAnchor:b.leadingAnchor constant:(it.hero ? 18 : 22)],
+        [icon.centerYAnchor constraintEqualToAnchor:b.centerYAnchor],
+        [icon.widthAnchor constraintEqualToConstant:28],
+        [l.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:16],
+        [l.centerYAnchor constraintEqualToAnchor:b.centerYAnchor],
+        [l.trailingAnchor constraintLessThanOrEqualToAnchor:b.trailingAnchor constant:-16]]];
+    [b addTarget:self action:@selector(pick:) forControlEvents:UIControlEventTouchUpInside];
+    [b addTarget:self action:@selector(down:) forControlEvents:UIControlEventTouchDown | UIControlEventTouchDragEnter];
+    [b addTarget:self action:@selector(up:) forControlEvents:UIControlEventTouchUpOutside | UIControlEventTouchDragExit |
+                                                             UIControlEventTouchCancel | UIControlEventTouchUpInside];
+    return b;
+}
+
+- (UIButton *)heroButton:(RGPauseMenuItem *)it index:(NSUInteger)i
+{
+    UIButton *b = [self rowButton:it index:i];
+    b.translatesAutoresizingMaskIntoConstraints = NO;
+    CAGradientLayer *g = [CAGradientLayer layer];
+    g.colors = @[(id)rgPmHex(0xFFE27A, 1).CGColor, (id)rgPmHex(0xFFB020, 1).CGColor, (id)rgPmHex(0xFF8A00, 1).CGColor];
+    g.startPoint = CGPointMake(0, 0);
+    g.endPoint = CGPointMake(1, 1);
+    g.cornerRadius = 14;
+    g.borderWidth = 1.5;
+    g.borderColor = rgPmHex(0xFFF3C4, 1).CGColor;
+    [b.layer insertSublayer:g atIndex:0];
+    ((RGPmHeroButton *)b).grad = g;
+    b.layer.cornerRadius = 14;
+    b.layer.shadowColor = rgPmHex(0xFFB020, 1).CGColor;
+    b.layer.shadowOpacity = 0.6;
+    b.layer.shadowRadius = 10;
+    b.layer.shadowOffset = CGSizeZero;
+    // nhịp sáng: thu phóng nhẹ 1 -> 1,035 lặp, đủ "nổi" mà không loè
+    CABasicAnimation *pulse = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+    pulse.fromValue = @1.0;
+    pulse.toValue = @1.035;
+    pulse.duration = 0.9;
+    pulse.autoreverses = YES;
+    pulse.repeatCount = HUGE_VALF;
+    pulse.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+    [b.layer addAnimation:pulse forKey:@"rgPulse"];
+    return b;
+}
+
+- (void)down:(UIButton *)b { b.alpha = 0.6; }
+- (void)up:(UIButton *)b { b.alpha = 1; }
+
+- (void)finishWith:(void (^)(void))act
+{
+    if (_done) return;
+    _done = YES;
+    UIViewController *p = self.presentingViewController;
+    if (!p) { if (act) act(); return; }
+    [p dismissViewControllerAnimated:YES completion:^{ if (act) act(); }];
+}
+
+- (void)pick:(UIButton *)b
+{
+    NSUInteger i = (NSUInteger)b.tag;
+    [self finishWith:(i < self.items.count ? self.items[i].action : nil)];
+}
+
+- (void)tapOutside:(UITapGestureRecognizer *)t
+{
+    if (CGRectContainsPoint(_panel.frame, [t locationInView:self.view])) return;
+    [self finishWith:self.onDismissResume];
+}
+
+@end
+
 @implementation RGEmulatorViewController {
     NSString *_systemId, *_romName;
     NSString *_givenRomPath;   // Thư viện iOS: mở theo đường dẫn (nil = portal, tìm trong roms/<hệ>/)
@@ -209,6 +446,15 @@ static void rgWriteThumb(NSString *path)
 - (void)viewDidAppear:(BOOL)animated
 {
     [super viewDidAppear:animated];
+#if TARGET_OS_SIMULATOR
+    // Thu menu ‖ tren Simulator khong cham duoc: SIMCTL_CHILD_RG_DEBUG_PAUSE_MENU=1 -> mo menu sau 5 s.
+    if (getenv("RG_DEBUG_PAUSE_MENU")) {
+        __weak RGEmulatorViewController *wd = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [wd showPauseMenu];
+        });
+    }
+#endif
     if (@available(iOS 16.0, *)) {
         // Portal dọc: xin xoay ngang rõ ràng (màn trình bày toàn màn hình tự xoay theo
         // supportedInterfaceOrientations, nhưng iOS 16+ cần nhắc lại cho chắc).
@@ -676,20 +922,25 @@ static void rgWriteThumb(NSString *path)
     _menuShowing = YES;
     [self updatePause];
     __weak RGEmulatorViewController *ws = self;
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:kMenuTitle message:nil
-                                                        preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:kMenuResume style:UIAlertActionStyleCancel
-                                        handler:^(UIAlertAction *x) { [ws menuResume]; }]];
-    [a addAction:[UIAlertAction actionWithTitle:kMenuRestart style:UIAlertActionStyleDefault
-                                        handler:^(UIAlertAction *x) { [ws confirmRestart]; }]];
-    [a addAction:[UIAlertAction actionWithTitle:kMenuQuit style:UIAlertActionStyleDefault
-                                        handler:^(UIAlertAction *x) { [ws quitToGameList]; }]];
+    NSMutableArray<RGPauseMenuItem *> *items = [NSMutableArray array];
+    RGPauseMenuItem *(^add)(NSString *, NSString *, void (^)(void)) = ^(NSString *t, NSString *sym, void (^act)(void)) {
+        RGPauseMenuItem *it = [[RGPauseMenuItem alloc] init];
+        it.title = t; it.symbol = sym; it.action = act;
+        [items addObject:it];
+        return it;
+    };
     // Premium (07/12): CHỈ game retro có lối mua trong lúc chơi — dòng "Remove Ads" ở menu ‖ (casual / card
-    // không có). Đã Premium / máy < iOS 15 thì không hiện.
+    // không có). Đã Premium / máy < iOS 15 thì không hiện. Anh 08/12: lên đầu + nổi (nút vàng nhịp sáng).
     if ([RGPremium isSupported] && ![RGPremium isPremium])
-        [a addAction:[UIAlertAction actionWithTitle:@"Remove Ads" style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *x) { [ws showPremiumPlans]; }]];
-    [self presentViewController:a animated:YES completion:nil];
+        add(@"Remove Ads", @"crown.fill", ^{ [ws showPremiumPlans]; }).hero = YES;
+    add(kMenuResume, @"play.fill", ^{ [ws menuResume]; });
+    add(kMenuRestart, @"arrow.counterclockwise", ^{ [ws confirmRestart]; });
+    add(kMenuQuit, @"rectangle.portrait.and.arrow.right", ^{ [ws quitToGameList]; });
+    RGPauseMenuController *m = [[RGPauseMenuController alloc] init];
+    m.items = items;
+    m.orientations = [self supportedInterfaceOrientations];
+    m.onDismissResume = ^{ [ws menuResume]; };
+    [self presentViewController:m animated:YES completion:nil];
 }
 
 // ── Premium: khung chức năng (bảng gói hệ thống; màn mua thật chờ mockup anh duyệt) ──────────────

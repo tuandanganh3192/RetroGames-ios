@@ -126,6 +126,12 @@
     return YES;
 }
 
+// Anh 08/12 (TestFlight ban 6): "keo nham tu day lam bay app ra ngoai" -> hoan cu chi he thong o mep duoi: lan vuot
+// dau chi hien vach home, vuot lan nua moi ve man hinh chinh (man choi gia lap RGEmulatorViewController da lam vay).
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
+    return UIRectEdgeBottom;
+}
+
 - (void)didReceiveMemoryWarning {
     // Releases the view if it doesn't have a superview.
     [super didReceiveMemoryWarning];
