@@ -99,6 +99,38 @@ static UIViewController *rgTopViewController(void)
     return YES;
 }
 
++ (BOOL)openGameAtPath:(NSString *)romPath system:(NSString *)systemId saveName:(NSString *)saveName
+{
+    NSLog(@"RGEmulatorBridge.openGameAtPath %@ (%@, save %@)", romPath.lastPathComponent, systemId, saveName);
+    if (rgUnsafe(systemId) || rgUnsafe(saveName) || romPath.length == 0) return NO;
+    if (![self isSystemAvailable:systemId]) {
+        NSLog(@"RGEmulatorBridge: khong co core cho %@ trong app", systemId);
+        return NO;
+    }
+    if (![[NSFileManager defaultManager] fileExistsAtPath:romPath]) {
+        NSLog(@"RGEmulatorBridge: khong co tep %@", romPath);
+        return NO;
+    }
+    if ([RGEmulatorViewController isBusy]) {
+        NSLog(@"RGEmulatorBridge: man choi truoc chua dong xong, bo luot mo");
+        return NO;
+    }
+    [[NSNotificationCenter defaultCenter] postNotificationName:RGEmulatorGameRequestedNotification
+                                                        object:nil
+                                                      userInfo:@{ @"system": systemId, @"rom": saveName,
+                                                                  @"path": romPath }];
+    NSString *sys = [systemId copy], *path = [romPath copy], *save = [saveName copy];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIViewController *top = rgTopViewController();
+        if (!top || [top isKindOfClass:[RGEmulatorViewController class]]) return;
+        RGEmulatorViewController *vc = [[RGEmulatorViewController alloc] initWithSystem:sys romPath:path saveName:save];
+        vc.modalPresentationStyle = UIModalPresentationFullScreen;
+        [self suspendCocos];
+        [top presentViewController:vc animated:NO completion:nil];
+    });
+    return YES;
+}
+
 + (void)evalJS:(NSString *)js
 {
     std::string code = js.UTF8String ? js.UTF8String : "";

@@ -6,6 +6,12 @@
 // rỗng ngoài Android (#if CC_PLATFORM_ANDROID bên trong). Trên iOS/Mac gán tên
 // FileUtilsAndroid cho FileUtilsApple để lớp dưới biên dịch nguyên văn. CHƯA build (chưa có Mac).
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS || CC_TARGET_PLATFORM == CC_PLATFORM_MAC)
+#if !defined(__OBJC__)
+// RgFileUtils.cpp là C++ thuần: header Apple khai `setBundle(NSBundle*)` (hàm KHÔNG ảo, không đổi
+// bố cục lớp) khi bật cờ này -> tắt riêng trong đơn vị C++ để khỏi lỗi "unknown type name NSBundle".
+#undef CC_FILEUTILS_APPLE_ENABLE_OBJC
+#define CC_FILEUTILS_APPLE_ENABLE_OBJC 0
+#endif
 #include "platform/apple/CCFileUtils-apple.h"
 NS_CC_BEGIN
 typedef FileUtilsApple FileUtilsAndroid;

@@ -17,6 +17,7 @@
 #endif
 
 #import "AdsIOS.h"
+#import "premium/RGPremium.h"
 #import "RetentionIOS.h"
 #import "emulator/RGEmulatorAdsHook.h"
 #import "emulator/RGEmulatorBridge.h"
@@ -33,6 +34,9 @@
 
 + (BOOL)canShowAdInGame:(NSString *)placement
 {
+    // Premium: không quảng cáo chèn trong màn giả lập (press_start, emulator_restart). AdsIOS cũng chặn,
+    // chặn sớm ở đây để màn giả lập khỏi dừng core / đếm lượt bấm Start vô ích.
+    if ([RGPremium isPremium]) return NO;
     return [AdsIOS canShowAdInGame:placement];
 }
 
@@ -45,6 +49,7 @@
         fired = YES;
         if (done) done(shown);
     };
+    if ([RGPremium isPremium]) { finish(NO); return; }
     int shown = [AdsIOS showGameAdsWithClosed:^{
         dispatch_async(dispatch_get_main_queue(), ^{ finish(YES); });
     }];

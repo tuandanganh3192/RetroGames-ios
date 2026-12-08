@@ -20,7 +20,15 @@
  */
 #import <UIKit/UIKit.h>
 
-@interface RGGamePadView : UIView
+/** Giao diện chung của mọi tay cầm cảm ứng (RGGamePadView kiểu Lemuroid, RGNesPadView kiểu Nostalgia). */
+@protocol RGTouchPad <NSObject>
+@property (nonatomic, copy) void (^onButton)(unsigned retroId, BOOL pressed);
+@property (nonatomic, copy) void (^onDirection)(float x, float y);
+@property (nonatomic, copy) void (^onMenu)(void);
+- (void)releaseAll;
+@end
+
+@interface RGGamePadView : UIView <RGTouchPad>
 
 /** `padLayout` = RG_PAD_* (rg_systems.h). */
 - (instancetype)initWithPadLayout:(int)padLayout;

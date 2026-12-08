@@ -62,6 +62,51 @@
 /** RemoteConfig.romBaseUrl (bản iOS của RomUrlProvider.setConfiguredUrl). */
 + (void)setRomBaseUrl:(NSString *)url;
 
+// ── Thư viện iOS (library/RGLibrary.h, 08/12) — JS: IOSLibrary (hợp đồng scratch-mh/ios-import-ui/contract_lib.txt) ──
+// Sự kiện async: IOSLibrary._onNative(event, data): "import" | "changed" | "cover" | "wifi".
+/** {"games":[{id,system,name,file,path,sizeBytes,addedMs,playedMs,favorite,cover,free,freeId}],"systems":{nes:true,...}} */
++ (NSString *)libGetGames;
++ (BOOL)libPlay:(NSString *)gameId;
++ (void)libSetFavorite:(NSString *)gameId on:(BOOL)on;
++ (void)libRename:(NSString *)gameId name:(NSString *)name;
++ (BOOL)libDelete:(NSString *)gameId;
++ (void)libPickCover:(NSString *)gameId;
++ (void)libResetCover:(NSString *)gameId;
+/** {"slots":[{slot:0,auto:true,timeMs,thumb}],"supported":true,"autoOnly":true} — chỉ có ô lưu tự động (slot 0). */
++ (NSString *)libSaveSlots:(NSString *)gameId;
++ (BOOL)libPlaySlot:(NSString *)gameId slot:(NSNumber *)slot;
++ (void)libImportFromFiles;
++ (void)libImportFromClipboard;
++ (void)libWifiStart;
++ (void)libWifiStop;
++ (NSString *)libWifiState;
++ (NSString *)libFreeGames;
++ (BOOL)libPlayFree:(NSString *)freeId;
+
+// ── Premium (IAP StoreKit 2, premium/RGPremium.h) — JS: IOSPremium trong src/Ads/MyGameAds.js ────
+// Kết quả async không trả qua giá trị hàm mà đẩy về JS: IOSPremium._onNative(event, {...}).
+/** NO trên iOS < 15. */
++ (BOOL)isPremiumSupported;
+/** Đọc nhanh (cache). YES = không interstitial / banner. */
++ (BOOL)isPremium;
+/** Chuỗi JSON trạng thái (premium, plan, expiresMs, inGrace, isTrial, willRenew, checked, supported). */
++ (NSString *)getPremiumState;
+/** Tiền tố mã sản phẩm (rỗng = mặc định Info.plist / "<bundle>.premium."). */
++ (void)setPremiumProductPrefix:(NSString *)prefix;
+/** -> _onNative("products", {status, products:[{plan, price (bản địa hoá), hasTrial, trialDays...}]}). */
++ (void)getPremiumProducts;
+/** planId: weekly | monthly | yearly -> _onNative("purchase", {status, message, plan, state}). */
++ (void)purchasePremium:(NSString *)planId;
+/** AppStore.sync -> _onNative("restore", {status: restored|nothing|cancelled|network|failed, message}). */
++ (void)restorePremium;
+/** Trang quản lý / huỷ gói của Apple -> _onNative("manage", {...}). */
++ (void)openManageSubscriptions;
+/** Số interstitial đã chiếu kể từ lần mời Premium trước (mọi game + màn giả lập). */
++ (int)getPremiumInterstitialCount;
++ (void)resetPremiumInterstitialCount;
+/** Chế độ test quảng cáo bên JS mô phỏng interstitial -> vẫn đếm như thật. */
++ (void)notePremiumInterstitialShown;
+
 @end
 
 #ifdef __cplusplus

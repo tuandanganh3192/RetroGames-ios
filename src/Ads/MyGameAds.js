@@ -163,6 +163,9 @@ var MyGameAds = cc.Class.extend({
      * TĂNG bộ đếm lượt chơi, nên chỉ gọi đúng một lần cho mỗi cú chạm mở game.
      */
     canShowAdOnGameOpen: function(){
+        // iOS Premium (gói IAP bỏ quảng cáo): không chiếu. Đứng trước nhánh test để test
+        // cũng thấy Premium chặn. Android: _iosPremium() luôn false, không đổi gì.
+        if (MyGameAds._iosPremium("canShowAdOnGameOpen")) return false;
         // Chế độ test mở cổng chứ không đóng: mục đích là đi HẾT đường quảng cáo thật
         // (gate -> show -> listener đóng) mà không phải ngồi xem, nên chặn ngay ở đây
         // là mất luôn cái cần test.
@@ -187,6 +190,7 @@ var MyGameAds = cc.Class.extend({
      * `reason` chỉ để đọc log; bên Java không rẽ nhánh theo nó.
      */
     canShowAdInGame: function(reason){
+        if (MyGameAds._iosPremium("canShowAdInGame")) return false;
         if (this._testMode()) return true;
 
         if (cc.sys.os === cc.sys.OS_ANDROID) {
@@ -327,6 +331,7 @@ var MyGameAds = cc.Class.extend({
      * showGameAds không chiếu gì cả.
      */
     isGameAdsReady: function(){
+        if (MyGameAds._iosPremium("isGameAdsReady")) return false;
         if (this._testMode()) return true;
 
         if (cc.sys.os === cc.sys.OS_ANDROID) {
@@ -363,9 +368,16 @@ var MyGameAds = cc.Class.extend({
     showGameAds: function(adClosedListener){
         this.clearListener();
 
+        if (MyGameAds._iosPremium("showGameAds")) {
+            // Hợp đồng "không chiếu gì": vẫn gọi lại listener, ở khung hình sau.
+            if (adClosedListener) setTimeout(adClosedListener, 0);
+            return;
+        }
+
         if (this._testMode()) {
             this.interstitialAdClosedListener = adClosedListener;
             MyGameAds._note("ADS SHOWED");
+            if (MyGameAds._isIOS()) IOSPremium._call(null, "notePremiumInterstitialShown");
             var self = this;
             setTimeout(function(){
                 MyGameAds._note("ADS CLOSED");
@@ -910,4 +922,126 @@ MyGameAds.GameAd = {
     None: 0,
     Interstitial: 1,
     RewardedVideo: 2
+};
+/* ------------------------------------------------------------------------- *
+ * PREMIUM iOS (IAP StoreKit 2, nhánh ios 07/12/2026)
+ *
+ * Gói Premium bỏ interstitial (kể cả "game ad" rewarded ép xem của showGameAds)
+ * VÀ banner; rewarded người chơi tự bấm để lấy thưởng (showRewardedForReward)
+ * giữ nguyên. Lõi nằm ở native: premium/RGPremiumStore.swift (StoreKit 2) +
+ * AdsIOS.mm (chặn interstitial, ẩn / dựng lại banner) — kể cả màn giả lập ObjC.
+ * Bên JS chỉ chặn thêm ở 4 cửa quảng cáo chèn (để chế độ test cũng bị chặn) và
+ * cho UI màn mua gọi qua IOSPremium. Android: mọi hàm ở đây là no-op / false.
+ *
+ * Kết quả async: native gọi IOSPremium._onNative(event, data), event là
+ * "state" | "products" | "purchase" | "restore" | "manage". data.message là câu
+ * tiếng Anh hiện thẳng cho người dùng (rỗng khi người dùng tự huỷ).
+ * ------------------------------------------------------------------------- */
+MyGameAds._iosPremium = function (where) {
+    if (!MyGameAds._isIOS()) return false;
+    if (typeof IOSPremium === "undefined" || !IOSPremium.isPremium()) return false;
+    if (where) cc.log("MyGameAds." + where + ": PREMIUM -> khong chieu");
+    return true;
+};
+
+var IOSPremium = {
+    PLANS: ["weekly", "monthly", "yearly"],
+    _premium: null,            // null = chưa hỏi native
+    _state: null,
+    _listeners: [],
+    _pending: { products: [], purchase: [], restore: [], manage: [] },
+
+    _call: function (fallback, selector, arg) {
+        if (!MyGameAds._isIOS()) return fallback;
+        try {
+            var r = (arg === undefined)
+                ? jsb.reflection.callStaticMethod("NativeUtilsIOS", selector)
+                : jsb.reflection.callStaticMethod("NativeUtilsIOS", selector, "" + arg);
+            return (r === undefined || r === null) ? fallback : r;
+        } catch (e) {
+            cc.log("IOSPremium." + selector + " loi: " + e);
+            return fallback;
+        }
+    },
+
+    /** Máy có bán Premium không (iOS 15+). Android / web: false. */
+    isSupported: function () { return this._call(false, "isPremiumSupported") === true; },
+
+    /** Đang hưởng Premium (đã tính cả grace period). Android / web: false. */
+    isPremium: function () {
+        if (!MyGameAds._isIOS()) return false;
+        if (this._premium === null) this._premium = this._call(false, "isPremium") === true;
+        return this._premium;
+    },
+
+    /** {premium, plan, productId, expiresMs, inGrace, isTrial, willRenew, checked, supported} */
+    getState: function () {
+        if (!this._state) {
+            try { this._state = JSON.parse(this._call("{}", "getPremiumState")); } catch (e) { this._state = {}; }
+        }
+        return this._state;
+    },
+
+    /** Tiền tố mã sản phẩm từ config (rỗng = mặc định "<bundle>.premium."). */
+    setProductPrefix: function (prefix) { this._call(null, "setPremiumProductPrefix:", prefix || ""); },
+
+    /** cb({status: "ok"|..., products: [{plan, productId, title, price, priceValue, currency,
+     *  period, hasTrial, trialPeriod, trialDays}], message}). Giá là chuỗi bản địa hoá của App Store. */
+    getProducts: function (cb) { this._ask("products", "getPremiumProducts", undefined, cb); },
+
+    /** plan: "weekly" | "monthly" | "yearly". cb({status: success|cancelled|pending|failed|network|
+     *  not_allowed|unavailable|busy, message, plan, state}). */
+    purchase: function (plan, cb) { this._ask("purchase", "purchasePremium:", plan, cb); },
+
+    /** cb({status: restored|nothing|cancelled|network|failed, message, state}). */
+    restore: function (cb) { this._ask("restore", "restorePremium", undefined, cb); },
+
+    openManageSubscriptions: function (cb) { this._ask("manage", "openManageSubscriptions", undefined, cb); },
+
+    /** Số interstitial đã chiếu (mọi game + màn giả lập, cả mô phỏng test) kể từ lần reset trước. */
+    getInterstitialCount: function () { return this._call(0, "getPremiumInterstitialCount") | 0; },
+    resetInterstitialCount: function () { this._call(null, "resetPremiumInterstitialCount"); },
+
+    /** fn(state) mỗi lần quyền Premium / gói đổi (mua, hết hạn, hoàn tiền, restore). */
+    addListener: function (fn) { if (fn && this._listeners.indexOf(fn) < 0) this._listeners.push(fn); },
+    removeListener: function (fn) {
+        var i = this._listeners.indexOf(fn);
+        if (i >= 0) this._listeners.splice(i, 1);
+    },
+
+    _ask: function (event, selector, arg, cb) {
+        if (!MyGameAds._isIOS()) {
+            if (cb) setTimeout(function () { cb({ status: "unavailable", message: "" }); }, 0);
+            return;
+        }
+        this._pending[event].push(cb || null);
+        this._call(null, selector, arg);
+    },
+
+    _onNative: function (event, data) {
+        data = data || {};
+        cc.log("IOSPremium._onNative(" + event + "): " + JSON.stringify(data));
+        var st = (event === "state") ? data : data.state;
+        if (st && typeof st.premium === "boolean") {
+            var was = this._premium;
+            this._premium = st.premium;
+            this._state = st;
+            if (event === "state" || was !== st.premium) {
+                var ls = this._listeners.slice();
+                for (var i = 0; i < ls.length; i++) {
+                    try { ls[i](st); } catch (e) { cc.log("IOSPremium listener loi: " + e); }
+                }
+            }
+        }
+        if (event === "state") return;
+        var q = this._pending[event] || [];
+        var cb = q.length ? q.shift() : null;
+        if (cb) {
+            try { cb(data); } catch (e2) { cc.log("IOSPremium cb loi: " + e2); }
+        } else if (data.message && (event === "purchase" || event === "restore") &&
+                   typeof NativeUtils !== "undefined" && NativeUtils.showToast) {
+            // Chưa có màn mua (mockup chờ duyệt) -> ai gọi không kèm cb thì vẫn thấy thông báo.
+            NativeUtils.showToast(data.message);
+        }
+    }
 };

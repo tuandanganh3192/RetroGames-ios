@@ -20,9 +20,16 @@ static const RgSystem k_systems[] = {
     { "nes",     "fceumm",          { ".nes", NULL },                       ".zip", RG_PAD_GB,      0, NULL },
     { "snes",    "snes9x",          { ".smc", ".sfc", ".fig", NULL },       ".zip", RG_PAD_SNES,    0, NULL },
     { "gba",     "mgba",            { ".gba", NULL },                       ".zip", RG_PAD_GBA,     0, NULL },
+    /* Thư viện iOS (08/12): Game Boy / Color chạy bằng mgba (cùng binary GBA), Master System / Game Gear bằng
+     * genesis_plus_gx. Pad: bố cục như NES (B, A, Select, Start; SMS/GG không có Select). Chưa có trên Android. */
+    { "gb",      "mgba",            { ".gb", NULL },                        ".zip", RG_PAD_GB,      0, NULL },
+    { "gbc",     "mgba",            { ".gbc", NULL },                       ".zip", RG_PAD_GB,      0, NULL },
+    { "sms",     "genesis_plus_gx", { ".sms", NULL },                       ".zip", RG_PAD_GB,      0, NULL },
+    { "gg",      "genesis_plus_gx", { ".gg", NULL },                        ".zip", RG_PAD_GB,      0, NULL },
     { "genesis", "genesis_plus_gx", { ".bin", ".md", ".gen", ".smd", NULL }, ".zip", RG_PAD_GENESIS, 0, NULL },
-    /* CHỈ .chd, tải trần (không zip): xem RomExtractor/RomDownloader bên Java. */
-    { "ps1",     "pcsx_rearmed",    { ".chd", NULL },                       ".chd", RG_PAD_PSX,     1, k_ps1_overrides },
+    /* Tải từ server: CHỈ .chd, tải trần (không zip): xem RomExtractor/RomDownloader bên Java. Thư viện iOS nhập
+     * thêm .cue (+ .bin nó trỏ tới) và .pbp — pcsx_rearmed đọc cả ba (need_fullpath). */
+    { "ps1",     "pcsx_rearmed",    { ".chd", ".cue", ".pbp", NULL },       ".chd", RG_PAD_PSX,     1, k_ps1_overrides },
 };
 
 #define K_COUNT ((int)(sizeof(k_systems) / sizeof(k_systems[0])))

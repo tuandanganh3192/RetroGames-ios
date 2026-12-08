@@ -2657,6 +2657,9 @@ var GuiRetroGames = GuiGameMenu.extend({
         // iOS (P2 08/12): lan dau thoat game thi xin quyen thong bao giu chan (ban iOS cua
         // RetentionScheduler.onFirstGameExit). Android khong vao dong nay.
         if (cc.sys.os === cc.sys.OS_IOS) NativeUtils.onGameExitIOS();
+        // iOS (Premium 07/12): ve menu tu game gia lap -> xet loi moi Premium sau NEW GAME / RATE
+        // (IOSPremiumUI.onMenuReturn, hang cho chung). Android khong vao dong nay.
+        if (cc.sys.os === cc.sys.OS_IOS && typeof IOSPremiumUI !== "undefined") IOSPremiumUI.onMenuReturn("native");
         // Vua choi xong mot game: dieu kien mo khoa tab co the vua doi (du 2 luot).
         this.refreshTabs();
 

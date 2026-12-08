@@ -28,6 +28,15 @@
 
 #import <Foundation/Foundation.h>
 
+// Ogg Vorbis cho iOS/macOS (nhanh ios 08/12/2026). ExtAudioFile cua Apple khong giai ma duoc Ogg Vorbis:
+// open() .ogg loi -> AudioCache FAILED -> moi lan phat log "AudioEngineImpl::_play2d, cache was destroyed or
+// not ready!" va game im (2048: res/Game2048/snd/*.ogg). Android doc .ogg bang decoder rieng (audio/android),
+// khong qua file nay. Nhan dien theo 4 byte dau "OggS" (khong theo duoi: rgpack doi ten file thanh .bin).
+// stb_vorbis: 1 file C, public domain / MIT (external/stb_vorbis/stb_vorbis.c, giu nguyen dau file).
+#define STB_VORBIS_NO_PUSHDATA_API
+#define STB_VORBIS_MAX_CHANNELS 2
+#include "../../../external/stb_vorbis/stb_vorbis.c"
+
 #define LOG_TAG "AudioDecoder"
 
 namespace cocos2d { namespace experimental {
@@ -35,6 +44,7 @@ namespace cocos2d { namespace experimental {
     AudioDecoder::AudioDecoder()
     : _isOpened(false)
     , _extRef(nullptr)
+    , _vorbis(nullptr)
     , _totalFrames(0)
     , _bytesPerFrame(0)
     , _sampleRate(0)
@@ -55,6 +65,12 @@ namespace cocos2d { namespace experimental {
         do
         {
             BREAK_IF_ERR_LOG(path == nullptr || strlen(path) == 0, "Invalid path!");
+
+            if (isOggFile(path))
+            {
+                ret = openVorbis(path);
+                break;
+            }
 
             NSString *fileFullPath = [[NSString alloc] initWithCString:path encoding:NSUTF8StringEncoding];
             fileURL = (CFURLRef)[[NSURL alloc] initFileURLWithPath:fileFullPath];
@@ -114,8 +130,55 @@ namespace cocos2d { namespace experimental {
         return ret;
     }
 
+    bool AudioDecoder::isOggFile(const char* path)
+    {
+        FILE* f = fopen(path, "rb");
+        if (f == nullptr)
+            return false;
+        char magic[4] = {0};
+        size_t n = fread(magic, 1, 4, f);
+        fclose(f);
+        return n == 4 && memcmp(magic, "OggS", 4) == 0;
+    }
+
+    bool AudioDecoder::openVorbis(const char* path)
+    {
+        int err = 0;
+        stb_vorbis* v = stb_vorbis_open_filename(path, &err, nullptr);
+        if (v == nullptr)
+        {
+            ALOGE("stb_vorbis_open_filename FAILED (%d): %s", err, path);
+            return false;
+        }
+        stb_vorbis_info info = stb_vorbis_get_info(v);
+        unsigned int total = stb_vorbis_stream_length_in_samples(v);
+        if (info.channels < 1 || info.channels > 2 || info.sample_rate == 0 || total == 0)
+        {
+            ALOGE("Unsupported ogg (channels %d, rate %u, frames %u): %s", info.channels, info.sample_rate, total, path);
+            stb_vorbis_close(v);
+            return false;
+        }
+        _vorbis = v;
+        _sampleRate = info.sample_rate;
+        _channelCount = info.channels;
+        _bytesPerFrame = 2 * _channelCount;
+        _totalFrames = total;
+        _isOpened = true;
+        return true;
+    }
+
     void AudioDecoder::close()
     {
+        if (_vorbis != nullptr)
+        {
+            stb_vorbis_close((stb_vorbis*)_vorbis);
+            _vorbis = nullptr;
+            _isOpened = false;
+            _totalFrames = 0;
+            _bytesPerFrame = 0;
+            _sampleRate = 0;
+            _channelCount = 0;
+        }
         if (_extRef != nullptr)
         {
             ExtAudioFileDispose(_extRef);
@@ -137,6 +200,14 @@ namespace cocos2d { namespace experimental {
             BREAK_IF_ERR_LOG(framesToRead == INVALID_FRAME_INDEX, "frameToRead is INVALID_FRAME_INDEX");
             BREAK_IF_ERR_LOG(framesToRead == 0, "frameToRead is 0");
             BREAK_IF_ERR_LOG(pcmBuf == nullptr, "pcmBuf is nullptr");
+
+            if (_vorbis != nullptr)
+            {
+                // so frame that doc duoc (moi frame _channelCount mau 16 bit xen ke); 0 = het file
+                ret = (uint32_t)stb_vorbis_get_samples_short_interleaved((stb_vorbis*)_vorbis, (int)_channelCount,
+                                                                         (short*)pcmBuf, (int)(framesToRead * _channelCount));
+                break;
+            }
 
             AudioBufferList bufferList;
             bufferList.mNumberBuffers = 1;
@@ -179,6 +250,25 @@ namespace cocos2d { namespace experimental {
             BREAK_IF_ERR_LOG(!isOpened(), "decoder isn't openned");
             BREAK_IF_ERR_LOG(frameOffset == INVALID_FRAME_INDEX, "frameIndex is INVALID_FRAME_INDEX");
 
+            if (_vorbis != nullptr)
+            {
+                // seek toi dung cuoi file (AudioCache do so frame thua) -> stb tu choi, coi nhu dung o cuoi
+                if (frameOffset >= _totalFrames)
+                {
+                    ret = stb_vorbis_seek((stb_vorbis*)_vorbis, _totalFrames - 1) != 0;
+                    if (ret)
+                    {
+                        short tmp[2 * 2];
+                        stb_vorbis_get_samples_short_interleaved((stb_vorbis*)_vorbis, (int)_channelCount, tmp, (int)_channelCount);
+                    }
+                }
+                else
+                {
+                    ret = stb_vorbis_seek((stb_vorbis*)_vorbis, frameOffset) != 0;
+                }
+                break;
+            }
+
             OSStatus status = ExtAudioFileSeek(_extRef, frameOffset);
             BREAK_IF(status != noErr);
             ret = true;
@@ -192,6 +282,11 @@ namespace cocos2d { namespace experimental {
         do
         {
             BREAK_IF_ERR_LOG(!isOpened(), "decoder isn't openned");
+            if (_vorbis != nullptr)
+            {
+                ret = (uint32_t)stb_vorbis_get_sample_offset((stb_vorbis*)_vorbis);
+                break;
+            }
             SInt64 frameIndex = INVALID_FRAME_INDEX;
             OSStatus status = ExtAudioFileTell(_extRef, &frameIndex);
             BREAK_IF(status != noErr);

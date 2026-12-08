@@ -367,7 +367,11 @@ RP.applyDayTheme = function () {
 RP.rebuildMenu = function () {
     setTimeout(function () {
         var start = gv.guiMgr.getGuiById(GuiId.START), casual = gv.guiMgr.getGuiById(GuiId.CASUAL_GAMES);
-        if (start) {
+        var lib = (GuiId.IOS_LIBRARY !== undefined) ? gv.guiMgr.getGuiById(GuiId.IOS_LIBRARY) : null;   // Thư viện iOS
+        if (lib && !start && !casual) {
+            lib.removeGui();
+            IOSLibraryUI.open();
+        } else if (start) {
             start.removeGui();
             gv.guiMgr.addGui(new GuiStart(), GuiId.START, LayerId.LAYER_GUI);
         } else if (casual) {
@@ -1777,6 +1781,13 @@ RP.initSplash = function (gui) {
         // Góc TRÊN-phải (anh 06/10: "text version đổi lên góc trên phải cho bên dưới đỡ dày"), trên phần nền sẫm.
         ver.setAnchorPoint(1, 0.5);
         ver.setPosition(W - 28, H - 40);
+        // CHỈ iOS (nhánh ios 08/12/2026): góc trên phải máy Dynamic Island / tai thỏ là góc bo + dải đảo (vùng an toàn
+        // trên 59 pt trên iPhone 15) -> chữ bị bo góc cắt / dính đảo. Hạ xuống dưới safeTop, cùng khoảng cách 40 như cũ
+        // tính từ mép vùng an toàn. Máy không có vùng an toàn trên (SE) giữ y như Android. Android không vào nhánh này.
+        if (cc.sys.os === cc.sys.OS_IOS && cc.view.getSafeAreaRect) {
+            var sa = cc.view.getSafeAreaRect(), saTop = sa && sa.height > 0 ? Math.round(H - (sa.y + sa.height)) : 0;
+            if (saTop > 0) ver.setPosition(W - 28, H - saTop - 40);
+        }
     }
 
     // Icon: nở 350 -> 420 bằng cỡ khung (không bằng scale - 7 kiểu vào đều scale về 1).
@@ -2104,9 +2115,32 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         var sq = Math.min(this.RP_D_SQUEEZE_MAX, Math.max(0, this.RP_D_TALL - cc.winSize.height) * this.RP_D_SQUEEZE);
         this.RP_HEADER_H = Math.round(this.RP_D_HEADER_H - sq);
         this.RP_LOGO_Y = Math.round(this.RP_D_LOGO_Y - sq / 4);
+        if (cc.sys.os === cc.sys.OS_IOS) this.rpApplyIosSafeArea();
         this.rpSlot = RP.applyDayTheme();     // theme sáng theo giờ: RP.D của khung hiện tại TRƯỚC khi dựng
         this.suggestSeed = RP.carSeed;        // cùng bộ banner splash đã nạp trước (RP.preloadMenu)
         this._super(opts);
+    },
+
+    /**
+     * CHỈ iOS (nhánh ios 07/12/2026): app vẽ tràn cả màn, vùng an toàn trên (Dynamic Island / tai thỏ / dải trạng thái)
+     * và dưới (thanh home) không tự chừa — tiêu đề từng chạm đảo (đỉnh chữ 43 pt < đáy đảo 47,7 pt trên iPhone 15).
+     * Dời cả đầu trang xuống safeTop: tiêu đề, nút ≡, Privacy đo từ mép trên màn (RP_LOGO_Y, rpBuildMenuButton,
+     * RP_PRIVACY_Y) và mép trên YOU MIGHT LIKE / lưới (RP_HEADER_H) cùng cộng safeTop; thanh thể loại đáy + hàng trống
+     * cuối lưới nâng thêm safeBottom. Đơn vị thiết kế từ cc.view.getSafeAreaRect() (toạ độ GL, gốc dưới trái).
+     * Android không gọi hàm này (ctor gác OS_IOS) — bố cục Android giữ nguyên.
+     */
+    rpApplyIosSafeArea: function () {
+        var r = cc.view.getSafeAreaRect ? cc.view.getSafeAreaRect() : null, H = cc.winSize.height;
+        if (!r || !(r.height > 0)) return;
+        var top = Math.max(0, Math.round(H - (r.y + r.height))), bottom = Math.max(0, Math.round(r.y));
+        this.rpSafeTop = top;
+        this.rpSafeBottom = bottom;
+        this.RP_HEADER_H += top;
+        this.RP_LOGO_Y += top;
+        this.RP_PRIVACY_Y += top;
+        this.RP_CAT_Y += bottom;
+        this.RP_MENU_PAD += bottom;
+        cc.log("RP iOS safe area: top " + top + " bottom " + bottom + " (winH " + Math.round(H) + ")");
     },
 
     /* == Nền + đầu trang ================================================== */
@@ -2374,6 +2408,8 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         }
         this.rpPrivacyFace = null;
         this.rpBuildMenuButton();
+        // CHỈ iOS (Premium, 07/12): viên NO ADS góc trên trái, đối xứng nút ≡ (src/UI/IOSPremiumUI.js). Android không vào.
+        if (cc.sys.os === cc.sys.OS_IOS && typeof IOSPremiumUI !== "undefined") IOSPremiumUI.attachPortalButton(this);
 
         var ads = this.btnRemoveAds;
         if (ads) {
@@ -3050,6 +3086,12 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         // "scale cho hợp lí chứ ko co lại"). Màn cao vẫn đủ chỗ: BTN, tâm M.Y.
         var room = this.RP_LOGO_Y - this.RP_TITLE_H / 2 - M.CLEAR;     // mép trên màn -> đáy nút
         var d = Math.min(M.BTN, room - M.TOP), y = Math.min(M.Y, room - d / 2);
+        if (this.rpSafeTop) {
+            // Chỉ iOS (rpApplyIosSafeArea): đo như cũ trong phần màn DƯỚI vùng an toàn rồi dời cả nút xuống safeTop.
+            room -= this.rpSafeTop;
+            d = Math.min(M.BTN, room - M.TOP);
+            y = Math.min(M.Y, room - d / 2) + this.rpSafeTop;
+        }
         var hit = new cc.Node();
         hit.setContentSize(d, d);
         hit.setAnchorPoint(0.5, 0.5);
@@ -3081,7 +3123,11 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         if (this.rpMenu || !this.rpMenuBtn) return;
         if (this.rpPop) this.rpClosePop(true);
         var M = RP.MENU, W = cc.winSize.width, H = cc.winSize.height, self = this, i;
-        var pw = M.W, rw = pw - 2 * M.PAD, ph = 2 * M.PAD + 2 * M.ROW_H + M.ROW_GAP;
+        // Dòng thêm của iOS (Premium, IOSPremiumUI.menuRows) đứng TRÊN hai dòng gốc; Android: extra = [], bảng như cũ.
+        var extra = (cc.sys.os === cc.sys.OS_IOS && typeof IOSPremiumUI !== "undefined") ? IOSPremiumUI.menuRows() : [];
+        var nRows = extra.length + 2;
+        var pw = M.W + (extra.length ? IOSPremiumUI.menuExtraWidth() : 0), rw = pw - 2 * M.PAD;
+        var ph = 2 * M.PAD + nRows * M.ROW_H + (nRows - 1) * M.ROW_GAP;
         // góc phải dưới nút, trong hệ toạ độ của GUI (nút nằm trong panelTitle)
         var corner = this.convertToNodeSpace(this.rpMenuBtn.convertToWorldSpace(cc.p(this.rpMenuBtn.getContentSize().width, 0)));
 
@@ -3098,13 +3144,19 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         box.addChild(card, 0);
 
         var rows = [];
-        for (i = 0; i < 2; i++) {
-            var row = this.rpMenuRow(rw, i ? "THEME" : "PRIVACY POLICY", i ? RP.dayMode() : "privacy");
+        for (i = 0; i < nRows; i++) {
+            var ex = i < extra.length ? extra[i] : null, j = i - extra.length;
+            var row = ex ? this.rpMenuRow(rw, ex.label, "privacy")
+                         : this.rpMenuRow(rw, j ? "THEME" : "PRIVACY POLICY", j ? RP.dayMode() : "privacy");
+            if (ex) {
+                row.rpOnTap = ex.onTap;
+                if (ex.build) ex.build(row, rw, this);
+            }
             row.setPosition(-pw + M.PAD + rw / 2, -M.PAD - M.ROW_H / 2 - i * (M.ROW_H + M.ROW_GAP));
             box.addChild(row, 1);
             rows.push(row);
         }
-        var rp = rows[0], rt = rows[1], cx = rw / 2 - M.CHEV_X;
+        var rp = rows[extra.length], rt = rows[extra.length + 1], cx = rw / 2 - M.CHEV_X;
         rp.face.addChild(this.rpMenuChev(1, cx), 2);
         rt.face.addChild(this.rpMenuChev(1, cx), 2);
         rt.face.addChild(this.rpMenuChev(-1, cx - M.VALUE_W), 2);
@@ -3178,8 +3230,12 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
                         self.rpCloseMenu(true);
                         Analytics.logEvent("menu_privacy", "count");
                         cc.sys.openURL(GameUtils.PRIVACY_POLICY_URL);
-                    } else {
+                    } else if (row === rt) {
                         self.rpMenuNextTheme(rt);
+                    } else if (row.rpOnTap) {                     // dòng Premium (chỉ iOS)
+                        _stop(event);
+                        self.rpCloseMenu(true);
+                        row.rpOnTap();
                     }
                 } else if (!row && !inCard(p)) {
                     _stop(event);
@@ -3234,6 +3290,7 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         t.setAnchorPoint(0, 1);
         RP.ppBase(t, -w / 2 + M.ICON_X + M.ICON + M.TEXT_DX, -RP.PP.CAP * t.ppSize / 2);
         face.addChild(t, 1);
+        row.label = t;
         return row;
     },
 
@@ -6095,6 +6152,8 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
             }
         }
         this.rpUpdateEdges();
+        // CHỈ iOS (Premium): dựng menu / về menu từ game JS -> xét lời mời Premium (IOSPremiumUI.onMenuEnter).
+        if (cc.sys.os === cc.sys.OS_IOS && typeof IOSPremiumUI !== "undefined") IOSPremiumUI.onMenuEnter(this);
     },
 
     /* == Chiều màn hình ===================================================== */

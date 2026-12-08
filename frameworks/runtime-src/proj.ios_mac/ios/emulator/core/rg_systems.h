@@ -2,7 +2,8 @@
  * rg_systems.h — bảng hệ máy, bản C của CoreRegistry.java + bảng đuôi ROM của
  * RomExtractor.java + remoteExtensionFor của RomDownloader.java.
  *
- * id hệ máy trùng chuỗi JS (GameList.js / EmulatorSystems): nes, snes, gba, genesis, ps1.
+ * id hệ máy trùng chuỗi JS (GameList.js / EmulatorSystems): nes, snes, gba, genesis, ps1
+ * (+ gb, gbc, sms, gg chỉ cho Thư viện iOS, 08/12).
  */
 #ifndef RG_SYSTEMS_H
 #define RG_SYSTEMS_H

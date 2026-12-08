@@ -56,6 +56,13 @@ void RgFileUtils::install()
 {
     RgFileUtils* fu = new RgFileUtils();
     fu->init();
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    // Nhánh ios 08/12 (Android không biên dịch khối này): Documents/ hiện trong app Tệp (Thư viện game:
+    // UIFileSharingEnabled) -> dữ liệu cocos (jsb.sqlite, games/ CDN...) dời sang Library/Application Support/cocos/.
+    extern std::string rgIosCocosWritablePath();
+    const std::string rgW = rgIosCocosWritablePath();
+    if (!rgW.empty()) fu->setWritablePath(rgW);
+#endif
     FileUtils::setDelegate(fu);
 }
 

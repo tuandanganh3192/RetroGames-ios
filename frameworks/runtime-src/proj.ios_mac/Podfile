@@ -35,3 +35,16 @@ post_install do |installer|
     end
   end
 end
+
+# Xcode Cloud (ci_scripts/ci_post_clone.sh chay `RG_CI_PATCH=1 pod install`, docs/ios/XCODE-CLOUD.md):
+# sau khi CocoaPods ghi xong ClientJS.xcodeproj -> bat quang cao (setup_xcodeproj.rb, RG_WITH_ADS=1) roi
+# ky tu dong + khoa XXTEA + so build (ci_scripts/ci_patch_project.rb). Chay trong Ruby cua CocoaPods vi
+# chac chan co gem xcodeproj. Khong dat RG_CI_PATCH (Mac / Simulator) thi hook khong lam gi.
+post_integrate do |installer|
+  if ENV['RG_CI_PATCH'] == '1'
+    here = installer.sandbox.root.parent.to_s # proj.ios_mac (Pods/..)
+    ENV['RG_WITH_ADS'] = '1'
+    load File.expand_path('../../../scripts/ios/setup_xcodeproj.rb', here)
+    load File.join(here, 'ci_scripts', 'ci_patch_project.rb')
+  end
+end

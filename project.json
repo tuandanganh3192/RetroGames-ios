@@ -65,6 +65,8 @@
     "src/UI/GUIs.js",
     "src/UI/Popups.js",
     "src/UI/GUIsPortrait.js",
+    "src/UI/IOSPremiumUI.js",
+    "src/UI/IOSLibraryUI.js",
     "src/Boot/GuiSplash.js"
   ]
 }

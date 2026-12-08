@@ -18,6 +18,10 @@ FOUNDATION_EXPORT NSString *const RGEmulatorGameRequestedNotification;
  *  ROM có rồi -> mở màn chơi (hoãn sang vòng chạy kế), trả YES.
  *  NO = hệ máy không có core trong app / đầu vào hỏng -> JS tự quay về menu. */
 + (BOOL)openGame:(NSString *)systemId romName:(NSString *)romName;
+/** Thư viện iOS (08/12): mở ROM theo đường dẫn tuyệt đối (Documents/ROMs/<hệ>/<tệp>). saveName = khoá save
+ *  (states/<hệ>/<saveName>.*). Không tải, không đụng kho roms/ của portal. NO = hệ không có core / tệp không có /
+ *  màn chơi trước chưa đóng. Đóng màn chơi -> NativeUtils.backToGameMenu() như portal. */
++ (BOOL)openGameAtPath:(NSString *)romPath system:(NSString *)systemId saveName:(NSString *)saveName;
 + (BOOL)isSystemAvailable:(NSString *)systemId;
 + (BOOL)isRomReady:(NSString *)systemId romName:(NSString *)romName;
 + (BOOL)cancelRomDownload:(NSString *)systemId romName:(NSString *)romName;

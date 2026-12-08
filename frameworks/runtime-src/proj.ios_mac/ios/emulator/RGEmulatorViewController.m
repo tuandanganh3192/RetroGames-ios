@@ -14,6 +14,10 @@
 #import "RGFrameView.h"
 #import "RGGameControllerInput.h"
 #import "RGGamePadView.h"
+#import "RGPadView.h"
+#import "premium/RGPremium.h"
+
+#import <ImageIO/ImageIO.h>
 
 #include <mach/mach_time.h>
 #include <stdatomic.h>
@@ -49,10 +53,11 @@ static void rgLog(int level, const char *msg)
 
 @implementation RGEmulatorViewController {
     NSString *_systemId, *_romName;
+    NSString *_givenRomPath;   // Thư viện iOS: mở theo đường dẫn (nil = portal, tìm trong roms/<hệ>/)
     const RgSystem *_sys;
 
     RGFrameView *_frameView;
-    RGGamePadView *_pad;
+    UIView<RGTouchPad> *_pad;
     UIActivityIndicatorView *_spinner;
     RGAudioOutput *_audio;
     RGGameControllerInput *_gc;
@@ -69,6 +74,8 @@ static void rgLog(int level, const char *msg)
     // luồng chính
     NSString *_romPath, *_corePath, *_saveDir;
     BOOL _appeared, _resolved, _started, _sessionReady, _closing, _saveWritten;
+    UIInterfaceOrientationMask _orientMask;   // 0 = ngang (mở game); sau 2,5 s đổi theo cảm biến (followSensor)
+    BOOL _followSensor;
     BOOL _menuShowing, _adShowing, _inactive;
     int _startPressCount;
     NSTimer *_firstFrameTimer;
@@ -87,6 +94,43 @@ static void rgLog(int level, const char *msg)
     atomic_fetch_add(&s_busy, 1);
     _busyHeld = YES;
     return self;
+}
+
+- (instancetype)initWithSystem:(NSString *)systemId romPath:(NSString *)romPath saveName:(NSString *)saveName
+{
+    if (!(self = [self initWithSystem:systemId romName:saveName])) return nil;
+    _givenRomPath = [romPath copy];
+    return self;
+}
+
++ (NSString *)thumbPathForSaveDir:(NSString *)saveDir saveName:(NSString *)saveName
+{
+    return [saveDir stringByAppendingPathComponent:[saveName stringByAppendingString:@".thumb.png"]];
+}
+
+/** Luồng giả lập, SAU khi frame view đã detach (không còn ai đọc bộ đệm): ghi khung cuối ra PNG cạnh .state
+ *  (ảnh ô lưu của Thư viện). Lỗi thì thôi, không ảnh hưởng save. */
+static void rgWriteThumb(NSString *path)
+{
+    RgFrameQueue *q = rg_session_frames();
+    const RgFrame *f = q ? rg_frame_queue_acquire(q) : NULL;
+    if (!f || !f->seq || !f->rgba || f->width == 0 || f->height == 0) return;
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx = CGBitmapContextCreate(f->rgba, f->width, f->height, 8, f->width * 4, cs,
+                                             kCGImageAlphaNoneSkipLast | kCGBitmapByteOrderDefault);
+    CGImageRef img = ctx ? CGBitmapContextCreateImage(ctx) : NULL;
+    if (img) {
+        NSURL *url = [NSURL fileURLWithPath:path];
+        CGImageDestinationRef d = CGImageDestinationCreateWithURL((__bridge CFURLRef)url, CFSTR("public.png"), 1, NULL);
+        if (d) {
+            CGImageDestinationAddImage(d, img, NULL);
+            if (!CGImageDestinationFinalize(d)) NSLog(@"RGEmu: ghi anh luu loi %@", path);
+            CFRelease(d);
+        }
+        CGImageRelease(img);
+    }
+    if (ctx) CGContextRelease(ctx);
+    CGColorSpaceRelease(cs);
 }
 
 - (void)releaseBusy
@@ -112,7 +156,10 @@ static void rgLog(int level, const char *msg)
         [self.view addSubview:_frameView];
     }
 
-    _pad = [[RGGamePadView alloc] initWithPadLayout:_sys ? _sys->pad : RG_PAD_GB];
+    // Tay cầm mới (khuôn chung Android/iOS 08/12/2026) cho cả 5 hệ; gói thiếu ảnh kit thì về pad cũ kiểu Lemuroid.
+    if (_sys && [RGPadView isAvailableInDirectory:@"rgpad"])
+        _pad = [[RGPadView alloc] initWithSystem:@(_sys->id) skinDirectory:@"rgpad"];
+    else _pad = [[RGGamePadView alloc] initWithPadLayout:_sys ? _sys->pad : RG_PAD_GB];
     _pad.hidden = YES;   // hiện khi core đã sống (Android: setupVirtualPad sau khi dựng view)
     __weak RGEmulatorViewController *ws = self;
     _pad.onButton = ^(unsigned rid, BOOL pressed) {
@@ -145,7 +192,16 @@ static void rgLog(int level, const char *msg)
 {
     [super viewDidLayoutSubviews];
     CGRect b = self.view.bounds;
-    _frameView.frame = b;
+    // Khuôn tay cầm 08/12: ngang = game cao hết màn, giữa; dọc = game rộng hết màn, ngay dưới vùng an toàn trên
+    // (tay cầm phía dưới). Xoay chỉ đổi khung vẽ + bố cục pad, luồng giả lập chạy tiếp (không reset game).
+    if (b.size.width < b.size.height) {
+        CGFloat top = self.view.safeAreaInsets.top;
+        _frameView.frame = CGRectMake(0, top, b.size.width, b.size.height - top);
+        _frameView.alignTop = YES;
+    } else {
+        _frameView.frame = b;
+        _frameView.alignTop = NO;
+    }
     _pad.frame = b;
     _spinner.center = CGPointMake(CGRectGetMidX(b), CGRectGetMidY(b));
 }
@@ -166,9 +222,92 @@ static void rgLog(int level, const char *msg)
     }
     _appeared = YES;
     [self maybeStart];
+    // Khuôn bản 4: vào game luôn NGANG; sau 2,5 s theo cảm biến (dọc ↔ ngang, cả 2 chiều ngang) nếu máy không khoá xoay.
+    __weak RGEmulatorViewController *wself = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(),
+                   ^{ [wself startFollowingSensor]; });
+#if TARGET_OS_SIMULATOR
+    // Chỉ Simulator (thử qua SSH, không xoay tay được): RG_DEBUG_ROTATE=1 -> sau 20 s xoay dọc, 20 s nữa xoay ngang lại
+    // (kiểm xoay không reset game + bố cục dọc). Đặt bằng SIMCTL_CHILD_RG_DEBUG_ROTATE.
+    if (getenv("RG_DEBUG_ROTATE")) {
+        if (@available(iOS 16.0, *)) {
+            __weak RGEmulatorViewController *ws = self;
+            void (^rot)(UIInterfaceOrientationMask) = ^(UIInterfaceOrientationMask m) {
+                UIWindowScene *sc = ws.view.window.windowScene;
+                if (!sc) return;
+                NSLog(@"RGEmu: debug xoay -> %@", m == UIInterfaceOrientationMaskPortrait ? @"doc" : @"ngang");
+                [ws applyOrientationMask:m];
+            };
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC), dispatch_get_main_queue(),
+                           ^{ rot(UIInterfaceOrientationMaskPortrait); });
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_SEC), dispatch_get_main_queue(),
+                           ^{ rot(UIInterfaceOrientationMaskLandscapeRight); });
+        }
+    }
+    // RG_DEBUG_EXIT_AFTER=N (chỉ Simulator, SIMCTL_CHILD_RG_DEBUG_EXIT_AFTER): sau N giây "lưu rồi thoát" như nút thoát
+    // -> thử quay lại Thư viện / menu, ô lưu + ảnh khung cuối, mở game kế tiếp trong cùng lượt chạy (không chạm được qua SSH).
+    const char *exitAfter = getenv("RG_DEBUG_EXIT_AFTER");
+    double exitSec = exitAfter ? atof(exitAfter) : 0;
+    if (exitSec > 0) {
+        __weak RGEmulatorViewController *we = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(exitSec * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            NSLog(@"RGEmu: debug thoat sau %.0f s", exitSec);
+            [we finishWithPersist:YES];
+        });
+    }
+#endif
 }
 
-- (UIInterfaceOrientationMask)supportedInterfaceOrientations { return UIInterfaceOrientationMaskLandscape; }
+// Mở game ở màn ngang; sau 2,5 s mặt nạ chỉ gồm ĐÚNG hướng máy đang cầm (đổi theo thông báo xoay của UIDevice).
+// Không dùng AllButUpsideDown: khi máy khoá xoay dọc, iOS sẽ tự kéo app về dọc — trái với "khoá xoay thì giữ ngang".
+// Khoá xoay: UIDevice không báo đổi hướng -> mặt nạ đứng yên ở ngang. Giới hạn: lúc 2,5 s máy báo DỌC thì không phân
+// biệt được "đang cầm dọc" với "khoá xoay dọc" (iOS không có API đọc khoá xoay) -> giữ ngang, chờ lần xoay kế.
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations
+{
+    return _orientMask ? _orientMask : UIInterfaceOrientationMaskLandscape;
+}
+
+- (void)startFollowingSensor
+{
+    if (_followSensor || _closing) return;
+    _followSensor = YES;
+    UIDevice *d = [UIDevice currentDevice];
+    [d beginGeneratingDeviceOrientationNotifications];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(deviceOrientationChanged:)
+                                                 name:UIDeviceOrientationDidChangeNotification object:nil];
+    UIDeviceOrientation o = d.orientation;
+    NSLog(@"RGEmu: theo cam bien xoay (huong may luc 2,5 s = %ld)", (long)o);
+    if (UIDeviceOrientationIsLandscape(o)) [self deviceOrientationChanged:nil];   // ngang phía bên kia -> lật theo
+}
+
+- (void)deviceOrientationChanged:(NSNotification *)n
+{
+    if (!_followSensor || _closing) return;
+    UIInterfaceOrientationMask m;
+    switch ([UIDevice currentDevice].orientation) {
+        case UIDeviceOrientationPortrait: m = UIInterfaceOrientationMaskPortrait; break;
+        case UIDeviceOrientationLandscapeLeft: m = UIInterfaceOrientationMaskLandscapeRight; break;   // máy trái = UI phải
+        case UIDeviceOrientationLandscapeRight: m = UIInterfaceOrientationMaskLandscapeLeft; break;
+        default: return;   // úp, ngửa, lộn ngược, không rõ: giữ nguyên
+    }
+    if (m == _orientMask) return;
+    NSLog(@"RGEmu: cam bien -> %@", m == UIInterfaceOrientationMaskPortrait ? @"doc" : @"ngang");
+    [self applyOrientationMask:m];
+}
+
+- (void)applyOrientationMask:(UIInterfaceOrientationMask)m
+{
+    _orientMask = m;
+    if (@available(iOS 16.0, *)) {
+        [self setNeedsUpdateOfSupportedInterfaceOrientations];
+        UIWindowScene *sc = self.view.window.windowScene;
+        if (sc)
+            [sc requestGeometryUpdateWithPreferences:[[UIWindowSceneGeometryPreferencesIOS alloc]
+                                                         initWithInterfaceOrientations:m] errorHandler:nil];
+    } else {
+        [UIViewController attemptRotationToDeviceOrientation];
+    }
+}
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation { return UIInterfaceOrientationLandscapeRight; }
 - (BOOL)shouldAutorotate { return YES; }
 - (BOOL)prefersStatusBarHidden { return YES; }
@@ -182,13 +321,22 @@ static void rgLog(int level, const char *msg)
 /** 1/6–3/6: tìm ROM + core + thư mục save ở luồng nền (RomStore.resolve có thể xoá ROM hỏng). */
 - (void)resolveAsync
 {
-    NSString *sys = _systemId, *rom = _romName;
+    NSString *sys = _systemId, *rom = _romName, *given = _givenRomPath;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSLog(@"RGEmu: 1/6 resolving rom %@/%@", sys, rom);
-        NSString *dir = [RGEmulatorPaths romDirForSystem:sys];
-        char out[2048];
-        int rc = rg_rom_resolve(dir.fileSystemRepresentation, rom.UTF8String, out, sizeof(out));
-        NSString *romPath = rc == 0 ? [NSString stringWithUTF8String:out] : nil;
+        NSLog(@"RGEmu: 1/6 resolving rom %@/%@%@", sys, rom, given ? @" (thu vien, theo duong dan)" : @"");
+        int rc = -1;
+        NSString *romPath = nil;
+        if (given) {
+            // Thư viện: tệp người dùng nhập — không xoá khi hỏng (không phải kho tải lại được).
+            NSDictionary *at = [[NSFileManager defaultManager] attributesOfItemAtPath:given error:nil];
+            rc = (at && [at fileSize] > 0 && [at[NSFileType] isEqual:NSFileTypeRegular]) ? 0 : -1;
+            romPath = rc == 0 ? given : nil;
+        } else {
+            NSString *dir = [RGEmulatorPaths romDirForSystem:sys];
+            char out[2048];
+            rc = rg_rom_resolve(dir.fileSystemRepresentation, rom.UTF8String, out, sizeof(out));
+            romPath = rc == 0 ? [NSString stringWithUTF8String:out] : nil;
+        }
         NSString *core = [RGEmulatorPaths coreBinaryForSystem:sys];
         NSString *save = [RGEmulatorPaths saveDirForSystem:sys];
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -274,6 +422,10 @@ static void rgLog(int level, const char *msg)
     mach_timebase_info(&tb);
     uint64_t next = mach_absolute_time();
     BOOL firstFrameSent = NO, shutdownSent = NO;
+    // Do fps thuc (log moi ~5 s): so khung core chay xong / thoi gian, + ms trung binh mot rg_session_run_frame
+    // (gan 1000/fps nghia la CPU khong kip). Chi log, khong doi nhip.
+    uint64_t statT0 = next, statBusy = 0;
+    unsigned statFrames = 0;
     for (;;) {
         NSArray<dispatch_block_t> *jobs;
         BOOL stop, paused;
@@ -288,7 +440,17 @@ static void rgLog(int level, const char *msg)
         if (stop) break;
         if (paused) { next = mach_absolute_time(); continue; }
 
+        uint64_t f0 = mach_absolute_time();
         @autoreleasepool { rg_session_run_frame(); }
+        uint64_t f1 = mach_absolute_time();
+        statBusy += f1 - f0;
+        statFrames++;
+        double statSec = (double)(f1 - statT0) * tb.numer / tb.denom / 1e9;
+        if (statSec >= 5.0) {
+            NSLog(@"RGEmu: fps %.1f (core %.2f), run_frame tb %.2f ms", statFrames / statSec, rg_session_info()->fps,
+                  (double)statBusy * tb.numer / tb.denom / 1e6 / statFrames);
+            statT0 = f1; statBusy = 0; statFrames = 0;
+        }
 
         if (!firstFrameSent && rg_session_first_frame_seen()) {
             firstFrameSent = YES;
@@ -368,7 +530,13 @@ static void rgLog(int level, const char *msg)
           info.base_width, info.base_height, info.fps);
     [_spinner stopAnimating];
     [_frameView attachFrames:rg_session_frames() aspect:info.aspect_ratio];
-    _frameView.aspectProvider = ^float { return rg_session_info()->aspect_ratio; };
+    if ([_pad isKindOfClass:[RGPadView class]]) {
+        // Khuôn tay cầm mới: game giữ tỉ lệ gốc của hệ (NES 256×240, SNES 256×224...), bố cục pad tính theo đúng tỉ lệ này.
+        float ar = (float)[RGPadView aspectForSystem:@(_sys->id)];
+        _frameView.aspectProvider = ^float { return ar; };
+    } else {
+        _frameView.aspectProvider = ^float { return rg_session_info()->aspect_ratio; };
+    }
     _frameView.paused = NO;
     _pad.hidden = NO;
     [_audio attach:rg_session_audio()];
@@ -433,9 +601,13 @@ static void rgLog(int level, const char *msg)
     if (_started) {
         BOOL doPersist = persist && !_saveWritten;
         _saveWritten = YES;
+        NSString *thumb = _saveDir ? [RGEmulatorViewController thumbPathForSaveDir:_saveDir saveName:_romName] : nil;
         // Ghi đồng bộ (như Java): vài trăm KB vài ms; đẩy nền thì đúng lúc bị giết lại chưa kịp ghi.
         [self runOnEmu:^{
-            if (doPersist && rg_session_is_open()) rg_session_persist();
+            if (doPersist && rg_session_is_open()) {
+                int r = rg_session_persist();
+                if (r >= 0 && (r & 2) && thumb) rgWriteThumb(thumb);   // ảnh ô lưu (frame view đã detach ở trên)
+            }
             rg_session_close();
         } wait:YES timeout:5];
         [_cond lock];
@@ -492,6 +664,7 @@ static void rgLog(int level, const char *msg)
 
 - (void)dealloc
 {
+    if (_followSensor) [[UIDevice currentDevice] endGeneratingDeviceOrientationNotifications];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
@@ -511,6 +684,90 @@ static void rgLog(int level, const char *msg)
                                         handler:^(UIAlertAction *x) { [ws confirmRestart]; }]];
     [a addAction:[UIAlertAction actionWithTitle:kMenuQuit style:UIAlertActionStyleDefault
                                         handler:^(UIAlertAction *x) { [ws quitToGameList]; }]];
+    // Premium (07/12): CHỈ game retro có lối mua trong lúc chơi — dòng "Remove Ads" ở menu ‖ (casual / card
+    // không có). Đã Premium / máy < iOS 15 thì không hiện.
+    if ([RGPremium isSupported] && ![RGPremium isPremium])
+        [a addAction:[UIAlertAction actionWithTitle:@"Remove Ads" style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *x) { [ws showPremiumPlans]; }]];
+    [self presentViewController:a animated:YES completion:nil];
+}
+
+// ── Premium: khung chức năng (bảng gói hệ thống; màn mua thật chờ mockup anh duyệt) ──────────────
+
+- (void)showPremiumPlans
+{
+    if (_closing) return;
+    __weak RGEmulatorViewController *ws = self;
+    UIAlertController *wait = [UIAlertController alertControllerWithTitle:@"Remove Ads" message:@"Loading plans…"
+                                                           preferredStyle:UIAlertControllerStyleAlert];
+    [self presentViewController:wait animated:YES completion:nil];
+    [RGPremium loadProducts:^(NSString *json) {
+        NSDictionary *r = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding]
+                                                          options:0 error:nil];
+        [wait dismissViewControllerAnimated:NO completion:^{ [ws presentPlans:r]; }];
+    }];
+}
+
+- (void)presentPlans:(NSDictionary *)r
+{
+    if (_closing) return;
+    __weak RGEmulatorViewController *ws = self;
+    NSArray *ps = [r[@"products"] isKindOfClass:[NSArray class]] ? r[@"products"] : @[];
+    if (!ps.count) {
+        [self premiumNotice:[r[@"message"] length] ? r[@"message"] : @"Premium plans are not available right now."];
+        return;
+    }
+    NSMutableString *msg = [NSMutableString stringWithString:@"Premium removes all ads (interstitial and banner)."];
+    for (NSDictionary *p in ps)
+        if ([p[@"hasTrial"] boolValue])
+            [msg appendFormat:@"\nYearly: %@-day free trial, then %@/year.", p[@"trialDays"], p[@"price"]];
+    [msg appendString:@"\nAuto-renews until cancelled."];
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Remove Ads" message:msg
+                                                        preferredStyle:UIAlertControllerStyleAlert];
+    NSDictionary *unit = @{ @"weekly": @"week", @"monthly": @"month", @"yearly": @"year" };
+    for (NSDictionary *p in ps) {
+        NSString *plan = p[@"plan"];
+        NSString *t = [NSString stringWithFormat:@"%@ / %@", p[@"price"], unit[plan] ?: plan];
+        [a addAction:[UIAlertAction actionWithTitle:t style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *x) { [ws buyPremium:plan]; }]];
+    }
+    [a addAction:[UIAlertAction actionWithTitle:@"Restore Purchases" style:UIAlertActionStyleDefault
+                                        handler:^(UIAlertAction *x) { [ws restorePremium]; }]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Not now" style:UIAlertActionStyleCancel
+                                        handler:^(UIAlertAction *x) { [ws menuResume]; }]];
+    [self presentViewController:a animated:YES completion:nil];
+}
+
+- (void)buyPremium:(NSString *)plan
+{
+    __weak RGEmulatorViewController *ws = self;
+    [RGPremium purchase:plan completion:^(NSString *json) { [ws premiumResult:json]; }];
+}
+
+- (void)restorePremium
+{
+    __weak RGEmulatorViewController *ws = self;
+    [RGPremium restore:^(NSString *json) { [ws premiumResult:json]; }];
+}
+
+- (void)premiumResult:(NSString *)json
+{
+    NSDictionary *r = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding]
+                                                      options:0 error:nil];
+    NSString *m = [r[@"message"] isKindOfClass:[NSString class]] ? r[@"message"] : @"";
+    if (m.length) [self premiumNotice:m];
+    else [self menuResume];   // người dùng tự huỷ -> về game
+}
+
+- (void)premiumNotice:(NSString *)m
+{
+    if (_closing) return;
+    __weak RGEmulatorViewController *ws = self;
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Remove Ads" message:m
+                                                        preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel
+                                        handler:^(UIAlertAction *x) { [ws menuResume]; }]];
+    if (self.presentedViewController) [self dismissViewControllerAnimated:NO completion:nil];
     [self presentViewController:a animated:YES completion:nil];
 }
 

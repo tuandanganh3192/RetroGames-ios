@@ -13,6 +13,8 @@
 #import "AdsIOS.h"
 #import "RetentionIOS.h"
 #import "emulator/RGEmulatorBridge.h"
+#import "library/RGLibrary.h"
+#import "premium/RGPremium.h"
 
 #import <Network/Network.h>
 #import <StoreKit/StoreKit.h>
@@ -246,7 +248,11 @@ std::string rgIosBundleId()
     rgEvalJsOnCocosThread("NativeUtils.onOrientationSettled();");
     // P2: như NativeUtils.notifyOrientationSettled bên Java gọi MyGameAds.relayoutBanner —
     // bề ngang + vùng an toàn đổi theo chiều màn, chiều cao báo JS phải đo lại.
-    [AdsIOS relayoutBanner];
+    // AdsIOS co the vang (ban build tat quang cao RG_ADS_DISABLED / chua pod install) -> goi qua runtime,
+    // khong link cung vao lop AdsIOS.
+    Class ads = NSClassFromString(@"AdsIOS");
+    if ([ads respondsToSelector:@selector(relayoutBanner)])
+        [ads performSelector:@selector(relayoutBanner)];
 }
 
 + (void)changeOrientation:(BOOL)isPortrait
@@ -302,6 +308,22 @@ std::string rgIosBundleId()
 + (void)onBootComplete
 {
     s_bootComplete = YES;
+    [[RGLibrary shared] onJsBoot];   // Thư viện: xả sự kiện giữ lại (vd tệp "Open In" lúc app còn tắt)
+#if TARGET_OS_SIMULATOR && defined(RG_IOS_BUNDLED_JS) && RG_IOS_BUNDLED_JS
+    // Móc thử CHỈ cho Simulator bản dev (không có trên máy thật / bản CDN): Mac điều khiển qua SSH
+    // không chạm được màn hình, nên truyền một đoạn JS qua biến môi trường lúc mở app, chạy MỘT
+    // lần sau khi menu dựng xong (biến môi trường chỉ sống trong lượt mở đó, không đọng lại):
+    //   SIMCTL_CHILD_RG_DEBUG_EVAL_JS='<js>' xcrun simctl launch booted com.app.test.portrait
+    // (xem docs/ios/MAC.md mục 5). KHÔNG dùng `defaults write` qua simctl spawn: nó ghi vào miền
+    // dùng chung của máy ảo, gỡ app cài lại vẫn còn.
+    static BOOL s_debugEvalDone = NO;
+    NSString* js = [[NSProcessInfo processInfo] environment][@"RG_DEBUG_EVAL_JS"];
+    if (!s_debugEvalDone && js.length > 0) {
+        s_debugEvalDone = YES;
+        NSLog(@"NativeUtilsIOS: RG_DEBUG_EVAL_JS (%lu ky tu)", (unsigned long)js.length);
+        rgEvalJsOnCocosThread(std::string(js.UTF8String));
+    }
+#endif
 }
 
 + (void)openPendingGameIfAny
@@ -337,5 +359,38 @@ std::string rgIosBundleId()
 {
     [RGEmulatorBridge setRomBaseUrl:url];
 }
+
+// ── Thư viện iOS ─────────────────────────────────────────────────────────────
+
++ (NSString *)libGetGames { return [[RGLibrary shared] gamesJSON]; }
++ (BOOL)libPlay:(NSString *)gameId { return [[RGLibrary shared] play:gameId]; }
++ (void)libSetFavorite:(NSString *)gameId on:(BOOL)on { [[RGLibrary shared] setFavorite:gameId on:on]; }
++ (void)libRename:(NSString *)gameId name:(NSString *)name { [[RGLibrary shared] rename:gameId name:name]; }
++ (BOOL)libDelete:(NSString *)gameId { return [[RGLibrary shared] deleteGame:gameId]; }
++ (void)libPickCover:(NSString *)gameId { [[RGLibrary shared] pickCover:gameId]; }
++ (void)libResetCover:(NSString *)gameId { [[RGLibrary shared] resetCover:gameId]; }
++ (NSString *)libSaveSlots:(NSString *)gameId { return [[RGLibrary shared] saveSlotsJSON:gameId]; }
++ (BOOL)libPlaySlot:(NSString *)gameId slot:(NSNumber *)slot { return [[RGLibrary shared] playSlot:gameId slot:slot.intValue]; }
++ (void)libImportFromFiles { [[RGLibrary shared] importFromFiles]; }
++ (void)libImportFromClipboard { [[RGLibrary shared] importFromClipboard]; }
++ (void)libWifiStart { [[RGLibrary shared] wifiStart]; }
++ (void)libWifiStop { [[RGLibrary shared] wifiStop]; }
++ (NSString *)libWifiState { return [[RGLibrary shared] wifiStateJSON]; }
++ (NSString *)libFreeGames { return [[RGLibrary shared] freeGamesJSON]; }
++ (BOOL)libPlayFree:(NSString *)freeId { return [[RGLibrary shared] playFree:freeId]; }
+
+// ── Premium ──────────────────────────────────────────────────────────────────
+
++ (BOOL)isPremiumSupported { return [RGPremium isSupported]; }
++ (BOOL)isPremium { return [RGPremium isPremium]; }
++ (NSString *)getPremiumState { return [RGPremium stateJSON]; }
++ (void)setPremiumProductPrefix:(NSString *)prefix { [RGPremium setProductPrefix:prefix]; }
++ (void)getPremiumProducts { [RGPremium loadProducts:nil]; }
++ (void)purchasePremium:(NSString *)planId { [RGPremium purchase:planId completion:nil]; }
++ (void)restorePremium { [RGPremium restore:nil]; }
++ (void)openManageSubscriptions { [RGPremium openManageSubscriptions:nil]; }
++ (int)getPremiumInterstitialCount { return [RGPremium interstitialCount]; }
++ (void)resetPremiumInterstitialCount { [RGPremium resetInterstitialCount]; }
++ (void)notePremiumInterstitialShown { [RGPremium noteInterstitialShown]; }
 
 @end

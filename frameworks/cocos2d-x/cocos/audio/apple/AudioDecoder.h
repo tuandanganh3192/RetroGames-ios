@@ -107,8 +107,13 @@ public:
     uint32_t getChannelCount() const;
 
 private:
+    static bool isOggFile(const char* path);
+    bool openVorbis(const char* path);
+
     bool _isOpened;
     ExtAudioFileRef _extRef;
+    // Ogg Vorbis (stb_vorbis*): ExtAudioFile cua Apple KHONG doc duoc .ogg -> game dung .ogg (vd 2048) im lang tren iOS.
+    void* _vorbis;
     uint32_t _totalFrames;
     uint32_t _bytesPerFrame;
     uint32_t _sampleRate;

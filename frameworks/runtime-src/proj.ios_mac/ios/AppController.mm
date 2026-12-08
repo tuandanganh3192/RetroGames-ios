@@ -29,6 +29,8 @@
 #import "AppDelegate.h"
 #import "RootViewController.h"
 #import "RetentionIOS.h"
+#import "premium/RGPremium.h"
+#import "library/RGLibrary.h"
 
 @implementation AppController
 
@@ -86,9 +88,20 @@ static AppDelegate s_sharedApplication;
     // RetentionIOS tu nghe "app active" de hen lai lich D1/D3/D7/D14/D30.
     [RetentionIOS install];
 
+    // Premium (StoreKit 2): nghe Transaction.updates NGAY tu luc mo app (Apple: giao dich gia han / hoan tien /
+    // Ask to Buy duyet xong toi luc app dang tat se duoc giao lai qua day), tinh lai quyen moi lan ve tien canh.
+    [RGPremium start];
+
     return YES;
 }
 
+
+// Thư viện iOS (08/12): "Open In" / AirDrop / "Mở bằng" tệp ROM (.nes, .zip, ...) -> nhập vào Documents/ROMs.
+// Khai đuôi trong Info.plist (CFBundleDocumentTypes + UTImportedTypeDeclarations). Mở lúc app đang tắt: iOS gọi hàm này
+// sau didFinishLaunching; sự kiện "import" giữ lại tới khi JS boot xong.
+- (BOOL)application:(UIApplication *)app openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options {
+    return [[RGLibrary shared] handleOpenURL:url options:options];
+}
 
 - (void)applicationWillResignActive:(UIApplication *)application {
     /*

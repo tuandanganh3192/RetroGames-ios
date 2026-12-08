@@ -1452,6 +1452,17 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
     g_live    = noSlash(g_root + "live");
     g_staging = noSlash(g_root + "staging");
 
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS) && defined(RG_IOS_BUNDLED_JS) && RG_IOS_BUNDLED_JS
+    // Nhánh ios, bản DEV (build setting RG_IOS_BUNDLED_JS=1, mặc định ở Debug): portal trên CDN
+    // (cdn/portals/<id>/) hiện là JS bản Android, chưa có các nhánh OS_IOS của nhánh ios -> chạy
+    // thẳng src/ res/ trong gói app, không tải/không dùng cây live/. Release (=0) đi CDN như Android.
+    CCLOG("BootCdn: RG_IOS_BUNDLED_JS=1 -> bo qua CDN, chay JS/tai nguyen trong goi app");
+    g_useLive = false;
+    g_liveVersion = 0;
+    finish();
+    return;
+#endif
+
     FileUtils::getInstance()->createDirectory(g_root);
 
     // Dọn dở dang của phiên trước TRƯỚC khi hỏi gì: có thể lần mở trước đã tải

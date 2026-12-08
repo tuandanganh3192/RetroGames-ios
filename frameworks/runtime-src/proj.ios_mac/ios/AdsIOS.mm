@@ -38,6 +38,7 @@
 
 #import "AdsIOS.h"
 #import "NativeUtilsIOS.h"
+#import "premium/RGPremium.h"
 
 #import <UIKit/UIKit.h>
 #import <Network/Network.h>
@@ -222,6 +223,11 @@ static void rgAdsLog(NSString* fmt, ...)
     NSArray<NSLayoutConstraint*>* _bannerConstraints;
     int _bannerAnchor;
     BOOL _bannerRequested;
+    // Premium (07/12): màn đang mở có XIN banner không (JS showBanner / hideBanner). Khác _bannerRequested
+    // (banner đang được dựng): Premium ẩn banner nhưng nhớ lời xin, hết hạn thì dựng lại cho đúng màn.
+    BOOL _bannerWanted;
+    int _bannerWantedAnchor;
+    NSString* _bannerWantedPlacement;
     BOOL _bannerEverLoaded;
     BOOL _bannerLoading;
     BOOL _bannerRetryPending;
@@ -260,6 +266,8 @@ static void rgAdsLog(NSString* fmt, ...)
         // Cửa hồi phục thứ nhất: app quay lại tiền cảnh (= AppActivity.onResume -> onNetworkBack).
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(appDidBecomeActive:)
                                                      name:UIApplicationDidBecomeActiveNotification object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(premiumChanged:)
+                                                     name:RGPremiumChangedNotification object:nil];
         [self watchNetwork];
     }
     return self;
@@ -697,6 +705,7 @@ static void rgAdsLog(NSString* fmt, ...)
 {
     if (_interstitial && [_interstitial isAdReady]) {
         [_interstitial showAdWithViewController:rgAdsTopVC() placementName:nil];
+        [RGPremium noteInterstitialShown];   // đếm cho lời mời Premium (mọi game, cả JS lẫn màn giả lập)
     }
 }
 
@@ -780,8 +789,19 @@ static void rgAdsLog(NSString* fmt, ...)
     return pick;
 }
 
+/** Premium chặn MỌI quảng cáo không do người chơi chủ động xin: interstitial + "game ad" (kể cả khi adsType
+ *  = rewarded, tức rewarded ÉP xem lúc mở game / giữa ván) + banner. Rewarded người chơi tự bấm để lấy
+ *  thưởng (showRewardedForReward) KHÔNG đi qua đây. Đứng TRƯỚC chế độ test: test cũng phải thấy Premium chặn. */
+- (BOOL)premiumBlocks:(NSString*)what
+{
+    if (![RGPremium isPremium]) return NO;
+    rgAdsLog(@"%@: PREMIUM -> khong chieu", what);
+    return YES;
+}
+
 - (BOOL)isGameAdsReady
 {
+    if ([self premiumBlocks:@"isGameAdsReady"]) return NO;
     if (_testMode) return YES;
     return [self pickGameAd] != kGameAdNone;
 }
@@ -813,12 +833,14 @@ static void rgAdsLog(NSString* fmt, ...)
 - (BOOL)canShowAdOnGameOpen
 {
     [self notePlayStarted];
+    if ([self premiumBlocks:@"canShowAd(open_game)"]) return NO;
     return [self passesGates:@"open_game"] && [self grant:@"open_game"];
 }
 
 - (BOOL)canShowAdInGame:(NSString*)reason
 {
     NSString* r = reason.length ? reason : @"in_game";
+    if ([self premiumBlocks:[NSString stringWithFormat:@"canShowAd(%@)", r]]) return NO;
     return [self passesGates:r] && [self grant:r];
 }
 
@@ -864,8 +886,10 @@ static void rgAdsLog(NSString* fmt, ...)
 
 - (int)showGameAdsClosed:(void (^)(void))closed fromJs:(BOOL)fromJs
 {
+    if ([self premiumBlocks:@"showGameAds"]) return kGameAdNone;   // bên gọi tự đi tiếp (hợp đồng None)
     if (_testMode && !fromJs) {
         [self testNote:@"ADS SHOWED"];
+        [RGPremium noteInterstitialShown];
         void (^c)(void) = [closed copy];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTestAdDelayS * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
@@ -878,6 +902,7 @@ static void rgAdsLog(NSString* fmt, ...)
         // MyGameAds.js tự mô phỏng khi test, không bao giờ gọi xuống đây; phòng xa thì
         // giữ đúng hợp đồng Java: mô phỏng + gọi ngược JS onInterstitialAdClosed.
         [self testNote:@"ADS SHOWED"];
+        [RGPremium noteInterstitialShown];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTestAdDelayS * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
             [self testNote:@"ADS CLOSED"];
@@ -905,7 +930,7 @@ static void rgAdsLog(NSString* fmt, ...)
 
 - (BOOL)canShowBanner
 {
-    return _remoteLoaded && !_removedAds && _remoteShowBanner;
+    return _remoteLoaded && !_removedAds && _remoteShowBanner && ![RGPremium isPremium];
 }
 
 - (BOOL)bannerWentSilent
@@ -1138,7 +1163,14 @@ static void rgAdsLog(NSString* fmt, ...)
 
 - (void)showBanner:(int)anchor placement:(NSString*)placement
 {
-    if (![self canShowBanner]) { [self hideBanner]; return; }
+    _bannerWanted = YES;
+    _bannerWantedAnchor = (anchor == kAnchorTop ? kAnchorTop : kAnchorBottom);
+    _bannerWantedPlacement = [placement copy];
+    if (![self canShowBanner]) {
+        if ([RGPremium isPremium]) rgAdsLog(@"showBanner(%@): PREMIUM -> an banner", placement);
+        [self hideBannerView];
+        return;
+    }
     if (![self networkReady]) return;
     rgAdsLog(@"showBanner anchor=%d placement=%@", anchor, placement);
     [self showBannerAnchor:(anchor == kAnchorTop ? kAnchorTop : kAnchorBottom) placement:placement];
@@ -1146,12 +1178,37 @@ static void rgAdsLog(NSString* fmt, ...)
 
 - (void)hideBanner
 {
+    _bannerWanted = NO;
+    [self hideBannerView];
+}
+
+/** Ẩn view banner, báo JS cao 0 (nội dung giãn lại, không chừa khoảng trống), giữ nguyên lời xin của màn. */
+- (void)hideBannerView
+{
+    BOOL was = _bannerRequested;
     _bannerRequested = NO;
+    if (was && !_banner) [self notifyBannerHeightChanged:0];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(bannerWatchdogTick) object:nil];
     if (!_banner) return;
     _banner.hidden = YES;
     [_banner pauseAutoRefresh];
     [self notifyBannerHeightChanged:0];
+}
+
+/** Mua / restore xong -> ẩn banner ngay; hết hạn / hoàn tiền -> dựng lại banner nếu màn đang mở có xin. */
+- (void)premiumChanged:(NSNotification*)n
+{
+    if (![n.userInfo[@"changed"] boolValue]) return;
+    if ([RGPremium isPremium]) {
+        rgAdsLog(@"Premium BAT: an banner, thoi interstitial");
+        [self hideBannerView];
+        [self notifyBannerHeightChanged:0];
+    } else if (_bannerWanted) {
+        rgAdsLog(@"Premium TAT: dung lai banner cho man dang mo (%@)", _bannerWantedPlacement);
+        [self showBanner:_bannerWantedAnchor placement:_bannerWantedPlacement ?: @""];
+    } else {
+        rgAdsLog(@"Premium TAT: man dang mo khong xin banner");
+    }
 }
 
 - (BOOL)isBannerVisible

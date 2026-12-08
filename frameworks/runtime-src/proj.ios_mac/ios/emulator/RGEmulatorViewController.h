@@ -18,6 +18,13 @@
 
 - (instancetype)initWithSystem:(NSString *)systemId romName:(NSString *)romName;
 
+/** Thư viện iOS (08/12): mở ROM theo ĐƯỜNG DẪN (Documents/ROMs/<hệ>/<tệp>), không qua kho tải roms/<hệ>/.
+ *  saveName = khoá save (states/<hệ>/<saveName>.state/.srm, như portal: tên không đuôi). */
+- (instancetype)initWithSystem:(NSString *)systemId romPath:(NSString *)romPath saveName:(NSString *)saveName;
+
+/** Ảnh khung cuối (PNG) ghi cạnh .state mỗi lần "lưu và thoát": states/<hệ>/<saveName>.thumb.png. */
++ (NSString *)thumbPathForSaveDir:(NSString *)saveDir saveName:(NSString *)saveName;
+
 /** YES khi một màn chơi (kể cả luồng giả lập đang dọn) còn sống — phiên libretro là duy nhất. */
 + (BOOL)isBusy;
 

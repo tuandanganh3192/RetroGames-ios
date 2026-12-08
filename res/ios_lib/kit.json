@@ -1,0 +1,403 @@
+{
+ "title_retro_library": {
+  "w": 774,
+  "h": 118
+ },
+ "title_add_games": {
+  "w": 516,
+  "h": 117
+ },
+ "btn_gear": {
+  "w": 200,
+  "h": 186
+ },
+ "btn_help": {
+  "w": 201,
+  "h": 187
+ },
+ "btn_back": {
+  "w": 201,
+  "h": 187
+ },
+ "btn_close": {
+  "w": 200,
+  "h": 187
+ },
+ "hero_handheld": {
+  "w": 584,
+  "h": 313
+ },
+ "arrow_left": {
+  "w": 93,
+  "h": 138
+ },
+ "arrow_right": {
+  "w": 93,
+  "h": 138
+ },
+ "chip_normal": {
+  "w": 191,
+  "h": 197,
+  "nine": [
+   42,
+   42,
+   42,
+   42
+  ]
+ },
+ "chip_selected": {
+  "w": 191,
+  "h": 199,
+  "nine": [
+   42,
+   42,
+   42,
+   42
+  ]
+ },
+ "search_box": {
+  "w": 935,
+  "h": 137,
+  "nine": [
+   61,
+   61,
+   61,
+   61
+  ]
+ },
+ "sys_all": {
+  "w": 155,
+  "h": 96
+ },
+ "sys_nes": {
+  "w": 157,
+  "h": 89
+ },
+ "sys_snes": {
+  "w": 164,
+  "h": 89
+ },
+ "sys_gb": {
+  "w": 97,
+  "h": 127
+ },
+ "sys_gbc": {
+  "w": 97,
+  "h": 128
+ },
+ "sys_gba": {
+  "w": 164,
+  "h": 101
+ },
+ "sys_genesis": {
+  "w": 155,
+  "h": 92
+ },
+ "sys_ps1": {
+  "w": 152,
+  "h": 96
+ },
+ "row_free": {
+  "w": 666,
+  "h": 143,
+  "nine": [
+   64,
+   64,
+   64,
+   64
+  ]
+ },
+ "heart_empty": {
+  "w": 121,
+  "h": 112
+ },
+ "heart_full": {
+  "w": 128,
+  "h": 113
+ },
+ "card_frame": {
+  "w": 457,
+  "h": 418,
+  "nine": [
+   92,
+   92,
+   92,
+   92
+  ]
+ },
+ "menu_row": {
+  "w": 664,
+  "h": 110,
+  "nine": [
+   49,
+   49,
+   49,
+   49
+  ]
+ },
+ "tag_pill": {
+  "w": 215,
+  "h": 90,
+  "nine": [
+   40,
+   40,
+   40,
+   40
+  ]
+ },
+ "menu_row_danger": {
+  "w": 664,
+  "h": 114,
+  "nine": [
+   51,
+   51,
+   51,
+   51
+  ]
+ },
+ "ic_play": {
+  "w": 99,
+  "h": 115
+ },
+ "ic_heart": {
+  "w": 133,
+  "h": 119
+ },
+ "ic_save": {
+  "w": 120,
+  "h": 122
+ },
+ "ic_cover": {
+  "w": 140,
+  "h": 116
+ },
+ "ic_rename": {
+  "w": 126,
+  "h": 123
+ },
+ "ic_delete": {
+  "w": 114,
+  "h": 125
+ },
+ "btn_add_games": {
+  "w": 493,
+  "h": 141
+ },
+ "btn_favorites": {
+  "w": 519,
+  "h": 141
+ },
+ "btn_play": {
+  "w": 245,
+  "h": 120
+ },
+ "btn_next": {
+  "w": 717,
+  "h": 146
+ },
+ "btn_go_premium": {
+  "w": 608,
+  "h": 151
+ },
+ "btn_credits": {
+  "w": 696,
+  "h": 119
+ },
+ "toggle_on": {
+  "w": 204,
+  "h": 101
+ },
+ "toggle_off": {
+  "w": 204,
+  "h": 102
+ },
+ "btn_start_trial": {
+  "w": 1050,
+  "h": 151
+ },
+ "option_card": {
+  "w": 378,
+  "h": 292,
+  "nine": [
+   64,
+   64,
+   64,
+   64
+  ]
+ },
+ "ic_files": {
+  "w": 229,
+  "h": 184
+ },
+ "ic_wifi": {
+  "w": 251,
+  "h": 169
+ },
+ "sheet_panel": {
+  "w": 600,
+  "h": 759,
+  "nine": [
+   70,
+   70,
+   70,
+   70
+  ]
+ },
+ "ic_paste": {
+  "w": 181,
+  "h": 209
+ },
+ "ic_freegames": {
+  "w": 352,
+  "h": 162
+ },
+ "step_pill": {
+  "w": 327,
+  "h": 95,
+  "nine": [
+   42,
+   42,
+   42,
+   42
+  ]
+ },
+ "dot_off": {
+  "w": 55,
+  "h": 54
+ },
+ "dot_on": {
+  "w": 68,
+  "h": 67
+ },
+ "hint_pill": {
+  "w": 853,
+  "h": 108,
+  "nine": [
+   48,
+   48,
+   48,
+   48
+  ]
+ },
+ "robot_empty": {
+  "w": 347,
+  "h": 406
+ },
+ "robot_premium": {
+  "w": 389,
+  "h": 354
+ },
+ "tut_step1": {
+  "w": 288,
+  "h": 402
+ },
+ "tut_step2": {
+  "w": 584,
+  "h": 407
+ },
+ "tut_step3": {
+  "w": 518,
+  "h": 380
+ },
+ "title_retro_premium": {
+  "w": 716,
+  "h": 218
+ },
+ "plan_card": {
+  "w": 281,
+  "h": 361,
+  "nine": [
+   62,
+   62,
+   62,
+   62
+  ]
+ },
+ "plan_card_best": {
+  "w": 299,
+  "h": 401,
+  "nine": [
+   66,
+   66,
+   66,
+   66
+  ]
+ },
+ "ribbon_adfree": {
+  "w": 712,
+  "h": 120
+ },
+ "check_box": {
+  "w": 95,
+  "h": 94
+ },
+ "radio_off": {
+  "w": 85,
+  "h": 87
+ },
+ "radio_on": {
+  "w": 90,
+  "h": 91
+ },
+ "bg_grid": {
+  "w": 1024,
+  "h": 1536,
+  "note": "nen toan man, keo phu man (cover)"
+ },
+ "_note": "Codex 6 luot 08/12 (kit r1-r6), nen trong suot. Kich co ~2.8x mockup (mockup phone 384px ~ 393pt). nine=[l,t,r,b] px. Anh .webp lossless (exact, so pixel = PNG goc). + to r7 (08/12): gach tieu de, DONE, CONTINUE, back/? tron, khung bia nho, tam huong dan, o Ad, canh man trong.",
+ "title_underline": {
+  "w": 772,
+  "h": 35
+ },
+ "btn_done": {
+  "w": 768,
+  "h": 148
+ },
+ "btn_continue": {
+  "w": 778,
+  "h": 161
+ },
+ "guide_panel": {
+  "w": 587,
+  "h": 884,
+  "nine": [
+   70,
+   70,
+   70,
+   70
+  ]
+ },
+ "icon_back_plain": {
+  "w": 133,
+  "h": 109
+ },
+ "icon_help_plain": {
+  "w": 127,
+  "h": 128
+ },
+ "cover_frame_small": {
+  "w": 277,
+  "h": 209,
+  "nine": [
+   40,
+   40,
+   40,
+   40
+  ]
+ },
+ "ad_plate": {
+  "w": 845,
+  "h": 164,
+  "nine": [
+   40,
+   40,
+   40,
+   40
+  ]
+ },
+ "scene_empty": {
+  "w": 1475,
+  "h": 923,
+  "note": "canh dem man trong (trang, nui, co), troi trong suot"
+ }
+}

@@ -26,6 +26,8 @@
 
 /** Hỏi lại tỉ lệ khung mỗi lần vẽ (core đổi qua SET_GEOMETRY giữa chừng). nil = giữ số cũ. */
 @property (nonatomic, copy) float (^aspectProvider)(void);
+/** YES: hình sát mép TRÊN (màn dọc: game ngay dưới vùng an toàn trên); NO: căn giữa. */
+@property (nonatomic) BOOL alignTop;
 
 /** Số khung đã thực sự đưa lên texture (đo FPS hiển thị). */
 @property (nonatomic, readonly) uint64_t uploadedFrames;

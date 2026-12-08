@@ -130,11 +130,12 @@ static NSString *const kShaderSrc = @
         float w = vw, h = vw / _aspect;
         if (h > vh) { h = vh; w = vh * _aspect; }
         float sx = w / vw, sy = h / vh;
+        float oy = self.alignTop ? 1.0f - sy : 0.0f;   // NDC y lên trên
         float verts[16] = {
-            -sx, -sy, 0, 1,
-             sx, -sy, 1, 1,
-            -sx,  sy, 0, 0,
-             sx,  sy, 1, 0,
+            -sx, oy - sy, 0, 1,
+             sx, oy - sy, 1, 1,
+            -sx, oy + sy, 0, 0,
+             sx, oy + sy, 1, 0,
         };
         [enc setRenderPipelineState:_pipeline];
         [enc setVertexBytes:verts length:sizeof(verts) atIndex:0];

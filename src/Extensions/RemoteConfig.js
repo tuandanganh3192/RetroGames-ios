@@ -74,6 +74,10 @@ var JsonRemoteConfig = cc.Class.extend({
                 // Chỉ báo cho tầng ads khi thật sự có dữ liệu mới; lúc thất bại tầng ads đã
                 // tự đọc giá trị cache trong MyGameAds.init() rồi.
                 MyGameAds.getInstance().loadRemoteData();
+                // iOS (Premium 07/12): tiền tố mã sản phẩm có thể vừa đổi -> đẩy xuống native. Android không vào.
+                if (cc.sys.os === cc.sys.OS_IOS && typeof IOSPremiumUI !== "undefined") {
+                    try { IOSPremiumUI.onConfig(); } catch (e2) { cc.log(">>> REMOTE_CONFIG: IOSPremiumUI loi: " + e2); }
+                }
                 this._applyNewGames(data);
                 // Config về MUỘN: màn đang mở đã xin banner từ lâu và bị cổng
                 // canShowBanner() chặn vì lúc đó cờ còn là mặc định. Cờ vừa mới
@@ -458,6 +462,23 @@ JsonRemoteConfig.COERCE = {
             if (id.length > 0 && out.indexOf(id) < 0) out.push(id);
         }
         return out.join(",");
+    },
+
+    /**
+     * Danh sách số nguyên dương (iOS: premiumInviteDaysIOS): mảng [2, 7] hoặc chuỗi "2,7". Trả CHUỖI chuẩn hoá "2,7"
+     * để cache bằng đường string; mảng rỗng -> "" (tắt), sai kiểu -> null (giữ giá trị cũ).
+     */
+    numlist: function (value) {
+        var arr;
+        if (Array.isArray(value)) arr = value;
+        else if (typeof value === "string") arr = value.split(",");
+        else return null;
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+            var n = (typeof arr[i] === "number") ? arr[i] : (typeof arr[i] === "string" && arr[i].trim() ? Number(arr[i]) : NaN);
+            if (isFinite(n) && n > 0 && Math.floor(n) === n && out.indexOf(n) < 0) out.push(n);
+        }
+        return out.join(",");
     }
 };
 
@@ -597,6 +618,14 @@ JsonRemoteConfig.buildFields = function () {
  * - levelPlayTestSuiteIOS: bật LevelPlay Integration Test Suite. KHÔNG cache, như adsTestMode.
  * - appStoreIdIOS: App Store id (cho rate + link cập nhật).
  * - forceUpdateUrlIOS: link App Store cho popup bắt cập nhật (Android dùng forceUpdateUrl).
+ * - premium*IOS (07/12): gói Premium bỏ quảng cáo, lời mời tự hiện khi về menu (src/UI/IOSPremiumUI.js):
+ *   premiumAutoInviteIOS (bật / tắt tự mời), premiumInterstitialsPerInviteIOS (số interstitial đã chiếu giữa hai lần
+ *   mời), premiumInvitesPerDayIOS / premiumInvitesPerWeekIOS (trần ngày / 7 ngày trượt), premiumInviteDaysIOS (ngày
+ *   thứ mấy kể từ cài thì mời thêm một lần, [2, 7]), premiumDismissStreakIOS + premiumDismissCooldownDaysIOS (bị tắt X
+ *   bấy nhiêu lần liên tiếp thì giãn tối thiểu bấy nhiêu ngày), premiumProductPrefixIOS (tiền tố mã sản phẩm, rỗng =
+ *   "<bundle>.premium."), premiumTermsUrlIOS / premiumPrivacyUrlIOS (link dưới màn mua; privacy rỗng = trang app),
+ *   premiumCloseDelaySec (08/12, KV đúng tên này: số giây nút X màn mua hiện trễ khi màn TỰ HIỆN; 0 = hiện ngay; review
+ *   và phiên mở app đầu luôn 0 — IOSPremiumPopup.closeDelay).
  */
 JsonRemoteConfig.buildFieldsIOS = function () {
     return [
@@ -606,7 +635,19 @@ JsonRemoteConfig.buildFieldsIOS = function () {
         { prop: "levelPlayBannerIdIOS", type: "string", cacheKey: CacheKey.LEVELPLAY_BANNER_IOS_KEY, def: "" },
         { prop: "levelPlayTestSuiteIOS", type: "bool", cacheKey: null, def: false },
         { prop: "appStoreIdIOS", type: "string", cacheKey: CacheKey.APP_STORE_ID_IOS_KEY, def: "" },
-        { prop: "forceUpdateUrlIOS", type: "string", cacheKey: CacheKey.FORCE_UPDATE_URL_IOS_KEY, def: "" }
+        { prop: "forceUpdateUrlIOS", type: "string", cacheKey: CacheKey.FORCE_UPDATE_URL_IOS_KEY, def: "" },
+        { prop: "premiumAutoInviteIOS", type: "bool", cacheKey: CacheKey.PREMIUM_AUTO_INVITE_IOS_KEY, def: true },
+        { prop: "premiumInterstitialsPerInviteIOS", type: "number", cacheKey: CacheKey.PREMIUM_INTERSTITIALS_PER_INVITE_IOS_KEY, def: 3 },
+        { prop: "premiumInvitesPerDayIOS", type: "number", cacheKey: CacheKey.PREMIUM_INVITES_PER_DAY_IOS_KEY, def: 1 },
+        { prop: "premiumInvitesPerWeekIOS", type: "number", cacheKey: CacheKey.PREMIUM_INVITES_PER_WEEK_IOS_KEY, def: 3 },
+        { prop: "premiumInviteDaysIOS", type: "numlist", cacheKey: CacheKey.PREMIUM_INVITE_DAYS_IOS_KEY, def: "2,7" },
+        { prop: "premiumDismissStreakIOS", type: "number", cacheKey: CacheKey.PREMIUM_DISMISS_STREAK_IOS_KEY, def: 3 },
+        { prop: "premiumDismissCooldownDaysIOS", type: "number", cacheKey: CacheKey.PREMIUM_DISMISS_COOLDOWN_IOS_KEY, def: 3 },
+        { prop: "premiumProductPrefixIOS", type: "string", cacheKey: CacheKey.PREMIUM_PRODUCT_PREFIX_IOS_KEY, def: "" },
+        { prop: "premiumTermsUrlIOS", type: "string", cacheKey: CacheKey.PREMIUM_TERMS_URL_IOS_KEY,
+          def: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" },
+        { prop: "premiumPrivacyUrlIOS", type: "string", cacheKey: CacheKey.PREMIUM_PRIVACY_URL_IOS_KEY, def: "" },
+        { prop: "premiumCloseDelaySec", type: "number", cacheKey: CacheKey.PREMIUM_CLOSE_DELAY_SEC_KEY, def: 0 }
     ];
 };
 

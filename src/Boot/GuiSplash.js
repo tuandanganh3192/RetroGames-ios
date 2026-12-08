@@ -423,7 +423,10 @@ var GuiSplash = BaseGui.extend({
         if (GameUtils.isUserPlayedOldVersion()) {
             gv.guiMgr.addGui(new GuiStart(), GuiId.START, LayerId.LAYER_GUI);
         } else {
-            if (GameUtils.isReview())
+            // iPhone bản review không có reviewTabs: Thư viện game iOS (IOSLibraryUI.js) thay lưới pixel.
+            if (GameUtils.isReview() && typeof IOSLibraryUI !== "undefined" && IOSLibraryUI.shouldUse())
+                IOSLibraryUI.open();
+            else if (GameUtils.isReview())
                 gv.guiMgr.addGui(GameUtils.PORTRAIT_PORTAL ? new GuiCasualGamesPortrait() : new GuiCasualGames(),
                                  GuiId.CASUAL_GAMES, LayerId.LAYER_GUI);
             else
