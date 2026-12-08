@@ -91,11 +91,12 @@ var IOSPremiumUI = {
             RENEW_Y: 778, RENEW_CAP: 8.4,
             FOOT_Y: 806, FOOT_CAP: 8.2, FOOT_X: [82.5, 202, 311], FOOT_BAR: [148.5, 255],   // đo pay1: chữ 32..133 / 166..238 / 272..350
             TEXT: {
-                SUB: "Play with zero ads.",
-                BENEFITS: ["No ads when starting games", "Save State without waiting", "Load State instantly",
+                // 08/12 (anh): "retro premium" dễ hiểu nhầm chỉ bỏ QC game retro -> nhấn mạnh TẤT CẢ game (Retro, Casual, Card)
+                SUB: "No ads in ALL games.",
+                BENEFITS: ["No ads in Retro, Casual & Card", "Save State without waiting", "Load State instantly",
                            "Reset & replay freely"],
                 // ngắt dòng đúng khuôn pay1 (dùng khi từng dòng vừa cột, không thì tự ngắt)
-                BEN_LINES: [["No ads when", "starting games"], ["Save State", "without waiting"], ["Load State", "instantly"],
+                BEN_LINES: [["No ads in Retro,", "Casual & Card"], ["Save State", "without waiting"], ["Load State", "instantly"],
                             ["Reset &", "replay freely"]],
                 NAME: { weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" },
                 PER: { weekly: "per week", monthly: "per month", yearly: "per year" },
@@ -955,8 +956,8 @@ var IOSPremiumPopup = BasePopup.extend({
         this._root = root;
         RGL.background(root);
 
-        // tiêu đề (ảnh vương miện + RETRO PREMIUM), chữ phụ
-        var tt = RGL.fit("title_retro_premium", F.s(P.TITLE_W) * 716 / 708, null), ts = tt.getScale();
+        // tiêu đề (ảnh vương miện + PREMIUM — 08/12 bỏ chữ RETRO: gói bỏ QC mọi game; cắt từ title_retro_premium cùng tỉ lệ px)
+        var tt = RGL.fit("title_premium", F.s(P.TITLE_W) * 440 / 708, null), ts = tt.getScale();
         tt.setPosition(W / 2, F.c(P.TITLE_BOTTOM) + 214 * ts / 2 - 4 * ts);
         root.addChild(tt, 2);
         this._title = tt;

@@ -265,6 +265,26 @@ GameUtils.setOrientation = function (portrait, cb) {
  *   GameUtils.safeTopPx():     pixel màn thật (= safeTopDesign x cc.view.getScaleY()) — cho game tính theo px màn.
  * Màn ngang: iOS trả 0 cho mép trên (tai thỏ nằm cạnh trái / phải).
  */
+/**
+ * CHỈ iOS (anh 08/12/2026: "Pipo vào đầu có trailer, sang sảnh nhạc trailer vẫn đè nhạc sảnh; Skewer level 1 cũng bị";
+ * Bomb Knight cũng chồng nhạc). Bộ lặp nhạc liền của game casual (PRSound / SSSound / ... `_mAlive`: getState(id) > 0)
+ * coi trạng thái 0 = "bản đang phát đã tắt" rồi play2d thêm một bản. Android (audio/android AudioEngine-inl.cpp) đặt
+ * PLAYING ngay trong play2d; iOS (audio/apple) để INITIALIZING (0) tới khi nạp xong file — .ogg dài (trailer Pipo 77 s)
+ * giải mã ~1 s -> game phát thêm bản thứ hai, chồng nhạc (đo Simulator: 2, 3, 4 bản cùng kêu). Ở đây đổi 0 -> 1 như
+ * Android; ERROR (-1, id không còn) / PAUSED (2) giữ nguyên.
+ */
+(function () {
+    if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_IOS) return;
+    if (typeof jsb === 'undefined' || !jsb.AudioEngine || jsb.AudioEngine._rgStateShim) return;
+    var orig = jsb.AudioEngine.getState;
+    if (typeof orig !== 'function') return;
+    jsb.AudioEngine.getState = function (id) {
+        var st = orig.call(jsb.AudioEngine, id);
+        return st === 0 ? 1 : st;
+    };
+    jsb.AudioEngine._rgStateShim = true;
+})();
+
 GameUtils.safeTopDesign = function () {
     if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_IOS || !cc.view || !cc.view.getSafeAreaRect) return 0;
     try {
@@ -275,6 +295,29 @@ GameUtils.safeTopDesign = function () {
     } catch (e) {
         return 0;
     }
+};
+
+/**
+ * Vùng an toàn CẠNH TRÁI / PHẢI khi màn NGANG — CHỈ iOS, nơi khác 0. Anh 08/12/2026 (Gummy Rush, Pipo, Bomb Knight, Ludo
+ * Beast): nút sát mép trái / phải bị tai thỏ / Dynamic Island và góc bo màn che -> game dời UI bám mép vào bấy nhiêu,
+ * nền vẫn phủ kín. Trả về {left, right} (đơn vị cc.winSize) và GameUtils.safeSideDesign() = max(left, right) để giữ bố cục
+ * đối xứng (xoay 180° thì đảo đổi bên). Màn dọc: 0 (dùng safeTopDesign).
+ */
+GameUtils.safeSidesDesign = function () {
+    var z = { left: 0, right: 0 };
+    if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_IOS || !cc.view || !cc.view.getSafeAreaRect) return z;
+    try {
+        var r = cc.view.getSafeAreaRect(), o = cc.view.getVisibleOrigin(), v = cc.view.getVisibleSize();
+        if (!r || !(r.width > 0) || v.width <= v.height) return z;
+        z.left = Math.max(0, Math.round(r.x - o.x));
+        z.right = Math.max(0, Math.round(o.x + v.width - (r.x + r.width)));
+    } catch (e) { /* 0 */ }
+    return z;
+};
+
+GameUtils.safeSideDesign = function () {
+    var z = GameUtils.safeSidesDesign();
+    return Math.max(z.left, z.right);
 };
 
 GameUtils.safeTopPx = function () {

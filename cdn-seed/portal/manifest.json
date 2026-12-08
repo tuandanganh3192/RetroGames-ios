@@ -1,6 +1,6 @@
 {
-  "version": 8,
-  "builtFrom": "0b5a6c8a",
+  "version": 11,
+  "builtFrom": "92e3b354",
   "files": [
     {
       "path": "main.jsc",
@@ -14,8 +14,8 @@
     },
     {
       "path": "cdn-parts.json",
-      "sha256": "598d8f98ce55dbb49d47e6173fe2fd4dc75d5135163fa7b5c5cfb92d0a84d18a",
-      "size": 225628
+      "sha256": "ebfe875a08687f82ff50ed37a4821941b2cd841b5cb14f10ac4386ed9f8bfa6e",
+      "size": 225668
     },
     {
       "path": "src/Utils/CacheUtils.jsc",
@@ -29,8 +29,8 @@
     },
     {
       "path": "src/Utils/GameUtils.jsc",
-      "sha256": "48cfeeb56937e2653bbed4041ce78fc98e3ff2f94cfec645ea00951c738d20dd",
-      "size": 8468
+      "sha256": "0afd253e93ed2be7f9b7135413799ef9bed69f21a36a29e112f272f1a79938d4",
+      "size": 10472
     },
     {
       "path": "src/Utils/HttpUtils.jsc",
@@ -119,8 +119,8 @@
     },
     {
       "path": "src/UI/IOSPremiumUI.jsc",
-      "sha256": "c55ba9e701a7cc61efd3cc8a56067794ef392acebc10a7d92607de56184a2bb8",
-      "size": 82044
+      "sha256": "54ffbeac3695b2cae2ef0e7eb27fb65b63f237a9e8138ba351e169cf84e6dd0d",
+      "size": 82048
     },
     {
       "path": "src/UI/IOSLibraryUI.jsc",
@@ -276,6 +276,11 @@
       "path": "res/ios_lib/ic_menu_crown.webp",
       "sha256": "f35358f4e2b514b3bbddfe699bbc4482a9bb5450251ce7e49fa672f14d764373",
       "size": 4260
+    },
+    {
+      "path": "res/ios_lib/title_premium.webp",
+      "sha256": "702057bb516e4b627e32196f7318a037c91dff9863607a726dca0ccd35b1606b",
+      "size": 90566
     },
     {
       "path": "res/portrait/rp_tri.webp",
