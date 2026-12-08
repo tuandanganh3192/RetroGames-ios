@@ -101,7 +101,7 @@ export GIT_DIR="$EXP/.git" GIT_WORK_TREE="$TREE"
 git read-tree --empty
 git add -A -f .
 # Giu bit thuc thi (Windows khong ghi duoc mode): lay mode 100755 tu REF.
-git -C "$SRC" ls-tree -r -z "$REF" -- $have | while IFS= read -r -d '' line; do
+env -u GIT_DIR -u GIT_WORK_TREE git -C "$SRC" ls-tree -r -z "$REF" -- $have | while IFS= read -r -d '' line; do
     case "$line" in 100755*) printf '%s\0' "${line#*	}";; esac
 done | xargs -0 -r git update-index --chmod=+x --
 unset GIT_DIR GIT_WORK_TREE

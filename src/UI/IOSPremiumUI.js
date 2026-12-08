@@ -48,8 +48,9 @@ var IOSPremiumUI = {
         PAY: {
             X_CX: 347.5, X_CY: 130.5, X_SIZE: 35,
             TITLE_W: 272, TITLE_BOTTOM: 188, SUB_Y: 200, SUB_CAP: 11,
-            ROBOT_W: 151, ROBOT_CX: 100, ROBOT_CY: 318,           // robot 85 % khuôn (178 px); tâm = tâm vùng robot khuôn (5..200 x 225..400), nhích lên
-            CHECK_X: 186, CHECK: 27, TEXT_X: 208,
+            ROBOT_W: 151, ROBOT_CX: 100, ROBOT_CY: 326,           // robot 85 % khuôn (178 px); tâm = tâm vùng robot khuôn (5..200 x 225..400)
+            // cột quyền lợi: khuôn ô tích tâm x 215, chữ từ x 249; chữ đậm 1,2x cần ~136 px -> cả cột lùi trái 4-5 px (<= 1,4 % W)
+            CHECK_X: 211, CHECK: 27, TEXT_X: 244,
             BEN_Y: [242, 285.5, 329, 374.5], BEN_CAP: 12, BEN_PITCH: 16,   // chữ hoa 12 px = 1,2x khuôn (10 px)
             RIBBON_W: 312, RIBBON_Y: 438,
             PLANS: [
@@ -61,11 +62,14 @@ var IOSPremiumUI = {
             TRIAL_Y: 683, TRIAL_CAP: 8.6,
             CTA_W: 350, CTA_H: 50, CTA_Y: 733, CTA_CAP: 15,
             RENEW_Y: 778, RENEW_CAP: 8.4,
-            FOOT_Y: 806, FOOT_CAP: 8.2, FOOT_X: [82, 223, 330], FOOT_BAR: [150, 287],
+            FOOT_Y: 806, FOOT_CAP: 8.2, FOOT_X: [82.5, 202, 311], FOOT_BAR: [148.5, 255],   // đo pay1: chữ 32..133 / 166..238 / 272..350
             TEXT: {
                 SUB: "Play with zero ads.",
                 BENEFITS: ["No ads when starting games", "Save State without waiting", "Load State instantly",
                            "Reset & replay freely"],
+                // ngắt dòng đúng khuôn pay1 (dùng khi từng dòng vừa cột, không thì tự ngắt)
+                BEN_LINES: [["No ads when", "starting games"], ["Save State", "without waiting"], ["Load State", "instantly"],
+                            ["Reset &", "replay freely"]],
                 NAME: { weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" },
                 PER: { weekly: "per week", monthly: "per month", yearly: "per year" },
                 TRIAL_SHORT: "{d}-day free trial",
@@ -919,7 +923,7 @@ var IOSPremiumPopup = BasePopup.extend({
         robot.setPosition(F.x(P.ROBOT_CX), F.c(P.ROBOT_CY));
         root.addChild(robot, 2);
         this._robot = robot;
-        var bx = F.x(P.CHECK_X), tx = F.x(P.TEXT_X), tw = F.W - tx - F.s(10), bs = F.s(P.BEN_CAP) / RGL.CAP[RGL.F.BOLD];   // khuôn: chữ đậm
+        var bx = F.x(P.CHECK_X), tx = F.x(P.TEXT_X), tw = F.W - tx - F.s(5), bs = F.s(P.BEN_CAP) / RGL.CAP[RGL.F.BOLD];   // khuôn: chữ đậm
         this._checks = [];
         this._benText = [];                                   // chữ mỗi dòng gom 1 node (gốc 0,0) để vào màn cùng ô tích
         for (i = 0; i < T.BENEFITS.length; i++) {
@@ -928,7 +932,9 @@ var IOSPremiumPopup = BasePopup.extend({
             cb.setPosition(bx, cy);
             root.addChild(cb, 2);
             this._checks.push(cb);
-            var ls = RGL.wrap(T.BENEFITS[i], RGL.F.BOLD, bs, tw);
+            var ls = T.BEN_LINES && T.BEN_LINES[i], fit = !!ls;
+            for (var li = 0; fit && li < ls.length; li++) if (RGL.measure(ls[li], RGL.F.BOLD, bs) > tw) fit = false;
+            if (!fit) ls = RGL.wrap(T.BENEFITS[i], RGL.F.BOLD, bs, tw);
             if (ls.length > 2) ls = [ls[0], ls.slice(1).join(" ")];
             var pitch = F.s(P.BEN_PITCH);
             var grp = new cc.Node();
@@ -961,7 +967,8 @@ var IOSPremiumPopup = BasePopup.extend({
         root.addChild(ar, 2);
         this._renew = ar;
 
-        // chân: Restore | Terms | Privacy
+        // chân: Restore | Terms | Privacy (vào màn cuối cùng: this._foot)
+        this._foot = [];
         var fs = F.s(P.FOOT_CAP) / RGL.CAP[RGL.F.BODY], fy = F.c(P.FOOT_Y), parts = [
             { s: T.RESTORE, fn: function () { self.onRestore(); }, cx: P.FOOT_X[0] },
             { s: T.TERMS, fn: function () { self.onLink("terms"); }, cx: P.FOOT_X[1] },
@@ -972,11 +979,13 @@ var IOSPremiumPopup = BasePopup.extend({
             var lk = RGL.button(root, lt._w + 30, F.s(22), parts[i].fn, 6);
             lk.setPosition(F.x(parts[i].cx), fy);
             lk._face.addChild(lt);
+            this._foot.push(lk);
             if (i === 0) this._restore = lk;
             if (i < 2) {
                 var bar = RGL.text("|", RGL.F.BODY, fs, RGL.C.DIM, {});
                 bar.setPosition(F.x(P.FOOT_BAR[i]), fy);
                 root.addChild(bar, 2);
+                this._foot.push(bar);
             }
         }
 
@@ -1117,6 +1126,41 @@ var IOSPremiumPopup = BasePopup.extend({
         if (this._subG) RGL.enter(this._subG, 0.25, 0, F.s(16), 0.3, 1);
         if (this._trialNode) RGL.enter(this._trialNode, 1.15, 0, -F.s(10), 0.25, 1);
         if (this._renew) RGL.enter(this._renew, 1.4, 0, -F.s(10), 0.25, 1);
+        for (i = 0; this._foot && i < this._foot.length; i++) RGL.enter(this._foot[i], 1.55 + i * 0.05, 0, -F.s(12), 0.25, 1);
+        // tia sáng vàng xoay chậm sau vương miện (rp_rays cộng sáng, 1 vòng / 24 s), loé lên cùng tiêu đề
+        var tt = this._title, tsc = tt.getScale(), tcs = tt.getContentSize(), tpp = tt.getPosition();
+        var rays = new cc.Sprite("res/portrait/rp_rays.webp"), rsz = F.s(190);
+        rays.setScale(rsz / rays.getContentSize().width);
+        rays.setColor(cc.color(255, 206, 84));
+        rays.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        rays.setPosition(tpp.x, tpp.y + tcs.height * tsc * 0.3);
+        rays.setOpacity(0);
+        tt.getParent().addChild(rays, 1);
+        this._rays = rays;
+        rays.runAction(cc.repeatForever(cc.rotateBy(24, 360)));
+        rays.runAction(cc.sequence(cc.delayTime(0.4), cc.fadeTo(0.5, 240), cc.callFunc(function () {
+            rays.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.6, 150).easing(cc.easeSineInOut()),
+                cc.fadeTo(1.6, 255).easing(cc.easeSineInOut()))));
+        })));
+        // quầng vàng nhịp sáng quanh thẻ Yearly (rp_halo 9-slice, nằm dưới thẻ trong _face)
+        var yc = this._cards.yearly;
+        if (yc && yc._face) {
+            // quầng mềm hình chữ nhật bo ôm thẻ (cách RP.pillGlow): rp_halo 9-slice nắp 127 + giữa 2 px, sống = thẻ thu c mỗi
+            // chiều, phóng m -> mép thẻ ở bán kính quầng 0,3 (alpha ~146), tắt hẳn ~0,9 (lộ ngoài thẻ ~ 77 m đv)
+            var ycs = yc.getContentSize(), m = F.s(14) / 77, c = 76.8 * m, S9 = RGL._S9();
+            var gl = new S9("res/portrait/rp_halo.png");
+            gl.setCapInsets(cc.rect(127, 127, 2, 2));
+            gl.setContentSize(cc.size(Math.max(0, ycs.width - c) / m + 256, Math.max(0, ycs.height - c) / m + 256));
+            gl.setScale(m);
+            gl.setColor(cc.color(255, 196, 40));
+            gl.setOpacity(0);
+            yc._face.addChild(gl, -1);
+            this._yGlow = gl;
+            gl.runAction(cc.sequence(cc.delayTime(1.5), cc.fadeTo(0.3, 255), cc.callFunc(function () {
+                gl.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.9, 110).easing(cc.easeSineInOut()),
+                    cc.fadeTo(0.9, 255).easing(cc.easeSineInOut()))));
+            })));
+        }
         // vương miện (đỉnh ảnh tiêu đề) lấp lánh
         var t = this._title, ts = t.getScale(), tsz = t.getContentSize(), tp = t.getPosition();
         RGL.twinkle(t.getParent(), tp.x - tsz.width * ts * 0.08, tp.y + tsz.height * ts * 0.32, F.s(16), 0.7, 2.2, 8);

@@ -570,11 +570,13 @@ API_AVAILABLE(ios(14.0))
         if ([[NSFileManager defaultManager] fileExistsAtPath:cp]) cover = cp;
     }
     // Free Game chưa đổi bìa: dùng bìa gói kèm như màn Free Games (Simulator 08/12: thẻ Thư viện ra hình máy mặc định).
+    // customCover = bìa người dùng tự đặt -> menu mới có "Reset Cover" (bìa gói kèm không tính).
+    BOOL custom = cover.length > 0;
     if (!cover.length && [g[@"free"] boolValue]) cover = [self freeCoverForId:g[@"freeId"]];
     return @{ @"id": g[@"id"], @"system": g[@"system"], @"name": g[@"name"] ?: g[@"file"], @"file": g[@"file"],
               @"path": g[@"path"] ?: @"", @"sizeBytes": g[@"sizeBytes"] ?: @0, @"addedMs": g[@"addedMs"] ?: @0,
               @"playedMs": g[@"playedMs"] ?: @0, @"favorite": @([g[@"favorite"] boolValue]), @"cover": cover,
-              @"free": @([g[@"free"] boolValue]), @"freeId": g[@"freeId"] ?: @"" };
+              @"customCover": @(custom), @"free": @([g[@"free"] boolValue]), @"freeId": g[@"freeId"] ?: @"" };
 }
 
 - (NSString *)gamesJSON
