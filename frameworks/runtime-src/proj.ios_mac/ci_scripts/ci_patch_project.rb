@@ -60,6 +60,8 @@ module RgCiPatch
       # member con thieu, ban Mac/Xcode 15 van gop san thi khong keo them -> khong trung).
       js_static = '$(SRCROOT)/../../cocos2d-x/external/spidermonkey/prebuilt/ios/libjs_static.a'
       s['OTHER_LDFLAGS'] << js_static unless s['OTHER_LDFLAGS'].include?(js_static)
+      # WebView cocos da chuyen sang WKWebView (ITMS-90809) -> can WebKit.
+      s['OTHER_LDFLAGS'] += ['-framework', 'WebKit'] unless s['OTHER_LDFLAGS'].each_cons(2).include?(['-framework', 'WebKit'])
       s['OTHER_CFLAGS'] = add_imacros(s['OTHER_CFLAGS'], header)
       s['RG_JSC_KEY_HEADER'] = header
       s['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'

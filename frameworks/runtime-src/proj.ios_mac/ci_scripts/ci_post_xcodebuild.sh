@@ -32,6 +32,8 @@ njs=$(find "$APP/src" "$APP/script" -name '*.js' 2>/dev/null | wc -l | tr -d ' '
 [ "$njs" = "0" ] || { echo "[rg-ci] LOI: con $njs file .js tho trong goi" >&2; fail=1; }
 # Quang cao da bien dich vao (LevelPlay).
 if LC_ALL=C grep -a -q 'LPMInterstitialAd' "$BIN"; then rg_log "LevelPlay: co"; else echo "[rg-ci] LOI: binary khong co LevelPlay (quang cao chua bat)" >&2; fail=1; fi
+# App Store tu choi app moi con goi UIWebView (ITMS-90809, build 4) -> WebView cocos phai la WKWebView.
+if nm -u "$BIN" 2>/dev/null | grep -q '_OBJC_CLASS_\$_UIWebView$'; then echo "[rg-ci] LOI: binary con goi UIWebView (ITMS-90809)" >&2; fail=1; else rg_log "UIWebView: khong con"; fi
 # Core libretro nhung trong goi.
 cores=""
 for f in "$APP"/Frameworks/*.framework; do if [ -d "$f" ]; then cores="$cores $(basename "$f" .framework)"; fi; done
