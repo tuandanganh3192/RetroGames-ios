@@ -1509,7 +1509,13 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
         finish();
         return;
     }
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    // Bundle id iOS trung packageName Android ma JS hai nhanh khac nhau -> portal iOS thu muc rieng
+    // (cloudflare/publish-cdn.py portal --platform ios, day tu cay nhanh ios).
+    g_remote = "portals/ios/" + pkg;
+#else
     g_remote = "portals/" + pkg;
+#endif
 
     // Móc test CHỈ cho hai bản app test (cùng DEV_PKGS của CdnUpdater.js): file
     // boot_fault chứa số N -> N blob đầu tiên bị coi là sha lệch, để thử đường
