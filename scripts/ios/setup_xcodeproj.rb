@@ -220,7 +220,7 @@ target.add_system_libraries_tbd(libs) unless libs.empty?
 # ---- Build settings (cả Debug lẫn Release) ---------------------------------------------------
 target.build_configurations.each do |c|
   s = c.build_settings
-  s['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
   s.delete('VALID_ARCHS')
   s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.app.test.portrait'
   s['CLANG_CXX_LANGUAGE_STANDARD'] = 'gnu++14'
