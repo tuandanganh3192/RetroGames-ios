@@ -63,20 +63,6 @@ static void rgLog(int level, const char *msg)
 @implementation RGPauseMenuItem
 @end
 
-@interface RGPmHeroButton : UIButton
-@property (nonatomic, strong) CAGradientLayer *grad;
-@end
-@implementation RGPmHeroButton
-- (void)layoutSubviews
-{
-    [super layoutSubviews];
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    self.grad.frame = self.bounds;
-    [CATransaction commit];
-}
-@end
-
 @interface RGPauseMenuController : UIViewController
 @property (nonatomic, copy) NSArray<RGPauseMenuItem *> *items;
 @property (nonatomic, copy) void (^onDismissResume)(void);
@@ -200,7 +186,7 @@ static UIColor *rgPmHex(uint32_t c, CGFloat a)
 
 - (UIButton *)rowButton:(RGPauseMenuItem *)it index:(NSUInteger)i
 {
-    UIButton *b = it.hero ? [RGPmHeroButton buttonWithType:UIButtonTypeCustom] : [UIButton buttonWithType:UIButtonTypeCustom];
+    UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
     b.tag = (NSInteger)i;
     UIImageView *icon = [[UIImageView alloc] initWithImage:[self symbol:it.symbol size:(it.hero ? 20 : 18)]];
     icon.tintColor = it.hero ? rgPmHex(0x3A1E00, 1) : UIColor.whiteColor;
@@ -236,15 +222,9 @@ static UIColor *rgPmHex(uint32_t c, CGFloat a)
 {
     UIButton *b = [self rowButton:it index:i];
     b.translatesAutoresizingMaskIntoConstraints = NO;
-    CAGradientLayer *g = [CAGradientLayer layer];
-    g.colors = @[(id)rgPmHex(0xFFE27A, 1).CGColor, (id)rgPmHex(0xFFB020, 1).CGColor, (id)rgPmHex(0xFF8A00, 1).CGColor];
-    g.startPoint = CGPointMake(0, 0);
-    g.endPoint = CGPointMake(1, 1);
-    g.cornerRadius = 14;
-    g.borderWidth = 1.5;
-    g.borderColor = rgPmHex(0xFFF3C4, 1).CGColor;
-    [b.layer insertSublayer:g atIndex:0];
-    ((RGPmHeroButton *)b).grad = g;
+    // Nền vàng = ẢNH vẽ sẵn (gradient dọc + viền kem), giãn ngang theo nút (backgroundImage co giãn mép 20 pt).
+    // Bản lớp CAGradientLayer không hiện trên Simulator (khung lớp không theo nút) -> bỏ.
+    [b setBackgroundImage:[self heroBackground] forState:UIControlStateNormal];
     b.layer.cornerRadius = 14;
     b.layer.shadowColor = rgPmHex(0xFFB020, 1).CGColor;
     b.layer.shadowOpacity = 0.6;
@@ -260,6 +240,35 @@ static UIColor *rgPmHex(uint32_t c, CGFloat a)
     pulse.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
     [b.layer addAnimation:pulse forKey:@"rgPulse"];
     return b;
+}
+
+- (UIImage *)heroBackground
+{
+    const CGFloat w = 60, h = 54, r = 14;
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat preferredFormat];
+    fmt.opaque = NO;
+    UIGraphicsImageRenderer *rr = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(w, h) format:fmt];
+    UIImage *img = [rr imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        CGContextRef c = ctx.CGContext;
+        UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0.75, 0.75, w - 1.5, h - 1.5) cornerRadius:r];
+        CGContextSaveGState(c);
+        [path addClip];
+        CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+        CGFloat comps[] = { 1.0, 0.886, 0.478, 1.0,   1.0, 0.690, 0.125, 1.0,   1.0, 0.541, 0.0, 1.0 };
+        CGFloat locs[] = { 0.0, 0.55, 1.0 };
+        CGGradientRef gr = CGGradientCreateWithColorComponents(cs, comps, locs, 3);
+        CGContextDrawLinearGradient(c, gr, CGPointMake(0, 0), CGPointMake(0, h), 0);
+        CGGradientRelease(gr);
+        CGColorSpaceRelease(cs);
+        // vệt bóng trên (kính)
+        [[UIColor colorWithWhite:1 alpha:0.28] setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(4, 3, w - 8, h * 0.36) cornerRadius:r - 4] fill];
+        CGContextRestoreGState(c);
+        [rgPmHex(0xFFF3C4, 1) setStroke];
+        path.lineWidth = 1.5;
+        [path stroke];
+    }];
+    return [img resizableImageWithCapInsets:UIEdgeInsetsMake(0, 20, 0, 20) resizingMode:UIImageResizingModeStretch];
 }
 
 - (void)down:(UIButton *)b { b.alpha = 0.6; }
