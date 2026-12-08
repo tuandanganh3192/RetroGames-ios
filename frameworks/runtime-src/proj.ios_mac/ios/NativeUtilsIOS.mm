@@ -5,19 +5,14 @@
  * Viết để chạy được cả bật lẫn tắt ARC (ClientJS.xcodeproj cũ chưa bật
  * CLANG_ENABLE_OBJC_ARC): đối tượng alloc giữ lâu dài thì release ở nhánh !ARC.
  *
- * Cần framework khi thêm vào Xcode: Network (NWPathMonitor), StoreKit
- * (SKStoreReviewController), UIKit, Foundation.
+ * Cần framework khi thêm vào Xcode: Network (NWPathMonitor), UIKit, Foundation (bản LITE không chấm điểm app).
  */
 
 #import "NativeUtilsIOS.h"
-#import "AdsIOS.h"
-#import "RetentionIOS.h"
 #import "emulator/RGEmulatorBridge.h"
 #import "library/RGLibrary.h"
-#import "premium/RGPremium.h"
 
 #import <Network/Network.h>
-#import <StoreKit/StoreKit.h>
 
 #include <string>
 
@@ -203,38 +198,6 @@ std::string rgIosBundleId()
     RG_RELEASE(label);
 }
 
-+ (void)rateApp
-{
-    [self rateAppWithStoreId:nil];
-}
-
-+ (void)rateAppWithStoreId:(NSString *)appStoreId
-{
-    // Nút "rate" do người chơi chủ động bấm: có App Store id thì mở thẳng trang
-    // viết đánh giá (Apple cho phép, không bị giới hạn 3 lần/năm như hộp hệ thống).
-    // P2: id từ config (appStoreIdIOS) trước, khoá Info.plist RGAppStoreId sau.
-    NSString* appId = (appStoreId.length > 0) ? appStoreId : rgInfoString(@"RGAppStoreId");
-    if (appId) {
-        // Link https chính thức (apps.apple.com) — iOS mở thẳng app App Store.
-        NSString* s = [NSString stringWithFormat:
-            @"https://apps.apple.com/app/id%@?action=write-review", appId];
-        NSURL* url = [NSURL URLWithString:s];
-        if (url) {
-            [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
-            return;
-        }
-    }
-    if (@available(iOS 14.0, *)) {
-        UIWindowScene* scene = rgKeyWindow().windowScene;
-        if (scene) {
-            [SKStoreReviewController requestReviewInScene:scene];
-            return;
-        }
-    }
-    // iOS 10.3 - 13 (hàm cũ, khai tử từ iOS 14).
-    [SKStoreReviewController requestReview];
-}
-
 // ── Xoay màn ──────────────────────────────────────────────────────────────────
 
 + (UIInterfaceOrientationMask)supportedOrientationMask
@@ -246,13 +209,6 @@ std::string rgIosBundleId()
 {
     s_pendingSettle = -1;
     rgEvalJsOnCocosThread("NativeUtils.onOrientationSettled();");
-    // P2: như NativeUtils.notifyOrientationSettled bên Java gọi MyGameAds.relayoutBanner —
-    // bề ngang + vùng an toàn đổi theo chiều màn, chiều cao báo JS phải đo lại.
-    // AdsIOS co the vang (ban build tat quang cao RG_ADS_DISABLED / chua pod install) -> goi qua runtime,
-    // khong link cung vao lop AdsIOS.
-    Class ads = NSClassFromString(@"AdsIOS");
-    if ([ads respondsToSelector:@selector(relayoutBanner)])
-        [ads performSelector:@selector(relayoutBanner)];
 }
 
 + (void)changeOrientation:(BOOL)isPortrait
@@ -328,9 +284,7 @@ std::string rgIosBundleId()
 
 + (void)openPendingGameIfAny
 {
-    // P2: lượt mở game từ thông báo giữ chân bấm lúc JS chưa boot xong (RetentionIOS
-    // giữ lại, như extras trong Intent bên AppActivity). P3 thêm lượt hoãn của màn giả lập.
-    [RetentionIOS openPendingGameIfAny];
+    // Ban LITE: khong co thong bao giu chan -> khong co luot mo game nao bi hoan.
 }
 
 // ── Máy giả lập (P3) ─────────────────────────────────────────────────────────
@@ -378,19 +332,5 @@ std::string rgIosBundleId()
 + (NSString *)libWifiState { return [[RGLibrary shared] wifiStateJSON]; }
 + (NSString *)libFreeGames { return [[RGLibrary shared] freeGamesJSON]; }
 + (BOOL)libPlayFree:(NSString *)freeId { return [[RGLibrary shared] playFree:freeId]; }
-
-// ── Premium ──────────────────────────────────────────────────────────────────
-
-+ (BOOL)isPremiumSupported { return [RGPremium isSupported]; }
-+ (BOOL)isPremium { return [RGPremium isPremium]; }
-+ (NSString *)getPremiumState { return [RGPremium stateJSON]; }
-+ (void)setPremiumProductPrefix:(NSString *)prefix { [RGPremium setProductPrefix:prefix]; }
-+ (void)getPremiumProducts { [RGPremium loadProducts:nil]; }
-+ (void)purchasePremium:(NSString *)planId { [RGPremium purchase:planId completion:nil]; }
-+ (void)restorePremium { [RGPremium restore:nil]; }
-+ (void)openManageSubscriptions { [RGPremium openManageSubscriptions:nil]; }
-+ (int)getPremiumInterstitialCount { return [RGPremium interstitialCount]; }
-+ (void)resetPremiumInterstitialCount { [RGPremium resetInterstitialCount]; }
-+ (void)notePremiumInterstitialShown { [RGPremium noteInterstitialShown]; }
 
 @end

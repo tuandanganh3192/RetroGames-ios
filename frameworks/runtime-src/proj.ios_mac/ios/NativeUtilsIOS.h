@@ -34,10 +34,6 @@
 + (BOOL)hasInternetConnection;
 /** Nhãn nổi ~2 giây giữa đáy màn, không chặn chạm (thay Toast Android). */
 + (void)showToast:(NSString *)message;
-/** Có khoá Info.plist RGAppStoreId -> mở trang viết đánh giá; không có -> SKStoreReviewController. */
-+ (void)rateApp;
-/** P2: như rateApp nhưng App Store id lấy từ config (appStoreIdIOS); rỗng -> rateApp. */
-+ (void)rateAppWithStoreId:(NSString *)appStoreId;
 
 // ── Xoay màn ──────────────────────────────────────────────────────────────────
 /** JS xin chiều màn; xoay xong gọi ngược NativeUtils.onOrientationSettled() trên luồng cocos. */
@@ -82,30 +78,6 @@
 + (NSString *)libWifiState;
 + (NSString *)libFreeGames;
 + (BOOL)libPlayFree:(NSString *)freeId;
-
-// ── Premium (IAP StoreKit 2, premium/RGPremium.h) — JS: IOSPremium trong src/Ads/MyGameAds.js ────
-// Kết quả async không trả qua giá trị hàm mà đẩy về JS: IOSPremium._onNative(event, {...}).
-/** NO trên iOS < 15. */
-+ (BOOL)isPremiumSupported;
-/** Đọc nhanh (cache). YES = không interstitial / banner. */
-+ (BOOL)isPremium;
-/** Chuỗi JSON trạng thái (premium, plan, expiresMs, inGrace, isTrial, willRenew, checked, supported). */
-+ (NSString *)getPremiumState;
-/** Tiền tố mã sản phẩm (rỗng = mặc định Info.plist / "<bundle>.premium."). */
-+ (void)setPremiumProductPrefix:(NSString *)prefix;
-/** -> _onNative("products", {status, products:[{plan, price (bản địa hoá), hasTrial, trialDays...}]}). */
-+ (void)getPremiumProducts;
-/** planId: weekly | monthly | yearly -> _onNative("purchase", {status, message, plan, state}). */
-+ (void)purchasePremium:(NSString *)planId;
-/** AppStore.sync -> _onNative("restore", {status: restored|nothing|cancelled|network|failed, message}). */
-+ (void)restorePremium;
-/** Trang quản lý / huỷ gói của Apple -> _onNative("manage", {...}). */
-+ (void)openManageSubscriptions;
-/** Số interstitial đã chiếu kể từ lần mời Premium trước (mọi game + màn giả lập). */
-+ (int)getPremiumInterstitialCount;
-+ (void)resetPremiumInterstitialCount;
-/** Chế độ test quảng cáo bên JS mô phỏng interstitial -> vẫn đếm như thật. */
-+ (void)notePremiumInterstitialShown;
 
 @end
 

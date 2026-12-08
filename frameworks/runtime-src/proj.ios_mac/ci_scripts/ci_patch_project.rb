@@ -43,7 +43,7 @@ module RgCiPatch
     raise "ci_patch_project: duong dan co dau cach: #{header}" if header =~ /\s/
     team = ENV['CI_TEAM_ID'].to_s.empty? ? 'A485RX38HE' : ENV['CI_TEAM_ID']
     # 08/12 (anh: sua JS la co ban fix, khong build lai TestFlight): mac dinh 0 = di CDN portals/ios/<bundle id>.
-    bundled = ENV['RG_IOS_BUNDLED_JS'].to_s.empty? ? '0' : ENV['RG_IOS_BUNDLED_JS']
+    bundled = ENV['RG_IOS_BUNDLED_JS'].to_s.empty? ? '1' : ENV['RG_IOS_BUNDLED_JS']   # LITE: mac dinh JS trong goi
     raise "ci_patch_project: RG_IOS_BUNDLED_JS phai 0 hoac 1" unless %w[0 1].include?(bundled)
 
     proj_path = File.join(root, 'frameworks/runtime-src/proj.ios_mac/ClientJS.xcodeproj')

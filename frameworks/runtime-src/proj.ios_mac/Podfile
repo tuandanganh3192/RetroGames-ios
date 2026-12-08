@@ -20,9 +20,9 @@ use_frameworks! :linkage => :static
 
 project 'ClientJS.xcodeproj'
 
+# Ban LITE (nhanh ios-lite-no-games, 09/12/2026): KHONG pod nao (bo LevelPlay / Unity Ads). Giu Podfile de Xcode
+# Cloud van chay `pod install` -> hook post_integrate duoi (ky tu dong, khoa XXTEA, so build).
 target 'ClientJS-mobile' do
-  pod 'IronSourceSDK', '9.8.0.0'
-  pod 'IronSourceUnityAdsAdapter', '5.14.0.0'
 end
 
 post_install do |installer|
@@ -43,7 +43,6 @@ end
 post_integrate do |installer|
   if ENV['RG_CI_PATCH'] == '1'
     here = installer.sandbox.root.parent.to_s # proj.ios_mac (Pods/..)
-    ENV['RG_WITH_ADS'] = '1'
     load File.expand_path('../../../scripts/ios/setup_xcodeproj.rb', here)
     load File.join(here, 'ci_scripts', 'ci_patch_project.rb')
   end

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>frames</key><dict>
-<key>f_daily</key><dict><key>frame</key><string>{{1017,2},{954,1380}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{954,1380}}</string><key>sourceSize</key><string>{954,1380}</string></dict>
-<key>f_upg</key><dict><key>frame</key><string>{{2,2},{1011,1523}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{1011,1523}}</string><key>sourceSize</key><string>{1011,1523}</string></dict>
-</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>bp_ui0.webp</string><key>size</key><string>{2048,1528}</string><key>textureFileName</key><string>bp_ui0.webp</string></dict></dict></plist>

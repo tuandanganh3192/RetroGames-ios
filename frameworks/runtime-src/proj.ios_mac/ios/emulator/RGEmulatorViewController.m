@@ -15,7 +15,6 @@
 #import "RGGameControllerInput.h"
 #import "RGGamePadView.h"
 #import "RGPadView.h"
-#import "premium/RGPremium.h"
 
 #import <ImageIO/ImageIO.h>
 
@@ -941,10 +940,6 @@ static void rgWriteThumb(NSString *path)
         [items addObject:it];
         return it;
     };
-    // Premium (07/12): CHỈ game retro có lối mua trong lúc chơi — dòng "Remove Ads" ở menu ‖ (casual / card
-    // không có). Đã Premium / máy < iOS 15 thì không hiện. Anh 08/12: lên đầu + nổi (nút vàng nhịp sáng).
-    if ([RGPremium isSupported] && ![RGPremium isPremium])
-        add(@"Remove Ads", @"crown.fill", ^{ [ws showPremiumPlans]; }).hero = YES;
     add(kMenuResume, @"play.fill", ^{ [ws menuResume]; });
     add(kMenuRestart, @"arrow.counterclockwise", ^{ [ws confirmRestart]; });
     add(kMenuQuit, @"rectangle.portrait.and.arrow.right", ^{ [ws quitToGameList]; });
@@ -953,85 +948,6 @@ static void rgWriteThumb(NSString *path)
     m.orientations = [self supportedInterfaceOrientations];
     m.onDismissResume = ^{ [ws menuResume]; };
     [self presentViewController:m animated:YES completion:nil];
-}
-
-// ── Premium: khung chức năng (bảng gói hệ thống; màn mua thật chờ mockup anh duyệt) ──────────────
-
-- (void)showPremiumPlans
-{
-    if (_closing) return;
-    __weak RGEmulatorViewController *ws = self;
-    UIAlertController *wait = [UIAlertController alertControllerWithTitle:@"Remove Ads" message:@"Loading plans…"
-                                                           preferredStyle:UIAlertControllerStyleAlert];
-    [self presentViewController:wait animated:YES completion:nil];
-    [RGPremium loadProducts:^(NSString *json) {
-        NSDictionary *r = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding]
-                                                          options:0 error:nil];
-        [wait dismissViewControllerAnimated:NO completion:^{ [ws presentPlans:r]; }];
-    }];
-}
-
-- (void)presentPlans:(NSDictionary *)r
-{
-    if (_closing) return;
-    __weak RGEmulatorViewController *ws = self;
-    NSArray *ps = [r[@"products"] isKindOfClass:[NSArray class]] ? r[@"products"] : @[];
-    if (!ps.count) {
-        [self premiumNotice:[r[@"message"] length] ? r[@"message"] : @"Premium plans are not available right now."];
-        return;
-    }
-    NSMutableString *msg = [NSMutableString stringWithString:@"Premium removes all ads (interstitial and banner)."];
-    for (NSDictionary *p in ps)
-        if ([p[@"hasTrial"] boolValue])
-            [msg appendFormat:@"\nYearly: %@-day free trial, then %@/year.", p[@"trialDays"], p[@"price"]];
-    [msg appendString:@"\nAuto-renews until cancelled."];
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Remove Ads" message:msg
-                                                        preferredStyle:UIAlertControllerStyleAlert];
-    NSDictionary *unit = @{ @"weekly": @"week", @"monthly": @"month", @"yearly": @"year" };
-    for (NSDictionary *p in ps) {
-        NSString *plan = p[@"plan"];
-        NSString *t = [NSString stringWithFormat:@"%@ / %@", p[@"price"], unit[plan] ?: plan];
-        [a addAction:[UIAlertAction actionWithTitle:t style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *x) { [ws buyPremium:plan]; }]];
-    }
-    [a addAction:[UIAlertAction actionWithTitle:@"Restore Purchases" style:UIAlertActionStyleDefault
-                                        handler:^(UIAlertAction *x) { [ws restorePremium]; }]];
-    [a addAction:[UIAlertAction actionWithTitle:@"Not now" style:UIAlertActionStyleCancel
-                                        handler:^(UIAlertAction *x) { [ws menuResume]; }]];
-    [self presentViewController:a animated:YES completion:nil];
-}
-
-- (void)buyPremium:(NSString *)plan
-{
-    __weak RGEmulatorViewController *ws = self;
-    [RGPremium purchase:plan completion:^(NSString *json) { [ws premiumResult:json]; }];
-}
-
-- (void)restorePremium
-{
-    __weak RGEmulatorViewController *ws = self;
-    [RGPremium restore:^(NSString *json) { [ws premiumResult:json]; }];
-}
-
-- (void)premiumResult:(NSString *)json
-{
-    NSDictionary *r = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding]
-                                                      options:0 error:nil];
-    NSString *m = [r[@"message"] isKindOfClass:[NSString class]] ? r[@"message"] : @"";
-    if (m.length) [self premiumNotice:m];
-    else [self menuResume];   // người dùng tự huỷ -> về game
-}
-
-- (void)premiumNotice:(NSString *)m
-{
-    if (_closing) return;
-    __weak RGEmulatorViewController *ws = self;
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Remove Ads" message:m
-                                                        preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel
-                                        handler:^(UIAlertAction *x) { [ws menuResume]; }]];
-    if (self.presentedViewController) [self dismissViewControllerAnimated:NO completion:nil];
-    [self presentViewController:a animated:YES completion:nil];
 }
 
 - (void)menuResume

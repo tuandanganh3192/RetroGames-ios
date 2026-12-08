@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>frames</key><dict>
-<key>f_login</key><dict><key>frame</key><string>{{2,2},{924,1124}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{924,1124}}</string><key>sourceSize</key><string>{924,1124}</string></dict>
-<key>f_shop0</key><dict><key>frame</key><string>{{930,2},{937,1108}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{937,1108}}</string><key>sourceSize</key><string>{937,1108}</string></dict>
-</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>bp_ui1.webp</string><key>size</key><string>{2048,1128}</string><key>textureFileName</key><string>bp_ui1.webp</string></dict></dict></plist>

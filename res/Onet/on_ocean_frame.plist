@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>frames</key><dict>
-<key>on_ocean_board</key><dict><key>frame</key><string>{{0,0},{1360,648}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{1360,648}}</string><key>sourceSize</key><string>{1360,648}</string></dict>
-<key>on_ocean_bt_hint</key><dict><key>frame</key><string>{{1499,0},{109,124}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{109,124}}</string><key>sourceSize</key><string>{109,124}</string></dict>
-<key>on_ocean_bt_shuffle</key><dict><key>frame</key><string>{{1499,126},{110,129}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{110,129}}</string><key>sourceSize</key><string>{110,129}</string></dict>
-<key>on_ocean_bt_time</key><dict><key>frame</key><string>{{1499,257},{110,141}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{110,141}}</string><key>sourceSize</key><string>{110,141}</string></dict>
-<key>on_ocean_rail</key><dict><key>frame</key><string>{{1362,0},{135,603}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{135,603}}</string><key>sourceSize</key><string>{135,603}</string></dict>
-</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>on_ocean_frame.webp</string><key>size</key><string>{1609,648}</string><key>textureFileName</key><string>on_ocean_frame.webp</string></dict></dict></plist>

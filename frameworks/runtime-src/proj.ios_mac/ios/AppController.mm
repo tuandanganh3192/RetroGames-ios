@@ -28,8 +28,6 @@
 #import "cocos2d.h"
 #import "AppDelegate.h"
 #import "RootViewController.h"
-#import "RetentionIOS.h"
-#import "premium/RGPremium.h"
 #import "library/RGLibrary.h"
 
 @implementation AppController
@@ -54,14 +52,7 @@ static AppDelegate s_sharedApplication;
     app->initGLContextAttrs();
     cocos2d::GLViewImpl::convertAttrs();
 
-    // Nhanh ios P2 (08/12/2026): gan delegate thong bao giu chan TRUOC khi ham nay return
-    // (Apple: bam thong bao luc app dang tat chi toi duoc delegate gan trong luc launch).
-    // RetentionIOS tu nghe "app active" de hen lai lich D1/D3/D7/D14/D30.
-    [RetentionIOS install];
-
-    // Premium (StoreKit 2): nghe Transaction.updates NGAY tu luc mo app (Apple: giao dich gia han / hoan tien /
-    // Ask to Buy duyet xong toi luc app dang tat se duoc giao lai qua day), tinh lai quyen moi lan ve tien canh.
-    [RGPremium start];
+    // Ban LITE (09/12/2026): khong thong bao giu chan, khong Premium, khong quang cao.
 
     return YES;
 }

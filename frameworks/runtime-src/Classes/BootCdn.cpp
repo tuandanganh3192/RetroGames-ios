@@ -1452,8 +1452,9 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
     g_live    = noSlash(g_root + "live");
     g_staging = noSlash(g_root + "staging");
 
-#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS) && defined(RG_IOS_BUNDLED_JS) && RG_IOS_BUNDLED_JS
-    // Nhánh ios, bản DEV (build setting RG_IOS_BUNDLED_JS=1, mặc định ở Debug): portal trên CDN
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+    // Bản LITE (nhánh ios-lite-no-games, 09/12/2026): LUÔN chạy JS/tài nguyên trong gói app, không hỏi mạng, không
+    // dựng splash C++ — app hoàn toàn offline. Ghi chú cũ: Nhánh ios, bản DEV (build setting RG_IOS_BUNDLED_JS=1, mặc định ở Debug): portal trên CDN
     // (cdn/portals/<id>/) hiện là JS bản Android, chưa có các nhánh OS_IOS của nhánh ios -> chạy
     // thẳng src/ res/ trong gói app, không tải/không dùng cây live/. Release (=0) đi CDN như Android.
     CCLOG("BootCdn: RG_IOS_BUNDLED_JS=1 -> bo qua CDN, chay JS/tai nguyen trong goi app");

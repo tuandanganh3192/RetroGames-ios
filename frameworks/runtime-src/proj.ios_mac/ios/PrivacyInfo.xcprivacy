@@ -1,25 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Privacy manifest CUA APP (nhanh ios P2, 08/12/2026). Phai them vao target ClientJS-mobile
-  (Copy Bundle Resources). Cac SDK quang cao (IronSourceSDK, UnityAds) tu kem manifest rieng
-  trong pod cua chung - Xcode gop lai khi Archive (Product > Archive > Generate Privacy Report).
-
-  Chi khai phan CODE CUA MINH (cocos2d-x + Classes/ + ObjC + JS):
-  - API "required reason":
-      NSPrivacyAccessedAPICategoryUserDefaults CA92.1  : NSUserDefaults (cocos UserDefault,
-        AdsIOS dem luot choi, RetentionIOS, NativeAnalyticsIOS) - chi doc/ghi cua chinh app.
-      NSPrivacyAccessedAPICategoryFileTimestamp C617.1 : stat()/lstat() trong Classes/BootCdn.cpp
-        (file trong container cua app - ban cap nhat CDN).
-      NSPrivacyAccessedAPICategorySystemBootTime 35F9.1 : mach_absolute_time() trong
-        cocos/platform/ios/CCDirectorCaller-ios.mm (do thoi gian giua hai khung hinh).
-  - Du lieu thu thap (PostHog qua JS + NativeAnalyticsIOS; IP -> quoc gia qua worker/ip-api):
-      ProductInteraction (Analytics), OtherDiagnosticData (Analytics), DeviceID (Analytics:
-      distinct_id do app tu sinh, khong phai IDFA), CoarseLocation (AppFunctionality: khoa tab
-      theo quoc gia). Khong gan voi danh tinh, khong dung de theo doi.
-  - NSPrivacyTracking = false cho CODE CUA MINH. Theo doi (IDFA) do SDK quang cao lam, chung tu
-      khai NSPrivacyTracking + NSPrivacyTrackingDomains trong manifest cua chung.
-  CHUA CHAC: doi chieu lai voi Privacy Report luc Archive va voi "App Privacy" tren App Store Connect.
+  Privacy manifest ban iOS LITE (nhanh ios-lite-no-games, 09/12/2026): app offline, KHONG quang cao,
+  KHONG analytics, KHONG thong bao -> khong thu thap du lieu, khong theo doi.
+  API "required reason" cua code minh (cocos2d-x + Classes/ + ObjC):
+      UserDefaults CA92.1 (cocos UserDefault, thu vien), FileTimestamp C617.1 (stat() trong Classes/),
+      SystemBootTime 35F9.1 (mach_absolute_time trong CCDirectorCaller-ios.mm), DiskSpace E174.1.
 -->
 <plist version="1.0">
 <dict>
@@ -63,55 +49,6 @@
 		</dict>
 	</array>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array>
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
-			</array>
-		</dict>
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypeOtherDiagnosticData</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
-			</array>
-		</dict>
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypeDeviceID</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
-			</array>
-		</dict>
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypeCoarseLocation</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-			</array>
-		</dict>
-	</array>
+	<array/>
 </dict>
 </plist>
