@@ -452,9 +452,11 @@ RGL.twinkle = function (parent, x, y, size, delay, rest, z) {
     sp.setPosition(x, y);
     sp.setScale(0);
     parent.addChild(sp, z === undefined ? 20 : z);
-    var one = cc.sequence(cc.spawn(cc.scaleTo(0.22, k).easing(cc.easeSineOut()), cc.rotateBy(0.5, 90)),
-        cc.scaleTo(0.28, 0).easing(cc.easeSineIn()), cc.delayTime(rest || 1.6));
-    sp.runAction(cc.sequence(cc.delayTime(Math.max(0.01, delay)), cc.callFunc(function () { sp.runAction(cc.repeatForever(one)); })));
+    // Action dựng NGAY trong callFunc: action tạo sẵn rồi để dành, tới lúc chạy native đã nhả (JSB "Invalid Native Object").
+    sp.runAction(cc.sequence(cc.delayTime(Math.max(0.01, delay)), cc.callFunc(function () {
+        sp.runAction(cc.repeatForever(cc.sequence(cc.spawn(cc.scaleTo(0.22, k).easing(cc.easeSineOut()), cc.rotateBy(0.5, 90)),
+            cc.scaleTo(0.28, 0).easing(cc.easeSineIn()), cc.delayTime(rest || 1.6))));
+    })));
     return sp;
 };
 
@@ -502,10 +504,16 @@ RGL.shine = function (parent, img, every, delay, z) {
 /** Thở: repeatForever NGOÀI CÙNG, scaleTo tuyệt đối (cỡ hiện tại = gốc). */
 RGL.breathe = function (node, amp, period, delay) {
     var base = node.getScale(), half = period / 2;
-    var loop = cc.repeatForever(cc.sequence(cc.scaleTo(half, base * amp).easing(cc.easeSineInOut()),
-        cc.scaleTo(half, base).easing(cc.easeSineInOut())));
-    if (delay > 0) node.runAction(cc.sequence(cc.delayTime(delay), cc.callFunc(function () { node.runAction(loop); })));
-    else node.runAction(loop);
+    function make() {   // dựng lúc chạy (xem RGL.twinkle): action để dành qua delay bị native nhả
+        return cc.repeatForever(cc.sequence(cc.scaleTo(half, base * amp).easing(cc.easeSineInOut()),
+            cc.scaleTo(half, base).easing(cc.easeSineInOut())));
+    }
+    if (delay > 0) {
+        node.runAction(cc.sequence(cc.delayTime(delay), cc.callFunc(function () { node.runAction(make()); })));
+        return null;
+    }
+    var loop = make();
+    node.runAction(loop);
     return loop;
 };
 

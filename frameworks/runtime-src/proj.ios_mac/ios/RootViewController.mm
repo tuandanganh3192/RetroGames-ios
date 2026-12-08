@@ -53,8 +53,9 @@
                                        multiSampling: NO
                                      numberOfSamples: 0 ];
     
-    // Enable or disable multiple touches
-    [eaglView setMultipleTouchEnabled:NO];
+    // Da cham BAT (09/12/2026, anh: "btn pause o goc khong hoat dong" o Pipo): mac dinh cocos tat da cham tren iOS ->
+    // dang giu can dieu khien thi cham thu hai (pause / A / B / da 2 nut) bi bo; Android van nhan nhieu ngon.
+    [eaglView setMultipleTouchEnabled:YES];
     
     // Set EAGLView as view of RootViewController
     self.view = eaglView;

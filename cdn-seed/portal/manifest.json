@@ -1,6 +1,6 @@
 {
-  "version": 11,
-  "builtFrom": "92e3b354",
+  "version": 12,
+  "builtFrom": "e521c2cd",
   "files": [
     {
       "path": "main.jsc",
@@ -124,8 +124,8 @@
     },
     {
       "path": "src/UI/IOSLibraryUI.jsc",
-      "sha256": "0cca3f15e488f439358806a9f5511f086c079f26243ae3990925a99d98909e8b",
-      "size": 161012
+      "sha256": "0c9468ab5e59e559f1f6b7bbb76cfdacf1458714ac518841c7a18012b8e06b28",
+      "size": 161220
     },
     {
       "path": "src/Boot/GuiSplash.jsc",
