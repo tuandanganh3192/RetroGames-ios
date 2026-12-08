@@ -67,6 +67,18 @@ case "$CORES_MODE" in
     *) rg_die "RG_CORES la: '$CORES_MODE' (auto|prebuilt|build|none)" ;;
 esac
 
+# ---- 3b. SpiderMonkey arm64 (SAU buoc 2: jsbcc can lat x86_64 cua ban fat) ----------------------------
+# libjs_static.a goc la fat (i386/x86_64/armv7/armv7s/arm64); linker Xcode 27 bo cac member arm64 vi
+# "64-bit mach-o not 8-byte aligned" (build Cloud #2: thieu ~100 JS_*, #3: ld bao loi). Ban thay the =
+# lat arm64 tach bang lipo + libtool lai tren Mac (Xcode 15), member deu canh 8 byte, nm du 4344 ham.
+JS_LIB="$RG_ROOT/frameworks/cocos2d-x/external/spidermonkey/prebuilt/ios/libjs_static.a"
+JS_FIX="$RG_ROOT/ios-prebuilt/spidermonkey/libjs_static_arm64.a"
+[ -f "$JS_FIX" ] || rg_die "thieu $JS_FIX"
+[ -f "$JS_LIB" ] || rg_die "thieu $JS_LIB"
+cp -f "$JS_FIX" "$JS_LIB"
+[ "$(lipo -archs "$JS_LIB")" = "arm64" ] || rg_die "libjs_static.a thay the khong phai arm64 thuan"
+rg_log "SpiderMonkey: thay libjs_static.a bang lat arm64 canh 8 byte (ios-prebuilt/spidermonkey)"
+
 # ---- 4. CocoaPods + quang cao + ky tu dong --------------------------------------------------------
 command -v pod >/dev/null 2>&1 || brew install cocoapods
 rg_log "CocoaPods $(pod --version)"
