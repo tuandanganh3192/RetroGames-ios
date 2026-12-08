@@ -218,6 +218,17 @@ static void rgOpenContexts(NSSet<UIOpenURLContext *> *contexts) {
     [rgApp() applicationDidEnterBackground:[UIApplication sharedApplication]];
 }
 
+// Anh 08/12 (ban 7): vuot tu day 1 lan van thoat app -> scene vua active thi nhac VC tren cung (man trinh bay sau cung,
+// vd man choi gia lap) va VC goc doc lai preferredScreenEdgesDeferringSystemGestures / prefersHomeIndicatorAutoHidden.
+- (void)sceneDidBecomeActive:(UIScene *)scene {
+    UIViewController *vc = self.window.rootViewController;
+    while (vc) {
+        [vc setNeedsUpdateOfHomeIndicatorAutoHidden];
+        [vc setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+        vc = vc.presentedViewController;
+    }
+}
+
 - (void)sceneWillEnterForeground:(UIScene *)scene {
     // Lan dau (luc mo app) scene cung qua day - app delegate cu khong goi WillEnterForeground luc mo.
     if (!_wasBackground) return;

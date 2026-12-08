@@ -257,6 +257,32 @@ GameUtils.setOrientation = function (portrait, cb) {
 };
 
 /**
+ * Vùng an toàn TRÊN (Dynamic Island / tai thỏ / dải trạng thái) — CHỈ iOS, nơi khác 0 (Android giữ cách tính riêng của
+ * từng game). Anh 08/12/2026: "nền vẫn full, chỉ đẩy UI xuống": game giữ nền phủ kín màn, chỉ dời HUD / nút / chữ bám mép
+ * trên xuống bấy nhiêu. Đo bằng cc.view.getSafeAreaRect() (đơn vị thiết kế, gốc dưới trái) như portal (GUIsPortrait
+ * rpApplyIosSafeArea), nên bản app đang có (TestFlight 7) dùng được luôn, không cần build.
+ *   GameUtils.safeTopDesign(): đơn vị cc.winSize (thiết kế).
+ *   GameUtils.safeTopPx():     pixel màn thật (= safeTopDesign x cc.view.getScaleY()) — cho game tính theo px màn.
+ * Màn ngang: iOS trả 0 cho mép trên (tai thỏ nằm cạnh trái / phải).
+ */
+GameUtils.safeTopDesign = function () {
+    if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_IOS || !cc.view || !cc.view.getSafeAreaRect) return 0;
+    try {
+        var r = cc.view.getSafeAreaRect(), H = cc.winSize.height;
+        if (!r || !(r.height > 0)) return 0;
+        var o = cc.view.getVisibleOrigin ? cc.view.getVisibleOrigin() : { y: 0 };
+        return Math.max(0, Math.round(o.y + cc.view.getVisibleSize().height - (r.y + r.height)));
+    } catch (e) {
+        return 0;
+    }
+};
+
+GameUtils.safeTopPx = function () {
+    var d = GameUtils.safeTopDesign();
+    return d > 0 ? Math.round(d * (cc.view.getScaleY ? cc.view.getScaleY() : 1)) : 0;
+};
+
+/**
  * Rời một game casual về menu chính.
  *
  * Đây là CỬA DUY NHẤT mọi game casual đi ra — cả nút "< BACK" lẫn đường tự thoát của
@@ -268,6 +294,11 @@ GameUtils.setOrientation = function (portrait, cb) {
  * mở + giữa ván là đủ.
  */
 GameUtils.backToMainScene = function () {
+    if (cc.sys.os === cc.sys.OS_IOS) {
+        // anh 08/12: "vào chơi game có nhạc, thoát ra menu vẫn còn" -> dừng hết tiếng của game; menu không có nhạc
+        try { if (typeof jsb !== 'undefined' && jsb.AudioEngine) jsb.AudioEngine.stopAll(); } catch (e) { /* bỏ qua */ }
+        try { cc.audioEngine.stopMusic(); cc.audioEngine.stopAllEffects(); } catch (e) { /* bỏ qua */ }
+    }
     // Quay về chiều của MENU (ngang, hoặc dọc nếu PORTRAIT_PORTAL) TRƯỚC khi tính
     // lại design resolution: setupDesignResolution chọn chính sách theo tỉ lệ khung
     // hiện tại, gọi lúc khung còn theo chiều của game thì menu dựng theo chính sách sai.

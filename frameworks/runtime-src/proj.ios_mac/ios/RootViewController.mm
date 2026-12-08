@@ -69,6 +69,16 @@
     [super viewWillAppear:animated];
 }
 
+// Anh 08/12 (TestFlight ban 7): vach home AN dung nhung vuot tu day 1 lan van thoat app (menu + ban choi) -> iOS doc
+// prefersHomeIndicatorAutoHidden nhung KHONG ap preferredScreenEdgesDeferringSystemGestures. Godot / Unity goi
+// setNeedsUpdateOfScreenEdgesDeferringSystemGestures sau khi man hien; ban 7 (UIScene) lan doc dau co the roi vao luc
+// scene chua active -> nhac iOS doc lai o viewDidAppear + sceneDidBecomeActive (AppController.mm).
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [self setNeedsUpdateOfHomeIndicatorAutoHidden];
+    [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+}
+
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
 }
@@ -129,7 +139,8 @@
 // Anh 08/12 (TestFlight ban 6): "keo nham tu day lam bay app ra ngoai" -> hoan cu chi he thong o mep duoi: lan vuot
 // dau chi hien vach home, vuot lan nua moi ve man hinh chinh (man choi gia lap RGEmulatorViewController da lam vay).
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
-    return UIRectEdgeBottom;
+    // Moi canh nhu Godot (Shuffle Now anh thu: van an vach home, vuot lan 1 hien vach, lan 2 moi thoat).
+    return UIRectEdgeAll;
 }
 
 - (void)didReceiveMemoryWarning {

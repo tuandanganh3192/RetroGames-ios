@@ -2881,7 +2881,7 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
             var core = new cc.Sprite(K.HALO);
             core.setColor(S.CORE_TINT);
             this.rpSearchAdd(core);
-            core.setPosition(x0, by - 10);
+            core.setPosition(x0, by);
             core.setScale(0.3);
             core.setOpacity(0);
             fx.addChild(core, 0);
@@ -6320,8 +6320,10 @@ RP.SR = {
     SPARKS: [[-224, 415.5, 52], [-292, 363.5, 56], [-234, 328.5, 20], [-443, 266.5, 56], [255, 372.5, 56],
              [315, 340.5, 20], [407, 310.5, 44]],
     // vừa ấn: băng game nhảy + pháo hoa bung từ mép trên nút (BURST_Y) tới chỗ trên khuôn
+    // BURST_Y = đúng tâm vạch viền trên của nút đang tìm (ON_Y + ON_RIM_H / 2 = 88,5): tâm lõi sáng nằm trên mép nút,
+    // nửa trên lộ / nửa dưới khuất sau nút; tia + vệt sao bay lên cùng gốc (anh 08/12: bản 130 sáng treo cao hơn nút)
     JUMP: ["res/portrait/rp_srch_cart_jump.webp", -12, 312, 0.931, 0.5],
-    BURST_Y: 130,
+    BURST_Y: 88.5,
     FW: [["res/portrait/rp_srch_disc.webp", -264.5, 470.5, 1.2, 0],
          ["res/portrait/rp_srch_star.webp", -81, 513.5, 0.8, 0],
          ["res/portrait/rp_srch_m_ctrl.webp", 244.5, 478, 1.15, 0],
@@ -6344,7 +6346,7 @@ RP.SR = {
     COMET_TINT: [cc.color(255, 255, 255), cc.color(150, 230, 255), cc.color(255, 140, 255), cc.color(255, 236, 140)],
     // gốc quạt tia (mép cắt thẳng của nửa ảnh) giấu sau nút: đỉnh bóng nút đang tìm = B0 + 95 (alpha > 128), đặc từ
     // B0 + 90,6; gốc cũ B0 + 106 lộ một vạch sáng thẳng 11 đv trên nút (anh 03/12 "ánh sáng hơi cao ... trông hơi lộ")
-    RAYS_TINT: cc.color(255, 214, 90), RAYS_S: 1.5, RAYS_DY: -44,
+    RAYS_TINT: cc.color(255, 214, 90), RAYS_S: 1.5, RAYS_DY: 0,      // gốc quạt tia = tâm lõi sáng
     CORE_TINT: cc.color(255, 236, 140), CORE_S: 1.7,     // lõi sáng vàng nơi pháo hoa phụt ra (mép trên nút)
     SEARCH_T: 4.0,              // GUIs.js onBtnSearchClicked: 10 vòng x 4 x 0,1 s rồi ẩn panel
     FADE_AT: 3.6                // pháo hoa mờ dần từ đây, ẩn gọn trước khi panel tắt

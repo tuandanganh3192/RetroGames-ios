@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "builtFrom": "4f6bcf3c",
+  "version": 8,
+  "builtFrom": "0b5a6c8a",
   "files": [
     {
       "path": "main.jsc",
@@ -14,8 +14,8 @@
     },
     {
       "path": "cdn-parts.json",
-      "sha256": "2b9051e1cf295d46e83807f9cb4cdfe9282b8241e86995e57f75649b819401b8",
-      "size": 221969
+      "sha256": "598d8f98ce55dbb49d47e6173fe2fd4dc75d5135163fa7b5c5cfb92d0a84d18a",
+      "size": 225628
     },
     {
       "path": "src/Utils/CacheUtils.jsc",
@@ -29,8 +29,8 @@
     },
     {
       "path": "src/Utils/GameUtils.jsc",
-      "sha256": "0104812db51c70991acdcdebf7669fe696c1477c572bd22659f4429b7c5f49e7",
-      "size": 6796
+      "sha256": "48cfeeb56937e2653bbed4041ce78fc98e3ff2f94cfec645ea00951c738d20dd",
+      "size": 8468
     },
     {
       "path": "src/Utils/HttpUtils.jsc",
@@ -69,8 +69,8 @@
     },
     {
       "path": "src/Extensions/RemoteConfig.jsc",
-      "sha256": "b8c5738cc3ea346df79b0542abdc3492684215dbee4e82ef8b7afb47e8136dd9",
-      "size": 23308
+      "sha256": "84850343945b0e721a47956d978d381a7d92b92aad56318c41e151114271c02a",
+      "size": 23900
     },
     {
       "path": "src/Analytics/Analytics.jsc",
@@ -114,13 +114,13 @@
     },
     {
       "path": "src/UI/GUIsPortrait.jsc",
-      "sha256": "3cccb83885508d0e8868bc8eda13336352fbc3fdb2fc3cc5054d3fc6e11c234d",
-      "size": 329720
+      "sha256": "e4c03381d2c6ba68aa530a8cd218e29fcdb1fbdd47f63a01752fedb25b30202f",
+      "size": 329732
     },
     {
       "path": "src/UI/IOSPremiumUI.jsc",
-      "sha256": "0221d844db79707a4e985188c5ca4c83707e7dda199fafa1a798c774aa828841",
-      "size": 79468
+      "sha256": "c55ba9e701a7cc61efd3cc8a56067794ef392acebc10a7d92607de56184a2bb8",
+      "size": 82044
     },
     {
       "path": "src/UI/IOSLibraryUI.jsc",
@@ -154,8 +154,8 @@
     },
     {
       "path": "res/fonts/font_rubik.ttf",
-      "sha256": "679d3d6bd08b4ad138a493dd61a9136d4aea140a9e4564940b742b15e6b8b386",
-      "size": 39188
+      "sha256": "da45ae8a228f09789d481323f2705de7078a4541a631dda595ce688d8453d110",
+      "size": 70304
     },
     {
       "path": "res/fonts/OFL-Rubik.txt",
@@ -266,6 +266,16 @@
       "path": "res/portrait/rp_spark.webp",
       "sha256": "43b85c4ea07c52ba08612bc14f2fb7a7b43f697856ea6e5434937cd93a3b3562",
       "size": 1194
+    },
+    {
+      "path": "res/ios_lib/btn_go_premium_big.webp",
+      "sha256": "38882297088c2c5d7ac3c2949d1b29a45c00ae0a1ac8ffcafdae6e944ee8b82a",
+      "size": 193588
+    },
+    {
+      "path": "res/ios_lib/ic_menu_crown.webp",
+      "sha256": "f35358f4e2b514b3bbddfe699bbc4482a9bb5450251ce7e49fa672f14d764373",
+      "size": 4260
     },
     {
       "path": "res/portrait/rp_tri.webp",

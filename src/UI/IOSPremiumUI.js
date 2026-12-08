@@ -44,6 +44,27 @@ var IOSPremiumUI = {
             SPARK_PERIOD: 2.6, SPARK_COLOR: cc.color(255, 236, 170),
             NEXT_TO_GAP: 20                           // gắn cạnh nút khác (attachButtonNextTo): khoảng hở
         },
+        // Portal (anh 08/12, mockup premium_btn_sheet2 ô 1): nút to robot ló + "GO PREMIUM" / thanh đỏ "NO ADS" trong nút.
+        // Ảnh 720 x 281 (Codex, nền trong suốt) = cả robot + viên. Cao thật = vừa khoảng giữa vùng an toàn trên và đỉnh
+        // tiêu đề (attachPortalButton), tối đa H. Thư viện iOS vẫn dùng BTN (viên cũ).
+        BTN_BIG: {
+            FILE: "res/ios_lib/btn_go_premium_big.webp",
+            BODY_W: 720,
+            SPARK_FILE: "res/portrait/rp_spark.webp",
+            SHINE_FILE: "res/portrait/rp_shine.webp",
+            W: 540, H: 211,
+            SLOP: 12,
+            MARGIN_X: 34,
+            TITLE_GAP: 8,                             // đáy nút cách đỉnh tiêu đề
+            TOP_SAFE: 0.55,                           // đỉnh nút = 0,55 x vùng an toàn trên (ngang đảo, né góc bo)
+            ISLAND_L: 0.33,                           // mép phải nút <= 0,33 bề ngang màn (trái Dynamic Island)
+            Z: 4,
+            BREATH: 1.035, BREATH_T: 1.8,
+            SHINE_EVERY: 3.6, SHINE_T: 0.8, SHINE_W: 70, SHINE_ROT: 20, SHINE_A: 200, SHINE_DELAY: 1.0,
+            ALPHA_THRESHOLD: 0.5,
+            SPARKS: [[236, 58, 0.42, 0.0], [-40, 96, 0.30, 0.9], [250, -60, 0.28, 1.6], [120, 70, 0.24, 2.1]],
+            SPARK_PERIOD: 2.6, SPARK_COLOR: cc.color(255, 236, 170)
+        },
         // Màn mua: px ảnh khuôn pay1 (màn x 0..386, y 66..852), đổi bằng RGL.frame(RGL.FR.PAY) neo tâm màn.
         PAY: {
             X_CX: 347.5, X_CY: 130.5, X_SIZE: 35,
@@ -53,11 +74,17 @@ var IOSPremiumUI = {
             CHECK_X: 211, CHECK: 27, TEXT_X: 244,
             BEN_Y: [242, 285.5, 329, 374.5], BEN_CAP: 12, BEN_PITCH: 16,   // chữ hoa 12 px = 1,2x khuôn (10 px)
             RIBBON_W: 312, RIBBON_Y: 438,
+            // monthly cx 184.7 (anh 08/12 "2 nút đầu cách thưa, 2 và 3 sát nhau"): đo Simulator khung thấy được hở 34 / 26 px -> đều
+            // yearly (anh 08/12 "3 day trial sát icon tick"): đo Simulator iPhone 15 (px, 3,375 px / đv): đáy icon lịch 1515 ..
+            // viền trong đáy khung 1896; khe icon-tên 20 / tên-giá 26 / giá-kỳ 18 / kỳ-dùng thử 18 / dùng thử-tick 28 / tick-đáy 28
+            // (bản cũ: dùng thử chạm tick)
             PLANS: [
                 { plan: "weekly", cx: 67.5, cy: 578.5, w: 109, h: 175, nameY: 557, priceY: 588, perY: 615, radioY: 638 },
-                { plan: "monthly", cx: 191, cy: 578.5, w: 112, h: 175, nameY: 557, priceY: 588, perY: 615, radioY: 638 },
-                { plan: "yearly", cx: 310.5, cy: 571, w: 123, h: 192, nameY: 550, priceY: 583, perY: 607, trialY: 625, radioY: 642 }
+                { plan: "monthly", cx: 184.7, cy: 578.5, w: 112, h: 175, nameY: 557, priceY: 588, perY: 615, radioY: 638 },
+                { plan: "yearly", cx: 310.5, cy: 571, w: 123, h: 192, nameY: 550.5, priceY: 580, perY: 600.2, trialY: 616.4, radioY: 642.4 }
             ],
+            // PRICE_MAX_W: giá dài (vd "1.299.000đ", "CHF 34.99") tự thu trong 80 % bề ngang thẻ (anh 08/12: không tràn khung)
+            PRICE_MAX_W: 0.8,
             NAME_CAP: 12, PRICE_CAP: 21, PER_CAP: 8, RADIO: 24, RADIO_ON: 26,
             TRIAL_Y: 683, TRIAL_CAP: 8.6,
             CTA_W: 350, CTA_H: 50, CTA_Y: 733, CTA_CAP: 15,
@@ -92,7 +119,8 @@ var IOSPremiumUI = {
             }
         },
         MENU: { EXTRA_W: 130, SUB: 27, SUB_GAP: 12,    // bảng menu ≡ thêm dòng Premium: rộng thêm; dòng phụ
-                ICON_FILE: "res/start/icon_no_ads.png" },   // icon dòng Premium (chữ AD gạch chéo)
+                ICON_FILE: "res/ios_lib/ic_menu_crown.webp" },   // icon dòng Premium: vương miện vàng (nổi bật, giữ màu);
+                                                                 // dòng Restore / Manage: icon nét "upd" như các dòng khác
         INVITE: { OPEN_DELAY_MS: 2500, RETURN_DELAY_MS: 1500, LATE_MS: 4000, KEEP: 12 }
     },
 
@@ -403,11 +431,21 @@ var IOSPremiumUI = {
         if (!this.active() || !gui || !gui.rpMenuBtn) return null;
         this._init();
         if (gui._iosPremBtn && gui._iosPremBtn.getParent()) return gui._iosPremBtn;   // dựng đầu trang lần hai
-        var menu = gui.rpMenuBtn, parent = menu.getParent(), B = this.CFG.BTN;
+        var menu = gui.rpMenuBtn, parent = menu.getParent(), B = this.CFG.BTN_BIG;
         if (!parent) return null;
-        var d = menu.getContentSize().width, k = Math.min(1, d / B.H);       // màn thấp nút ≡ thu: viên thu theo
-        var x = (menu.getPositionX() + d / 2 - parent.getContentSize().width) * -1;   // lề phải nút ≡ -> lề trái viên
-        gui._iosPremBtn = this.attachButton(parent, Math.max(B.MARGIN_X, x) + B.W * k / 2, menu.getPositionY(), B.Z, k);
+        // Khoảng cho nút (toạ độ parent = khung tiêu đề): góc trên trái NGANG Dynamic Island (phần màn trống bên trái đảo):
+        // đỉnh = TOP_SAFE x vùng an toàn trên (tránh góc bo màn), đáy = đỉnh tiêu đề + TITLE_GAP; ngang tới ISLAND_L x màn
+        // (mép trái đảo / tai thỏ ~0,34 W). Dưới đảo tới tiêu đề quá thấp (Simulator iPhone 15: nút chỉ ~100 đv, chạm chữ).
+        var Hh = gui.RP_HEADER_H || parent.getContentSize().height, sTop = gui.rpSafeTop || 0;
+        var top = Hh - Math.round(sTop * B.TOP_SAFE);
+        var bottom = (Hh - gui.RP_LOGO_Y + (gui.RP_TITLE_H || 0) / 2) + B.TITLE_GAP;
+        var d = menu.getContentSize().width;
+        var x = Math.max(B.MARGIN_X, (menu.getPositionX() + d / 2 - parent.getContentSize().width) * -1);   // lề = lề nút ≡
+        var room = top - bottom, maxW = parent.getContentSize().width * B.ISLAND_L - x;
+        var k = room > 0 ? Math.min(1, room / B.H, maxW / B.W) : 0.6;
+        var cy = room > 0 ? top - B.H * k / 2 : menu.getPositionY();
+        this.log("nut GO PREMIUM lon: room " + Math.round(room) + " k " + k.toFixed(2));
+        gui._iosPremBtn = this.attachButton(parent, x + B.W * k / 2, cy, B.Z, k, B);
         return gui._iosPremBtn;
     },
 
@@ -415,11 +453,11 @@ var IOSPremiumUI = {
      * Gắn nút GO PREMIUM vào `parent` tại tâm (x, y) toạ độ parent. Màn thư viện / review có nút "?" trên thanh trên: gọi
      * attachButtonNextTo(nútHỏi, "left" | "right"). Trả node nút hoặc null (Android / máy không bán Premium).
      */
-    attachButton: function (parent, x, y, z, scale) {
+    attachButton: function (parent, x, y, z, scale, cfg) {
         if (!this.active() || !parent) return null;
         this._init();
         if (!IOSPremium.isSupported()) { this.log("khong gan nut GO PREMIUM: isSupported = false"); return null; }
-        var b = new IOSPremiumButton();
+        var b = new IOSPremiumButton(cfg);
         b.setPosition(x, y);
         if (scale && scale !== 1) b.setScale(scale);
         parent.addChild(b, z === undefined ? this.CFG.BTN.Z : z);
@@ -534,12 +572,21 @@ var IOSPremiumUI = {
      */
     _perWeek: function (p) {
         if (!p || !(p.priceValue > 0) || !p.price) return "";
-        var s = String(p.price), m = s.match(/[0-9][0-9.,\s  ]*[0-9]|[0-9]/);
+        var s = String(p.price), m = s.match(/[0-9][0-9.,\s  ']*[0-9]|[0-9]/);
         if (!m) return "";
-        var num = m[0], dec = /[.,]\d{1,2}$/.test(num) ? num.charAt(num.length - (num.match(/[.,](\d{1,2})$/)[1].length + 1)) : ".";
-        var digits = /[.,](\d{1,2})$/.test(num) ? num.match(/[.,](\d{1,2})$/)[1].length : 2;
-        var v = (p.priceValue / 52).toFixed(digits === 0 ? 0 : 2).replace(".", dec);
-        return s.replace(num, v);
+        // phần thập phân: dấu . / , cuối + 1-2 chữ số; còn lại (vd "999.000", "1,234") = số nguyên, dấu kia là ngăn nghìn
+        var num = m[0], dm = num.match(/([.,])(\d{1,2})$/), digits = dm ? dm[2].length : 0, dec = dm ? dm[1] : "";
+        var intPart = dm ? num.slice(0, num.length - dm[0].length) : num, gm = intPart.match(/[^0-9]/), grp = gm ? gm[0] : "";
+        var v = (p.priceValue / 52).toFixed(digits), parts = v.split("."), ip = parts[0];
+        if (grp) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, grp);
+        else if (/^\d{4,}$/.test(ip) && dm && dec === ",") ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        else if (/^\d{4,}$/.test(ip) && dm) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        return s.replace(num, parts.length > 1 ? ip + dec + parts[1] : ip);
+    },
+
+    /** Font chữ giá trên thẻ gói: Rubik Bold nếu có đủ ký tự, không thì font đậm hệ thống (₩ ₱ ₺ ₦ ฿ ₫). */
+    _priceFont: function (str) {
+        return /[₩₱₺₦฿₫]/.test(String(str)) && cc.sys.isNative ? "HelveticaNeue-Bold" : RGL.F.BOLD;
     },
 
     /* == Menu ≡: các dòng Premium (GuiRetroGamesPortrait.rpOpenMenu, chỉ iOS) ========================================= */
@@ -549,13 +596,18 @@ var IOSPremiumUI = {
         if (!this.active()) return [];
         this._init();
         if (!IOSPremium.isSupported()) return [];
-        var self = this, M = this.CFG.MENU, icon = this.CFG.MENU.ICON_FILE;
-        var build = function (sub) {
+        var self = this, M = this.CFG.MENU;
+        // icon: "crown" = ảnh vàng M.ICON_FILE (giữ màu); tên khác = icon nét trắng rp_pp_ic_<tên> tô màu chữ
+        var build = function (sub, icon) {
             return function (row, w, gui) {
-                var RM = RP.MENU;
+                var RM = RP.MENU, ic;
                 if (row.icon) row.icon.removeFromParent();
-                var ic = new cc.Sprite(icon);
-                ic.setScale(RM.ICON / Math.max(ic.getContentSize().width, ic.getContentSize().height));
+                if (icon === "crown") {
+                    ic = new cc.Sprite(M.ICON_FILE);
+                    ic.setScale(RM.ICON / Math.max(ic.getContentSize().width, ic.getContentSize().height));
+                } else {
+                    ic = RP.ppIcon(icon, RM.ICON, RP.D.PP.TEXT);
+                }
                 ic.setPosition(row.iconX, 0);
                 row.face.addChild(ic, 1);
                 row.icon = ic;
@@ -582,12 +634,12 @@ var IOSPremiumUI = {
             };
         };
         if (IOSPremium.isPremium()) {
-            return [{ label: "PREMIUM ACTIVE", build: build("Manage subscription"),
+            return [{ label: "PREMIUM ACTIVE", build: build("Manage subscription", "crown"),
                       onTap: function () { self._event("premium_menu_manage"); self.manage(); } }];
         }
         return [
-            { label: "PREMIUM – NO ADS", build: build(null), onTap: function () { self.open("menu"); } },
-            { label: "RESTORE PURCHASES", build: build(null),
+            { label: "PREMIUM – NO ADS", build: build(null, "crown"), onTap: function () { self.open("menu"); } },
+            { label: "RESTORE PURCHASES", build: build(null, "upd"),
               onTap: function () { self._event("premium_menu_restore"); self.restore(); } }
         ];
     },
@@ -672,9 +724,10 @@ var IOSPremiumUI = {
  * (vào game JS) dọn sạch action của cây menu: onEnter dựng lại hết. Không phụ thuộc RP (dùng được ở Thư viện).
  * =================================================================================================================== */
 var IOSPremiumButton = cc.Node.extend({
-    ctor: function () {
+    ctor: function (cfg) {
         this._super();
-        var B = IOSPremiumUI.CFG.BTN, W = B.W, H = B.H, self = this;
+        this._B = cfg || IOSPremiumUI.CFG.BTN;
+        var B = this._B, W = B.W, H = B.H, self = this;
         this.setContentSize(W, H);
         this.setAnchorPoint(0.5, 0.5);
         this.setCascadeOpacityEnabled(true);
@@ -759,7 +812,7 @@ var IOSPremiumButton = cc.Node.extend({
     },
 
     _makeBand: function () {
-        var B = IOSPremiumUI.CFG.BTN, band = new cc.Sprite(B.SHINE_FILE), bs = band.getContentSize();
+        var B = this._B, band = new cc.Sprite(B.SHINE_FILE), bs = band.getContentSize();
         band.setScale(B.SHINE_W / bs.width, (B.H + 60) / bs.height);
         band.setRotation(B.SHINE_ROT);
         band.setBlendFunc(cc.ONE, cc.ONE_MINUS_SRC_COLOR);
@@ -787,7 +840,7 @@ var IOSPremiumButton = cc.Node.extend({
 
     /** Mọi vòng lặp: repeatForever NGOÀI CÙNG. Gọi lại an toàn (dừng rồi chạy lại). */
     _startFx: function () {
-        var B = IOSPremiumUI.CFG.BTN, half = B.BREATH_T / 2, i;
+        var B = this._B, half = B.BREATH_T / 2, i;
         this._breath.stopAllActions();
         this._breath.setScale(1);
         this._breath.runAction(cc.repeatForever(cc.sequence(
@@ -825,7 +878,7 @@ var IOSPremiumButton = cc.Node.extend({
 
     /** Màn mua bay về tới nơi: nảy + loé + một vệt sáng. */
     arrive: function () {
-        var B = IOSPremiumUI.CFG.BTN;
+        var B = this._B;
         this._pop.stopAllActions();
         this._pop.setScale(1);
         this._pop.runAction(cc.sequence(cc.scaleTo(0.09, 1.25).easing(cc.easeSineOut()),
@@ -1050,8 +1103,9 @@ var IOSPremiumPopup = BasePopup.extend({
             c._labels = [];
             var add = function (n, py) { n.setPosition(0, F.c(py) - cy); c._face.addChild(n, 2); c._labels.push(n); };
             add(RGL.text(T.NAME[plan], RGL.F.BOLD, F.s(P.NAME_CAP) / 0.7, RGL.C.WHITE, { maxW: F.s(d.w) - 20, shadow: true }), d.nameY);
-            add(RGL.text(pr && pr.price ? pr.price : T.NO_PRICE, RGL.F.BOLD, F.s(P.PRICE_CAP) / 0.7, RGL.C.WHITE,
-                { maxW: F.s(d.w) - F.s(8), shadow: true }), d.priceY);
+            var ptxt = pr && pr.price ? pr.price : T.NO_PRICE;
+            add(RGL.text(ptxt, IOSPremiumUI._priceFont(ptxt), F.s(P.PRICE_CAP) / 0.7, RGL.C.WHITE,
+                { maxW: F.s(d.w * P.PRICE_MAX_W), shadow: true }), d.priceY);
             add(RGL.text(T.PER[plan], RGL.F.BODY, F.s(P.PER_CAP) / RGL.CAP[RGL.F.BODY], RGL.C.SOFT, { maxW: F.s(d.w) - 20 }), d.perY);
             if (plan === "yearly" && pr && pr.hasTrial === true) {
                 add(RGL.text(T.TRIAL_SHORT.replace("{d}", String(pr.trialDays > 0 ? pr.trialDays : 3)), RGL.F.BOLD,
@@ -1281,10 +1335,13 @@ var IOSPremiumPopup = BasePopup.extend({
 
     onKeyBackClicked: function () { this.onClose(); },
 
-    /** X: thu nhỏ + bay theo đường cong về nút GO PREMIUM đang hiện (không có thì đóng thường). Đang trễ: bỏ qua. */
+    /**
+     * X: thu nhỏ + bay theo đường cong về nút GO PREMIUM đang hiện (không có thì đóng thường). Đang trễ: bỏ qua.
+     * Mở từ menu ≡ (anh 08/12): chỉ mờ đi, không bay về nút vàng (người chơi không bấm nút đó).
+     */
     onClose: function () {
         if (this._busy || this._closing || this._locked) return;
-        var btn = IOSPremiumUI._targetButton(), F = IOSPremiumUI.CFG.FLY, self = this;
+        var btn = this.source === "menu" ? null : IOSPremiumUI._targetButton(), F = IOSPremiumUI.CFG.FLY, self = this;
         if (!btn) {
             this.closeNow("x");
             return;

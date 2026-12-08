@@ -268,8 +268,22 @@ var JsonRemoteConfig = cc.Class.extend({
         this.newGameListener = listener;
     },
 
+    /**
+     * iOS (anh 08/12: popup NEW GAME trên iPhone mở Play Store là sai): chỉ giữ game có `downloadUrlIOS` (link App
+     * Store) và thay downloadUrl bằng link đó; chưa game nào có bản iOS -> mảng rỗng, không hiện popup. Android nguyên.
+     */
     getNewGames: function () {
-        return this.newGames;
+        if (cc.sys.os !== cc.sys.OS_IOS) return this.newGames;
+        var out = [];
+        for (var i = 0; i < this.newGames.length; i++) {
+            var g = this.newGames[i], u = g && g.downloadUrlIOS;
+            if (typeof u !== "string" || u.indexOf("http") !== 0) continue;
+            var c = {};
+            for (var k in g) if (g.hasOwnProperty(k)) c[k] = g[k];
+            c.downloadUrl = u;
+            out.push(c);
+        }
+        return out;
     },
 
     /** Mảng id tab review đã chuẩn hoá (chữ thường, bỏ rỗng). Rỗng = luồng cũ. */

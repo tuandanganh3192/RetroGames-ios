@@ -455,6 +455,9 @@ static void rgWriteThumb(NSString *path)
 - (void)viewDidAppear:(BOOL)animated
 {
     [super viewDidAppear:animated];
+    // Anh 08/12 (ban 7): vuot tu day 1 lan van thoat -> nhac iOS doc lai deferral (xem RootViewController.mm viewDidAppear).
+    [self setNeedsUpdateOfHomeIndicatorAutoHidden];
+    [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
 #if TARGET_OS_SIMULATOR
     // Thu menu ‖ tren Simulator khong cham duoc: SIMCTL_CHILD_RG_DEBUG_PAUSE_MENU=1 -> mo menu sau 5 s.
     if (getenv("RG_DEBUG_PAUSE_MENU")) {

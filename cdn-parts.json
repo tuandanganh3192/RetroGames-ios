@@ -91,6 +91,8 @@
       "res/portrait/rp_rays.webp",
       "res/portrait/rp_shine.webp",
       "res/portrait/rp_spark.webp",
+      "res/ios_lib/btn_go_premium_big.webp",
+      "res/ios_lib/ic_menu_crown.webp",
       "res/portrait/rp_tri.webp",
       "res/portrait/rp_tb_bar.webp",
       "res/portrait/rp_tb_chev.webp",
@@ -893,6 +895,90 @@
     ]
   },
   "games": {
+    "BrewPop_dev": {
+      "_comment": [
+        "Ban DEV (08/12/2026, anh: \"game nao chua co ban dev thi tao di nhe\"): files / res / exclude lay y nguyen muc BrewPop; hai app test (CdnUpdater.DEV_PKGS) tai cdn/games/BrewPop_dev/, moi app khac van tai cdn/games/BrewPop/. Day: publish-cdn.py game BrewPop_dev tu worktree scratch-mh/cauldron (nhanh cauldron)."
+      ],
+      "devOf": "BrewPop",
+      "cloud": true,
+      "res": [
+        "res/BrewPop"
+      ],
+      "files": [
+        "src/jsGames/BrewPop/BPShops.js",
+        "src/jsGames/BrewPop/BPCore.js",
+        "src/jsGames/BrewPop/BPLevels.js",
+        "src/jsGames/BrewPop/BPLayout.js",
+        "src/jsGames/BrewPop/BPUiLayout.js",
+        "src/jsGames/BrewPop/BPText.js",
+        "src/jsGames/BrewPop/BPArt.js",
+        "src/jsGames/BrewPop/BPSave.js",
+        "src/jsGames/BrewPop/BPSound.js",
+        "src/jsGames/BrewPop/BPMeta.js",
+        "src/jsGames/BrewPop/BPUi.js",
+        "src/jsGames/BrewPop/BPFx.js",
+        "src/jsGames/BrewPop/BPProc.js",
+        "src/jsGames/BrewPop/BPPopups.js",
+        "src/jsGames/BrewPop/BPCheat.js",
+        "src/jsGames/BrewPop/BPLobby.js",
+        "src/jsGames/BrewPop/BPBoard.js",
+        "src/jsGames/BrewPop/BPController.js"
+      ]
+    },
+    "PixelFist_dev": {
+      "_comment": [
+        "Ban DEV (08/12/2026, anh: \"game nao chua co ban dev thi tao di nhe\"): files / res / exclude lay y nguyen muc PixelFist; hai app test (CdnUpdater.DEV_PKGS) tai cdn/games/PixelFist_dev/, moi app khac van tai cdn/games/PixelFist/. Day: publish-cdn.py game PixelFist_dev tu repo chinh nhanh com.app.test.portrait."
+      ],
+      "devOf": "PixelFist",
+      "cloud": true,
+      "res": [
+        "res/PixelFist"
+      ],
+      "files": [
+        "src/jsGames/PixelFist/PFData.js",
+        "src/jsGames/PixelFist/PFInput.js",
+        "src/jsGames/PixelFist/PFEngine.js",
+        "src/jsGames/PixelFist/PFAI.js",
+        "src/jsGames/PixelFist/PFSave.js",
+        "src/jsGames/PixelFist/PFArt.js",
+        "src/jsGames/PixelFist/PFSound.js",
+        "src/jsGames/PixelFist/PFAds.js",
+        "src/jsGames/PixelFist/PFUi.js",
+        "src/jsGames/PixelFist/PFPad.js",
+        "src/jsGames/PixelFist/PFHud.js",
+        "src/jsGames/PixelFist/PFView.js",
+        "src/jsGames/PixelFist/PFFight.js",
+        "src/jsGames/PixelFist/PFMenus.js",
+        "src/jsGames/PixelFist/PFController.js"
+      ]
+    },
+    "AnimalLudo_dev": {
+      "_comment": [
+        "Ban DEV (08/12/2026, anh: \"game nao chua co ban dev thi tao di nhe\"): files / res / exclude lay y nguyen muc AnimalLudo; hai app test (CdnUpdater.DEV_PKGS) tai cdn/games/AnimalLudo_dev/, moi app khac van tai cdn/games/AnimalLudo/. Day: publish-cdn.py game AnimalLudo_dev tu repo chinh nhanh com.app.test.portrait."
+      ],
+      "devOf": "AnimalLudo",
+      "cloud": true,
+      "res": [
+        "res/AnimalLudo"
+      ],
+      "files": [
+        "src/jsGames/AnimalLudo/ALData.js",
+        "src/jsGames/AnimalLudo/ALEngine.js",
+        "src/jsGames/AnimalLudo/ALAI.js",
+        "src/jsGames/AnimalLudo/ALSave.js",
+        "src/jsGames/AnimalLudo/ALArt.js",
+        "src/jsGames/AnimalLudo/ALSound.js",
+        "src/jsGames/AnimalLudo/ALAds.js",
+        "src/jsGames/AnimalLudo/ALUi.js",
+        "src/jsGames/AnimalLudo/ALBoard.js",
+        "src/jsGames/AnimalLudo/ALHud.js",
+        "src/jsGames/AnimalLudo/ALPlay.js",
+        "src/jsGames/AnimalLudo/ALMenus.js",
+        "src/jsGames/AnimalLudo/ALMap.js",
+        "src/jsGames/AnimalLudo/ALStable.js",
+        "src/jsGames/AnimalLudo/ALController.js"
+      ]
+    },
     "SuperMario": {
       "scene": "SMGameScene",
       "files": [
