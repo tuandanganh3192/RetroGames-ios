@@ -55,6 +55,11 @@ module RgCiPatch
       s['CODE_SIGN_IDENTITY'] = 'Apple Development'
       %w[PROVISIONING_PROFILE PROVISIONING_PROFILE_SPECIFIER].each { |k| s.delete(k) }
       %w[OTHER_LDFLAGS LIBRARY_SEARCH_PATHS FRAMEWORK_SEARCH_PATHS].each { |k| s[k] = inherit(s[k]) }
+      # Build Cloud #2 (Xcode 27): libtool -ljs_static khong con gop SpiderMonkey vao libjscocos2d iOS.a
+      # -> ~100 "Undefined symbol: JS_*" luc link app. Link thang libjs_static.a vao app (archive: chi keo
+      # member con thieu, ban Mac/Xcode 15 van gop san thi khong keo them -> khong trung).
+      js_static = '$(SRCROOT)/../../cocos2d-x/external/spidermonkey/prebuilt/ios/libjs_static.a'
+      s['OTHER_LDFLAGS'] << js_static unless s['OTHER_LDFLAGS'].include?(js_static)
       s['OTHER_CFLAGS'] = add_imacros(s['OTHER_CFLAGS'], header)
       s['RG_JSC_KEY_HEADER'] = header
       s['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
@@ -85,6 +90,7 @@ module RgCiPatch
     jt = jsb.targets.find { |t| t.name == 'libjscocos2d iOS' } or raise 'ci_patch_project: thieu target libjscocos2d iOS'
     jt.build_configurations.each do |c|
       c.build_settings['OTHER_CFLAGS'] = add_imacros(c.build_settings['OTHER_CFLAGS'], header)
+      c.build_settings['STRIP_INSTALLED_PRODUCT'] = 'NO' # thu vien tinh, khong strip khi archive
     end
     jsb.save
 
