@@ -43,7 +43,7 @@ var RGL = {
         card_frame: [457, 418], menu_row: [664, 110], menu_row_danger: [664, 114], tag_pill: [215, 90],
         option_card: [378, 292], sheet_panel_l: [306, 759], sheet_panel_r: [294, 759], step_pill: [327, 95], hint_pill: [971, 108],
         plan_card: [281, 361], plan_card_best: [299, 401],
-        cover_frame_small: [277, 209], guide_panel: [587, 884], ad_plate: [845, 164], title_underline: [772, 35],
+        cover_frame_small: [277, 209], guide_panel: [587, 884], title_underline: [772, 35],
         scene_empty: [1475, 923]
     },
     NINE: {
@@ -57,7 +57,7 @@ var RGL = {
         sheet_panel_l: [70, 70, 59, 70], sheet_panel_r: [59, 70, 70, 70], step_pill: [42, 42, 42, 42],
         hint_pill: [110, 48, 48, 48],             // nắp trái ôm bóng đèn vẽ sẵn (x 51..95)
         plan_card: [62, 62, 62, 62], plan_card_best: [66, 66, 66, 66],
-        cover_frame_small: [40, 40, 40, 40], guide_panel: [70, 70, 70, 70], ad_plate: [40, 40, 40, 40]
+        cover_frame_small: [40, 40, 40, 40], guide_panel: [70, 70, 70, 70]
     },
     // màn khuôn: mép trái / đỉnh / đáy / bề ngang (px ảnh khuôn) — đo bằng script (ios-mac-run/libui/tools)
     FR: {
