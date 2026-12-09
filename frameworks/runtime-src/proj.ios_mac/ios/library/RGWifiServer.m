@@ -479,6 +479,7 @@ static NSUInteger rgFind(NSData *hay, NSData *needle)
     NSMutableArray<NSString *> *_received;
     BOOL _on;
     NSString *_url, *_error;
+    dispatch_source_t _addrTimer;   // dò lại địa chỉ 2 s/lần khi đang bật: đổi Wi-Fi / bật hotspot / máy tính vừa bắt vào
 }
 
 - (instancetype)init
@@ -502,7 +503,9 @@ static NSUInteger rgFind(NSData *hay, NSData *needle)
 {
     struct ifaddrs *list = NULL;
     if (getifaddrs(&list) != 0) return nil;
-    NSString *en0 = nil, *other = nil;
+    // en0 = Wi-Fi; bridge* = Điểm truy cập cá nhân (máy chạy 4G/5G phát Wi-Fi, máy tính bắt vào -> 172.20.10.1).
+    // Trước chỉ nhận en*: phát hotspot thì báo "Not connected to Wi-Fi" + localhost dù máy chủ vẫn nghe (anh 09/12).
+    NSString *en0 = nil, *other = nil, *bridge = nil;
     for (struct ifaddrs *a = list; a; a = a->ifa_next) {
         if (!a->ifa_addr || a->ifa_addr->sa_family != AF_INET) continue;
         if (!(a->ifa_flags & IFF_UP) || (a->ifa_flags & IFF_LOOPBACK)) continue;
@@ -512,9 +515,10 @@ static NSUInteger rgFind(NSData *hay, NSData *needle)
         if ([ip hasPrefix:@"169.254."]) continue;
         if (strcmp(a->ifa_name, "en0") == 0) { en0 = ip; break; }
         if (!other && strncmp(a->ifa_name, "en", 2) == 0) other = ip;
+        if (!bridge && strncmp(a->ifa_name, "bridge", 6) == 0) bridge = ip;
     }
     freeifaddrs(list);
-    return en0 ?: other;
+    return en0 ?: (bridge ?: other);
 }
 
 - (void)start
@@ -557,13 +561,12 @@ static NSUInteger rgFind(NSData *hay, NSData *needle)
     if (l != _listener) return;   // listener cũ (đã đổi cổng / đã tắt)
     switch (st) {
         case nw_listener_state_ready: {
-            NSString *ip = [RGWifiServer wifiAddress];
             _on = YES;
-            _error = ip ? @"" : @"Not connected to Wi-Fi";
-            _url = [NSString stringWithFormat:@"http://%@:%d", ip ?: @"localhost", _port];
+            _url = nil;
+            _error = nil;
             [UIApplication sharedApplication].idleTimerDisabled = YES;   // màn khoá giữa lúc chép = mất kết nối
-            NSLog(@"RGLib: wifi BAT %@", _url);
-            if (self.onChange) self.onChange();
+            [self refreshAddress];
+            [self startAddrTimer];
             break;
         }
         case nw_listener_state_failed:
@@ -581,8 +584,44 @@ static NSUInteger rgFind(NSData *hay, NSData *needle)
     }
 }
 
+/**
+ * Địa chỉ hiện cho người dùng, dò lại liên tục (anh 09/12: tắt Wi-Fi, chạy 5G + phát hotspot thì ô báo không có Wi-Fi —
+ * địa chỉ chỉ lấy 1 lần lúc mở cổng, khi đó máy tính chưa bắt hotspot nên chưa có bridge100). Không có mạng nội bộ nào:
+ * error "nowifi" (JS hiện hướng dẫn), máy chủ vẫn nghe — máy tính bắt vào là địa chỉ tự hiện.
+ */
+- (void)refreshAddress
+{
+    if (!_on) return;
+    NSString *ip = [RGWifiServer wifiAddress];
+    NSString *url = ip ? [NSString stringWithFormat:@"http://%@:%d", ip, _port] : @"";
+    NSString *err = ip ? @"" : @"nowifi";
+    if (_url && _error && [url isEqualToString:_url] && [err isEqualToString:_error]) return;
+    _url = url;
+    _error = err;
+    NSLog(@"RGLib: wifi BAT %@", ip ? _url : @"(chua co mang noi bo)");
+    if (self.onChange) self.onChange();
+}
+
+- (void)startAddrTimer
+{
+    [self stopAddrTimer];
+    dispatch_source_t t = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    dispatch_source_set_timer(t, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), 2 * NSEC_PER_SEC, NSEC_PER_SEC / 4);
+    __weak RGWifiServer *ws = self;
+    dispatch_source_set_event_handler(t, ^{ [ws refreshAddress]; });
+    dispatch_resume(t);
+    _addrTimer = t;
+}
+
+- (void)stopAddrTimer
+{
+    if (_addrTimer) dispatch_source_cancel(_addrTimer);
+    _addrTimer = nil;
+}
+
 - (void)failWith:(NSString *)msg
 {
+    [self stopAddrTimer];
     _listener = nil;
     _on = NO;
     _url = @"";
@@ -595,6 +634,7 @@ static NSUInteger rgFind(NSData *hay, NSData *needle)
 - (void)stop
 {
     if (!_listener && !_on) return;
+    [self stopAddrTimer];
     if (_listener) nw_listener_cancel(_listener);
     _listener = nil;
     NSArray *cs;

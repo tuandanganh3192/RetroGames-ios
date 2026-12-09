@@ -1840,6 +1840,10 @@ var RGLAddSheet = RGLOverlay.extend({
             s.setPosition(0, top - F.s(115));
             c._desc.addChild(s);
             this._url = st.url;
+        } else if (st.on && st.error === "nowifi") {
+            // đang nghe nhưng chưa có mạng nội bộ: chỉ cách (máy chủ tự hiện địa chỉ khi máy tính bắt vào hotspot)
+            RGL.lines(c._desc, "Join Wi-Fi, or turn on Personal Hotspot and connect your computer to it.", RGL.F.BODY,
+                F.s(8) / RGL.CAP[RGL.F.BODY], RGL.C.YELLOW, 0, top - F.s(95), F.s(13), cw - F.s(14), { maxLines: 3 });
         } else if (st.error) {
             RGL.lines(c._desc, String(st.error), RGL.F.BODY, F.s(8) / RGL.CAP[RGL.F.BODY], RGL.C.RED, 0, top - F.s(98), F.s(14), cw - F.s(14), { maxLines: 2 });
         } else {
