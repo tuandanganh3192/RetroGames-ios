@@ -16,6 +16,8 @@
 2. **Nền code:** bản đầu tiên của mỗi app tách từ nhánh `ios-lite-no-games` (chỉ Thư viện tự nhập game + game Free,
    có ads + Premium + analytics + thông báo, KHÔNG remote config, link CDN để trống). Sau khi được duyệt mới cân nhắc
    lên bản đủ (nhánh `ios`). Vì vậy **tên, icon, bundle, SKU KHÔNG mang chữ "lite"**.
+   **KHÔNG sửa trên nhánh `ios-lite-no-games`** (anh 09/12): luôn tạo nhánh app mới từ nó, mọi thay đổi của app (kể cả
+   tài liệu này) nằm trên nhánh app.
 3. **Nhánh git:** `ios-<bundle id>` (gạch nối, KHÔNG `ios/…` vì đã có nhánh `ios`) trong repo Retrogames (worktree `E:/workspace/scratch-mh/ios-<tên ngắn>`), đẩy lên
    GitHub RetroGames-ios dưới **cùng tên nhánh** bằng `scripts/ios/export_snapshot.sh` (bản chụp, không lịch sử).
    Xong mỗi lần chụp: `git -C E:/workspace/scratch-mh/ios-export checkout -f main`.

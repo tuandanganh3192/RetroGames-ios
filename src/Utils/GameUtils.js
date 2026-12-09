@@ -64,7 +64,7 @@ GameUtils.DEFAULT_NUMBER_PRESS_TO_SHOW_ADS = 3;
 // Cùng tên miền này khai làm developer website ở Play để bot lần ra /app-ads.txt.
 // KHÔNG có đuôi .html: Cloudflare Pages tự 308 từ /privacy.html sang /privacy,
 // dùng thẳng địa chỉ đích cho đỡ một chặng nhảy.
-GameUtils.PRIVACY_POLICY_URL = "https://classic-retro-arcade.pages.dev/privacy";
+GameUtils.PRIVACY_POLICY_URL = "https://joybit-studio.pages.dev/privacy";   // app Retro Console (anh 09/12)
 
 // Số lần mở game ĐẦU TIÊN sau khi cài được miễn quảng cáo. Chỉ là mặc định — giá trị
 // thật lấy từ remote config `firstFreePlays`, xem JsonRemoteConfig.getFirstFreePlays().

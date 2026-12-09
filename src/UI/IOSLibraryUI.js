@@ -2312,6 +2312,9 @@ var RGLSettingsSheet = RGLOverlay.extend({
                       (typeof GameUtils !== "undefined" ? GameUtils.PRIVACY_POLICY_URL : "");
             if (url) cc.sys.openURL(url);
         } });
+        // App Review 2.5.18 (app có quảng cáo phải có lối báo quảng cáo xấu): mở trang Contact mục "Report an ad".
+        var reportUrl = (typeof JsonRemoteConfig !== "undefined" && JsonRemoteConfig.getInstance().reportAdUrlIOS) || "";
+        if (reportUrl) rows.push({ label: "Report an Ad", tap: function () { cc.sys.openURL(reportUrl); } });
         var pitch = F.s(55.5), top = F.ins.bottom + F.s(70) + rows.length * pitch + F.s(30);
         this.panel(top, F.s(49) / 118);                        // tay nắm + nắp như menu giữ lâu (sc4)
         var t = RGL.text("Settings", RGL.F.PIX, F.s(17) / RGL.CAP[RGL.F.PIX], RGL.C.YELLOW, { shadow: true });

@@ -3,9 +3,8 @@
  * remote config gì" + "vẫn cần có ads và các gói mua").
  *
  * MyGameAds / IOSPremiumUI / GameUtils đọc JsonRemoteConfig.getInstance(): ở đây là một đối tượng tĩnh, không hỏi
- * mạng. Trường IOSPremiumUI không có ở đây thì nó tự lấy DEF của nó. Khoá LevelPlay TẠM là của app thử
- * com.app.test.portrait (cùng tài khoản LevelPlay) - PHẢI thay bằng app LevelPlay của nes.snes.gba.fcemulator.classic.ios
- * trước khi nộp (để trống = AdsIOS lấy khoá Info.plist RGLevelPlay*).
+ * mạng. Trường IOSPremiumUI không có ở đây thì nó tự lấy DEF của nó. Khoá LevelPlay = app "NES Emulator ios"
+ * trên LevelPlay (anh gửi 09/12, đã đối chiếu App Key + 3 ad unit; app thử com.app.test.portrait cũng dùng chung bộ này qua KV).
  * Analytics (anh 09/12 "thông báo giữ chân, analytics: thêm vào nhé"): PostHog cùng project các app (tách theo
  * package_name), khoá ghi-chỉ nằm sẵn ở đây vì không có remote config.
  */
@@ -23,6 +22,9 @@ var LITE_CONFIG = {
     levelPlayRewardedIdIOS: "r9aurx5we5c0n7tt",
     levelPlayBannerIdIOS: "nmq6rrkthmumu3ox",
     levelPlayTestSuiteIOS: false,
+    // website chung Joybit Studio (anh 09/12): Privacy cho màn mua + Settings; Report an Ad (App Review 2.5.18)
+    premiumPrivacyUrlIOS: "https://joybit-studio.pages.dev/privacy",
+    reportAdUrlIOS: "https://joybit-studio.pages.dev/contact#report-ad",
     // analytics (PostHog, khoá loại chỉ ghi)
     analyticsKey: "phc_C3cNABvYNdPkZT3PkeAHN2X9of8L8bNi6LNcU8utHKsR",
     analyticsHost: "https://us.i.posthog.com",
