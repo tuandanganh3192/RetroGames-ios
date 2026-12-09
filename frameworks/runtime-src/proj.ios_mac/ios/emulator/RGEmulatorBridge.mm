@@ -151,6 +151,26 @@ static UIViewController *rgTopViewController(void)
  * chơi bị gỡ theo, còn cocos đã dừng (suspendCocos) -> đứng hình. Màn trên cùng đang hiện / đang gỡ -> chờ 0,12 s rồi thử
  * lại (tối đa tries lần ~3 s); hiện xong mà màn chơi không nằm trên cửa sổ -> trả cocos chạy lại.
  */
+#if TARGET_OS_SIMULATOR
+// Thử trên Simulator (không có quảng cáo thật): màn giả "quảng cáo" trình bày trên màn gốc, tự gỡ (có hoạt cảnh) sau secs giây.
+// debugNoWait: bỏ chờ màn gốc (tái hiện lỗi cũ: mở đè lên màn quảng cáo) để thử đường dọn finishIfOrphaned.
+static BOOL s_debugNoWait = NO;
++ (void)debugSetNoWait:(NSNumber *)on { s_debugNoWait = on.boolValue; NSLog(@"RGEmulatorBridge: debugNoWait=%d", s_debugNoWait); }
++ (void)debugFakeAd:(NSNumber *)secs
+{
+    UIViewController *top = rgTopViewController();
+    UIViewController *ad = [UIViewController new];
+    ad.view.backgroundColor = [UIColor colorWithRed:0.1 green:0.6 blue:0.3 alpha:1];
+    ad.modalPresentationStyle = UIModalPresentationFullScreen;
+    [top presentViewController:ad animated:YES completion:nil];
+    NSLog(@"RGEmulatorBridge: debug quang cao gia HIEN");
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(secs.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        NSLog(@"RGEmulatorBridge: debug quang cao gia GO");
+        [ad.presentingViewController dismissViewControllerAnimated:YES completion:nil];
+    });
+}
+#endif
+
 + (void)presentEmulator:(RGEmulatorViewController *)vc tries:(int)tries
 {
     UIViewController *top = rgTopViewController();
@@ -163,6 +183,9 @@ static UIViewController *rgTopViewController(void)
     while (root.presentingViewController) root = root.presentingViewController;
     BOOL moving = top.isBeingDismissed || top.isBeingPresented || top.transitionCoordinator != nil;
     BOOL covered = top != root;
+#if TARGET_OS_SIMULATOR
+    if (s_debugNoWait) moving = covered = NO;
+#endif
     if ((moving || covered) && tries > 0) {
         NSLog(@"RGEmulatorBridge: %@ %@, cho mo man choi", NSStringFromClass([top class]),
               moving ? @"dang chuyen canh" : @"con de tren man goc");
@@ -174,10 +197,9 @@ static UIViewController *rgTopViewController(void)
     [self suspendCocos];
     [top presentViewController:vc animated:NO completion:nil];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (vc.view.window || vc.presentingViewController) return;
+        if (vc.presentingViewController) return;
         NSLog(@"RGEmulatorBridge: man choi khong len duoc (bi go cung man duoi) -> chay lai cocos");
-        [vc releaseBusy];
-        [self emulatorDidClose];
+        [vc finishIfOrphaned];   // cùng đường dọn với viewDidDisappear, rào _closing nên không dọn 2 lần
     });
 }
 

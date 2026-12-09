@@ -27,7 +27,7 @@
 
 /** YES khi một màn chơi (kể cả luồng giả lập đang dọn) còn sống — phiên libretro là duy nhất. */
 + (BOOL)isBusy;
-/** Nhả cờ bận khi màn chơi không lên được (RGEmulatorBridge.presentEmulator). */
-- (void)releaseBusy;
+/** Màn chơi không còn được trình bày (bị gỡ kèm màn khác / không lên được) mà chưa đóng -> đóng phiên, nhả cờ bận, trả cocos. */
+- (void)finishIfOrphaned;
 
 @end
