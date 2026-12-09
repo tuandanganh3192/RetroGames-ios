@@ -28,6 +28,7 @@
 #import "cocos2d.h"
 #import "AppDelegate.h"
 #import "RootViewController.h"
+#import "premium/RGPremium.h"
 #import "library/RGLibrary.h"
 
 @implementation AppController
@@ -52,7 +53,11 @@ static AppDelegate s_sharedApplication;
     app->initGLContextAttrs();
     cocos2d::GLViewImpl::convertAttrs();
 
-    // Ban LITE (09/12/2026): khong thong bao giu chan, khong Premium, khong quang cao.
+    // Ban LITE (09/12/2026): khong thong bao giu chan.
+
+    // Premium (StoreKit 2): nghe Transaction.updates NGAY tu luc mo app (Apple: giao dich gia han / hoan tien /
+    // Ask to Buy duyet xong toi luc app dang tat se duoc giao lai qua day), tinh lai quyen moi lan ve tien canh.
+    [RGPremium start];
 
     return YES;
 }

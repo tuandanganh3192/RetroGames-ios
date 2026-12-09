@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Privacy manifest ban iOS LITE (nhanh ios-lite-no-games, 09/12/2026): app offline, KHONG quang cao,
-  KHONG analytics, KHONG thong bao -> khong thu thap du lieu, khong theo doi.
+  Privacy manifest ban iOS LITE (nhanh ios-lite-no-games, 09/12/2026): KHONG analytics, KHONG thong bao ->
+  CODE CUA MINH khong thu thap du lieu, khong theo doi. Quang cao (IronSourceSDK, UnityAds) + Premium (StoreKit)
+  co tu 09/12 (anh: "van can co ads va cac goi mua"): SDK quang cao tu kem manifest rieng trong pod (tracking / IDFA),
+  Xcode gop khi Archive. CHUA CHAC: doi chieu Privacy Report luc Archive voi "App Privacy" tren App Store Connect.
   API "required reason" cua code minh (cocos2d-x + Classes/ + ObjC):
       UserDefaults CA92.1 (cocos UserDefault, thu vien), FileTimestamp C617.1 (stat() trong Classes/),
       SystemBootTime 35F9.1 (mach_absolute_time trong CCDirectorCaller-ios.mm), DiskSpace E174.1.

@@ -12,7 +12,7 @@
 		0A2A630E1B65A4DFFCED0040 /* BootSplash.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 432667C63AF56ED0B6266886 /* BootSplash.cpp */; };
 		0B005A18D17176DAD04E7CF7 /* rg_audio.c in Sources */ = {isa = PBXBuildFile; fileRef = 3C145AD0AC0D9B9BAD01DF2B /* rg_audio.c */; };
 		0F60E59DFC2F5AA661DFCF2B /* RGRomDownloadManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 7EAE57B6972969D0262EE3C3 /* RGRomDownloadManager.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
-		0FB473091661676DCBCEA02B /* PhotosUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 552D49E9C389E55E583A1E40 /* PhotosUI.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		179DAE32A37BEF0DBD423958 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A1405D96CA3B298706EADEB /* Security.framework */; };
 		1A2EA1861FC3DA6C0062C870 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A2EA1851FC3DA6B0062C870 /* Images.xcassets */; };
 		1A3FCF88314AD0F9FD42B2A8 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 0563DED8D8664D76D26B5264 /* libz.tbd */; };
 		1A67682A180E9C060076BC67 /* libcocos2d Mac.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 1AC6FB48180E9ACB004C840B /* libcocos2d Mac.a */; };
@@ -22,10 +22,14 @@
 		1ADF44F1225AA8C847939B20 /* NativeUtilsIOS.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9F314B65E5A7D4156E6C2E9A /* NativeUtilsIOS.mm */; };
 		1AF87B9D1F6F7C80007BE51C /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 1AF87B9B1F6F7C7B007BE51C /* LaunchScreen.storyboard */; };
 		1AF87B9E1F6F7C80007BE51C /* LaunchScreenBackground.png in Resources */ = {isa = PBXBuildFile; fileRef = 1AF87B9C1F6F7C7C007BE51C /* LaunchScreenBackground.png */; };
-		23D70DBC1E49C8EC2BF52FB6 /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3B61F35C2540D71DB264480C /* CoreMotion.framework */; };
+		20F1AAE5F4D9C24E893191DD /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D70A33FB60A027E64FC73503 /* MediaPlayer.framework */; };
 		2B87EBC9F7FBA2AAE499DE0C /* BootCdn.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C7480C98FE5609B3948847BC /* BootCdn.cpp */; };
-		33862354F8DC40317844BBC1 /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41E1D9CC358D54062DFAEB8E /* GameController.framework */; };
+		2CD5F73E3F7CDDC899DD8E50 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 333E6FDF7CAC4C2FB486EB95 /* MetalKit.framework */; };
+		2E98AD33B135CB5AC78FBDCD /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 74F3B47BBD8348C2D523B19D /* Foundation.framework */; };
+		380634EF819EDD5B08AD6C49 /* RGEmulatorAds.mm in Sources */ = {isa = PBXBuildFile; fileRef = 47993A56103D429C7CAD98A9 /* RGEmulatorAds.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		390B2243CD82DA787BA35CC1 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BEF50F423C2DA1F82E813FE9 /* Network.framework */; };
 		3A92672C90B67686A652B76D /* RGAudioOutput.m in Sources */ = {isa = PBXBuildFile; fileRef = D511315CDFD83B9DC58A9328 /* RGAudioOutput.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		43E73AC2E637652DEC8CD9E1 /* RGPremiumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FE6ABAE06771AC97991168F /* RGPremiumTests.swift */; };
 		46D194FF1E62F53C931B48CC /* RgFileUtils.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9CC496DA2C46EA96B5DB654A /* RgFileUtils.cpp */; };
 		46EFD4681F6A809E00164EE0 /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 46EFD4671F6A809E00164EE0 /* GameController.framework */; };
 		502380DC17EBB88200990C9B /* libcurl.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 502380DB17EBB88200990C9B /* libcurl.dylib */; };
@@ -48,18 +52,21 @@
 		52F1977047EA684B9D193CE5 /* rg_input.c in Sources */ = {isa = PBXBuildFile; fileRef = 3AE6B25058C909E566E053F2 /* rg_input.c */; };
 		55A7B51FE5E8F1E8595B8AFE /* rg_zip.c in Sources */ = {isa = PBXBuildFile; fileRef = CC931E3E5E6355A5DDE950F8 /* rg_zip.c */; };
 		56BFA038E9C8A710ADE59539 /* rg_systems.c in Sources */ = {isa = PBXBuildFile; fileRef = CDF8D637EF7B7D3C34C0C0BB /* rg_systems.c */; };
+		61F2BA28EBA7FEDFAFE5F5A4 /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41E1D9CC358D54062DFAEB8E /* GameController.framework */; };
 		632BA7765BFB91479D0395B5 /* RGGamePadView.m in Sources */ = {isa = PBXBuildFile; fileRef = 6F3D9F9C48AC9A80DCACD459 /* RGGamePadView.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		7328590FF9CA025B9CE5473C /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3B61F35C2540D71DB264480C /* CoreMotion.framework */; };
 		73679EBD9B41F014F6FB58FB /* RGGameControllerInput.m in Sources */ = {isa = PBXBuildFile; fileRef = 755868217E37125AB42934AC /* RGGameControllerInput.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
-		75638F5ADF87871EBAA33583 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A1405D96CA3B298706EADEB /* Security.framework */; };
 		78611DCDDAFB4BF21562623B /* rg_save.c in Sources */ = {isa = PBXBuildFile; fileRef = 79C8F28AE18419E7EDE38E5E /* rg_save.c */; };
 		7E623FCCBE026CEDFCECEE2E /* CdnNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D4F1108EE687659C532253BC /* CdnNative.cpp */; };
+		825B08AFEA7288D2A26294EE /* AdsIOS.mm in Sources */ = {isa = PBXBuildFile; fileRef = B5050C8D8BC41CE6E6F01BDB /* AdsIOS.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		8A1C97C60076F1AB03258FAB /* RGEmulatorBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9AADEE9EEE53AB85541D0300 /* RGEmulatorBridge.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
-		92CDFE1CE1AED9E40B92BF9F /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8CEAAE4001E288C7A8AA4429 /* Metal.framework */; };
+		97C1AF61B21B3D3CFF1FFA6B /* Premium.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 524518C090407A2BAD56B364 /* Premium.storekit */; };
+		99CF08F3402ACD89CCEE6818 /* StoreKitTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 49AB6E886758FA050291DC91 /* StoreKitTest.framework */; };
+		9A4C51B2A6D0052C00B473DC /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8CEAAE4001E288C7A8AA4429 /* Metal.framework */; };
 		9F637217E8C69D9E229D8B02 /* rg_video.c in Sources */ = {isa = PBXBuildFile; fileRef = 22A4827591ED786AF3CB2FD2 /* rg_video.c */; };
 		A1DE497AA8AC37FC785B453D /* RGEmulatorPaths.m in Sources */ = {isa = PBXBuildFile; fileRef = 9836F2D66A9B6DBB63A6AA80 /* RGEmulatorPaths.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		A217D90769464F88F83283F0 /* rg_session.c in Sources */ = {isa = PBXBuildFile; fileRef = E6C45B9CFC2E0FBDF1EEEB6F /* rg_session.c */; };
 		A2631C4BB0BC8058473B9932 /* RGFrameView.m in Sources */ = {isa = PBXBuildFile; fileRef = 7CD3515F8938EF72161BF785 /* RGFrameView.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
-		A70B6FC7376E18EBCA378EB7 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D70A33FB60A027E64FC73503 /* MediaPlayer.framework */; };
 		A92275421517C094001B78AA /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A92275411517C094001B78AA /* QuartzCore.framework */; };
 		A92275441517C094001B78AA /* OpenGLES.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A92275431517C094001B78AA /* OpenGLES.framework */; };
 		A92275461517C094001B78AA /* OpenAL.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A92275451517C094001B78AA /* OpenAL.framework */; };
@@ -68,9 +75,9 @@
 		A922754C1517C094001B78AA /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A922754B1517C094001B78AA /* UIKit.framework */; };
 		A922754E1517C094001B78AA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A922754D1517C094001B78AA /* Foundation.framework */; };
 		A92275501517C094001B78AA /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A922754F1517C094001B78AA /* CoreGraphics.framework */; };
-		ABD2C25D2A91A2D9FB84C2EA /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BEF50F423C2DA1F82E813FE9 /* Network.framework */; };
 		ACF5597CD4564CA0BC30D8DF /* rgpad in Resources */ = {isa = PBXBuildFile; fileRef = 8C96609F7A6B6313ED02FB23 /* rgpad */; };
 		B063CBCAB2CC3097318AC9D4 /* freegames in Resources */ = {isa = PBXBuildFile; fileRef = 6A2D39C6E30F3E4F543F0F9D /* freegames */; };
+		B84DB0D458E6A80708A9DC51 /* RGPremiumStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61AA09B2E0732BB4C2006CAB /* RGPremiumStore.swift */; };
 		B93EED0EA7D820AFA11620FD /* rg_fileio.c in Sources */ = {isa = PBXBuildFile; fileRef = B4FB8ADB5AAD33077B7D495D /* rg_fileio.c */; };
 		BAEE4D841AC40C11003BEB0F /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BAEE4D831AC40C11003BEB0F /* Security.framework */; };
 		BAF426FC19484B3E002B22EF /* script in Resources */ = {isa = PBXBuildFile; fileRef = BAF426FA19484B3E002B22EF /* script */; };
@@ -81,15 +88,17 @@
 		C06E23CC18CEFE680093C81A /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C06E23CB18CEFE680093C81A /* main.cpp */; };
 		C0799CBA18BAE62000E9C828 /* res in Resources */ = {isa = PBXBuildFile; fileRef = C0799CB518BAE62000E9C828 /* res */; };
 		C14B34854DCD598450D2F0F4 /* xxtea.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 86FD562A4FD3017E863AD48E /* xxtea.cpp */; };
+		C484AC048655DCC69AC20D34 /* RGPremium.mm in Sources */ = {isa = PBXBuildFile; fileRef = 7D2B6188B8077667B06EF33C /* RGPremium.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		C88681264C926C8061B7CF62 /* RGPadView.m in Sources */ = {isa = PBXBuildFile; fileRef = BADADC5506A770205FC7F9DA /* RGPadView.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		CDC0CA4B493A58A8A5D7F3F5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 940794FC13DACF0FBC665F25 /* PrivacyInfo.xcprivacy */; };
 		D187D7504CD1896073C9CCD7 /* rg_rom.c in Sources */ = {isa = PBXBuildFile; fileRef = CBA43E768DADD495DE1F1830 /* rg_rom.c */; };
+		D19790893B0222CCFDE811BB /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9693BA4152D73410C277AE62 /* StoreKit.framework */; };
 		D315516ED817D47AC149A8D1 /* rg_options.c in Sources */ = {isa = PBXBuildFile; fileRef = 9E3CAEED48C475C803EC6CCE /* rg_options.c */; };
-		D3C7F9042418C919C5175BA7 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 333E6FDF7CAC4C2FB486EB95 /* MetalKit.framework */; };
 		D4545227156E28EF00887EB5 /* AppDelegate.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D4545215156E28EF00887EB5 /* AppDelegate.cpp */; };
 		D5F2102D5927F85920BD7C37 /* RGEmulatorViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B4FEB73F9AC4F129E5F2BD26 /* RGEmulatorViewController.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		D733CA1E0F0028D87A593286 /* PhotosUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 552D49E9C389E55E583A1E40 /* PhotosUI.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
+		E1B23C07130BFFDFE9D937BA /* CoreText.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33C92BAD99F46AC45A8C5A91 /* CoreText.framework */; };
 		E4437A6DC1905E1C318F00E4 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 9911924AA9A15B3650A67AB5 /* libsqlite3.tbd */; };
-		E79FD9A2833A04FD6CC1BAE2 /* CoreText.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33C92BAD99F46AC45A8C5A91 /* CoreText.framework */; };
 		ED545A841B68A21C00C3958E /* libiconv.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = ED545A831B68A21C00C3958E /* libiconv.dylib */; };
 		EE263420D1862E2CDE4B0E91 /* RGWifiServer.m in Sources */ = {isa = PBXBuildFile; fileRef = 0F3F80B895FB4D859DD7C308 /* RGWifiServer.m */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 /* End PBXBuildFile section */
@@ -136,6 +145,13 @@
 			proxyType = 2;
 			remoteGlobalIDString = 507B40FD1C31BDD30067B53E;
 			remoteInfo = "libcocos2d tvOS";
+		};
+		41B922D7951B62E59D9156B9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A92275341517C094001B78AA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A922753C1517C094001B78AA;
+			remoteInfo = "ClientJS-mobile";
 		};
 		C037820618BF76AF00FE4F13 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -198,6 +214,8 @@
 		41E1D9CC358D54062DFAEB8E /* GameController.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameController.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/GameController.framework; sourceTree = DEVELOPER_DIR; };
 		432667C63AF56ED0B6266886 /* BootSplash.cpp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.cpp; path = BootSplash.cpp; sourceTree = "<group>"; };
 		46EFD4671F6A809E00164EE0 /* GameController.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameController.framework; path = System/Library/Frameworks/GameController.framework; sourceTree = SDKROOT; };
+		47993A56103D429C7CAD98A9 /* RGEmulatorAds.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = RGEmulatorAds.mm; path = ios/RGEmulatorAds.mm; sourceTree = "<group>"; };
+		49AB6E886758FA050291DC91 /* StoreKitTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKitTest.framework; path = "$(PLATFORM_DIR)/Developer/Library/Frameworks/StoreKitTest.framework"; sourceTree = "<absolute>"; };
 		4AA26A05ACD7F2A80D3FD5CC /* RGFrameView.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RGFrameView.h; sourceTree = "<group>"; };
 		4B02248831766FC2848EE5BC /* BootCdn.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = BootCdn.h; sourceTree = "<group>"; };
 		502380DB17EBB88200990C9B /* libcurl.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libcurl.dylib; path = usr/lib/libcurl.dylib; sourceTree = SDKROOT; };
@@ -215,9 +233,12 @@
 		509D4AE617EBB81800697056 /* OpenGL.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = OpenGL.framework; path = System/Library/Frameworks/OpenGL.framework; sourceTree = SDKROOT; };
 		509D4AE817EBB82000697056 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
 		509D4AEA17EBB82600697056 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		524518C090407A2BAD56B364 /* Premium.storekit */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = Premium.storekit; sourceTree = "<group>"; };
 		552D49E9C389E55E583A1E40 /* PhotosUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = PhotosUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/PhotosUI.framework; sourceTree = DEVELOPER_DIR; };
 		57DA602CF6B648AC8D0CFC54 /* rg_video.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = rg_video.h; sourceTree = "<group>"; };
+		61AA09B2E0732BB4C2006CAB /* RGPremiumStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RGPremiumStore.swift; sourceTree = "<group>"; };
 		6518D9DCE630C242EFF63E51 /* rg_fileio.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = rg_fileio.h; sourceTree = "<group>"; };
+		68138F97426095185AC93124 /* ClientJSPremiumTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClientJSPremiumTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6A2D39C6E30F3E4F543F0F9D /* freegames */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = freegames; sourceTree = "<group>"; };
 		6CE365005D5C007FEC0691FF /* RGGamePadView.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RGGamePadView.h; sourceTree = "<group>"; };
 		6F3D9F9C48AC9A80DCACD459 /* RGGamePadView.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RGGamePadView.m; sourceTree = "<group>"; };
@@ -227,13 +248,16 @@
 		755868217E37125AB42934AC /* RGGameControllerInput.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RGGameControllerInput.m; sourceTree = "<group>"; };
 		79C8F28AE18419E7EDE38E5E /* rg_save.c */ = {isa = PBXFileReference; includeInIndex = 1; path = rg_save.c; sourceTree = "<group>"; };
 		7CD3515F8938EF72161BF785 /* RGFrameView.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RGFrameView.m; sourceTree = "<group>"; };
+		7D2B6188B8077667B06EF33C /* RGPremium.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = RGPremium.mm; sourceTree = "<group>"; };
 		7EAE57B6972969D0262EE3C3 /* RGRomDownloadManager.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RGRomDownloadManager.m; sourceTree = "<group>"; };
+		84021A1D6784D4C6D7C81920 /* AdsIOS.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = AdsIOS.h; path = ios/AdsIOS.h; sourceTree = "<group>"; };
 		847247227844BDA0C06A36E1 /* RGGameControllerInput.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RGGameControllerInput.h; sourceTree = "<group>"; };
 		8559F42BD031508A2007186D /* rg_core.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = rg_core.h; sourceTree = "<group>"; };
 		86FD562A4FD3017E863AD48E /* xxtea.cpp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.cpp; path = xxtea.cpp; sourceTree = "<group>"; };
 		8C96609F7A6B6313ED02FB23 /* rgpad */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = rgpad; path = pad/rgpad; sourceTree = "<group>"; };
 		8CEAAE4001E288C7A8AA4429 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Metal.framework; sourceTree = DEVELOPER_DIR; };
 		940794FC13DACF0FBC665F25 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = ios/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		9693BA4152D73410C277AE62 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/StoreKit.framework; sourceTree = DEVELOPER_DIR; };
 		972F533FB02A95F143236725 /* libiconv.tbd */ = {isa = PBXFileReference; includeInIndex = 1; name = libiconv.tbd; path = usr/lib/libiconv.tbd; sourceTree = SDKROOT; };
 		9836F2D66A9B6DBB63A6AA80 /* RGEmulatorPaths.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RGEmulatorPaths.m; sourceTree = "<group>"; };
 		9911924AA9A15B3650A67AB5 /* libsqlite3.tbd */ = {isa = PBXFileReference; includeInIndex = 1; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
@@ -242,6 +266,7 @@
 		9E3CAEED48C475C803EC6CCE /* rg_options.c */ = {isa = PBXFileReference; includeInIndex = 1; path = rg_options.c; sourceTree = "<group>"; };
 		9F314B65E5A7D4156E6C2E9A /* NativeUtilsIOS.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = NativeUtilsIOS.mm; path = ios/NativeUtilsIOS.mm; sourceTree = "<group>"; };
 		9FA3AE451BE9BBCA00FC9645 /* GameController.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameController.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/System/Library/Frameworks/GameController.framework; sourceTree = DEVELOPER_DIR; };
+		9FE6ABAE06771AC97991168F /* RGPremiumTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RGPremiumTests.swift; sourceTree = "<group>"; };
 		A527406D9A0E62DC49EA4869 /* RGWifiServer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RGWifiServer.h; sourceTree = "<group>"; };
 		A922753D1517C094001B78AA /* ClientJS-mobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ClientJS-mobile.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A92275411517C094001B78AA /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
@@ -255,6 +280,7 @@
 		B21D66462F04ADB226E69F76 /* RGLibrary.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RGLibrary.h; sourceTree = "<group>"; };
 		B4FB8ADB5AAD33077B7D495D /* rg_fileio.c */ = {isa = PBXFileReference; includeInIndex = 1; path = rg_fileio.c; sourceTree = "<group>"; };
 		B4FEB73F9AC4F129E5F2BD26 /* RGEmulatorViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = RGEmulatorViewController.m; sourceTree = "<group>"; };
+		B5050C8D8BC41CE6E6F01BDB /* AdsIOS.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = AdsIOS.mm; path = ios/AdsIOS.mm; sourceTree = "<group>"; };
 		B7AA09B5BF6B1BBC3FE328CE /* CdnNative.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = CdnNative.h; sourceTree = "<group>"; };
 		BA3A85EB1A724AE900924D24 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/System/Library/Frameworks/Security.framework; sourceTree = DEVELOPER_DIR; };
 		BA4E718019EB6E3E00932425 /* MediaPlayer.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MediaPlayer.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/System/Library/Frameworks/MediaPlayer.framework; sourceTree = DEVELOPER_DIR; };
@@ -284,6 +310,7 @@
 		D70A33FB60A027E64FC73503 /* MediaPlayer.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MediaPlayer.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/MediaPlayer.framework; sourceTree = DEVELOPER_DIR; };
 		E013703403726D7985F5FD6D /* RGAudioOutput.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RGAudioOutput.h; sourceTree = "<group>"; };
 		E034C22024018B8B9456F6B6 /* xxtea.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = xxtea.h; sourceTree = "<group>"; };
+		E423C5DBA168D748B4A0945B /* RGPremium.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RGPremium.h; sourceTree = "<group>"; };
 		E6C45B9CFC2E0FBDF1EEEB6F /* rg_session.c */ = {isa = PBXFileReference; includeInIndex = 1; path = rg_session.c; sourceTree = "<group>"; };
 		EAB7A118CA3717771CF641BD /* RGEmulatorPaths.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = RGEmulatorPaths.h; sourceTree = "<group>"; };
 		ED545A811B68A21500C3958E /* libiconv.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libiconv.dylib; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/usr/lib/libiconv.dylib; sourceTree = DEVELOPER_DIR; };
@@ -336,15 +363,25 @@
 				1A3FCF88314AD0F9FD42B2A8 /* libz.tbd in Frameworks */,
 				E4437A6DC1905E1C318F00E4 /* libsqlite3.tbd in Frameworks */,
 				0383A02E511653580559B8CA /* libiconv.tbd in Frameworks */,
-				E79FD9A2833A04FD6CC1BAE2 /* CoreText.framework in Frameworks */,
-				33862354F8DC40317844BBC1 /* GameController.framework in Frameworks */,
-				75638F5ADF87871EBAA33583 /* Security.framework in Frameworks */,
-				A70B6FC7376E18EBCA378EB7 /* MediaPlayer.framework in Frameworks */,
-				23D70DBC1E49C8EC2BF52FB6 /* CoreMotion.framework in Frameworks */,
-				ABD2C25D2A91A2D9FB84C2EA /* Network.framework in Frameworks */,
-				92CDFE1CE1AED9E40B92BF9F /* Metal.framework in Frameworks */,
-				D3C7F9042418C919C5175BA7 /* MetalKit.framework in Frameworks */,
-				0FB473091661676DCBCEA02B /* PhotosUI.framework in Frameworks */,
+				E1B23C07130BFFDFE9D937BA /* CoreText.framework in Frameworks */,
+				61F2BA28EBA7FEDFAFE5F5A4 /* GameController.framework in Frameworks */,
+				179DAE32A37BEF0DBD423958 /* Security.framework in Frameworks */,
+				20F1AAE5F4D9C24E893191DD /* MediaPlayer.framework in Frameworks */,
+				7328590FF9CA025B9CE5473C /* CoreMotion.framework in Frameworks */,
+				390B2243CD82DA787BA35CC1 /* Network.framework in Frameworks */,
+				D19790893B0222CCFDE811BB /* StoreKit.framework in Frameworks */,
+				9A4C51B2A6D0052C00B473DC /* Metal.framework in Frameworks */,
+				2CD5F73E3F7CDDC899DD8E50 /* MetalKit.framework in Frameworks */,
+				D733CA1E0F0028D87A593286 /* PhotosUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0BDB2784BA957E8B939DB74 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2E98AD33B135CB5AC78FBDCD /* Foundation.framework in Frameworks */,
+				99CF08F3402ACD89CCEE6818 /* StoreKitTest.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -407,6 +444,7 @@
 				333E6FDF7CAC4C2FB486EB95 /* MetalKit.framework */,
 				74F3B47BBD8348C2D523B19D /* Foundation.framework */,
 				552D49E9C389E55E583A1E40 /* PhotosUI.framework */,
+				9693BA4152D73410C277AE62 /* StoreKit.framework */,
 			);
 			name = iOS;
 			sourceTree = "<group>";
@@ -442,6 +480,19 @@
 			path = core;
 			sourceTree = "<group>";
 		};
+		9D5D01C4372B00440DE6B65C /* premium */ = {
+			isa = PBXGroup;
+			children = (
+				E423C5DBA168D748B4A0945B /* RGPremium.h */,
+				7D2B6188B8077667B06EF33C /* RGPremium.mm */,
+				61AA09B2E0732BB4C2006CAB /* RGPremiumStore.swift */,
+				524518C090407A2BAD56B364 /* Premium.storekit */,
+				AB68D51DB63706208AC8F169 /* tests */,
+			);
+			name = premium;
+			path = ios/premium;
+			sourceTree = "<group>";
+		};
 		A92275321517C094001B78AA = {
 			isa = PBXGroup;
 			children = (
@@ -463,6 +514,7 @@
 			children = (
 				A922753D1517C094001B78AA /* ClientJS-mobile.app */,
 				509D4AAA17EBB24E00697056 /* ClientJS-desktop.app */,
+				68138F97426095185AC93124 /* ClientJSPremiumTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -498,8 +550,18 @@
 				0563DED8D8664D76D26B5264 /* libz.tbd */,
 				9911924AA9A15B3650A67AB5 /* libsqlite3.tbd */,
 				972F533FB02A95F143236725 /* libiconv.tbd */,
+				49AB6E886758FA050291DC91 /* StoreKitTest.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		AB68D51DB63706208AC8F169 /* tests */ = {
+			isa = PBXGroup;
+			children = (
+				9FE6ABAE06771AC97991168F /* RGPremiumTests.swift */,
+			);
+			name = tests;
+			path = tests;
 			sourceTree = "<group>";
 		};
 		AE72FEF7739D48FCC8E9B8A0 /* library */ = {
@@ -572,6 +634,10 @@
 				940794FC13DACF0FBC665F25 /* PrivacyInfo.xcprivacy */,
 				B8091852AE341C0EE0EB2EA9 /* emulator */,
 				AE72FEF7739D48FCC8E9B8A0 /* library */,
+				84021A1D6784D4C6D7C81920 /* AdsIOS.h */,
+				B5050C8D8BC41CE6E6F01BDB /* AdsIOS.mm */,
+				47993A56103D429C7CAD98A9 /* RGEmulatorAds.mm */,
+				9D5D01C4372B00440DE6B65C /* premium */,
 			);
 			name = ios;
 			sourceTree = "<group>";
@@ -615,6 +681,24 @@
 			productName = ClientJS;
 			productReference = 509D4AAA17EBB24E00697056 /* ClientJS-desktop.app */;
 			productType = "com.apple.product-type.application";
+		};
+		90A7B0484E7B7E5C0346B8CD /* ClientJSPremiumTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C86672CEABA755BF548C9A08 /* Build configuration list for PBXNativeTarget "ClientJSPremiumTests" */;
+			buildPhases = (
+				7F67A798286DE69777E80E6C /* Sources */,
+				D0BDB2784BA957E8B939DB74 /* Frameworks */,
+				DC6F73B46C767547C4DF385A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1B5F700E87C6C95AE96508D1 /* PBXTargetDependency */,
+			);
+			name = ClientJSPremiumTests;
+			productName = ClientJSPremiumTests;
+			productReference = 68138F97426095185AC93124 /* ClientJSPremiumTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		A922753C1517C094001B78AA /* ClientJS-mobile */ = {
 			isa = PBXNativeTarget;
@@ -669,6 +753,7 @@
 			targets = (
 				A922753C1517C094001B78AA /* ClientJS-mobile */,
 				509D4A7517EBB24E00697056 /* ClientJS-desktop */,
+				90A7B0484E7B7E5C0346B8CD /* ClientJSPremiumTests */,
 			);
 		};
 /* End PBXProject section */
@@ -745,6 +830,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DC6F73B46C767547C4DF385A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				97C1AF61B21B3D3CFF1FFA6B /* Premium.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -798,6 +891,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7F67A798286DE69777E80E6C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				43E73AC2E637652DEC8CD9E1 /* RGPremiumTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A92275391517C094001B78AA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -834,6 +935,10 @@
 				C88681264C926C8061B7CF62 /* RGPadView.m in Sources */,
 				BC58CE8F937E5F4855A9E477 /* RGLibrary.mm in Sources */,
 				EE263420D1862E2CDE4B0E91 /* RGWifiServer.m in Sources */,
+				C484AC048655DCC69AC20D34 /* RGPremium.mm in Sources */,
+				B84DB0D458E6A80708A9DC51 /* RGPremiumStore.swift in Sources */,
+				825B08AFEA7288D2A26294EE /* AdsIOS.mm in Sources */,
+				380634EF819EDD5B08AD6C49 /* RGEmulatorAds.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -849,6 +954,12 @@
 			isa = PBXTargetDependency;
 			name = "cocos2dx iOS";
 			targetProxy = 1A67682E180E9C110076BC67 /* PBXContainerItemProxy */;
+		};
+		1B5F700E87C6C95AE96508D1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "ClientJS-mobile";
+			target = A922753C1517C094001B78AA /* ClientJS-mobile */;
+			targetProxy = 41B922D7951B62E59D9156B9 /* PBXContainerItemProxy */;
 		};
 		C037820B18BF77BC00FE4F13 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -904,6 +1015,49 @@
 				USER_HEADER_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../cocos2d-x/external/glfw3/include/mac $(SRCROOT)/../../cocos2d-x/external/spidermonkey/include/mac";
 			};
 			name = Release;
+		};
+		63BDDD9039B4B1440C3BDAB3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGNING_ALLOWED = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PLATFORM_DIR)/Developer/Library/Frameworks",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.app.test.portrait.premiumtests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClientJS-mobile.app/ClientJS-mobile";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7040F46AEAB8FEB6E9CC5BAF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGNING_ALLOWED = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PLATFORM_DIR)/Developer/Library/Frameworks",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.app.test.portrait.premiumtests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClientJS-mobile.app/ClientJS-mobile";
+			};
+			name = Debug;
 		};
 		A92276FE1517C097001B78AA /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -967,6 +1121,7 @@
 				COMPRESS_PNG_FILES = NO;
 				DEVELOPMENT_TEAM = A485RX38HE;
 				ENABLE_BITCODE = NO;
+				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
@@ -975,7 +1130,6 @@
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"RG_IOS_BUNDLED_JS=$(RG_IOS_BUNDLED_JS)",
-					"RG_ADS_DISABLED=1",
 				);
 				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
 				HEADER_SEARCH_PATHS = (
@@ -985,14 +1139,17 @@
 				);
 				INFOPLIST_FILE = ios/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				LIBRARY_SEARCH_PATHS = "";
-				OTHER_LDFLAGS = "";
-				PRODUCT_BUNDLE_IDENTIFIER = com.app.test.portrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) /usr/lib/swift @executable_path/Frameworks";
+				LIBRARY_SEARCH_PATHS = "$(inherited)";
+				OTHER_LDFLAGS = "$(inherited)";
+				PRODUCT_BUNDLE_IDENTIFIER = nes.snes.gba.fcemulator.classic.ios;
 				RG_IOS_BUNDLED_JS = 1;
 				RG_PROTECT_JS = 0;
 				SDKROOT = iphoneos;
 				STRIP_PNG_TEXT = NO;
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = RGSwift.h;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				USER_HEADER_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../cocos2d-x/external/spidermonkey/include/ios $(SRCROOT)/../../cocos2d-x/plugin/jsbindings/auto $(SRCROOT)/../../cocos2d-x/plugin/jsbindings/manual $(SRCROOT)/../../cocos2d-x/cocos";
 			};
@@ -1010,6 +1167,7 @@
 				COMPRESS_PNG_FILES = NO;
 				DEVELOPMENT_TEAM = A485RX38HE;
 				ENABLE_BITCODE = NO;
+				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_GENERATE_DEBUGGING_SYMBOLS = NO;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
@@ -1017,7 +1175,6 @@
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"RG_IOS_BUNDLED_JS=$(RG_IOS_BUNDLED_JS)",
-					"RG_ADS_DISABLED=1",
 				);
 				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
 				HEADER_SEARCH_PATHS = (
@@ -1027,14 +1184,17 @@
 				);
 				INFOPLIST_FILE = ios/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				LIBRARY_SEARCH_PATHS = "";
-				OTHER_LDFLAGS = "";
-				PRODUCT_BUNDLE_IDENTIFIER = com.app.test.portrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) /usr/lib/swift @executable_path/Frameworks";
+				LIBRARY_SEARCH_PATHS = "$(inherited)";
+				OTHER_LDFLAGS = "$(inherited)";
+				PRODUCT_BUNDLE_IDENTIFIER = nes.snes.gba.fcemulator.classic.ios;
 				RG_IOS_BUNDLED_JS = 1;
 				RG_PROTECT_JS = 1;
 				SDKROOT = iphoneos;
 				STRIP_PNG_TEXT = NO;
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = RGSwift.h;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				USER_HEADER_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../cocos2d-x/external/spidermonkey/include/ios $(SRCROOT)/../../cocos2d-x/plugin/jsbindings/auto $(SRCROOT)/../../cocos2d-x/plugin/jsbindings/manual $(SRCROOT)/../../cocos2d-x/cocos";
 			};
@@ -1066,6 +1226,15 @@
 			buildConfigurations = (
 				A92277011517C097001B78AA /* Debug */,
 				A92277021517C097001B78AA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C86672CEABA755BF548C9A08 /* Build configuration list for PBXNativeTarget "ClientJSPremiumTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				63BDDD9039B4B1440C3BDAB3 /* Release */,
+				7040F46AEAB8FEB6E9CC5BAF /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

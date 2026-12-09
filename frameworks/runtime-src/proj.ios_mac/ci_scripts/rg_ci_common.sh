@@ -14,7 +14,7 @@ RG_JSBCC="$RG_ROOT/build/ios-tools/jsbcc"
 RG_CORES_FW="$RG_ROOT/build/ios-cores/fw"
 RG_ALL_CORES="fceumm snes9x mgba genesis_plus_gx pcsx_rearmed"
 # Bundle id ban thu (anh chot 08/12): dung chung com.app.test.portrait voi app test Android.
-RG_BUNDLE_ID="${CI_BUNDLE_ID:-com.app.test.portrait}"
+RG_BUNDLE_ID="${CI_BUNDLE_ID:-nes.snes.gba.fcemulator.classic.ios}"   # LITE: ban phat hanh (anh 09/12)
 
 rg_log() { echo "[rg-ci] $*"; }
 rg_die() { echo "[rg-ci] LOI: $*" >&2; exit 1; }

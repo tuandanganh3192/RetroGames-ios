@@ -11,10 +11,9 @@ require 'xcodeproj'
 
 ROOT = File.expand_path('../..', __dir__)
 PROJ = File.join(ROOT, 'frameworks/runtime-src/proj.ios_mac/ClientJS.xcodeproj')
-# Ban LITE (nhanh ios-lite-no-games, 09/12/2026): KHONG quang cao / Premium / thong bao giu chan / analytics.
-WITH_ADS = false
-LITE_DROP = %w[AdsIOS.h AdsIOS.mm RGEmulatorAds.mm RetentionIOS.h RetentionIOS.mm NativeAnalyticsIOS.h
-               NativeAnalyticsIOS.mm RGPremium.h RGPremium.mm RGPremiumStore.swift Premium.storekit RGPremiumTests.swift]
+WITH_ADS = ENV['RG_WITH_ADS'] == '1'
+# Ban LITE (nhanh ios-lite-no-games, 09/12/2026): co quang cao + Premium, KHONG thong bao giu chan / analytics native.
+LITE_DROP = %w[RetentionIOS.h RetentionIOS.mm NativeAnalyticsIOS.h NativeAnalyticsIOS.mm]
 
 project = Xcodeproj::Project.open(PROJ)
 target = project.targets.find { |t| t.name == 'ClientJS-mobile' } or abort 'thieu target ClientJS-mobile'
@@ -54,17 +53,17 @@ add_src(target, find_or_ref(xx, 'xxtea.cpp'), false)
 ios = main.children.find { |g| g.display_name == 'ios' } or abort 'thieu nhom ios'
 find_or_ref(ios, 'ios/NativeUtilsIOS.h')
 add_src(target, find_or_ref(ios, 'ios/NativeUtilsIOS.mm'), false) # viết cho cả ARC lẫn MRC
-# LITE: go tham chieu file da xoa (quang cao, Premium, thong bao, analytics) khoi moi target + nhom.
+# LITE: go tham chieu file da xoa (thong bao giu chan, analytics native) khoi moi target + nhom.
 project.files.select { |f| LITE_DROP.include?(File.basename(f.path.to_s)) }.each do |f|
   project.targets.each do |t|
     t.build_phases.each { |ph| ph.files.select { |bf| bf.file_ref == f }.each { |bf| ph.remove_build_file(bf) } }
   end
   f.remove_from_project
 end
-%w[premium tests].each do |gname|
-  ios.recursive_children.select { |g| g.is_a?(Xcodeproj::Project::Object::PBXGroup) && g.display_name == gname && g.children.empty? }
-     .each(&:remove_from_project)
-end
+find_or_ref(ios, 'ios/AdsIOS.h')
+ads_refs = [find_or_ref(ios, 'ios/AdsIOS.mm'), find_or_ref(ios, 'ios/RGEmulatorAds.mm')]
+ads_refs.each { |r| WITH_ADS ? add_src(target, r, true) : drop_src(target, r) }
+
 privacy = find_or_ref(ios, 'ios/PrivacyInfo.xcprivacy')
 target.resources_build_phase.add_file_reference(privacy, true)
 
@@ -108,6 +107,27 @@ SH
 phases = target.build_phases
 phases.delete(pack)
 phases.insert(phases.index(target.resources_build_phase) + 1, pack)
+
+# ---- ios/premium: gói Premium (IAP StoreKit 2, 07/12/2026) ---------------------------------------
+# RGPremiumStore.swift (StoreKit 2 chỉ có API Swift) + RGPremium.mm (mặt ObjC, import header Swift sinh
+# tự động RGSwift.h). Premium.storekit: cấu hình StoreKit cho Simulator (không thuộc target app; test
+# bundle chép vào để SKTestSession đọc; chạy bằng tay trong Xcode: Edit Scheme > Run > Options > StoreKit
+# Configuration = Premium.storekit).
+prem = ios.children.find { |g| g.display_name == 'premium' } || ios.new_group('premium', 'ios/premium')
+find_or_ref(prem, 'RGPremium.h')
+add_src(target, find_or_ref(prem, 'RGPremium.mm'), true)
+swift_ref = find_or_ref(prem, 'RGPremiumStore.swift')
+target.source_build_phase.files.find { |b| b.file_ref == swift_ref } ||
+  target.source_build_phase.add_file_reference(swift_ref, true)
+storekit_ref = find_or_ref(prem, 'Premium.storekit')
+storekit_ref.last_known_file_type = 'text'
+prem_tests = prem.children.find { |g| g.display_name == 'tests' } || prem.new_group('tests', 'tests')
+# Test viết Swift (hàm async chạy ngoài luồng chính; bản ObjC .m cũ chờ trên luồng chính làm StoreKit treo) -> bỏ ref .m.
+prem_tests.files.select { |f| f.path == 'RGPremiumTests.m' }.each do |f|
+  project.targets.each { |t| t.source_build_phase.files.select { |bf| bf.file_ref == f }.each { |bf| t.source_build_phase.remove_build_file(bf) } }
+  f.remove_from_project
+end
+test_src_ref = find_or_ref(prem_tests, 'RGPremiumTests.swift')
 
 # ---- ios/emulator (P3) ------------------------------------------------------------------------
 emu = ios.children.find { |g| g.display_name == 'emulator' } || ios.new_group('emulator', 'ios/emulator')
@@ -188,16 +208,14 @@ end
 have = phase.files.map { |bf| bf.file_ref && File.basename(bf.file_ref.path.to_s) }.compact
 fw = %w[
   CoreText GameController Security MediaPlayer CoreMotion QuartzCore OpenGLES OpenAL AudioToolbox
-  AVFoundation UIKit Foundation CoreGraphics Network Metal MetalKit
+  AVFoundation UIKit Foundation CoreGraphics Network StoreKit Metal MetalKit
 ].reject { |n| have.include?("#{n}.framework") }
 target.add_system_frameworks(fw) unless fw.empty?
-# LITE: bo StoreKit (Premium) + UserNotifications (thong bao giu chan).
+# LITE: bo UserNotifications (thong bao giu chan).
 phase.files.dup.each do |bf|
-  n = bf.file_ref && File.basename(bf.file_ref.path.to_s)
-  phase.remove_build_file(bf) if %w[StoreKit.framework UserNotifications.framework].include?(n)
+  phase.remove_build_file(bf) if bf.file_ref && File.basename(bf.file_ref.path.to_s) == 'UserNotifications.framework'
 end
-project.files.select { |f| %w[StoreKit.framework UserNotifications.framework].include?(File.basename(f.path.to_s)) }
-       .each(&:remove_from_project)
+project.files.select { |f| File.basename(f.path.to_s) == 'UserNotifications.framework' }.each(&:remove_from_project)
 # PhotosUI (PHPicker, iOS 14+) link YẾU: app chạy từ iOS 13 (RGLibrary dùng UIImagePickerController ở iOS 13).
 unless have.include?('PhotosUI.framework')
   target.add_system_frameworks(['PhotosUI'])
@@ -214,7 +232,7 @@ target.build_configurations.each do |c|
   s = c.build_settings
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
   s.delete('VALID_ARCHS')
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.app.test.portrait'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'nes.snes.gba.fcemulator.classic.ios'   # LITE: ban phat hanh (anh 09/12)
   s['CLANG_CXX_LANGUAGE_STANDARD'] = 'gnu++14'
   s['GCC_C_LANGUAGE_STANDARD'] = 'gnu11' # rg_audio/rg_input cần <stdatomic.h>
   s['HEADER_SEARCH_PATHS'] = ['$(inherited)', '$(SRCROOT)/ios', '$(SRCROOT)/../Classes']
@@ -226,19 +244,45 @@ target.build_configurations.each do |c|
   s['RG_IOS_BUNDLED_JS'] = '1'   # LITE: luon chay JS trong goi (BootCdn tren iOS bo qua CDN)
   # 1 = pack_assets.py bien dich .jsc + ma hoa (nhu APK release); Debug giu JS tho nhu APK debug.
   s['RG_PROTECT_JS'] = c.name == 'Debug' ? '0' : '1'
-  %w[SWIFT_VERSION SWIFT_OBJC_INTERFACE_HEADER_NAME SWIFT_OPTIMIZATION_LEVEL].each { |k| s.delete(k) }
+  # Swift (Premium): header ObjC sinh tự động tên cố định; runtime Swift của hệ điều hành (iOS 13+).
+  s['SWIFT_VERSION'] = '5.0'
+  s['SWIFT_OBJC_INTERFACE_HEADER_NAME'] = 'RGSwift.h'
   s['CLANG_ENABLE_MODULES'] = 'YES'
-  s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks']
+  s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '/usr/lib/swift', '@executable_path/Frameworks']
+  s['SWIFT_OPTIMIZATION_LEVEL'] = c.name == 'Debug' ? '-Onone' : '-O'
 end
 
-# LITE: bo target test Premium (va scheme cua no).
-project.targets.select { |t| t.name == 'ClientJSPremiumTests' }.each do |t|
-  project.targets.each { |o| o.dependencies.select { |d| d.target == t }.each(&:remove_from_project) }
-  t.remove_from_project
+# ---- Test Premium (XCTest + StoreKitTest, chạy trong app) -------------------------------------
+# scripts/ios/test_premium.sh -> xcodebuild test -scheme ClientJS-premium-tests (cấu hình Release như build_sim).
+TESTS_NAME = 'ClientJSPremiumTests'
+tests = project.targets.find { |t| t.name == TESTS_NAME } ||
+        project.new_target(:unit_test_bundle, TESTS_NAME, :ios, '17.0', nil, :objc)
+tests.source_build_phase.files.find { |b| b.file_ref == test_src_ref } ||
+  tests.source_build_phase.add_file_reference(test_src_ref, true)
+tests.resources_build_phase.files.find { |b| b.file_ref == storekit_ref } ||
+  tests.resources_build_phase.add_file_reference(storekit_ref, true)
+tests.add_dependency(target) unless tests.dependencies.any? { |d| d.target == target }
+have_t = tests.frameworks_build_phase.files.map { |bf| bf.file_ref && File.basename(bf.file_ref.path.to_s) }.compact
+unless have_t.include?('StoreKitTest.framework')
+  skt = project.frameworks_group.files.find { |f| f.path.to_s.end_with?('StoreKitTest.framework') } ||
+        project.frameworks_group.new_reference('$(PLATFORM_DIR)/Developer/Library/Frameworks/StoreKitTest.framework')
+  skt.source_tree = '<absolute>' if skt.respond_to?(:source_tree=)
+  skt.path = '$(PLATFORM_DIR)/Developer/Library/Frameworks/StoreKitTest.framework'
+  tests.frameworks_build_phase.add_file_reference(skt, true)
 end
-project.files.select { |f| f.path.to_s.end_with?('StoreKitTest.framework', 'ClientJSPremiumTests.xctest') }.each(&:remove_from_project)
-old_scheme = File.join(Xcodeproj::XCScheme.shared_data_dir(PROJ), 'ClientJS-premium-tests.xcscheme')
-File.delete(old_scheme) if File.exist?(old_scheme)
+tests.build_configurations.each do |c|
+  s = c.build_settings
+  s['TEST_HOST'] = '$(BUILT_PRODUCTS_DIR)/ClientJS-mobile.app/ClientJS-mobile'
+  s['BUNDLE_LOADER'] = '$(TEST_HOST)'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.app.test.portrait.premiumtests'
+  s['GENERATE_INFOPLIST_FILE'] = 'YES'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
+  s['CLANG_ENABLE_OBJC_ARC'] = 'YES'
+  s['CLANG_ENABLE_MODULES'] = 'YES'
+  s['FRAMEWORK_SEARCH_PATHS'] = ['$(inherited)', '$(PLATFORM_DIR)/Developer/Library/Frameworks']
+  s['CODE_SIGNING_ALLOWED'] = 'NO'
+  s['SWIFT_VERSION'] = '5.0'
+end
 
 # Scheme dùng chung: có một scheme shared thì Xcode thôi tự sinh scheme -> lưu luôn scheme app.
 app_scheme = Xcodeproj::XCScheme.new
@@ -246,5 +290,13 @@ app_scheme.add_build_target(target)
 app_scheme.set_launch_target(target)
 app_scheme.launch_action.build_configuration = 'Release'
 app_scheme.save_as(PROJ, 'ClientJS-mobile', true)
+test_scheme = Xcodeproj::XCScheme.new
+test_scheme.add_build_target(target)
+test_scheme.add_test_target(tests)
+test_scheme.set_launch_target(target)
+test_scheme.test_action.build_configuration = 'Release'
+test_scheme.launch_action.build_configuration = 'Release'
+test_scheme.save_as(PROJ, 'ClientJS-premium-tests', true)
+
 project.save
 puts "OK: #{target.source_build_phase.files.size} file nguon, #{phase.files.size} framework/lib, ads=#{WITH_ADS}"

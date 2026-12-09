@@ -83,14 +83,17 @@ rg_log "SpiderMonkey: thay libjs_static.a bang lat arm64 canh 8 byte (ios-prebui
 command -v pod >/dev/null 2>&1 || brew install cocoapods
 rg_log "CocoaPods $(pod --version)"
 cd "$RG_PROJ_DIR"
-if ! RG_CI_PATCH=1 pod install; then
+if ! RG_CI_PATCH=1 RG_WITH_ADS=1 pod install; then
     rg_log "pod install loi, thu lai voi --repo-update"
-    RG_CI_PATCH=1 pod install --repo-update
+    RG_CI_PATCH=1 RG_WITH_ADS=1 pod install --repo-update
 fi
 [ -f "$RG_PROJ_DIR/ClientJS.xcworkspace/contents.xcworkspacedata" ] || rg_die "pod install khong sinh ClientJS.xcworkspace"
 PBX="$RG_PROJ_DIR/ClientJS.xcodeproj/project.pbxproj"
-# LITE: chac chan KHONG co quang cao / Premium / thong bao trong target.
-! grep -q 'AdsIOS.mm in Sources\|RGPremium\|RetentionIOS.mm in Sources\|NativeAnalyticsIOS.mm in Sources' "$PBX" || rg_die "ban LITE con file quang cao / Premium / thong bao trong target"
+! grep -q 'RG_ADS_DISABLED' "$PBX" || rg_die "project con RG_ADS_DISABLED -> quang cao chua bat"
+grep -q 'AdsIOS.mm in Sources' "$PBX" || rg_die "AdsIOS.mm chua vao target"
+grep -q 'RGPremium.mm in Sources' "$PBX" || rg_die "RGPremium.mm chua vao target"
+# LITE: khong thong bao giu chan / analytics native.
+! grep -q 'RetentionIOS.mm in Sources\|NativeAnalyticsIOS.mm in Sources' "$PBX" || rg_die "ban LITE con RetentionIOS / NativeAnalyticsIOS trong target"
 grep -q 'DEVELOPMENT_TEAM' "$PBX" || rg_die "chua dat DEVELOPMENT_TEAM"
 grep -q 'rg_jsc_key.h' "$PBX" || rg_die "chua gan header khoa vao project"
 grep -q 'Pods_ClientJS_mobile\|Pods-ClientJS-mobile' "$PBX" || rg_die "CocoaPods chua tich hop vao target"
