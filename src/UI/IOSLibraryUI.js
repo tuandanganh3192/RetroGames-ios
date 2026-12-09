@@ -2720,6 +2720,11 @@ var RGLSettingsSheet = RGLOverlay.extend({
         this._super(host, "sheet", { tapOut: true });
         var F = RGL.frame(RGL.FR.SC), root = this.body(), self = this, W = F.W, rows = [];
         var prem = typeof IOSPremiumUI !== "undefined" && IOSPremiumUI.active() && IOSPremium.isSupported();
+        // [TEST] giả user thường — chỉ TestFlight / Simulator khi IOSPremiumUI.TEST_FREE_SWITCH (tắt trước khi nộp review)
+        if (prem && IOSPremiumUI.testSwitchOn()) {
+            rows.push({ label: "[TEST] Free-user mode: " + (IOSPremium.isDebugFree() ? "ON" : "OFF"),
+                tap: function () { self.close(function () { IOSPremiumUI.toggleTestFree(); }); } });
+        }
         if (prem && IOSPremium.isPremium()) {
             rows.push({ label: "Premium active · Manage", tap: function () { self.close(function () { IOSPremiumUI.manage(); }); } });
         } else if (prem) {

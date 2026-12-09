@@ -383,6 +383,10 @@ std::string rgIosBundleId()
 
 + (BOOL)isPremiumSupported { return [RGPremium isSupported]; }
 + (BOOL)isPremium { return [RGPremium isPremium]; }
+// chế độ thử "giả user thường": chuỗi "1" / "0" (JSB đổi JS bool sang ObjC không chắc)
++ (BOOL)isPremiumTestEnv { return [RGPremium isTestEnvironment]; }
++ (void)setPremiumDebugAllowed:(NSString *)on { [RGPremium setDebugAllowed:[on isEqualToString:@"1"]]; }
++ (void)setPremiumDebugFree:(NSString *)on { [RGPremium setDebugFree:[on isEqualToString:@"1"]]; }
 + (NSString *)getPremiumState { return [RGPremium stateJSON]; }
 + (void)setPremiumProductPrefix:(NSString *)prefix { [RGPremium setProductPrefix:prefix]; }
 + (void)getPremiumProducts { [RGPremium loadProducts:nil]; }

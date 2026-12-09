@@ -26,6 +26,10 @@
 if (typeof GuiId !== "undefined" && GuiId.POPUP_PREMIUM_IOS === undefined) GuiId.POPUP_PREMIUM_IOS = 70;
 
 var IOSPremiumUI = {
+    // ⚠ CHẾ ĐỘ THỬ "giả user thường" (anh 09/12): true = Settings có dòng [TEST] bật / tắt (chỉ Simulator / TestFlight).
+    // PHẢI ĐẶT false TRƯỚC KHI NỘP APP REVIEW (máy reviewer cũng là sandbox -> vẫn thấy dòng [TEST]). Xem docs checklist nộp.
+    TEST_FREE_SWITCH: true,
+
     CFG: {
         BTN: {
             FILE: "res/ios_lib/btn_go_premium.webp",  // 608 x 151, thân 600 x 144 (icon AD gạch + chữ vẽ sẵn)
@@ -178,6 +182,7 @@ var IOSPremiumUI = {
         this.log("init: phien thu " + st.sessions + ", ngay " + this._dayIndex(Date.now()) + " tu luc cai");
         this.applyConfig();
         IOSPremium.addListener(function (s) { self._onPremiumState(s); });
+        IOSPremium.setDebugAllowed(this.TEST_FREE_SWITCH);                // native tự gác môi trường thử
         this._hookGuiMgr();
     },
 
@@ -548,6 +553,19 @@ var IOSPremiumUI = {
             if (r.status === "restored") self.celebrate("restored", r.message || T.OK_RESTORE);
             else self.toast(r.message || (r.status === "nothing" ? T.NOTHING : T.FAIL));
         });
+    },
+
+    /** Dòng [TEST] trong Settings: bật cờ + đang ở Simulator / TestFlight. */
+    testSwitchOn: function () {
+        return this.TEST_FREE_SWITCH && this.active() && IOSPremium.isSupported() && IOSPremium.isTestEnv();
+    },
+
+    /** Bật / tắt giả user thường; toast báo trạng thái mới (quyền đổi -> _onPremiumState cập nhật mọi màn). */
+    toggleTestFree: function () {
+        var on = !IOSPremium.isDebugFree();
+        IOSPremium.setDebugFree(on);
+        this._event("premium_test_free_" + (on ? "on" : "off"));
+        this.toast(on ? "TEST: acting as a FREE user (ads, GO PREMIUM)" : "TEST: real Premium status restored");
     },
 
     /** Mua / khôi phục thành công: popup mừng (RGLPremiumCelebrate, anh 09/12) — chưa có (Android / web) thì toast cũ. */
