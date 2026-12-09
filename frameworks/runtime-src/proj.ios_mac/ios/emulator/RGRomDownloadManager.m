@@ -11,7 +11,9 @@
 #include "core/rg_rom.h"
 #include "core/rg_systems.h"
 
-NSString *const RGRomDefaultBaseUrl = @"https://games.staticbucket.workers.dev";
+// Ban LITE (09/12/2026, anh: "tat ca cdn, ko check tai dong gi ca" + "tam bo ... thanh khong tai, link de trong"):
+// link de trong -> begin: bao that bai ngay, KHONG mo ket noi. Cu: @"https://games.staticbucket.workers.dev".
+NSString *const RGRomDefaultBaseUrl = @"";
 const int RGRomMaxQueue = 3;
 
 enum { RG_FAIL_GENERIC = 0, RG_FAIL_QUEUE_FULL = 1, RG_FAIL_NO_SPACE = 2, RG_FAIL_CANCELLED = 3 };
@@ -212,6 +214,12 @@ static BOOL rgUnsafe(NSString *v)
 {
     if (e.cancelled) { [self finish:e]; return; }
     [self callJs:@"onRomDownloadProgress" entry:e number:0];   // WAITING -> 0% ngay
+    if (self.baseUrl.length == 0) {   // ban LITE: link trong -> khong tai
+        NSLog(@"RGRomDownload: link tai ROM de trong (ban lite) -> khong tai %@/%@", e.systemId, e.romName);
+        [self callJs:@"onRomDownloadFailed" entry:e number:RG_FAIL_GENERIC];
+        [self finish:e];
+        return;
+    }
     char url[4096];
     NSURL *nsurl = nil;
     if (rg_rom_url(url, sizeof(url), self.baseUrl.UTF8String, e.systemId.UTF8String, e.romName.UTF8String) == 0)

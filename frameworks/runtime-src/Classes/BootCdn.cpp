@@ -35,7 +35,9 @@ namespace {
 // HẰNG SỐ
 // ════════════════════════════════════════════════════════════════════
 
-const char* kBaseUrl = "https://games.staticbucket.workers.dev/cdn";
+// Ban LITE (09/12/2026): link CDN de trong - app khong tai dong gi (iOS con thoat som trong begin()).
+// Cu: "https://games.staticbucket.workers.dev/cdn".
+const char* kBaseUrl = "";
 
 // Manifest chỉ vài KB. 4 giây là quá rộng cho nó ở mạng bình thường, và là mức
 // người dùng chấp nhận được ở mạng rác trước khi app tự bỏ cuộc.
