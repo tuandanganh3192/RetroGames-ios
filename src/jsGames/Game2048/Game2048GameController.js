@@ -31,9 +31,17 @@
 
 var Game2048GameScene = cc.Scene.extend({
 
+    /** Nạp hai atlas khối gỗ (g2ArtUse) trước khi dựng sảnh; rời hẳn 2048 thì trả texture (g2ArtFree). */
     onEnter: function () {
         this._super();
+        g2ArtUse();
         this._showLobby();
+    },
+
+    onExit: function () {
+        this._super();
+        g2ArtFree();
+        G2048Sound.stopMusic();
     },
 
     /**

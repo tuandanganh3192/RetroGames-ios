@@ -1,0 +1,11 @@
+{"level": "tutorial", "cases": [{"n": 4, "level": "tutorial", "seed": 0, "title": "A Lesson at the Manor",
+ "roomOf": [0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 2, 3],
+ "rooms": [{"name": "Library"}, {"name": "Greenhouse"}, {"name": "Hall"}, {"name": "Gallery"}],
+ "obj": ["bookshelf", "", "plant", "", "", "chair", "rug", "", "", "", "", "", "clock", "", "rug", "statue"],
+ "grp": [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+ "chars": [
+  {"L": "A", "name": "Agatha", "role": "the Housekeeper", "g": 1, "atoms": [{"t": "on", "o": "chair"}]},
+  {"L": "B", "name": "Basil", "role": "the Valet", "g": 0, "atoms": [{"t": "on", "o": "rug"}]},
+  {"L": "C", "name": "Clara", "role": "the Governess", "g": 1, "atoms": [{"t": "beside", "o": "plant"}]},
+  {"L": "V", "name": "Lord Victor", "role": "the Victim", "g": 0, "atoms": [{"t": "victim"}]}],
+ "victim": 3, "murderer": 1, "sol": [5, 14, 3, 8], "needLevel": 0, "id": "tutorial_1"}]}

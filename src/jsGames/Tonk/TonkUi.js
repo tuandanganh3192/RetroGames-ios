@@ -573,6 +573,18 @@ var TonkUi = (function () {
         try { return !node.getParent(); } catch (e) { return true; }
     }
 
+    /**
+     * 09/11: go listener UU TIEN CO DINH dung MOT lan. Nut trong popup tu go listener khi node da roi cay (gone), nhung
+     * listener van nam trong `_fixedLs`; p.close() go lai lan 2 -> JSB nem 'Invalid Native Object' va close() dung giua:
+     * popup khong dong, moi nut chet, phim back cung khong an (Klondike: shop doi tab / YOU WIN sau x2; Hearts: MISSIONS).
+     * Danh dau `_tuGone` + try/catch; close() chep danh sach roi moi go.
+     */
+    function dropLs(lst) {
+        if (!lst || lst._tuGone) return;
+        lst._tuGone = true;
+        try { cc.eventManager.removeListener(lst); } catch (e) {}
+    }
+
     function tableButton(layer, label, w, h, cb, parent, style) {
         style = style || {};
         var node = new cc.Node();
@@ -747,7 +759,7 @@ var TonkUi = (function () {
             swallowTouches: true,
             onTouchBegan: function (touch, event) {
                 var tg = fixed ? node : event.getCurrentTarget();
-                if (fixed && gone(node)) { cc.eventManager.removeListener(lst); return false; }
+                if (fixed && gone(node)) { dropLs(lst); return false; }
                 if (!tg.isVisible()) return false;
                 if (!cc.rectContainsPoint(rect, tg.convertToNodeSpace(touch.getLocation())))
                     return false;
@@ -882,7 +894,7 @@ var TonkUi = (function () {
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
             onTouchBegan: function () {
-                if (gone(node)) { cc.eventManager.removeListener(scrimL); return false; }
+                if (gone(node)) { dropLs(scrimL); return false; }
                 return true;
             }
         });
@@ -890,8 +902,9 @@ var TonkUi = (function () {
         node._fixedLs.push(scrimL);
         var p = { node: node, x: (W - w) / 2, y: (H - h) / 2, w: w, h: h, bandH: Math.round(118 * k) };
         p.close = function () {
-            for (var i = 0; i < node._fixedLs.length; i++) cc.eventManager.removeListener(node._fixedLs[i]);
+            var ls = node._fixedLs.slice();
             node._fixedLs = [];
+            for (var i = 0; i < ls.length; i++) dropLs(ls[i]);
             node.removeFromParent(true);
         };
         node.closePopup = p.close;
@@ -917,7 +930,7 @@ var TonkUi = (function () {
             swallowTouches: true,
             onTouchBegan: function (touch, event) {
                 var tg = fixed ? node : event.getCurrentTarget();
-                if (fixed && gone(node)) { cc.eventManager.removeListener(lst); return false; }
+                if (fixed && gone(node)) { dropLs(lst); return false; }
                 if (!tg.isVisible()) return false;
                 if (!cc.rectContainsPoint(rect, tg.convertToNodeSpace(touch.getLocation()))) return false;
                 visual.setScale(visual.getScale() * 0.92);
@@ -1061,7 +1074,14 @@ var TonkUi = (function () {
 
         preload: function () {
             if (_ready) return;
-            for (var k in IMG) cc.textureCache.addImage(_path(k));
+            // 10/11: goi _dev bo ~100 anh giao dien cu skin moi khong ve (khoa `exclude` trong cdn-parts.json) -
+            // file khong co trong goi thi bo qua, khong nap hu (cocos log loi tung file).
+            var fu = (typeof jsb !== 'undefined' && jsb.fileUtils) ? jsb.fileUtils : null;
+            for (var k in IMG) {
+                var p = _path(k);
+                if (fu && fu.isFileExist && !fu.isFileExist(p)) continue;
+                cc.textureCache.addImage(p);
+            }
             _ready = true;
         },
         ready: function () { return _ready; },

@@ -21,6 +21,13 @@
  * Popup điểm danh (BlockBlastDaily) vẫn nằm cuối file này.
  */
 
+/**
+ * Xu bay về ví (anh 05/11 "gold bay cho to hơn"; cùng ý anh chê ở game bài 03/11 "xu nhỏ, bay không đã"): đồng xu 46 đv
+ * (cũ 30), bung vòng rộng hơn, số đồng ~1,8 lần (7..18, cũ 4..10), mỗi đồng chạm ví kêu tiếng xu cách nhau >= gap giây.
+ */
+var BB_COIN_FLY = { size: 46, rad: 40, radJ: 24, max: 18, gap: 0.07 };
+function bbCoinCount(got) { return Math.min(BB_COIN_FLY.max, 7 + Math.round(got / 8)); }
+
 var BlockBlastLobby = cc.Layer.extend({
 
     ctor: function (scene) {
@@ -53,18 +60,20 @@ var BlockBlastLobby = cc.Layer.extend({
         // nhảy tông một cái, đọc ra như hai game khác nhau dán vào nhau.
         // Nền vẽ lại mỗi lần _buildUI vì đổi skin là đổi luôn tông phòng —
         // người chơi phải THẤY ngay trong sảnh thứ mình vừa mua.
-        this._bgDn = new cc.DrawNode();
-        this.addChild(this._bgDn, -10);
-        var th0 = bbSkinTheme();
-        bbApplyTheme(th0);
-        bbDrawPageBg(this._bgDn, this._W, this._H, th0);
 
         this._dn = new cc.DrawNode();
         this.addChild(this._dn, 1);
         this._txt = new cc.Node();
-        this.addChild(this._txt, 2);
+        this.addChild(this._txt, 4);        // chữ trên khung / nút (khung Scale9 nằm ở _icons)
         this._icons = new cc.Node();
         this.addChild(this._icons, 3);
+        // Nội dung TRANG (dưới thanh trên, trên thanh thẻ) dựng vào cặp node riêng để trượt cả khối khi đổi thẻ —
+        // xem _buildUI / _pageEnter. Cùng tầng với cặp trên (chữ 4 > khung 3).
+        this._pIcons = new cc.Node();
+        this.addChild(this._pIcons, 3);
+        this._pTxt = new cc.Node();
+        this.addChild(this._pTxt, 4);
+        this._enterFx = 'rise';     // lần dựng đầu: trang nhô lên; đổi thẻ: -1 / 1 = trượt từ trái / phải
 
         BlockBlastSoundEngine.init();
         BBProfile.ensureMissions();
@@ -75,8 +84,14 @@ var BlockBlastLobby = cc.Layer.extend({
         BBAssets.preload(function () {
             self._ready = true;
             self._buildUI();
+            // Điểm danh tự bật SAU khi sảnh hiện xong (BB_FX_UI.dailyAt): bật cùng lúc thì lớp phủ tối che mất cả cú vào
+            // sảnh. Trong lúc chờ người chơi bấm PLAY thì lớp sảnh bị gỡ, hẹn giờ chết theo; đang mở LEAVE GAME? thì
+            // thôi không bật (vẫn mở lại được từ thẻ MISSIONS).
             if (BBProfile.dailyStatus().canClaim) {
-                self.addChild(new BlockBlastDaily(function () { self._buildUI(); }), 200);
+                self.scheduleOnce(function () {
+                    if (self._bbLeave || !BBProfile.dailyStatus().canClaim) return;
+                    self._openDaily();
+                }, BB_FX_UI.dailyAt);
             }
         });
 
@@ -98,6 +113,7 @@ var BlockBlastLobby = cc.Layer.extend({
     onEnter: function () {
         this._super();
         CasualAds.attachBanner(this, 'BlockBlast', this._onBannerHeight.bind(this));
+        BlockBlastSoundEngine.playMusic('lobby');
     },
 
     onExit: function () {
@@ -120,136 +136,213 @@ var BlockBlastLobby = cc.Layer.extend({
     },
 
     _buildUI: function () {
-        var W = this._W;
         this._dn.clear();
         this._txt.removeAllChildren();
         this._icons.removeAllChildren();
+        this._pTxt.removeAllChildren();
+        this._pIcons.removeAllChildren();
         this._hit = [];
-        // Vẽ lại nền theo skin đang chọn: bấm SELECT xong phải thấy cả sảnh đổi
-        // tông ngay, không phải vào ván mới biết mình mua được gì.
-        //
-        // Nền vẽ theo chiều cao THẬT (_H) chứ không theo _top: dải màu phải phủ
-        // kín màn, phần bị banner che là việc của banner.
-        this._bgDn.clear();
-        var thNow = bbSkinTheme();
-        bbApplyTheme(thNow);
-        bbDrawPageBg(this._bgDn, W, this._H, thNow);
 
+        // Skin vừa đổi (mua / SELECT): nạp atlas khối skin mới. Nền dựng lại mỗi lần: mỗi trang mockup đặt nền một
+        // kiểu (HOME: cầu ngang giữa màn, navy từ bệ đá xuống; SKINS / MISSIONS: zoom hơn, navy từ hàng thẻ đầu).
+        BBAssets.preload();
+        this._lay = this._lobbyLayout();
+        if (this._bg) this._bg.removeFromParent();
+        var home = (this._page === 'menu');
+        var fillY = home ? this._lay.zoneBot + (BB_LM.stack.bot - 880) * this._lay.g
+                         : this._lay.top(BB_LM.title.cy + BB_LM.title.h / 2 + 120);
+        this._bg = bbBgPlate(this._W, this._H, this._top, BBAssets.skin(), home ? 'lobby' : 'skins', fillY,
+                             home ? 70 : 90);
+        this.addChild(this._bg, -10);
+
+        // Cụm khung màn (thanh thẻ, BACK, ví) cũng là cụm _grpBegin, đánh dấu `lead`: chỉ chạy lúc MỞ sảnh (_pageEnter).
+        this._grps = [];
+        this._curGrp = null;
+        this._spark = [];           // ô lấp lánh của trang ([x, y, w, h] màn) — các helper dựng trang đẩy vào
         var navH = this._navBar();
         this._topBar();
 
-        if (this._page === 'mission')    this._pageMissions(navH);
-        else if (this._page === 'skins') this._pageSkins(navH);
-        else                             this._pageMenu(navH);
+        // Mọi helper vẽ (_label, _btnAt, _plateText...) ghi vào this._icons / this._txt: tráo tạm sang cặp node
+        // trang trong lúc dựng trang, thanh trên + thanh thẻ ở lại cặp đứng yên.
+        var keepI = this._icons, keepT = this._txt;
+        this._icons = this._pIcons;
+        this._txt = this._pTxt;
+        try {
+            if (this._page === 'mission')    this._pageMissions(navH);
+            else if (this._page === 'skins') this._pageSkins(navH);
+            else                             this._pageMenu(navH);
+        } finally {
+            this._icons = keepI;
+            this._txt = keepT;
+        }
+        // hạt lấp lánh nằm trên cả chữ của trang; bắt đầu sau khi các cụm đã vào chỗ (twkAt)
+        if (this._spark.length) bbSparkleZone(this._pTxt, this._spark, 9, BB_FX_UI.twkAt);
+        this._pageEnter();
     },
 
     /**
-     * Thanh thẻ dưới đáy. Trả về chiều cao để trang biết đáy vùng nội dung ở đâu.
-     *
-     * Ở ĐÁY chứ không ở đỉnh: ngón cái với tới đáy dễ nhất, và đỉnh đã có thanh
-     * BACK + ví, chồng thêm thẻ nữa là ba tầng thanh trên một màn dọc.
-     *
-     * Thẻ đang mở được đánh dấu bằng BA thứ cùng lúc (nền sáng hơn, chữ vàng,
-     * vạch 4 px trên mép). Một dấu hiệu là không đủ: nền sáng thì trên máy ngoài
-     * nắng gần như không phân biệt được, còn màu chữ thì người mù màu đỏ-lục đọc
-     * ra hai chữ giống nhau. Vạch thì ai cũng thấy.
+     * Hoạt cảnh vào trang (BB_FX_UI.grp*): lần đầu mở sảnh / đổi thẻ thì từng cụm của trang hiện lần lượt (_grpIn).
+     * Các lần dựng lại khác (mua skin, nhận thưởng, banner đổi cỡ) đứng yên — nhận thưởng mà cả trang nhảy là mất
+     * dấu nút vừa bấm.
+     */
+    _pageEnter: function () {
+        var F = BB_FX_UI, fx = this._enterFx, gs = this._grps || [], dir = fx === 'rise' ? 1 : fx, slot = 0, i;
+        this._enterFx = null;
+        if (!fx) return;
+        // MỞ sảnh: khung màn (cụm `lead`: thanh thẻ trồi lên, BACK bật, ví trượt vào) cùng nhịp đầu, cụm trang nối sau.
+        // Đổi thẻ: khung màn đứng yên, chỉ trang mới hiện.
+        if (fx === 'rise') {
+            for (i = 0; i < gs.length; i++) {
+                if (gs[i].lead) { this._grpIn(gs[i], 0, dir); slot = 1; }
+            }
+        }
+        for (i = 0; i < gs.length; i++) {
+            if (gs[i].lead) continue;
+            this._grpIn(gs[i], slot * F.grpGap, dir);
+            slot++;
+        }
+    },
+
+    /**
+     * Mở một CỤM (logo, hàng nhiệm vụ, thẻ skin...): mọi helper vẽ sau đó ghi vào cặp node trục riêng (một trong
+     * this._icons, một trong this._txt) neo ở (cx, cy) — con giữ nguyên toạ độ màn, cả cụm phóng / dịch quanh (cx, cy).
+     * `kind` = khoá BB_FX_UI.grp. Đóng bằng _grpEnd.
+     */
+    _grpBegin: function (cx, cy, kind) {
+        var W = this._W, H = this._H, gr = { kind: kind, keepI: this._icons, keepT: this._txt, nodes: [], fill: null };
+        for (var i = 0; i < 2; i++) {
+            var n = new cc.Node();
+            n.setContentSize(cc.size(W, H));
+            n.setAnchorPoint(cc.p(cx / W, cy / H));
+            n.setPosition(cx, cy);
+            (i ? this._txt : this._icons).addChild(n);
+            gr.nodes.push(n);
+        }
+        this._icons = gr.nodes[0];
+        this._txt = gr.nodes[1];
+        this._grps.push(gr);
+        this._curGrp = gr;
+        return gr;
+    },
+
+    _grpEnd: function (gr) {
+        this._icons = gr.keepI;
+        this._txt = gr.keepT;
+        this._curGrp = null;
+    },
+
+    /**
+     * Cụm `gr` ẩn tới lượt (sau `delay` giây) rồi bật về chỗ; `dir` = phía thẻ vừa bấm (-1 / 1) cho hàng trượt.
+     * gr.land() (nếu có) chạy lúc cụm vừa chạm chỗ (logo: nhún + loé + chùm lấp lánh); gr.fill = thanh tiến độ chạy từ 0;
+     * gr.count = { lbl, to, fmt, maxW } con số đếm lên cùng thanh.
+     */
+    _grpIn: function (gr, delay, dir) {
+        var F = BB_FX_UI, g = this._lay.g, K = F.grp[gr.kind] || F.grp.pop;
+        for (var j = 0; j < gr.nodes.length; j++) {
+            var n = gr.nodes[j], x = n.getPositionX(), y = n.getPositionY();
+            n.setVisible(false);
+            n.setScale(K[0]);
+            n.setPosition(x + K[1] * dir * g, y + K[2] * g);
+            var seq = [cc.delayTime(delay), cc.show(),
+                       cc.spawn(cc.moveTo(F.grpT, cc.p(x, y)), cc.scaleTo(F.grpT, 1)).easing(cc.easeBackOut())];
+            if (j === 0 && gr.land) seq.push(cc.callFunc(gr.land));
+            n.runAction(cc.sequence(seq));
+        }
+        if (gr.fill) {
+            // thanh tiến độ chạy từ 0 khi hàng vừa vào chỗ (neo trái, xem _missionRow)
+            var f = gr.fill, fs = f.getScaleX(), fy = f.getScaleY();
+            f.setScaleX(fs * 0.02);
+            f.runAction(cc.sequence(cc.delayTime(delay + F.grpT * 0.6),
+                                    cc.scaleTo(F.barT, fs, fy).easing(cc.easeSineOut())));
+        }
+        if (gr.count) {
+            var c = gr.count;
+            bbCountUp(c.lbl, 0, c.to, F.barT, delay + F.grpT * 0.6, c.fmt, c.maxW);
+        }
+    },
+
+    /** Mở thẻ `pg`, trượt trang mới vào từ phía thẻ đó (thứ tự trên thanh: MISSIONS | HOME | SKINS). */
+    _goPage: function (pg) {
+        var order = ['mission', 'menu', 'skins'];
+        this._enterFx = order.indexOf(pg) > order.indexOf(this._page) ? 1 : -1;
+        this._page = pg;
+        this._buildUI();
+    },
+
+    /**
+     * Bố cục sảnh theo mockup (BB_LM, y từ đỉnh, màn 1369 đv). Màn thấp hơn: dải TRANH (chồng khối) nhường chỗ trước,
+     * còn 220 đv thì mới thu đều nhóm trên (logo, BEST) và nhóm dưới (PLAY, RESUME, thanh thẻ) theo g.
+     * Trả { g, H (= chiều cao còn lại dưới banner), top(y mockup) -> y cocos, bot(y mockup tính từ đáy) -> y cocos }.
+     */
+    _lobbyLayout: function () {
+        var H = this._top, M = BB_LM;
+        var D = Math.max(0, BB_MOCK_H - H);
+        var zone = M.stack.bot - M.stack.top;
+        // dải chồng khối co theo đúng phần của nó trong mockup (466 / 1369) -> cả màn co đều như mockup thu nhỏ; chồng
+        // khối 3D là hình chính của sảnh, co nó trước thì máy 20:9 (1111 đv) chỉ còn chồng khối bằng nửa bề ngang
+        var shrink = Math.min(D * zone / BB_MOCK_H, zone - 220);
+        var R = D - shrink;
+        var scal = M.stack.top + BB_LM_BOT;
+        var g = R > 0 ? Math.max(0.6, (scal - R) / scal) : 1;
+        var top = this._top;
+        return {
+            g: g, H: H,
+            top: function (y) { return top - y * g; },
+            bot: function (y) { return (BB_MOCK_H - y) * g; },
+            zoneTop: top - M.stack.top * g,
+            zoneBot: (BB_MOCK_H - M.stack.bot) * g
+        };
+    },
+
+    /**
+     * Thanh ba thẻ dưới đáy đúng mockup: ô navy viền xanh, ô đang mở viền vàng; icon + nhãn xanh nhạt, thẻ đang mở
+     * vàng. Trả về mép trên của thanh (đáy vùng nội dung).
      */
     _navBar: function () {
-        var W = this._W, h = 66;
-        var tabs = [{ id: 'mission', label: 'MISSIONS' },
-                    { id: 'menu',    label: 'HOME' },
-                    { id: 'skins',   label: 'SKINS' }];
-        var tw = Math.floor(W / tabs.length);
-
-        this._dn.drawSolidRect(cc.p(0, 0), cc.p(W, h), BBCol.navBar);
-        this._dn.drawSolidRect(cc.p(0, h - 1), cc.p(W, h), BBCol.navEdge);
-
-        // Icon trên, chữ dưới — thanh cao thêm 8 px so với bản chỉ có chữ. Xếp
-        // icon CẠNH chữ thì mỗi thẻ chỉ còn chưa tới 60 px bề ngang cho cả cụm,
-        // mà 'MISSIONS' cỡ 15 đã ăn gần hết chỗ đó rồi.
-        var iconCY = 42, labelCY = 15;
+        var T = BB_LM.tabs, Y = this._lay, g = Y.g;
+        var tabs = [{ id: 'mission', label: 'MISSIONS', ico: 'ic_missions' },
+                    { id: 'menu',    label: 'HOME',     ico: 'ic_home' },
+                    { id: 'skins',   label: 'SKINS',    ico: 'ic_skins' }];
+        var h = T.h * g, cy = T.bot * g + h / 2, sx = this._W / 500;
+        var gr = this._grpBegin(this._W / 2, cy, 'navUp');
+        gr.lead = true;             // mở sảnh: cả thanh trồi từ đáy lên; đổi thẻ: đứng yên (_pageEnter)
 
         for (var i = 0; i < tabs.length; i++) {
-            var x = i * tw, w = (i === tabs.length - 1) ? (W - x) : tw;
-            var cx = x + w / 2;
+            var cx = T.cx[i] * sx, w = T.w * sx;
             var sel = (this._page === tabs[i].id);
-            var col = sel ? BBTheme.goldSoft : BBTheme.textDim;
-            if (sel) {
-                this._dn.drawSolidRect(cc.p(x, 0), cc.p(x + w, h), BBTheme.panelLit);
-                this._dn.drawSolidRect(cc.p(x, h - 4), cc.p(x + w, h), BBTheme.gold);
+            var col = sel ? BBCol.pGold : BBCol.pBlue;
+            var cell = bbNine(sel ? 'tab_on' : 'tab', w, h);
+            cell.setPosition(cx, cy);
+            this._icons.addChild(cell, 0);
+            var ic = bbSpH(tabs[i].ico, T.ico * g);
+            ic.setPosition(cx, cy + T.icoDy * g);
+            ic.setColor(sel ? col : BBCol.icoBlue);
+            this._icons.addChild(ic, 1);
+            if (sel && typeof this._enterFx === 'number') {
+                var is = ic.getScale();
+                ic.setScale(is * 1.4);
+                ic.runAction(cc.scaleTo(0.3, is).easing(cc.easeBackOut()));
             }
-            this._tabIcon(tabs[i].id, cx, iconCY, sel ? 23 : 21, col);
-            this._label(tabs[i].label, cx, labelCY, sel ? 14 : 13, col);
+            var lb = this._label(tabs[i].label, cx, cy + T.lblDy * g, T.txt * g, col);
+            // chữ mockup hẹp hơn Jersey: MISSIONS dài quá T.lblW thì nén NGANG (giữ cao chữ như mockup)
+            var lw = lb.getContentSize().width;
+            if (lw > T.lblW * sx) lb.setScaleX(T.lblW * sx / lw);
 
-            // Chấm vàng khi có nhiệm vụ nhận được: thẻ nào cũng GIẤU nội dung
-            // của nó đi, nên phải có đường báo "trong này có tiền đang chờ",
-            // không thì người chơi chẳng có lý do gì mở thẻ MISSIONS ra xem.
-            // Ghim vào GÓC ICON như huy hiệu thông báo trên điện thoại, chứ
-            // không thả lửng giữa thẻ như bản trước.
             if (tabs[i].id === 'mission' && this._missionReady()) {
-                this._dn.drawDot(cc.p(cx + 14, iconCY + 11), 5.5, BBTheme.gold);
+                var dot = BBAssets.makeCoin(20 * g);
+                dot.setPosition(cx + w * 0.28, cy + h * 0.3);
+                this._icons.addChild(dot, 2);
+                dot.runAction(cc.repeatForever(cc.sequence(
+                    cc.moveBy(0.22, cc.p(0, 9 * g)).easing(cc.easeSineOut()),
+                    cc.moveBy(0.22, cc.p(0, -9 * g)).easing(cc.easeSineIn()),
+                    cc.delayTime(0.9))));
             }
-            this._hit.push({ x: x, y: 0, w: w, h: h, act: 'page:' + tabs[i].id });
+            this._hit.push({ x: cx - w / 2, y: cy - h / 2, w: w, h: h, act: 'page:' + tabs[i].id });
         }
-        return h;
+        this._grpEnd(gr);
+        return cy + h / 2;
     },
 
-    /**
-     * Icon của một thẻ, vẽ thẳng bằng DrawNode.
-     *
-     * Vẽ tay chứ không dùng ảnh: res/BlockBlast là bộ khối + bàn cờ của bản gốc,
-     * trong đó không có icon giao diện nào, mà thêm ba file PNG vào gói CDN chỉ
-     * để lấy ba hình 20 px thì không đáng.
-     *
-     * Cả ba đều là nét mảnh cùng MỘT màu với chữ ngay dưới — icon nhiều màu thì
-     * ba thẻ đánh nhau về độ chú ý, mà thẻ đang mở đã có ba dấu hiệu riêng rồi
-     * (nền sáng, chữ vàng, vạch trên mép).
-     *
-     * Mọi mảng tô đều là đa giác LỒI: drawPoly tô bằng quạt tam giác nên đa giác
-     * lõm ra hình rách, và drawSolidPoly thì bản JSB này không có.
-     */
-    _tabIcon: function (id, cx, cy, s, col) {
-        var dn = this._dn, hollow = BBCol.hollow;
-        var frame = function (x0, y0, x1, y1, lw) {
-            dn.drawPoly([cc.p(x0, y0), cc.p(x1, y0), cc.p(x1, y1), cc.p(x0, y1)],
-                        hollow, lw, col);
-        };
-
-        if (id === 'menu') {
-            // Ngôi nhà: mái đặc, thân rỗng, cửa đặc.
-            var r = s * 0.5, eave = cy + s * 0.06;
-            dn.drawPoly([cc.p(cx - r, eave), cc.p(cx, cy + r), cc.p(cx + r, eave)],
-                        col, 0, col);
-            frame(cx - r * 0.76, cy - r, cx + r * 0.76, eave, 2);
-            dn.drawSolidRect(cc.p(cx - s * 0.12, cy - r),
-                             cc.p(cx + s * 0.12, cy - r * 0.12), col);
-        } else if (id === 'mission') {
-            // Tờ nhiệm vụ: khung rỗng, ba dòng, mỗi dòng một dấu đầu dòng.
-            var hw = s * 0.40, hh = s * 0.50;
-            frame(cx - hw, cy - hh, cx + hw, cy + hh, 2);
-            for (var k = 0; k < 3; k++) {
-                var ly = cy + hh - s * 0.26 - k * s * 0.24;
-                dn.drawSolidRect(cc.p(cx - hw + s * 0.10, ly - 1.2),
-                                 cc.p(cx - hw + s * 0.22, ly + 1.2), col);
-                dn.drawSolidRect(cc.p(cx - hw + s * 0.30, ly - 1.2),
-                                 cc.p(cx + hw - s * 0.10, ly + 1.2), col);
-            }
-        } else {
-            // Bảng skin: bốn ô 2x2, hai đặc hai rỗng xen kẽ — đọc ra "đổi hoạ
-            // tiết cho khối", đúng thứ thẻ này bán.
-            var q = s * 0.22, g = s * 0.06;
-            for (var rr = 0; rr < 2; rr++) {
-                for (var cc2 = 0; cc2 < 2; cc2++) {
-                    var ox = cx + (cc2 ? 1 : -1) * (q + g);
-                    var oy = cy + (rr ? 1 : -1) * (q + g);
-                    if ((rr + cc2) % 2 === 0)
-                        dn.drawSolidRect(cc.p(ox - q, oy - q), cc.p(ox + q, oy + q), col);
-                    else
-                        frame(ox - q, oy - q, ox + q, oy + q, 1.6);
-                }
-            }
-        }
-    },
 
     /** Có ít nhất một nhiệm vụ đã xong mà chưa bấm nhận. */
     _missionReady: function () {
@@ -260,533 +353,502 @@ var BlockBlastLobby = cc.Layer.extend({
         return false;
     },
 
-    /** Thanh trên: BACK, ví coin, tên trang. Giống nhau ở cả ba thẻ. */
+    /** Hàng trên cùng (cả ba thẻ): nút BACK đỏ + biển xu, cùng chỗ với HUD ván chơi (BB_M). */
     _topBar: function () {
-        var W = this._W, top = this._top;
+        var top = this._top, M = BB_M, g = this._lay.g, sx = this._W / 500;
+        // Cú đếm ví lúc mở sảnh (dưới) mà sảnh dựng lại giữa chừng (nhận điểm danh, đổi thẻ) thì bỏ, in số thật — trừ khi
+        // đang chờ xu bay về (_coinPending: số đang hiện do đường nhận thưởng đặt, giữ nguyên).
+        if (this._coinRoll && this._coinRoll.intro) {
+            this._coinRoll = null;
+            if (!this._coinPending) this._coinShown = BBProfile.coins();
+        }
 
-        this._button(8, top - 44, 90, 36, BBTheme.panel, '< BACK',
-                     BBTheme.text, 'back', 16);
-        this._pill(W - 150, top - 44, 140, 36);
-        var coin = BBAssets.makeCoin(20);
-        coin.setPosition(W - 130, top - 26);
-        coin.stopAllActions();
+        var bh = M.back.h * g, bx = M.back.cx * sx, by = top - M.back.cy * g;
+        var gr = this._grpBegin(bx, by, 'pop');
+        gr.lead = true;
+        var back = bbSpH('back', bh);
+        back.setPosition(bx, by);
+        this._icons.addChild(back);
+        this._hit.push({ x: bx - bh / 2 - 8, y: by - bh / 2 - 8, w: bh + 16, h: bh + 16, act: 'back' });
+        if (bbCheatOn()) {
+            var CH = BB_LM.cheat, chw = CH.w * g;
+            this._btnAt('btn_red', bx + bh / 2 + CH.gap * g + chw / 2, by, chw, CH.h * g, 'CHEAT', CH.txt * g, 'cheat');
+        }
+        this._grpEnd(gr);
+
+        var cw = M.coin.w * g, ch = M.coin.h * g, cx = (M.coin.r - M.coin.w / 2) * sx, cy = top - M.coin.cy * g;
+        gr = this._grpBegin(cx, cy, 'wallet');
+        gr.lead = true;             // mở sảnh: ví trượt vào từ mép phải
+        var plate = bbNine('plate', cw, ch);
+        plate.setPosition(cx, cy);
+        this._icons.addChild(plate);
+        var coin = BBAssets.makeCoin(M.coin.ico * g);
+        coin.setPosition(cx - cw / 2 + 12 * g + M.coin.ico * g / 2, cy);
         this._icons.addChild(coin);
-        // Nhãn coin giữ tham chiếu: lúc nhận thưởng, con số phải ĐỢI xu bay tới
-        // nơi mới nhảy (xem _flyCoins/_coinLand), nên không được vẽ rồi quên.
-        this._coinLbl = this._label(
-            '' + (this._coinPending ? this._coinShown : BBProfile.coins()),
-            W - 114, top - 26, 18, BBTheme.goldSoft, 0);
-        this._wallet = [{ n: coin, x: coin.x, y: coin.y },
-                        { n: this._coinLbl, x: this._coinLbl.x, y: this._coinLbl.y }];
-
-        // TÊN GAME to hẳn ở trang chủ (30 -> 44). Trang chủ là bìa sách của
-        // game: mở sảnh ra phải đọc được ngay mình đang ở đâu, mà ở cỡ 30 nó
-        // nhỏ hơn cả nút PLAY nằm dưới. Hai trang phụ giữ cỡ nhỏ vì tên trang
-        // chỉ là nhãn, thanh thẻ dưới đáy mới là thứ chỉ chỗ.
-        //
-        // Tâm chữ ở top-96. Chữ cỡ 44 nên mép TRÊN của nó ở top-74, tức hở 30 px
-        // dưới hàng BACK/ví (kết thúc ở top-44). Mốc cũ top-82 chỉ hở 16 px và
-        // anh đọc ra là "tên game hơi sát nút back".
-        //
-        // Cả cụm tên game + BEST cùng tụt 14 px một lượt (BEST_Y đi từ -132 xuống
-        // -146), giữ nguyên khoảng cách giữa hai dòng — thứ nhường chỗ là TRANH ở
-        // dưới, vốn đã là phần co giãn của trang này.
-        //
-        // Trang SKINS KHÔNG vẽ tiêu đề ở đây nữa: anh muốn chữ 'BLOCK SKINS'
-        // nằm sát bảng skin, mà bảng skin căn giữa vùng nội dung nên chỗ của nó
-        // chỉ _pageSkins mới tính được. Xem tiêu đề trong hàm đó.
-        if (this._page === 'skins') return;
-        var menu = (this._page === 'menu');
-        // Tiêu đề HOA HẾT, đồng bộ với mọi tiêu đề khác trong app (TWO CARS,
-        // DAILY MISSIONS, BLOCK SKINS, ANIMAL CONNECT...). Đã thử bản viết
-        // thường 'Block Blast' theo đúng chữ chủ dự án gõ, xem trên máy rồi chốt
-        // quay lại hoa hết — đừng đổi lần nữa.
-        this._label(menu ? 'BLOCK BLAST' : 'DAILY MISSIONS', W * 0.5,
-                    top - (menu ? 96 : 78), menu ? 44 : 24,
-                    menu ? BBTheme.text : BBTheme.gold);
+        var txL = cx - cw / 2 + 12 * g + M.coin.ico * g + 6 * g, txR = cx + cw / 2 - 10 * g;
+        this._coinLbl = this._label('' + (this._coinPending ? this._coinShown : BBProfile.coins()),
+                                    (txL + txR) / 2, cy, M.coin.txt * g, BBCol.cream);
+        this._coinMaxW = txR - txL;
+        bbSetFit(this._coinLbl, this._coinLbl.getString(), this._coinMaxW);
+        bbCoinSpin(coin);
+        this._grpEnd(gr);
+        // toạ độ trong cụm ví = toạ độ màn (cụm neo tâm ví, con giữ toạ độ màn — xem _grpBegin), cụm đứng yên sau cú vào
+        this._wallet = [{ n: coin, x: coin.getPositionX(), y: coin.getPositionY(), s: coin.getScale() },
+                        { n: this._coinLbl, x: this._coinLbl.getPositionX(), y: this._coinLbl.getPositionY() }];
+        this._coinTo = cc.p(coin.getPositionX(), coin.getPositionY());
+        // MỞ sảnh: ví đếm từ 0 lên số thật khi vừa trượt vào (anh 05/11 "chưa wow"); số dừng đúng ví, nảy chốt như nhận xu
+        if (this._enterFx === 'rise' && !this._coinPending && BBProfile.coins() > 0) {
+            this._coinShown = 0;
+            bbSetFit(this._coinLbl, '0', this._coinMaxW);
+            this._rollCoinTo(BBProfile.coins(), BB_FX_UI.walletAt);
+            if (this._coinRoll) this._coinRoll.intro = true;
+        }
     },
 
     // ── trang HOME ──────────────────────────────────────────────────
 
     /**
-     * Trang chủ, xếp TỪ ĐỈNH XUỐNG theo đúng thứ tự anh chốt:
-     *     tên game (ở _topBar)  →  BEST SCORE  →  tranh  →  PLAY  →  RESUME
-     *
-     * VÌ SAO BỎ CÁCH XẾP TỪ ĐÁY LÊN. Bản trước ghim PLAY sát thanh thẻ với lý do
-     * "đó là chỗ ngón cái đã đặt sẵn". Lý do đó đúng cho một nút bấm liên tục,
-     * nhưng PLAY ở sảnh được bấm ĐÚNG MỘT LẦN mỗi phiên — đổi lại, cả trang chủ
-     * bị dồn hết xuống nửa dưới màn, để trống một mảng lớn ở trên và đọc ra như
-     * trang chưa tải xong. Anh nói thẳng: "nút play hiện đang thấp quá".
-     *
-     * PLAY giờ ở khoảng 1/3 chiều cao tính từ đáy: vẫn thừa trong tầm ngón cái
-     * trên màn dọc, nhưng nằm ở giao điểm của bố cục chứ không dính đáy, và
-     * quan trọng hơn là nó KÉO ba khối trên (tên, kỷ lục, tranh) giãn ra kín
-     * phần còn lại.
-     *
-     * Thứ co giãn theo màn vẫn là TRANH — tranh to nhỏ thế nào cũng không ai
-     * bấm nhầm, còn nút thì phải giữ nguyên tầm vóc trên mọi tỉ lệ.
+     * Trang HOME đúng mockup màn 1: logo BLOCK BLAST, vương miện + biển BEST, chồng khối trên bệ đá, nút PLAY xanh lá
+     * to, nút RESUME xanh dương (chỉ hiện khi có ván dở — không có ván dở mà có nút RESUME thì bấm vào không ra gì).
      */
     _pageMenu: function (navH) {
-        var W = this._W, cx = W * 0.5;
-        // -146: tên game cỡ 44 tâm ở top-96 nên mép dưới chữ xuống tới top-118,
-        // còn vương miện cỡ 26 của dòng này ngoi lên 13 px trên tâm. Mốc này để
-        // lại 15 px hở, đủ đọc ra "kỷ lục là một dòng riêng" chứ không phải phụ
-        // đề của tên game — đúng bằng khoảng hở của mốc cũ (-132 so với top-82),
-        // vì cả cụm vừa tụt xuống 14 px một lượt cho rời nút BACK ra.
-        var top = this._top - 146;
-        var bot = navH;
-        var run = BBProfile.loadRun();
+        var M = BB_LM, Y = this._lay, g = Y.g, cx = this._W / 2;
 
-        // ── 1. KỶ LỤC, ngay dưới tên game ────────────────────────────
-        // Cỡ 22 (cũ 15) và màu vàng: đây là con số người chơi quay lại để phá,
-        // ở cỡ 15 màu xám nó lẫn vào dòng chú thích.
-        var best = this._loadInt(BB_BEST_KEY);
-        var runs = this._loadInt(BB_CAREER_KEY);
-        // Vương miện gốc cạnh dòng kỷ lục. stopAllActions() vì helper make() có
-        // thể tự gắn repeatForever cho ảnh nhiều khung — icon sảnh phải đứng im.
-        var crown = BBAssets.makeCrown(26);
-        crown.setPosition(cx - 66, top);
-        crown.stopAllActions();
-        this._icons.addChild(crown);
-        this._label('BEST ' + best, cx - 48, top, 22, BBTheme.goldSoft, 0);
-        var bestBot = top - 16;
-        if (runs > 0) {
-            this._label(runs + ' RUNS', cx, top - 28, 13, BBTheme.textDim);
-            bestBot = top - 40;
-        }
-
-        // ── 2. PLAY ở khoảng 1/3 chiều cao ───────────────────────────
-        // Có ván dở thì nút này đổi chữ thành NEW GAME và nhạt tông đi: bấm nó
-        // là VỨT ván đang dở (ván mới ghi đè bản lưu ngay khi đặt mảnh đầu).
-        // Nút vẫn ghi "PLAY" thì người chơi mất ván mà không hề được báo — đổi
-        // chữ là lời cảnh báo rẻ nhất và đủ rõ.
-        var playH = 76, playW = Math.min(300, W - 80);
-        var playCY = bot + (this._top - bot) * 0.30;
-        this._button(cx - playW / 2, playCY - playH / 2, playW, playH,
-                     run ? BBCol.playAlt : BBCol.play,
-                     run ? 'NEW GAME' : 'PLAY', BBTheme.text, 'play', run ? 26 : 34);
-
-        // ── 3. TRANH lấp khoảng giữa kỷ lục và PLAY ──────────────────
-        // Có trần W*0.72: trên màn 20:9 mà cho nó ăn hết khoảng trống thì bàn cờ
-        // minh hoạ to hơn cả bàn cờ thật trong ván.
-        var artTop = bestBot - 8, artBot = playCY + playH / 2 + 16;
-        var artH = Math.min(artTop - artBot, W * 0.72);
-        if (artH > 90) this._homeArt(cx, (artTop + artBot) / 2, artH);
-
-        // ── 4. RESUME dưới PLAY ──────────────────────────────────────
-        // Dưới chứ không phải trên: PLAY/NEW GAME là hành động mặc định nên nó
-        // phải nằm ở mốc bố cục, còn RESUME là nhánh phụ chỉ thỉnh thoảng mới
-        // có. Đặt RESUME lên trên thì mỗi lần có ván dở là nút chính lại tụt
-        // xuống một chỗ khác — sảnh không đứng yên giữa hai lần mở.
-        // Rộng ĐÚNG BẰNG nút PLAY, không kéo hết bề ngang màn nữa: hai nút xếp
-        // chồng mà một cái tràn rộng hơn cái kia thì đọc ra là hai loại thành phần
-        // khác nhau, trong khi chúng là hai lựa chọn ngang hàng của cùng một câu
-        // hỏi ("chơi ván mới hay chơi tiếp"). Cùng bề ngang, cùng trục giữa.
-        if (run) {
-            var rh = 92;
-            var sTop = playCY - playH / 2 - 14, sBot = bot + 14;
-            var ry = sBot + Math.max(0, (sTop - sBot - rh) / 2);
-            if (sTop - sBot >= 60)
-                this._resumeRow(cx - playW / 2, ry, playW,
-                                Math.min(rh, sTop - sBot), run);
-        }
-    },
-
-    /**
-     * Tranh minh hoạ trang chủ.
-     *
-     * Không có file logo nào trong res/BlockBlast, và vẽ chữ to lên thay tranh
-     * thì trang chủ trông như một cái menu chứ không như một game. Nên tranh
-     * được GHÉP TỪ CHÍNH khối và tấm bàn của ván chơi — cùng texture, cùng bộ
-     * màu, nên nó vừa là hình minh hoạ vừa là ảnh chụp thật của trò chơi.
-     *
-     * Cảnh được chọn là đúng khoảnh khắc của trò này: hàng đáy còn thiếu một ô,
-     * một mảnh hai ô đang lơ lửng ngay trên khe đó, và dải sắp nổ đã sáng viền
-     * lên. Ai chưa từng chơi nhìn vào cũng đoán ra luật.
-     */
-    _homeArt: function (cx, cy, box) {
-        var self = this;
-        var cell = Math.floor(box / 5.4);
-        if (cell < 12) cell = 12;
-        var n = 4;                       // bàn minh hoạ 4x4 cho gọn
-        var board = cell * n;
-
-        var plate = BBAssets.makePlate(board + Math.round(cell * 0.5));
-        plate.setPosition(cx, cy - cell * 0.4);
-        plate.setColor(bbSkinTheme().plate);
-        this._icons.addChild(plate);
-
-        var gx = cx - board / 2, gy = cy - cell * 0.4 - board / 2;
-        var px = function (c) { return gx + (c + 0.5) * cell; };
-        var py = function (r) { return gy + board - (r + 0.5) * cell; };
-
-        var put = function (r, c, color) {
-            try {
-                var sp = BBAssets.makeBlockAt(color, cell - 2);
-                sp.setPosition(px(c), py(r));
-                sp.stopAllActions();
-                self._icons.addChild(sp);
-            } catch (ex) {
-                self._dn.drawSolidRect(cc.p(px(c) - cell / 2 + 2, py(r) - cell / 2 + 2),
-                                       cc.p(px(c) + cell / 2 - 2, py(r) + cell / 2 - 2),
-                                       bbBlockRGB(color));
+        var F = BB_FX_UI, ly = Y.top(M.logo.cy), self = this;
+        var gr = this._grpBegin(cx, ly, 'drop');
+        var logo = bbSpW('logo', M.logo.w * g);
+        logo.setPosition(cx, ly);
+        this._icons.addChild(logo);
+        bbBob(logo, F.logoBob * g, F.bobT);
+        // loé = bản cộng màu của chính logo (con của logo nên trôi theo); cứ logoFlashGap giây loé một lần
+        var flash = bbFlashOf(logo, 'logo');
+        bbFlashLoop(flash, F.logoFlashGap);
+        var lw = M.logo.w * g, lh = lw * logo.getContentSize().height / Math.max(1, logo.getContentSize().width);
+        // logo chạm chỗ (chỉ khi có cú vào trang): nhún giật nấc + loé + chùm lấp lánh toả ra
+        gr.land = function () {
+            var s = logo.getScale(), sq = [], L = F.landSq;
+            for (var q = 0; q < L.length; q++) {
+                sq.push(cc.scaleTo(0, s * L[q][0], s * L[q][1]));
+                if (q < L.length - 1) sq.push(cc.delayTime(F.landHold));
             }
+            logo.runAction(cc.sequence(sq));
+            bbFlash(flash, 0);
+            bbSparkleBurst(self._pTxt, cx, ly, F.burstR * g * 1.6, F.burstR * g, F.burstN, 9, F.twkSize * g);
         };
+        this._grpEnd(gr);
+        this._spark.push([cx - lw * 0.45, ly - lh * 0.4, lw * 0.9, lh * 0.8]);
 
-        // Hàng đáy thiếu đúng ô cuối, cộng vài khối rải phía trên cho bàn cờ có
-        // vẻ đang chơi dở chứ không phải vừa dựng.
-        put(3, 0, 1); put(3, 1, 4); put(3, 2, 6);
-        put(2, 0, 2); put(2, 1, 7);
+        gr = this._grpBegin(cx, Y.top(M.best.cy), 'pop');
+        var crown = BBAssets.makeCrown(M.crown.h * 1.22 * g);
+        crown.setPosition(cx, Y.top(M.crown.cy));
+        this._icons.addChild(crown);
+        var cr = BB_FX_UI.crownRot, ct = BB_FX_UI.bobT * 0.75;
+        crown.setRotation(-cr);
+        crown.runAction(cc.repeatForever(cc.sequence(
+            cc.rotateTo(ct, cr).easing(cc.easeSineInOut()),
+            cc.rotateTo(ct, -cr).easing(cc.easeSineInOut()))));
+        var bp = bbNine('plate', M.best.w * g, M.best.h * g);
+        bp.setPosition(cx, Y.top(M.best.cy));
+        this._icons.addChild(bp);
+        var bt = this._label('BEST ' + this._loadInt(BB_BEST_KEY), cx, Y.top(M.best.cy), M.best.txt * g, BBCol.pGold);
+        bbSetFit(bt, bt.getString(), (M.best.w - 30) * g);
+        this._grpEnd(gr);
 
-        // Mảnh đang cầm: hai ô dựng đứng, treo cao hơn bàn nửa ô và chếch sang
-        // phải, đúng tư thế tay đang đưa tới.
-        var hold = 5, lift = cell * 1.35;
-        var hx = px(3) + cell * 0.15;
-        for (var k = 0; k < 2; k++) {
-            try {
-                var sp = BBAssets.makeBlockAt(hold, cell - 2);
-                sp.setPosition(hx, py(3) + lift + k * cell);
-                sp.setScale(sp.getScale() * 1.06);   // to hơn một chút = đang ở gần mắt
-                sp.stopAllActions();
-                this._icons.addChild(sp);
-            } catch (ex) {}
-        }
+        gr = this._grpBegin(cx, Y.zoneBot, 'rise');
+        this._homeArt(cx, Y.zoneTop, Y.zoneBot);
+        this._grpEnd(gr);
+        this._floatBlocks(Y.zoneTop, Y.zoneBot);
 
-        // Viền sáng quanh hàng sắp nổ, đúng công thức trong ván chơi: màu của
-        // mảnh đang cầm kéo về trắng, nét mảnh, không loang. Đây là chi tiết
-        // khiến bức tranh đọc ra "sắp nổ tới nơi" chứ không phải "vài khối nằm
-        // trên bàn".
-        var rgb = bbBlockRGB(hold);
-        var x0 = gx, x1 = gx + board, yb = py(3);
-        var passes = [[3.0, 0.10, 70], [1.6, 0.45, 150], [0.7, 0.90, 240]];
-        for (var j = 0; j < passes.length; j++) {
-            var t = passes[j][1];
-            var col = cc.color(Math.round(rgb.r + (255 - rgb.r) * t),
-                               Math.round(rgb.g + (255 - rgb.g) * t),
-                               Math.round(rgb.b + (255 - rgb.b) * t),
-                               passes[j][2]);
-            var w = passes[j][0];
-            var lo = yb - cell / 2, hi2 = yb + cell / 2;
-            this._dn.drawSegment(cc.p(x0, lo), cc.p(x1, lo), w, col);
-            this._dn.drawSegment(cc.p(x0, hi2), cc.p(x1, hi2), w, col);
-            this._dn.drawSegment(cc.p(x0, lo), cc.p(x0, hi2), w, col);
-            this._dn.drawSegment(cc.p(x1, lo), cc.p(x1, hi2), w, col);
+        var run = BBProfile.loadRun();
+        gr = this._grpBegin(cx, Y.bot(M.play.cy), 'pop');
+        var play = this._btnAt('btn_play', cx, Y.bot(M.play.cy), M.play.w * g, M.play.h * g, 'PLAY',
+                               M.play.txt * g, 'play');
+        bbBreathe(play);
+        bbShine(play, M.play.w * g, M.play.h * g, 1.1);       // vệt sáng quét qua nút PLAY (lần đầu khi sảnh đã vào xong)
+        this._grpEnd(gr);
+        if (run) {
+            gr = this._grpBegin(cx, Y.bot(M.resume.cy), 'pop');
+            this._btnAt('btn_resume', cx, Y.bot(M.resume.cy), M.resume.w * g, M.resume.h * g, 'RESUME',
+                        M.resume.txt * g, 'resume');
+            this._grpEnd(gr);
         }
     },
 
     /**
-     * Dòng CHƠI TIẾP. Chỉ vẽ khi thật sự có ván dở (_pageMenu đã kiểm).
-     *
-     * Có ảnh bàn cờ thu nhỏ của chính ván đó chứ không chỉ một chữ RESUME: bản
-     * lưu không nhìn thấy được, mà "chơi tiếp" thì người chơi cần biết mình sắp
-     * quay lại một thế bàn thoáng hay một thế bàn sắp chết. Nhìn ảnh là biết.
+     * Tranh trang HOME (mockup màn 1): chồng khối hình tháp 1-3-4-5 trên bệ đá tròn, ghép từ CHÍNH khối của skin đang
+     * chọn — đổi skin là tranh sảnh đổi theo. Màu từng ô chép theo mockup. Dải tranh từ zoneTop xuống zoneBot (cocos);
+     * cỡ khối theo chiều cao dải (mockup: dải 466, tháp + bệ 350, khối ~80).
      */
-    _resumeRow: function (x, y, w, h, run) {
-        this._pill2(x, y, w, h, BBCol.play);
-        this._miniBoard(x + 12 + (h - 20) / 2, y + h / 2, h - 20, run.grid);
-
-        var tx = x + h + 6;
-        this._label('RESUME', tx, y + h - 26, 22, BBTheme.text, 0);
-        this._label('SCORE ' + (run.score || 0) + '   LINES ' + (run.lines || 0),
-                    tx, y + h - 52, 14, BBCol.onGreen, 0);
-        this._label('TAP TO CONTINUE', tx, y + 18, 12, BBCol.onGreenDim, 0);
-
-        // Cả dòng là nút, không chỉ mỗi chữ RESUME: đây là thao tác một-lựa-chọn
-        // (chơi tiếp hay không), không có gì khác trong dòng để bấm nhầm sang.
-        this._hit.push({ x: x, y: y, w: w, h: h, act: 'resume' });
+    /**
+     * Chồng khối 3D trên bệ đá của skin đang chọn (tờ bb_extra, mockup màn 1): ảnh rời bb_stack_<skin>.webp, đáy bệ
+     * cách đáy dải (BB_LM.stack.bot - stackImg.bot) đv; dải thấp (màn ngắn) thì co cả ảnh theo dải.
+     */
+    _homeArt: function (cx, zoneTop, zoneBot) {
+        var zh = zoneTop - zoneBot, S = BB_LM.stackImg, k = zh / (BB_LM.stack.bot - BB_LM.stack.top);
+        if (zh < 120) return;
+        var sp = new cc.Sprite(BB_DIR + 'bb_stack_' + BBAssets.skin() + '.webp');
+        var cs = sp.getContentSize();
+        if (!(cs.width > 0)) return;
+        var w = S.w * k;                         // bệ rộng hơn màn chút ít: mockup cũng tràn mép
+        sp.setScale(w / cs.width);
+        sp.setAnchorPoint(cc.p(0.5, 0));
+        sp.setPosition(cx, zoneBot + (BB_LM.stack.bot - S.bot) * k);
+        this._icons.addChild(sp, 0);
+        bbBob(sp, BB_FX_UI.stackBob * k, BB_FX_UI.bobT * 1.25);
+        bbSquash(sp, BB_FX_UI.squash, BB_FX_UI.squashGap);      // neo đáy bệ (anchor 0.5, 0): nén xuống rồi vươn lên
     },
 
-    /** Bàn cờ 8x8 thu nhỏ, vẽ thẳng từ mảng lưới đã lưu. */
-    _miniBoard: function (cx, cy, size, grid) {
-        var cell = Math.max(3, Math.floor(size / BB_COLS));
-        var bw = cell * BB_COLS;
-        var x0 = Math.round(cx - bw / 2), y0 = Math.round(cy - bw / 2);
 
-        this._dn.drawSolidRect(cc.p(x0 - 3, y0 - 3), cc.p(x0 + bw + 3, y0 + bw + 3),
-                               BBCol.mini);
-        for (var r = 0; r < BB_ROWS; r++) {
-            for (var c = 0; c < BB_COLS; c++) {
-                var v = grid[r * BB_COLS + c];
-                if (!v) continue;
-                var bx = x0 + c * cell, by = y0 + bw - (r + 1) * cell;
-                this._dn.drawSolidRect(cc.p(bx + 0.5, by + 0.5),
-                                       cc.p(bx + cell - 0.5, by + cell - 0.5),
-                                       bbBlockRGB(v));
-            }
-        }
-        this._dn.drawPoly([cc.p(x0 - 3, y0 - 3), cc.p(x0 + bw + 3, y0 - 3),
-                           cc.p(x0 + bw + 3, y0 + bw + 3), cc.p(x0 - 3, y0 + bw + 3)],
-                          BBCol.hollow, 1.5, BBCol.miniEdge);
+
+    /**
+     * Khối nhỏ của CHÍNH skin đang chọn trôi chậm lên từ sau chồng khối HOME (BB_FX_UI.float*) — vật chủ đề trôi, nằm
+     * SAU mọi cụm trang (z -1) nên chỉ lộ ra ở khoảng trời hai bên tháp. Node chủ ở tầng trang: dựng lại trang là gỡ hết.
+     */
+    _floatBlocks: function (zoneTop, zoneBot) {
+        var F = BB_FX_UI, g = this._lay.g, W = this._W, zh = zoneTop - zoneBot, skin = BBAssets.skin();
+        if (zh < 120) return;
+        var host = new cc.Node();
+        this._icons.addChild(host, -1);
+        var one = function () {
+            var col = 1 + Math.floor(Math.random() * BB_COLORS);
+            var sp = BBAssets.makeBlockAt(col, F.floatSize * g * (0.7 + Math.random() * 0.6), skin);
+            // hai dải hai bên tháp (giữa là thân tháp che mất), từ lưng chừng tháp trở lên
+            var side = Math.random() < 0.5 ? 0 : 1;
+            sp.setPosition(W * (side ? 0.72 + Math.random() * 0.22 : 0.06 + Math.random() * 0.22),
+                           zoneBot + zh * (0.35 + Math.random() * 0.3));
+            sp.setOpacity(0);
+            host.addChild(sp);
+            var t = F.floatT * (0.8 + Math.random() * 0.4);
+            sp.runAction(cc.sequence(
+                cc.spawn(cc.moveBy(t, cc.p((Math.random() - 0.5) * 30 * g, F.floatDy * g)),
+                         cc.sequence(cc.fadeTo(t * 0.25, F.floatOp), cc.delayTime(t * 0.45), cc.fadeTo(t * 0.3, 0))),
+                cc.removeSelf()));
+        };
+        host.runAction(cc.repeatForever(cc.sequence(cc.delayTime(F.floatGap), cc.callFunc(one))));
     },
 
     // ── trang MISSIONS ──────────────────────────────────────────────
 
+    /**
+     * Trang MISSIONS (mockup không vẽ trang này — dựng bằng đúng bộ mảnh của trang SKINS): biển tiêu đề như BLOCK
+     * SKINS, rồi bốn thẻ viền vàng: điểm danh + ba nhiệm vụ ngày.
+     */
     _pageMissions: function (navH) {
-        var W = this._W;
-        var top = this._top - 104, bot = navH + 16;
+        var M = BB_LM, Y = this._lay, g = Y.g, W = this._W;
+        this._titlePlate('DAILY MISSIONS');
         var ms = BBProfile.missions();
-
-        // Dòng điểm danh ăn phần trên, ba dòng nhiệm vụ chia đều phần còn lại.
-        var dailyH = 66;
-        var y = top - dailyH;
-        this._dailyRow(16, y, W - 32, dailyH);
-
-        var space = y - bot - 14;
-        var gap = 10;
-        var rowH = Math.floor((space - gap * (ms.length - 1)) / ms.length);
-        if (rowH > 78) rowH = 78;            // trần: cao hơn nữa là băng-rôn
-        if (rowH < 46) rowH = 46;            // sàn: thấp hơn nữa là chữ đè thanh
-
-        // Xếp từ trên xuống và CĂN GIỮA phần dư, không dồn xuống đáy: dồn xuống
-        // thì trên màn dài ba dòng dính vào thanh thẻ.
-        var block = rowH * ms.length + gap * (ms.length - 1);
-        var yy = bot + (space - block) / 2 + block;
+        var top = Y.top(M.title.cy + M.title.h / 2) - 26 * g, bot = navH + 24 * g;
+        var n = ms.length + 1, gap = 16 * g;
+        var rowH = Math.min(150 * g, (top - bot - gap * (n - 1)) / n);
+        var block = rowH * n + gap * (n - 1);
+        var y = top - Math.max(0, (top - bot - block) / 2);
+        var x = 12, w = W - 24;
+        y -= rowH;
+        var gr = this._grpBegin(x + w / 2, y + rowH / 2, 'row');
+        this._dailyRow(x, y, w, rowH);
+        this._grpEnd(gr);
         for (var i = 0; i < ms.length; i++) {
-            yy -= rowH;
-            this._missionRow(ms[i], i, 16, yy, W - 32, rowH);
-            yy -= gap;
+            y -= gap + rowH;
+            gr = this._grpBegin(x + w / 2, y + rowH / 2, 'row');
+            this._missionRow(ms[i], i, x, y, w, rowH);
+            this._grpEnd(gr);
         }
     },
 
+    /** Biển tiêu đề trang (mockup "BLOCK SKINS"): biển navy, chữ vàng viền mực. */
+    _titlePlate: function (str) {
+        var M = BB_LM, Y = this._lay, g = Y.g, cx = this._W / 2, cy = Y.top(M.title.cy);
+        var gr = this._grpBegin(cx, cy, 'pop');
+        var tp = bbNine('plate', M.title.w * g, M.title.h * g);
+        tp.setPosition(cx, cy);
+        this._icons.addChild(tp);
+        var t = this._label(str, cx, cy, M.title.txt * g, BBCol.pGold, 4);
+        bbSetFit(t, str, (M.title.w - 40) * g);
+        this._grpEnd(gr);
+        this._spark.push([cx - M.title.w * g / 2, cy - M.title.h * g / 2, M.title.w * g, M.title.h * g]);
+    },
+
     /**
-     * Dòng điểm danh trên trang MISSIONS.
-     *
-     * Popup điểm danh tự bật lúc mở sảnh, nên dòng này KHÔNG phải đường chính —
-     * nó là đường quay lại cho người lỡ đóng popup, và là chỗ khoe chuỗi ngày.
-     * Hôm nay đã điểm danh rồi thì nó chỉ còn là chữ, không bấm được: một cái
-     * nút bấm vào không xảy ra gì là thứ tệ hơn không có nút.
+     * Nút mời bấm của thẻ (CLAIM nhiệm vụ / điểm danh): thở + vệt sáng quét + lấp lánh quanh nút. `b` = node nút từ
+     * _btnAt, tâm (bx, by) cỡ bw x bh.
+     */
+    _callBtn: function (b, bx, by, bw, bh) {
+        bbBreathe(b);
+        bbShine(b, bw, bh, 0.9);
+        this._spark.push([bx - bw / 2, by - bh / 2, bw, bh]);
+    },
+
+    /**
+     * Thẻ điểm danh: xu to bên trái, tên + ngày / chuỗi, nút CLAIM (xanh lá) hoặc biển DONE. Popup điểm danh tự bật lúc
+     * mở sảnh, nên thẻ này là đường quay lại cho người lỡ đóng popup; đã nhận hôm nay thì chỉ còn chữ, không bấm được.
      */
     _dailyRow: function (x, y, w, h) {
-        var st = BBProfile.dailyStatus();
-        this._pill2(x, y, w, h, st.canClaim ? BBCol.okDeep : BBTheme.panel);
+        var st = BBProfile.dailyStatus(), g = this._lay.g;
+        // như thẻ nhiệm vụ: khung vàng chỉ khi còn nhận được, nhận rồi thì khung xanh + biển DONE tối (_doneChip).
+        // Khung vàng = tray_gold, chính khung xanh đổi màu (anh 01/11: "giống hệt border xanh, chỉ khác màu")
+        var card = bbNine(st.canClaim ? 'tray_gold' : 'tray', w, h);
+        card.setPosition(x + w / 2, y + h / 2);
+        this._icons.addChild(card);
 
-        var coin = BBAssets.makeCoin(24);
-        coin.setPosition(x + 30, y + h / 2);
-        coin.stopAllActions();
-        if (!st.canClaim) coin.setOpacity(120);
+        var cs = Math.min(h * 0.5, 62 * g);
+        var coin = BBAssets.makeCoin(cs);
+        coin.setPosition(x + 22 * g + cs / 2, y + h / 2);
+        if (!st.canClaim) coin.setOpacity(130);
         this._icons.addChild(coin);
 
-        this._label('DAILY CHECK-IN', x + 56, y + h - 24, 16,
-                    st.canClaim ? BBTheme.text : BBTheme.textDim, 0);
-        this._label('DAY ' + st.day + '   STREAK ' + st.streak, x + 56, y + 20, 13,
-                    BBTheme.textDim, 0);
+        var bw = 150 * g, bh = Math.min(h * 0.56, 70 * g), bx = x + w - 18 * g - bw / 2, by = y + h / 2;
+        var tx = x + 22 * g + cs + 16 * g, tw = bx - bw / 2 - 12 * g - tx;
+        var t1 = this._label('DAILY CHECK-IN', tx, y + h * 0.64, 30 * g, BBCol.cream);
+        t1.setAnchorPoint(cc.p(0, 0.525));
+        bbSetFit(t1, 'DAILY CHECK-IN', tw);
+        var t2 = this._label('DAY ' + st.day + '  STREAK ' + st.streak, tx, y + h * 0.32, 24 * g, BBCol.pBlue);
+        t2.setAnchorPoint(cc.p(0, 0.525));
+        bbSetFit(t2, t2.getString(), tw);
 
-        var bw = 116, bh = Math.min(40, h - 14), bx = x + w - bw - 10, by = y + (h - bh) / 2;
         if (st.canClaim) {
-            this._button(bx, by, bw, bh, BBCol.ok, '+' + st.reward,
-                         BBTheme.text, 'daily', 17);
+            this._callBtn(this._btnAt('btn_green', bx, by, bw, bh, '+' + st.reward, 32 * g, 'daily'), bx, by, bw, bh);
         } else {
-            this._pill2(bx, by, bw, bh, BBCol.okDim);
-            this._label('DONE', bx + bw / 2, by + bh / 2, 14, BBTheme.green);
+            this._doneChip(bx, by, bw, bh, 28 * g);
         }
     },
 
     // ── trang SKINS ─────────────────────────────────────────────────
 
     /**
-     * TIÊU ĐỀ ĐI THEO BẢNG, không ghim lên đỉnh.
-     *
-     * Bản trước vẽ 'BLOCK SKINS' ở _topBar (top-78) rồi căn giữa bảng skin trong
-     * cả vùng nội dung. Bốn dòng skin chỉ cao 384 px trên vùng 750 px, nên bảng
-     * dừng lại ở lưng chừng màn còn cái tiêu đề nằm tít trên — hai thứ thuộc về
-     * nhau mà cách nhau gần 200 px trống. Đúng cái anh chỉ ra: "text block skin
-     * to hơn và gần bảng skin hơn".
-     *
-     * Nên tiêu đề vẽ Ở ĐÂY, sau khi đã biết mép trên của bảng, và chỉ cách bảng
-     * 26 px. Cỡ 24 -> 30 cho cân với chiều cao mới của các dòng.
+     * Trang SKINS đúng mockup màn 3: biển "BLOCK SKINS", lưới 2x2 thẻ viền vàng — xem trước khối của skin, tên, biển
+     * SELECTED (xanh lá) / SELECT (xanh dương, đã mua) / giá có xu (navy).
+     * Thẻ co theo dải giữa biển tiêu đề và thanh thẻ, giữ tỉ lệ lề trên / dưới của mockup (127 : 90).
      */
     _pageSkins: function (navH) {
-        var W = this._W;
-        var top = this._top - 56, bot = navH + 16;
+        var M = BB_LM, C = M.cards, Y = this._lay, g = Y.g, sx = this._W / 500;
+        bbArtUse(BB_SKIN_IDS);
+        this._titlePlate('BLOCK SKINS');
+        var top = Y.top(M.title.cy + M.title.h / 2), bot = navH;
+        var need = 2 * C.h + (C.cy[1] - C.cy[0] - C.h);
+        var cs = Math.min(1, (top - bot - 40 * g) / need);
+        var spare = (top - bot) - need * cs;
+        var y0 = top - spare * (127 / 217) - C.h * cs / 2;
         var skins = BBProfile.SKINS;
-
-        // 44 px chừa sẵn cho tiêu đề trước khi chia chỗ cho các dòng — chừa
-        // sau thì dòng trên cùng đã ăn hết chỗ, tiêu đề chui lên hàng BACK/ví.
-        var titleH = 44;
-        var gap = 10, space = top - bot - titleH;
-        var rowH = Math.floor((space - gap * (skins.length - 1)) / skins.length);
-        if (rowH > 96) rowH = 96;
-        if (rowH < 44) rowH = 44;
-
-        var block = rowH * skins.length + gap * (skins.length - 1);
-        var y = bot + Math.max(0, (space - block) / 2) + block;
-        this._label('BLOCK SKINS', W * 0.5, y + 26, 30, BBTheme.gold);
-        for (var i = 0; i < skins.length; i++) {
-            y -= rowH;
-            this._skinRow(skins[i], 16, y, W - 32, rowH);
-            y -= gap;
+        for (var i = 0; i < skins.length && i < 4; i++) {
+            var cx = C.cx[i % 2] * sx, cy = y0 - Math.floor(i / 2) * (C.cy[1] - C.cy[0]) * cs;
+            var gr = this._grpBegin(cx, cy, 'pop');
+            this._skinCard(skins[i], cx, cy, cs, i);
+            this._grpEnd(gr);
         }
     },
 
     /**
-     * Một dòng nhiệm vụ: chữ, thanh tiến độ, và nút nhận khi đủ.
-     *
-     * Thanh tiến độ vẽ bằng DrawNode chứ không phải Scale9Sprite kéo giãn — vừa
-     * đỡ một file ảnh trong gói CDN, vừa né hẳn cái bẫy setOpacity trên
-     * Scale9Sprite.
-     */
-    /**
-     * BỐ CỤC BA BĂNG, và đây là chỗ đã sai và anh chỉ ra ("text daily mission
-     * bé, đè nhau").
-     *
-     * Bản cũ đặt chữ nhiệm vụ ở y+h-14 còn thanh tiến độ ở y+9..16. Với hàng
-     * cao 34 px (mức min ở máy 4:3) thì chữ cỡ 13 trải từ y+13,5 tới y+26,5 —
-     * cắt thẳng qua thanh tiến độ. Không phải lỗi ngẫu nhiên: hai con số đó
-     * được chọn độc lập với nhau, không ai trừ chiều cao chữ ra khỏi khe.
-     *
-     * Bản này chia hàng thành ba băng ĐO ĐƯỢC từ trên xuống — chữ, khe, thanh —
-     * và nâng mức min của misRowH lên 46 để ba băng luôn vừa. Chữ cũng to lên
-     * (13 -> 15) vì ở 13 px trên màn điện thoại thật nó nhỏ hơn mọi chữ khác
-     * trong sảnh.
+     * Thẻ một nhiệm vụ: tên ở băng trên, thanh tiến độ pixel + số ở băng dưới, bên phải nút CLAIM (xanh lá) khi đủ /
+     * biển DONE khi đã nhận / biển thưởng (xu + số) khi chưa đủ.
      */
     _missionRow: function (m, index, x, y, w, h) {
-        var done = m.prog >= m.target;
-        this._pill2(x, y, w, h, done && !m.claimed ? BBCol.okDeep
-                                                   : BBTheme.panel);
+        var done = m.prog >= m.target, g = this._lay.g;
+        var card = bbNine(done && !m.claimed ? 'tray_gold' : 'tray', w, h);
+        card.setPosition(x + w / 2, y + h / 2);
+        this._icons.addChild(card);
 
-        var bw = 104, bh = Math.min(34, h - 12);
-        var bx = x + w - bw - 8, by = y + (h - bh) / 2;
+        var bw = 150 * g, bh = Math.min(h * 0.56, 70 * g), bx = x + w - 18 * g - bw / 2, by = y + h / 2;
+        var tx = x + 22 * g, tw = bx - bw / 2 - 14 * g - tx;
+        var t = this._label(m.label, tx, y + h * 0.66, 26 * g, m.claimed ? BBCol.textOff : BBCol.cream);
+        t.setAnchorPoint(cc.p(0, 0.525));
+        bbSetFit(t, m.label, tw);
 
-        // Băng trên: tên nhiệm vụ.
-        this._label(m.label, x + 12, y + h - 15, 15,
-                    m.claimed ? BBTheme.textOff : BBTheme.text, 0);
-
-        // Băng dưới: thanh tiến độ + số. 60 px chừa cho chuỗi "130/130" nằm
-        // giữa đuôi thanh và mép nút — thiếu chỗ này là số đè lên nút CLAIM.
-        var barX = x + 12, barW = w - bw - 84, barY = y + 10, barH = 8;
-        this._dn.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW, barY + barH),
-                               BBCol.barBg);
+        var numW = 96 * g, barW = tw - numW, barH = 30 * g, barY = y + h * 0.30;
+        var bar = bbNine('bar', barW, barH);
+        bar.setPosition(tx + barW / 2, barY);
+        this._icons.addChild(bar);
         var f = m.target > 0 ? Math.min(1, m.prog / m.target) : 0;
         if (f > 0) {
-            this._dn.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW * f, barY + barH),
-                                   done ? BBTheme.green : BBCol.barFill);
+            var fw = Math.max(barH * 0.9, (barW - 8 * g) * f), fh = barH - 10 * g;
+            var fill = bbNine('bar_fill', fw, fh);
+            fill.setAnchorPoint(cc.p(0, 0.5));           // neo trái: hoạt cảnh vào trang cho thanh chạy từ 0 (_grpIn)
+            fill.setPosition(tx + 4 * g, barY);
+            this._icons.addChild(fill, 1);
+            if (this._curGrp) this._curGrp.fill = fill;
         }
-        this._label(m.prog + '/' + m.target, barX + barW + 8, barY + barH / 2, 13,
-                    BBTheme.textDim, 0);
+        var num = this._label(Math.min(m.prog, m.target) + '/' + m.target, tx + barW + numW / 2, barY, 22 * g,
+                              BBCol.pBlue);
+        bbSetFit(num, num.getString(), numW - 8 * g);
+        if (this._curGrp && f > 0) {
+            // số tiến độ đếm lên cùng lúc thanh chạy (_grpIn); bậc cuối = đúng chuỗi vừa dựng
+            var tgt = m.target;
+            this._curGrp.count = { lbl: num, to: Math.min(m.prog, m.target), maxW: numW - 8 * g,
+                                   fmt: function (v) { return v + '/' + tgt; } };
+        }
 
         if (m.claimed) {
-            this._pill2(bx, by, bw, bh, BBCol.okDim);
-            this._label('DONE', bx + bw / 2, by + bh / 2, 14, BBTheme.green);
+            this._doneChip(bx, by, bw, bh, 28 * g);
         } else if (done) {
-            this._button(bx, by, bw, bh, BBCol.ok, 'CLAIM',
-                         BBTheme.text, 'claim:' + index, 15);
+            this._callBtn(this._btnAt('btn_green', bx, by, bw, bh, 'CLAIM', 30 * g, 'claim:' + index), bx, by, bw, bh);
         } else {
-            this._pill2(bx, by, bw, bh, BBTheme.panelOff);
-            this._label('+' + BBProfile.missionReward(m.type), bx + bw / 2, by + bh / 2,
-                        14, BBTheme.textDim);
-        }
-    },
-
-    _skinRow: function (sk, x, y, w, h) {
-        var owned = BBProfile.owns(sk.id);
-        var sel = (BBProfile.selected() === sk.id);
-        this._pill(x, y, w, h);
-
-        this._skinPreview(sk, x + 34, y + h / 2, Math.min(30, h - 14));
-
-        this._label(sk.name, x + 66, y + h / 2, 17,
-                    sel ? BBTheme.goldSoft : BBTheme.text, 0);
-
-        // Nút giữ nguyên tầm vóc dù hàng có cao lên: hàng giãn ra để lấp màn
-        // hình, chứ không phải để nút SELECT phình theo.
-        var bw = 120, bh = Math.min(44, h - 12);
-        var bx = x + w - bw - 10, by = y + (h - bh) / 2;
-        if (sel) {
-            this._pill2(bx, by, bw, bh, BBCol.okSel);
-            this._label('SELECTED', bx + bw / 2, by + bh / 2, 14, BBTheme.green);
-        } else if (owned) {
-            this._button(bx, by, bw, bh, BBTheme.panelLit, 'SELECT',
-                         BBTheme.text, 'sel:' + sk.id, 15);
-        } else {
-            var afford = BBProfile.coins() >= sk.cost;
-            this._button(bx, by, bw, bh, afford ? BBCol.ok : BBTheme.panelOff,
-                         '' + sk.cost, afford ? BBTheme.text : BBTheme.textOff,
-                         'buy:' + sk.id, 16);
-            this._dn.drawDot(cc.p(bx + 22, by + bh / 2), 6,
-                             afford ? BBTheme.gold : BBCol.goldOff);
+            this._pricePlate(bx, by, bw, bh, '+' + BBProfile.missionReward(m.type), 28 * g, true);
         }
     },
 
     /**
-     * Xem trước skin bằng CHÍNH khối của ván chơi.
-     *
-     * Vẽ lại bằng DrawNode thì cái người chơi trả 240 coin để mua sẽ khác cái
-     * họ thấy lúc mua. Skin GEMS đổi đá theo màu khối nên phải cho thấy nhiều
-     * hơn một viên, không thì nó trông y hệt skin ghim một viên.
+     * Một thẻ skin (mockup màn 3), tâm (cx, cy), co cs: khối xem trước, tên, biển trạng thái.
      */
-    _skinPreview: function (sk, cx, cy, px) {
-        var self = this;
-        // Ô nền nhỏ mang đúng tông phòng của skin, vẽ TRƯỚC khối.
-        //
-        // Đây là chỗ duy nhất trong sảnh cho thấy skin đổi cả không khí chứ
-        // không chỉ đổi viên đá: bộ skin cũ bốn dòng nhìn gần như y hệt nhau,
-        // người chơi không có lý do gì để tiêu 480 coin. Có ô nền này thì đứng
-        // trong danh sách đã so được bốn căn phòng với nhau.
-        var th = bbSkinTheme(sk);
-        var sw = px + 22, sh = px + 16;
-        var sx = cx - sw / 2, sy = cy - sh / 2;
-        this._dn.drawSolidRect(cc.p(sx, sy + sh / 2), cc.p(sx + sw, sy + sh), th.bg);
-        this._dn.drawSolidRect(cc.p(sx, sy), cc.p(sx + sw, sy + sh / 2), th.deep);
-        this._dn.drawPoly([cc.p(sx, sy), cc.p(sx + sw, sy),
-                           cc.p(sx + sw, sy + sh), cc.p(sx, sy + sh)],
-                          BBCol.hollow, 1.5, BBTheme.edge);
-        var one = function (color, ox) {
-            try {
-                var sp = BBAssets.makeBlockAt(color, px);
-                sp.setPosition(cx + ox, cy);
-                sp.stopAllActions();
-                self._icons.addChild(sp);
-                var gem = BBAssets.makeSkinGem(sk.gem, color, px * 0.5);
-                if (gem) {
-                    gem.setPosition(cx + ox, cy);
-                    gem.stopAllActions();
-                    self._icons.addChild(gem);
-                }
-            } catch (ex) {
-                self._dn.drawDot(cc.p(cx + ox, cy), px * 0.4, BBCol.silver);
-            }
-        };
-        if (sk.gem < 0) {
-            // "theo màu khối": ba màu cạnh nhau, thu nhỏ để vẫn vừa ô xem trước.
-            px = Math.floor(px * 0.62);
-            one(1, -px); one(4, 0); one(7, px);
+    _skinCard: function (sk, cx, cy, cs, idx) {
+        var C = BB_LM.cards, owned = BBProfile.owns(sk.id), sel = (BBProfile.selected() === sk.id);
+        var w = C.w * cs, h = C.h * cs, top = cy + h / 2;
+        var card = bbNine('card', w, h);
+        card.setPosition(cx, cy);
+        this._icons.addChild(card);
+
+        this._skinScene(sk, cx, top, w, cs);
+        // viền thẻ (card_rim = chính khung card bỏ ruột navy) vẽ lại ĐÈ lên ảnh cảnh: anh 01/11 "ảnh nền đè lên border
+        // khung" — khối góc vàng lấn vào trong ~33 đv, thụt ảnh cảnh cách nào cũng che mất nó
+        var rim = bbNine('card_rim', w, h);
+        rim.setPosition(cx, cy);
+        this._icons.addChild(rim, 0);
+        this._skinPreview(sk, cx, top, cs, idx);
+        var nm = this._label(sk.name, cx, top - C.nameDy * cs, C.nameTxt * cs, BBCol.cream);
+        bbSetFit(nm, sk.name, w - 20 * cs);
+
+        var py = top - C.plateDy * cs, ph = C.plateH * cs;
+        // anh 01/11 "selected để màu khác với use": skin đang dùng = biển tối viền vàng chữ vàng (trạng thái, không bấm),
+        // skin đã mua = nút xanh lá USE (hành động) -> hai thứ không còn cùng dáng nút
+        if (sel) {
+            this._plateText('plate_gold', cx, py, C.plateW * cs, ph, 'SELECTED', C.plateTxt * cs, BBCol.pGold);
+            // thẻ đang dùng lấp lánh: quanh biển SELECTED + cụm khối xem trước
+            this._spark.push([cx - C.plateW * cs / 2, py - ph / 2, C.plateW * cs, ph],
+                             [cx - w * 0.35, top - C.nameDy * cs + 30 * cs, w * 0.7, (C.nameDy - 70) * cs]);
+        } else if (owned) {
+            this._btnAt('btn_green', cx, py, C.plateW * cs, ph, 'USE', C.plateTxt * cs, 'sel:' + sk.id);
         } else {
-            one(3, 0);
+            // mockup màn 3: giá luôn sáng (400 vẫn vàng dù ví 350); thiếu xu thì bấm vào kêu "deny"
+            this._pricePlate(cx, py, C.priceW * cs, ph, '' + sk.cost, C.plateTxt * cs, true, 'buy:' + sk.id);
         }
+    },
+
+    /**
+     * Ô cảnh của thẻ skin: cắt từ CHÍNH ảnh nền của skin đó (bb_bg_<skin>.webp — không thêm file tải), lót sau cụm khối
+     * xem trước, mép dưới tan dần vào lòng thẻ navy (8 dải LayerColor như bbBgPlate).
+     */
+    _skinScene: function (sk, cx, top, w, cs) {
+        var T = BB_LM.cardScene, r = T.crop[sk.id] || T.crop.pixel;
+        // viền Scale9 không co theo cs (bbNine giữ bề dày viền = px atlas / BB_ART_S) -> lề ảnh cảnh tính theo px viền
+        var e = T.edge / BB_ART_S, ww = w - 2 * e, wh = T.bot * cs - e, rh = Math.round(r[2] * wh / ww);
+        var tex = cc.textureCache.addImage(BB_DIR + 'bb_bg_' + sk.id + '.webp');
+        if (!tex) return;
+        var sp = new cc.Sprite(tex, cc.rect(r[0], r[1], r[2], rh));
+        sp.setScale(ww / r[2]);
+        sp.setAnchorPoint(cc.p(0.5, 1));
+        sp.setPosition(cx, top - e);
+        this._icons.addChild(sp, 0);
+        var c = T.col, n = 8, bh = T.fade * cs / n, y0 = top - T.bot * cs;
+        for (var i = 0; i < n; i++) {
+            var l = new cc.LayerColor(cc.color(c[0], c[1], c[2], Math.round(255 * (n - i - 0.5) / n)), ww, bh);
+            l.setPosition(cx - ww / 2, y0 + i * bh);
+            this._icons.addChild(l, 0);
+        }
+    },
+
+    /** Cụm khối xem trước của thẻ skin (frame prev_<skin> trong bb_ui, tờ bb_extra), cỡ + chỗ đo trên mockup màn 3. */
+    _skinPreview: function (sk, cx, top, cs, idx) {
+        var P = BB_LM.prevs, p = P[sk.id] || P.pixel;
+        var sp = bbSpW('prev_' + sk.id, p[0] * cs);
+        sp.setPosition(cx + P.dx * cs, top - p[1] * cs);
+        this._icons.addChild(sp, 1);
+        // chu kỳ lệch nhau theo thẻ: bốn cụm không bao giờ nhấp nhô / nhún cùng nhịp
+        bbBob(sp, 4 * cs, BB_FX_UI.bobT * 0.8 + 0.17 * (idx || 0));
+        bbSquash(sp, BB_FX_UI.prevSquash, BB_FX_UI.squashGap * 1.2 + 0.55 * (idx || 0));
     },
 
     // ── helper vẽ ───────────────────────────────────────────────────
 
-    _pill: function (x, y, w, h) { this._pill2(x, y, w, h, BBTheme.panel); },
+    /** Nút mặt Scale9 `face` tâm (cx, cy) cỡ w x h + chữ, đăng ký vùng chạm `act`. */
+    _btnAt: function (face, cx, cy, w, h, text, size, act, icon) {
+        var b = bbButton(face, w, h, text, size, icon);
+        b.setPosition(cx, cy);
+        this._icons.addChild(b, 2);
+        if (act) this._hit.push({ x: cx - w / 2, y: cy - h / 2, w: w, h: h, act: act });
+        return b;
+    },
+
+    /** Biển trơn `face` + chữ giữa (SELECTED / DONE), không bấm được. */
+    _plateText: function (face, cx, cy, w, h, text, size, col) {
+        var pl = bbNine(face, w, h);
+        pl.setPosition(cx, cy);
+        this._icons.addChild(pl, 2);
+        var t = this._label(text, cx, cy, size, col, Math.max(2, Math.round(size * 0.09)),
+                            BBCol[BB_BTN_OUT[face] || 'ink']);
+        bbSetFit(t, text, w - 16);
+    },
+
+    /** Bảng CHEAT xu (chỉ gói test, bbCheatOn): mỗi nút cộng / trừ ngay vào ví (không âm); CLOSE dựng lại sảnh. */
+    _openCheat: function () {
+        if (this._bbCheat) return;
+        var self = this, G = BB_CHEAT_GOLD, rows = [[], []], i;
+        var add = function (n) {
+            return function () {
+                BBProfile.setCoins(BBProfile.coins() + n);
+                BlockBlastSoundEngine.playCoin();
+                self._coinRoll = null;          // cú đếm ví lúc mở sảnh còn chạy thì bỏ, in thẳng số mới
+                self._coinShown = BBProfile.coins();
+                if (self._coinLbl) {
+                    self._coinLbl.setString('' + BBProfile.coins());
+                    bbSetFit(self._coinLbl, self._coinLbl.getString(), self._coinMaxW);
+                }
+            };
+        };
+        for (i = 0; i < G.length; i++) {
+            rows[G[i] > 0 ? 0 : 1].push({ text: (G[i] > 0 ? '+' : '') + G[i], face: G[i] > 0 ? 'btn_green' : 'btn_red',
+                                          cb: add(G[i]) });
+        }
+        // hoàn thành hết nhiệm vụ hôm nay (chưa nhận): tiến độ = mục tiêu, nhận thưởng vẫn bấm CLAIM như thường
+        rows.push([{ text: 'ALL MISSIONS', face: 'btn_gold', cb: function () {
+            var ms = BBProfile.missions();
+            for (var k = 0; k < ms.length; k++) BBProfile.missionProgress(ms[k].type, ms[k].target, 'max');
+            BlockBlastSoundEngine.playCoin();
+        } }]);
+        rows.push([{ text: 'CLOSE', face: 'btn_blue', cb: function () { self._closeCheat(); } }]);
+        this._bbCheat = bbDialog(this, { title: 'CHEAT', body: [{ text: 'GOLD', size: 40 }], buttons: rows });
+    },
+    _closeCheat: function () {
+        if (!this._bbCheat) return;
+        this._bbCheat.close();
+        this._bbCheat = null;
+        this._buildUI();
+    },
+
+    /** Biển giá navy: xu + số, căn thành một cụm giữa biển. `act` có thì bấm được (mua skin). */
+    _pricePlate: function (cx, cy, w, h, text, size, afford, act) {
+        var pl = bbNine('plate_price', w, h);
+        pl.setPosition(cx, cy);
+        this._icons.addChild(pl, 2);
+        var cs = h * 0.66, coin = BBAssets.makeCoin(cs);
+        var t = this._label(text, 0, cy, size, afford ? BBCol.cream : BBCol.textOff);
+        var tw = t.getContentSize().width, gap = 8;
+        var x0 = cx - (cs + gap + tw) / 2;
+        coin.setPosition(x0 + cs / 2, cy);
+        if (!afford) coin.setColor(BBCol.textOff);
+        this._icons.addChild(coin, 3);
+        t.setPositionX(x0 + cs + gap + tw / 2);
+        if (act) this._hit.push({ x: cx - w / 2, y: cy - h / 2, w: w, h: h, act: act });
+    },
 
     /**
-     * Khối NỔI: bóng đổ + thân + vệt sáng mép trên + viền — giống hệt _panel
-     * bên ván chơi, và cùng một lý do. Trên nền xanh sáng, hộp phẳng cùng tông
-     * thì chìm; ba nét phụ kia là thứ tách nó ra khỏi nền.
+     * Nhiệm vụ đã nhận: biển TỐI (cùng dáng biển thưởng, không phải nút) + dấu tích + DONE xanh nhạt. Anh 01/11: biển
+     * DONE xanh lá trông như nút CLAIM, người chơi cứ bấm vào.
      */
-    _pill2: function (x, y, w, h, color) {
-        this._dn.drawSolidRect(cc.p(x + 2, y - 3), cc.p(x + w + 2, y + h - 3),
-                               BBCol.shadowSoft);
-        this._dn.drawSolidRect(cc.p(x, y), cc.p(x + w, y + h), color);
-        this._dn.drawSolidRect(cc.p(x + 2, y + h - 4), cc.p(x + w - 2, y + h - 1),
-                               BBCol.shineSoft);
-        this._dn.drawPoly([cc.p(x, y), cc.p(x + w, y),
-                           cc.p(x + w, y + h), cc.p(x, y + h)],
-                          BBCol.hollow, 1.5, BBTheme.edge);
+    _doneChip: function (cx, cy, w, h, size) {
+        var pl = bbNine('plate_price', w, h);
+        pl.setPosition(cx, cy);
+        this._icons.addChild(pl, 2);
+        var cs = h * 0.6, tick = bbSpH('ic_check', cs);
+        tick.setColor(BBCol.green);
+        var t = this._label('DONE', 0, cy, size, BBCol.green);
+        var tw = t.getContentSize().width, gap = 8, x0 = cx - (cs + gap + tw) / 2;
+        tick.setPosition(x0 + cs / 2, cy);
+        this._icons.addChild(tick, 3);
+        t.setPositionX(x0 + cs + gap + tw / 2);
     },
-    _button: function (x, y, w, h, color, label, labelColor, act, size) {
-        this._pill2(x, y, w, h, color);
-        // Nút mua có chấm coin nằm bên trái, nên chữ giá phải đẩy sang phải cho
-        // cân — nếu không nó lệch hẳn vào chấm.
-        var lx = (act && act.indexOf('buy:') === 0) ? (x + w / 2 + 10) : (x + w / 2);
-        this._label(label, lx, y + h / 2, size || 16, labelColor);
-        this._hit.push({ x: x, y: y, w: w, h: h, act: act });
-    },
-    _label: function (str, x, y, size, color, anchorX) {
-        var t = new ccui.Text(str, BB_FONT, size);
-        t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
+
+    /** Nhãn chữ pixel, tâm (x, y), viền `out` px (mặc định 2) màu `outCol` (mặc định mực). */
+    _label: function (str, x, y, size, color, out, outCol) {
+        var t = bbTxt(str, size, color, out === undefined ? 2 : out, outCol || BBCol.ink);
         t.setPosition(x, y);
-        if (color) t.setColor(color);
         this._txt.addChild(t);
         return t;
     },
@@ -811,8 +873,9 @@ var BlockBlastLobby = cc.Layer.extend({
     _flyCoins: function (fromX, fromY, count) {
         var self = this;
         // Khớp chỗ xu trong _topBar — kể cả khi banner đã đẩy thanh trên xuống.
-        var toX = this._W - 130, toY = this._top - 26;
-        count = Math.max(1, Math.min(10, count || 6));
+        var to = this._coinTo || cc.p(this._W - 90, this._top - 80);
+        var toX = to.x, toY = to.y;
+        count = Math.max(1, Math.min(BB_COIN_FLY.max, count || 8));
         var dur = 0.55, hold = 0.55, pop = 0.18;
         this._coinPending = true;
         this.scheduleOnce(function () { self._coinLand(); },
@@ -824,7 +887,7 @@ var BlockBlastLobby = cc.Layer.extend({
                 // nhật: toả tròn đọc ra "nổ tung ra từ chỗ vừa bấm", rắc trong ô
                 // đọc ra "một vốc xu bị đổ".
                 var ang = (i / count) * Math.PI * 2 + Math.random() * 0.5;
-                var rad = 26 + Math.random() * 16;
+                var rad = BB_COIN_FLY.rad + Math.random() * BB_COIN_FLY.radJ;
                 var sx = fromX + Math.cos(ang) * rad;
                 var sy = fromY + Math.sin(ang) * rad * 0.6;
                 // Xu chính rõ + hai bản mờ trễ pha = cái đuôi mờ phía sau.
@@ -832,7 +895,7 @@ var BlockBlastLobby = cc.Layer.extend({
                 for (var g = 0; g < ghosts.length; g++) {
                     (function (gh, isMain) {
                         var c;
-                        try { c = BBAssets.makeCoin(16); } catch (e) { return; }
+                        try { c = BBAssets.makeCoin(BB_COIN_FLY.size); } catch (e) { return; }
                         c.stopAllActions();
                         c.setPosition(sx, sy);
                         self.addChild(c, 300);
@@ -876,12 +939,25 @@ var BlockBlastLobby = cc.Layer.extend({
                                 ]),
                                 cc.sequence(cc.delayTime(dur * 0.6), cc.fadeOut(dur * 0.4))
                             ),
+                            cc.callFunc(function () { if (isMain) self._coinHit(); }),
                             cc.removeSelf()
                         ));
                     })(ghosts[g], g === 0);
                 }
             })(i);
         }
+    },
+
+    /**
+     * Một đồng xu chính chạm ví: tiếng xu (anh 05/11 "thiếu sound nhận gold" — trước chỉ kêu một tiếng lúc BẤM nhận
+     * nhiệm vụ, điểm danh thì im). Nhiều đồng chạm sát nhau thì nhịp tiếng giãn tối thiểu BB_COIN_FLY.gap giây cho khỏi
+     * thành một tiếng rè.
+     */
+    _coinHit: function () {
+        var t = Date.now();
+        if (this._coinSndAt && t - this._coinSndAt < BB_COIN_FLY.gap * 1000) return;
+        this._coinSndAt = t;
+        BlockBlastSoundEngine.playCoin();
     },
 
     /** Xu đã tới ví: giật ô ví một cái rồi cho con số BÒ lên số mới. */
@@ -906,6 +982,7 @@ var BlockBlastLobby = cc.Layer.extend({
             if (!p.n || !p.n.getParent()) continue;
             p.n.stopAllActions();
             p.n.setPosition(p.x, p.y);
+            if (p.s) p.n.setScale(p.s);     // xu đang lật dở thì trả về cỡ đủ
             var seq = [];
             for (var s = 0; s < steps.length; s++) {
                 seq.push(cc.moveBy(s === 0 ? 0.04 : 0.05, cc.p(steps[s][0], steps[s][1])));
@@ -928,17 +1005,17 @@ var BlockBlastLobby = cc.Layer.extend({
      * Bò bằng update chứ không bằng cc.ActionInterval: nhãn là ccui.Text, thứ
      * cần đổi là CHUỖI, không action nào nội suy chuỗi được.
      */
-    _rollCoinTo: function (target) {
+    _rollCoinTo: function (target, delay) {
         this._coinShown = Math.round(this._coinShown);
         if (!this._coinLbl || target === this._coinShown) {
             this._coinShown = target;
             this._coinRoll = null;
-            if (this._coinLbl) this._coinLbl.setString('' + target);
+            if (this._coinLbl) bbSetFit(this._coinLbl, '' + target, this._coinMaxW || 999);
             return;
         }
         var diff = Math.abs(target - this._coinShown);
         this._coinRoll = {
-            from: this._coinShown, to: target, t: 0,
+            from: this._coinShown, to: target, t: -(delay || 0),     // t âm = còn chờ (ví đang trượt vào)
             dur: Math.max(0.35, Math.min(0.9, 0.30 + diff * 0.004))
         };
     },
@@ -950,22 +1027,22 @@ var BlockBlastLobby = cc.Layer.extend({
         // thật lên rồi, bò tiếp là kéo ngược con số về chỗ cũ.
         if (!this._coinLbl || !this._coinLbl.getParent()) { this._coinRoll = null; return; }
         r.t += dt;
-        var k = Math.min(1, r.t / r.dur);
+        var k = Math.max(0, Math.min(1, r.t / r.dur));
         k = 1 - (1 - k) * (1 - k);      // easeOut bậc hai: vọt lúc đầu, thắng dần về đích
         this._coinShown = Math.round(r.from + (r.to - r.from) * k);
-        this._coinLbl.setString('' + this._coinShown);
+        bbSetFit(this._coinLbl, '' + this._coinShown, this._coinMaxW || 999);
         if (r.t >= r.dur) {
             this._coinShown = r.to;
-            this._coinLbl.setString('' + r.to);
+            bbSetFit(this._coinLbl, '' + r.to, this._coinMaxW || 999);
             this._coinRoll = null;
+            var s0 = this._coinLbl.getScale();
             // Cái nảy chốt hạ đặt Ở CUỐI cú bò: nó là dấu chấm câu "xong, đây là
             // số của anh". Để ở đầu thì nó nảy trong lúc số còn chạy, hai chuyển
             // động chồng nhau thành nhiễu.
             this._coinLbl.stopAllActions();
-            this._coinLbl.setScale(1);
             this._coinLbl.runAction(cc.sequence(
-                cc.scaleTo(0.09, 1.30),
-                cc.scaleTo(0.15, 1.0).easing(cc.easeBackOut())
+                cc.scaleTo(0.09, s0 * 1.30),
+                cc.scaleTo(0.15, s0).easing(cc.easeBackOut())
             ));
         }
     },
@@ -995,20 +1072,33 @@ var BlockBlastLobby = cc.Layer.extend({
             onKeyReleased: function (code) {
                 if (code !== cc.KEY.back && code !== cc.KEY.backspace &&
                     code !== cc.KEY.escape) return;
-                if (self._page !== 'menu') { self._page = 'menu'; self._buildUI(); return; }
-                _showExitPopup(self);
+                if (self._bbLeave) { bbLeavePopup(self); return; }
+                if (self._bbCheat) { self._closeCheat(); return; }
+                if (self._page !== 'menu') { self._goPage('menu'); return; }
+                bbLeavePopup(self);
             }
         });
         cc.eventManager.addListener(this._keyListener, this);
+    },
+
+    /**
+     * Mở popup điểm danh — một cửa cho cả lần tự bật lúc mở sảnh lẫn thẻ DAILY CHECK-IN ở MISSIONS. Cờ _dailyOn (không
+     * giữ tham chiếu layer: layer đã gỡ mà gọi hàm của nó là "Invalid Native Object") chặn hai popup chồng nhau; popup
+     * chỉ đóng qua _finish -> onDone nên cờ luôn được hạ.
+     */
+    _openDaily: function () {
+        if (this._dailyOn) return;
+        var self = this;
+        this._dailyOn = true;
+        this.addChild(new BlockBlastDaily(function () { self._dailyOn = false; self._buildUI(); }), 200);
     },
 
     _onButton: function (act) {
         if (act.indexOf('page:') === 0) {
             var pg = act.slice(5);
             if (pg === this._page) return;      // bấm lại đúng thẻ đang mở
-            this._page = pg;
             BlockBlastSoundEngine.playPlace();  // tiếng "tách" nhẹ, xác nhận đã đổi thẻ
-            this._buildUI();
+            this._goPage(pg);
             return;
         }
         if (act === 'play') {
@@ -1029,12 +1119,9 @@ var BlockBlastLobby = cc.Layer.extend({
             this._scene.startGame(run);
             return;
         }
-        if (act === 'daily') {
-            var self2 = this;
-            this.addChild(new BlockBlastDaily(function () { self2._buildUI(); }), 200);
-            return;
-        }
-        if (act === 'back') { _showExitPopup(this); return; }
+        if (act === 'daily') { this._openDaily(); return; }
+        if (act === 'back') { bbLeavePopup(this); return; }
+        if (act === 'cheat') { this._openCheat(); return; }
         if (act.indexOf('sel:') === 0) { BBProfile.selectSkin(act.slice(4)); this._buildUI(); return; }
         if (act.indexOf('claim:') === 0) {
             var idx = parseInt(act.slice(6), 10);
@@ -1052,7 +1139,7 @@ var BlockBlastLobby = cc.Layer.extend({
             var got = BBProfile.claimMission(idx);
             if (got > 0) {
                 Analytics.logEvent('bb_mission_claim', 'count');
-                BlockBlastSoundEngine.playCoin();
+                if (!from) BlockBlastSoundEngine.playCoin();   // có xu bay thì kêu lúc từng đồng chạm ví (_coinHit)
                 // Số trên ví ĐỢI xu bay tới mới nhảy. Cộng ngay thì bầy xu bay
                 // về một ô đã hiện sẵn con số mới — mắt không nối được hai việc,
                 // đúng cái anh nói "ấn claim ko thấy nhận đc gì".
@@ -1061,7 +1148,7 @@ var BlockBlastLobby = cc.Layer.extend({
             }
             this._buildUI();
             if (got > 0 && from) {
-                this._flyCoins(from.x, from.y, Math.min(10, 4 + Math.round(got / 15)));
+                this._flyCoins(from.x, from.y, bbCoinCount(got));
             }
             return;
         }
@@ -1071,6 +1158,8 @@ var BlockBlastLobby = cc.Layer.extend({
                 BBProfile.selectSkin(id);
                 Analytics.logEvent('bb_buy_skin', 'count');
                 BlockBlastSoundEngine.playBest();
+            } else {
+                BlockBlastSoundEngine.playDeny();
             }
             this._buildUI();
             return;
@@ -1090,133 +1179,155 @@ var BlockBlastDaily = cc.Layer.extend({
         this._onDone = onDone || function () {};
         this._hit = [];
         this._claimed = false;
-        this._dn = new cc.DrawNode();
-        this.addChild(this._dn, 1);
+        // Phủ tối đứng riêng; mọi thứ còn lại nằm trong _box (trục ở giữa màn, con vẫn đặt theo toạ độ màn) để bung
+        // cả khối (BB_FX_UI). Vùng chạm _hit tính theo chỗ đứng cuối, không theo lúc đang bung.
+        var F = BB_FX_UI;
+        this._scrim = new cc.LayerColor(BBCol.scrim, this._W, this._H);
+        this.addChild(this._scrim, 0);
+        this._box = new cc.Node();
+        this._box.setContentSize(this._W, this._H);
+        this._box.setAnchorPoint(cc.p(0.5, 0.5));
+        this._box.setPosition(this._W / 2, this._H / 2);
+        this.addChild(this._box, 1);
+        this._dn = new cc.Node();
+        this._box.addChild(this._dn, 1);
         this._txt = new cc.Node();
-        this.addChild(this._txt, 2);
+        this._box.addChild(this._txt, 4);   // chữ trên khung / nút (khung Scale9 nằm ở _icons)
         this._icons = new cc.Node();
-        this.addChild(this._icons, 3);
+        this._box.addChild(this._icons, 3);
         this._build();
         this._initTouch();
+        this._scrim.setOpacity(0);
+        this._scrim.runAction(cc.fadeTo(F.scrimT, BBCol.scrim.a));
+        this._box.setScale(F.popK0);
+        this._box.runAction(cc.scaleTo(F.popT, 1).easing(cc.easeBackOut()));
         return true;
     },
 
     /**
-     * Bố cục 4 + 3 chứ không phải 7 ô một hàng.
-     *
-     * Bảy ô trên bề ngang 440 ra ô rộng 52 px, mà mỗi ô phải chứa ba thứ chồng
-     * nhau: nhãn ngày, đồng xu, con số thưởng. Ở 52 px thì xu phải teo còn chấm
-     * tròn và con số ba chữ số chạm hai mép — đúng lỗi anh phản ánh bên Brick
-     * ("các slot bé quá"). Bẻ xuống hai hàng thì ô rộng gần gấp đôi, xu là ảnh
-     * thật, con số đọc được, và cái ô CỦA HÔM NAY đủ chỗ để nổi hẳn lên.
+     * Popup điểm danh kiểu mockup GAME OVER: khung navy viền vàng, biển đỏ "DAILY CHECK-IN", dòng ngày / chuỗi, lưới 7
+     * ô (4 + 3; hôm nay viền vàng, ngày đã nhận mờ + dấu tick), nút CLAIM (xanh lá) và AD x2 (vàng, icon video).
      */
     _build: function () {
-        var W = this._W, H = this._H, i;
-        this._dn.clear();
+        var W = this._W, H = this._H, P = BB_PM, F = BB_FX_UI, i;
+        this._dn.removeAllChildren();
         this._txt.removeAllChildren();
         this._icons.removeAllChildren();
         this._hit = [];
-        this._dn.drawSolidRect(cc.p(0, 0), cc.p(W, H), BBCol.dimSoft);
 
-        var pw = Math.min(W - 30, 460), ph = 352;
-        var px = (W - pw) / 2, py = (H - ph) / 2;
-        this._panel(px, py, pw, ph, BBTheme.panel, BBTheme.edge);
+        var k = Math.min(1, (W - 16) / P.w), pw = P.w * k, ph = 640 * k;
+        var cx = W / 2, cy = H / 2, top = cy + ph / 2;
+        var panel = bbNine('panel', pw, ph);
+        panel.setPosition(cx, cy);
+        this._dn.addChild(panel, 1);
+        // Mở (anh 05/11 "popup chưa wow"): khung bung (ctor) -> biển tiêu đề đóng dấu giật nấc -> dòng ngày -> 7 ô bung
+        // lần lượt -> hai nút; ô HÔM NAY sáng nhịp + vệt sáng quét + lấp lánh, số thưởng của nó đếm lên; nút chính thở.
+        // Mọi món giữ đúng toạ độ / cỡ cũ (chỉ thêm khối con để bung từng món), vùng chạm theo chỗ cuối.
+        var ty = top - P.title.dy * k, tn = new cc.Node();
+        tn.setPosition(cx, ty);
+        this._dn.addChild(tn, 2);
+        tn.addChild(bbNine('title', P.title.w * k, P.title.h * k), 0);
+        var tt = bbTxt('DAILY CHECK-IN', P.title.txt * 0.9 * k, BBCol.cream, 5, BBCol.outRed);
+        bbSetFit(tt, 'DAILY CHECK-IN', (P.title.w - 50) * k);
+        tn.addChild(tt, 1);
+        bbStampIn(tn, F.itemAt * 0.6, F.stampSteps, F.stampHold);
 
         var st = BBProfile.dailyStatus();
         var rewards = BBProfile.dailyRewards();
-        this._label('DAILY CHECK-IN', W / 2, py + ph - 30, 24, BBTheme.gold);
-        this._label('DAY ' + st.day + '   STREAK ' + st.streak, W / 2, py + ph - 58, 14,
-                    BBTheme.textDim);
+        var at = F.itemAt;
+        bbPopIn(this._label('DAY ' + st.day + '   STREAK ' + st.streak, cx, top - 168 * k, 30 * k, BBCol.pBlue), at);
+        at += F.itemGap;
 
-        // Hàng 1 bốn ô, hàng 2 ba ô căn giữa.
-        var gap = 9, perRow = 4;
-        var cellW = Math.floor((pw - 24 - gap * (perRow - 1)) / perRow), cellH = 80;
-        var rowTop = py + ph - 84;
+        var gap = 12 * k, perRow = 4, cw = (pw - 56 * k - gap * (perRow - 1)) / perRow, ch = 118 * k;
+        var rowTop = top - 200 * k;
         for (i = 0; i < rewards.length; i++) {
             var row = Math.floor(i / perRow), col = i % perRow;
             var inRow = Math.min(perRow, rewards.length - row * perRow);
-            var rowW = inRow * cellW + (inRow - 1) * gap;
-            var cxp = (W - rowW) / 2 + col * (cellW + gap);
-            var cy  = rowTop - (row + 1) * cellH - row * gap;
+            var rowW = inRow * cw + (inRow - 1) * gap;
+            var x = cx - rowW / 2 + col * (cw + gap) + cw / 2;
+            var y = rowTop - row * (ch + gap) - ch / 2;
             var isToday = (i + 1 === st.day), passed = (i + 1 < st.day);
-            this._panel(cxp, cy, cellW, cellH,
-                isToday ? BBCol.okToday
-                        : passed ? BBCol.okPassed : BBTheme.panelLit,
-                isToday ? BBTheme.edgeHot : BBTheme.edge);
-            this._label('DAY ' + (i + 1), cxp + cellW / 2, cy + cellH - 15, 13,
-                        passed ? BBTheme.textOff : BBTheme.text);
-            var c = BBAssets.makeCoin(26);
-            c.setPosition(cxp + cellW / 2, cy + cellH - 44);
-            c.stopAllActions();
+            // một ô = một khối con tâm (x, y): khung < lớp sáng < xu < dấu tích < chữ (chữ luôn trên khung Scale9)
+            var cn = new cc.Node();
+            cn.setPosition(x, y);
+            this._dn.addChild(cn, 2);
+            cn.addChild(bbNine(isToday ? 'plate_gold' : 'plate_price', cw, ch), 0);
+            var dt = bbTxt('DAY ' + (i + 1), 22 * k, passed ? BBCol.textOff : BBCol.cream, 2, BBCol.ink);
+            dt.setPosition(0, ch * 0.30);
+            cn.addChild(dt, 4);
+            var c = BBAssets.makeCoin(34 * k);
             if (passed) c.setOpacity(110);
-            this._icons.addChild(c);
-            this._label('' + rewards[i], cxp + cellW / 2, cy + 14, 15,
-                        passed ? BBTheme.textOff : BBTheme.goldSoft);
-            // Dấu tick của ngày đã nhận: hai nét chéo, vẽ đè lên xu mờ.
+            cn.addChild(c, 2);
+            if (isToday) bbBob(c, 5 * k, 0.45);     // xu của ô hôm nay nhún nhẹ
+            var rl = bbTxt('' + rewards[i], 24 * k, passed ? BBCol.textOff : BBCol.pGold, 2, BBCol.ink);
+            rl.setPosition(0, -ch * 0.30);
+            cn.addChild(rl, 4);
             if (passed) {
-                var tx = cxp + cellW / 2, ty = cy + cellH - 44;
-                this._dn.drawSegment(cc.p(tx - 9, ty + 1), cc.p(tx - 3, ty - 6), 2.5, BBTheme.green);
-                this._dn.drawSegment(cc.p(tx - 3, ty - 6), cc.p(tx + 10, ty + 8), 2.5, BBTheme.green);
+                var tick = bbSpH('ic_check', 34 * k);
+                tick.setColor(BBCol.green);
+                cn.addChild(tick, 3);
             }
+            var done = bbPopIn(cn, at + i * F.itemGap * 0.7);
+            if (isToday) this._todayFx(cn, x, y, cw, ch, c, rl, rewards[i], done);
         }
+        at += rewards.length * F.itemGap * 0.7;
 
-        var reward = st.reward, bw = Math.min(200, (pw - 34) / 2), bh = 52, by = py + 22;
+        var reward = st.reward, bh = 96 * k, by = cy - ph / 2 + 44 * k + bh / 2, main, mw;
         var canAd = MyGameAds.getInstance().isRewardedForRewardReady();
         if (canAd) {
-            this._btn(W / 2 - bw - 7, by, bw, bh, BBCol.ok,
-                      'CLAIM  +' + reward, 'claim1');
-            this._btn(W / 2 + 7, by, bw, bh, BBCol.adGold,
-                      'AD x2  +' + (reward * 2), 'claim2', true);
+            var bw = (pw - 56 * k - 15 * k) / 2;
+            bbPopIn(this._btn(cx - bw / 2 - 7.5 * k, by, bw, bh, 'btn_green', 'CLAIM +' + reward, 'claim1', null,
+                              34 * k), at);
+            at += F.itemGap;
+            // thở nút x2 (giá trị gấp đôi), không thở cả hai: hai nút cùng phồng là nhiễu
+            main = this._btn(cx + bw / 2 + 7.5 * k, by, bw, bh, 'btn_gold', 'x2 +' + (reward * 2), 'claim2',
+                             'ic_video', 34 * k);
+            mw = bw;
         } else {
-            this._btn(W / 2 - bw / 2, by, bw, bh, BBCol.ok,
-                      'CLAIM  +' + reward, 'claim1');
+            mw = P.btn.w * 1.4 * k;
+            main = this._btn(cx, by, mw, bh, 'btn_green', 'CLAIM +' + reward, 'claim1', null, 34 * k);
         }
-    },
-
-    /** Khối nổi — cùng công thức với _pill2 của sảnh, để popup và sảnh cùng chất liệu. */
-    _panel: function (x, y, w, h, fill, edge) {
-        this._dn.drawSolidRect(cc.p(x + 2, y - 3), cc.p(x + w + 2, y + h - 3),
-                               BBCol.shadowDeep);
-        this._dn.drawSolidRect(cc.p(x, y), cc.p(x + w, y + h), fill);
-        this._dn.drawSolidRect(cc.p(x + 2, y + h - 4), cc.p(x + w - 2, y + h - 1),
-                               BBCol.shine);
-        this._dn.drawPoly([cc.p(x, y), cc.p(x + w, y),
-                           cc.p(x + w, y + h), cc.p(x, y + h)],
-                          BBCol.hollow, 2, edge);
+        var md = bbPopIn(main, at);
+        bbBreatheLater(main, md, 1);
+        bbShine(main, mw, bh, md + 0.25);
     },
 
     /**
-     * Máy quay phim: thân chữ nhật + ống kính hình nêm chìa sang phải.
-     *
-     * Vẽ tay chứ không dùng ảnh vì cả res/BlockBlast lẫn bản gốc đều không có
-     * icon video (bản gốc không có nút xem quảng cáo nào ở popup). Anh muốn nút
-     * WATCH AD ở đâu cũng phải có icon này, nên nó phải tự dựng được từ hình
-     * học. Hai nét đều là đa giác LỒI — drawPoly tô bằng quạt tam giác, đa giác
-     * lõm sẽ ra hình rách.
+     * Ô HÔM NAY (khối con `cn`, tâm màn (x, y), cỡ cw x ch, xu `coin`): sau khi bung xong (`at`) thì cả ô thở, xu sáng
+     * nhịp (bản cộng màu của chính xu, đục todayOp, mỗi nhịp todayT giây), vệt sáng quét, lấp lánh quanh ô; số thưởng
+     * `rl` đếm 0 -> `reward`.
+     * Đã thử và bỏ: lớp sáng phủ lòng ô (lòng navy cộng sáng ra xám, đọc thành ô bị khoá) và quầng ô trắng sau ô (ra
+     * một tấm khung vàng nhạt cứng cạnh). Không làm sáng bằng chính khung plate_gold: Scale9Sprite trên JSB nuốt
+     * setOpacity / setColor, khung không mờ dần được.
      */
-    _videoIcon: function (cx, cy, s) {
-        var w = s * 0.62, h = s * 0.46, col = BBCol.white;
-        var x0 = cx - s * 0.5, y0 = cy - h / 2;
-        this._dn.drawPoly([cc.p(x0, y0), cc.p(x0 + w, y0),
-                           cc.p(x0 + w, y0 + h), cc.p(x0, y0 + h)],
-                          col, 0, col);
-        this._dn.drawPoly([cc.p(x0 + w + 1, cy), cc.p(x0 + s, y0 - s * 0.06),
-                           cc.p(x0 + s, y0 + h + s * 0.06)], col, 0, col);
+    _todayFx: function (cn, x, y, cw, ch, coin, rl, reward, at) {
+        var F = BB_FX_UI;
+        var glow = bbFlashOf(coin, 'coin');
+        glow.setOpacity(F.todayOp[0]);
+        glow.runAction(cc.sequence(cc.delayTime(at), cc.callFunc(function () {
+            glow.runAction(cc.repeatForever(cc.sequence(
+                cc.fadeTo(F.todayT, F.todayOp[1]).easing(cc.easeSineInOut()),
+                cc.fadeTo(F.todayT, F.todayOp[0]).easing(cc.easeSineInOut()))));
+        })));
+        bbBreatheLater(cn, at, 1);
+        bbShine(cn, cw, ch, at + 0.15, 1.8);
+        bbCountUp(rl, 0, reward, F.countT, at - 0.1);
+        bbSparkleZone(this._box, [[x - cw / 2, y - ch / 2, cw, ch]], 6, at, F.twkGap * 0.8, F.twkSize * 0.8);
     },
 
-    _label: function (str, x, y, size, color) {
-        var t = new ccui.Text(str, BB_FONT, size);
-        t.setAnchorPoint(cc.p(0.5, 0.5));
+    _label: function (str, x, y, size, color, out, outCol) {
+        var t = bbTxt(str, size, color, out === undefined ? 2 : out, outCol || BBCol.ink);
         t.setPosition(x, y);
-        if (color) t.setColor(color);
         this._txt.addChild(t);
+        return t;
     },
-    _btn: function (x, y, w, h, color, label, act, video) {
-        this._panel(x, y, w, h, color, BBTheme.edge);
-        // Có icon thì chữ dịch phải cho cả cụm icon+chữ nằm giữa nút.
-        this._label(label, x + w / 2 + (video ? 11 : 0), y + h / 2, 17, BBTheme.text);
-        if (video) this._videoIcon(x + 18, y + h / 2, 20);
-        this._hit.push({ x: x, y: y, w: w, h: h, act: act, cx: x + w / 2, cy: y + h / 2 });
+    /** Nút tâm (cx, cy) cỡ w x h, mặt `face`, icon tuỳ chọn trước chữ. */
+    _btn: function (cx, cy, w, h, face, label, act, icon, size) {
+        var b = bbButton(face, w, h, label, size, icon);
+        b.setPosition(cx, cy);
+        this._icons.addChild(b, 2);
+        this._hit.push({ x: cx - w / 2, y: cy - h / 2, w: w, h: h, act: act, cx: cx, cy: cy });
+        return b;
     },
 
     _initTouch: function () {
@@ -1289,15 +1400,33 @@ var BlockBlastDaily = cc.Layer.extend({
      */
     _finish: function (got, from) {
         this._claimed = true;
-        if (this._listener) { cc.eventManager.removeListener(this._listener); this._listener = null; }
         var lobby = this.getParent();
         var fly = (got > 0 && from && lobby && lobby._flyCoins);
-        this.removeFromParent();
+        this._out();
         if (fly) {
             lobby._coinShown = Math.max(0, BBProfile.coins() - got);
             lobby._coinPending = true;
         }
         this._onDone();
-        if (fly) lobby._flyCoins(from.x, from.y, Math.min(10, 4 + Math.round(got / 15)));
+        if (fly) lobby._flyCoins(from.x, from.y, bbCoinCount(got));
+        else if (got > 0) BlockBlastSoundEngine.playCoin();
+    },
+
+    /**
+     * Rút popup (BB_FX_UI.outT: khung co về outK, phủ nhạt dần) rồi mới gỡ. Trong lúc rút listener vẫn đăng ký và nuốt
+     * mọi chạm (_claimed = true -> onTouchBegan trả true + stopPropagation), nên cú bấm CLAIM không lọt xuống nút của
+     * sảnh vừa dựng lại bên dưới; gỡ listener ngay trước khi gỡ layer. Xu bay (z 300 của sảnh) nằm trên popup (z 200).
+     */
+    _out: function () {
+        var F = BB_FX_UI, self = this;
+        this._box.stopAllActions();
+        this._scrim.stopAllActions();
+        this._scrim.runAction(cc.fadeTo(F.outT, 0));
+        // chỉ co khung + nhạt PHỦ: khung / nút là Scale9Sprite, trên JSB nó nuốt setOpacity (PocketSort / Stack / RoyalMatch
+        // đã ghi) — làm mờ cả khối thì chữ mờ còn khung đặc, lộ khung trống một nhịp
+        this._box.runAction(cc.scaleTo(F.outT, F.outK).easing(cc.easeSineIn()));
+        this.runAction(cc.sequence(cc.delayTime(F.outT), cc.callFunc(function () {
+            if (self._listener) { cc.eventManager.removeListener(self._listener); self._listener = null; }
+        }), cc.removeSelf()));
     }
 });

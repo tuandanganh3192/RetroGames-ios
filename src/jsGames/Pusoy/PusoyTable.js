@@ -23,7 +23,18 @@
  * onTouchEnded bi JSB nuot im nen boc try/catch.
  */
 
-var PusoyTable = CardTable.extend(TgKit.mix({
+/**
+ * 03/11 (reskin PHARAOH'S GOLD): `PusoyPharaoh.table` (PusoyPharaohTable.js) GHI DE ham cung ten o day; ban goc
+ * giu lai duoi ten `_pt<ten>` (vd `_pt_newHand`) cho ban Pharaoh goi ve khi chi them mot buoc.
+ */
+var PusoyTable = CardTable.extend(TgKit.mix((function (o) {
+    var mix = (typeof PusoyPharaoh !== 'undefined' && PusoyPharaoh.table) ? PusoyPharaoh.table : {};
+    for (var k in mix) {
+        if (o[k] !== undefined) o['_pt' + k] = o[k];
+        o[k] = mix[k];
+    }
+    return o;
+})({
 
     ctor: function (scene) {
         this._super({
@@ -351,12 +362,17 @@ var PusoyTable = CardTable.extend(TgKit.mix({
                                         { ev: true, scoopBonus: this.rules.scoopBonus, pct: PusoyDefs.PCT });
         this._autoDone = null;
         // Dot 12: van dau cua phien -> ghep tran gia (ghe trong quay tim nguoi).
+        // 03/11 toi (anh: "nhieu luc vao ban toi chi thay hand 1 of 4 o giua ban, co ve sai logic"): co `_mmDone` cua
+        // SCENE truoc day khong bao gio xoa nen vao ban lan 2 tu sanh, va PLAY AGAIN sau ket tran (van 5, 9...), chi con
+        // bang HAND 1 OF 4. Nay MOI dau tran deu START! roi HAND 1 OF 4 (luat chung 8 game - TgKit._tgMatchmake ghe
+        // rong = START luon); tim nguoi chi khi vua vao ban tu sanh (startGame xoa `_mmDone`).
         var self = this;
-        if (this.scene.session.hands === 0 && !this.scene._mmDone) {
-            this.scene._mmDone = true;
+        var fresh = !this.scene._mmDone;
+        this.scene._mmDone = true;
+        if (this.scene.session.hands % PusoyDefs.HANDS_PER_MATCH === 0) {
             this.avKeys = id.avKeys;
             this.edgeLeft = 1;
-            this._tgMatchmake(TgKit.pickJoiners(this.nP), function () { if (self.getParent()) self._deal(); });
+            this._tgMatchmake(fresh ? TgKit.pickJoiners(this.nP) : [], function () { if (self.getParent()) self._deal(); });
             return;
         }
         // Bang "HAND x OF y" giua ban truoc, nhan trai noi len, roi moi chia.
@@ -1626,7 +1642,7 @@ var PusoyTable = CardTable.extend(TgKit.mix({
         CardTable.prototype.askLeave.call(this);
     }
 
-}));
+})));
 
 PusoyTable.CAP = [3, 5, 5];
 

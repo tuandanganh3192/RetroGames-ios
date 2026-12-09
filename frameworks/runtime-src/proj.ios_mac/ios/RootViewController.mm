@@ -27,6 +27,7 @@
 #import "RootViewController.h"
 #import "cocos2d.h"
 #import "platform/ios/CCEAGLView-ios.h"
+#import "NativeUtilsIOS.h"
 
 
 @implementation RootViewController
@@ -52,8 +53,9 @@
                                        multiSampling: NO
                                      numberOfSamples: 0 ];
     
-    // Enable or disable multiple touches
-    [eaglView setMultipleTouchEnabled:NO];
+    // Da cham BAT (09/12/2026, anh: "btn pause o goc khong hoat dong" o Pipo): mac dinh cocos tat da cham tren iOS ->
+    // dang giu can dieu khien thi cham thu hai (pause / A / B / da 2 nut) bi bo; Android van nhan nhieu ngon.
+    [eaglView setMultipleTouchEnabled:YES];
     
     // Set EAGLView as view of RootViewController
     self.view = eaglView;
@@ -68,25 +70,48 @@
     [super viewWillAppear:animated];
 }
 
+// Anh 08/12 (TestFlight ban 7): vach home AN dung nhung vuot tu day 1 lan van thoat app (menu + ban choi) -> iOS doc
+// prefersHomeIndicatorAutoHidden nhung KHONG ap preferredScreenEdgesDeferringSystemGestures. Godot / Unity goi
+// setNeedsUpdateOfScreenEdgesDeferringSystemGestures sau khi man hien; ban 7 (UIScene) lan doc dau co the roi vao luc
+// scene chua active -> nhac iOS doc lai o viewDidAppear + sceneDidBecomeActive (AppController.mm).
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [self setNeedsUpdateOfHomeIndicatorAutoHidden];
+    [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+}
+
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
 }
 
 
-// For ios6, use supportedInterfaceOrientations & shouldAutorotate instead
-#ifdef __IPHONE_6_0
-- (NSUInteger) supportedInterfaceOrientations{
-    return UIInterfaceOrientationMaskAllButUpsideDown;
+// Nhánh ios (07/12/2026): chiều màn do JS quyết (NativeUtils.changeOrientation ->
+// NativeUtilsIOS). Mặc định dọc (portal dọc). Info.plist phải khai CẢ dọc lẫn ngang
+// thì iOS mới cho xoay sang chiều mà mặt nạ này cho phép. CHƯA build (chưa có Mac).
+- (UIInterfaceOrientationMask) supportedInterfaceOrientations{
+    return [NativeUtilsIOS supportedOrientationMask];
 }
-#endif
 
 - (BOOL) shouldAutorotate {
     return YES;
 }
 
-- (void)didRotateFromInterfaceOrientation:(UIInterfaceOrientation)fromInterfaceOrientation {
-    [super didRotateFromInterfaceOrientation:fromInterfaceOrientation];
+// Thay didRotateFromInterfaceOrientation (khai tử từ iOS 8, iOS mới không chắc còn gọi).
+// Xoay xong (completion) thì CCEAGLView đã layoutSubviews theo khung mới: báo số đo
+// pixel cho cocos (CCApplication-ios.mm applicationScreenSizeChanged — đã vá như
+// Android) RỒI mới báo JS (NativeUtils.onOrientationSettled), để JS đọc
+// cc.view.getFrameSize() là đã ra chiều mới.
+- (void)viewWillTransitionToSize:(CGSize)size
+       withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
+    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
+    [coordinator animateAlongsideTransition:nil
+                                 completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        [self reportScreenSize];
+        [NativeUtilsIOS onViewTransitionFinished];
+    }];
+}
 
+- (void)reportScreenSize {
     auto glview = cocos2d::Director::getInstance()->getOpenGLView();
 
     if (glview)
@@ -95,6 +120,7 @@
 
         if (eaglview)
         {
+            [eaglview layoutIfNeeded];
             CGSize s = CGSizeMake([eaglview getWidth], [eaglview getHeight]);
             cocos2d::Application::getInstance()->applicationScreenSizeChanged((int) s.width, (int) s.height);
         }
@@ -106,9 +132,18 @@
     return YES;
 }
 
-// Controls the application's preferred home indicator auto-hiding when this view controller is shown.
+// Anh 09/12 (doi chieu Shuffle / SDL): an vach Home thi iOS BO QUA preferredScreenEdgesDeferringSystemGestures ->
+// vuot day 1 lan la thoat (loi TestFlight ban 7). De vach Home hien (mo khi choi) + hoan moi mep: lan 1 vach sang,
+// lan 2 moi ve Home. Hai co nay loai tru nhau (SDL_HINT_IOS_HIDE_HOME_INDICATOR = 2).
 - (BOOL)prefersHomeIndicatorAutoHidden {
-    return YES;
+    return NO;
+}
+
+// Anh 08/12 (TestFlight ban 6): "keo nham tu day lam bay app ra ngoai" -> hoan cu chi he thong o mep duoi: lan vuot
+// dau chi hien vach home, vuot lan nua moi ve man hinh chinh (man choi gia lap RGEmulatorViewController da lam vay).
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
+    // Moi canh nhu Godot (Shuffle Now: vach home KHONG an, vuot lan 1 vach sang, lan 2 moi thoat).
+    return UIRectEdgeAll;
 }
 
 - (void)didReceiveMemoryWarning {

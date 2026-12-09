@@ -1,6 +1,11 @@
 /**
  * GalaxyWingBackground - nền vũ trụ cuộn nhiều lớp, đổi cảnh theo màn.
  *
+ * RESKIN 03/11: ba lớp tile Galaxiga (sky_* / belt_* / wall_*) bên dưới đã bỏ,
+ * thay bằng 4 cảnh vẽ mới theo mockup anh duyệt - mỗi cảnh một dải cuộn liền
+ * (gw_scene_<tên>_0/_1.webp), xem GW_BG_SCENES. Phần chữ dưới đây giữ để biết
+ * vì sao nền cuộn và đổi cảnh theo màn; chi tiết sky/belt/wall là lịch sử.
+ *
  * Tách khỏi lớp game vì nền không dính gì tới luật chơi: nó không đọc máu,
  * không đọc điểm, chỉ nhận số màn để đổi cảnh. Tách ra thì sửa nền không phải
  * mở file game, và khi đẩy bản vá qua CDN thì blob nền nhỏ, đi riêng được.
@@ -31,31 +36,28 @@
  * tốn thêm luật chơi, không tốn thêm chữ, nhìn phát biết ngay.
  */
 
-// Cảnh của từng màn. Chỉ số = số màn, phần tử 0 bỏ trống cho khớp GW_THEMES.
+// Cảnh của từng màn (reskin 03/11, anh chọn 4 nền mockup 2-3-4-5). Chỉ số = số
+// màn, phần tử 0 bỏ trống cho khớp GW_THEMES. Hai màn liền nhau chung một cảnh
+// nên sang màn mới nền KHÔNG giật về đầu (setStage bỏ qua khi cảnh không đổi);
+// đổi cảnh mỗi hai màn là đủ để thấy mình đã bay sang vùng trời khác.
 //
-// Chọn cặp màu theo nebula của GW_THEMES để nền và màu địch/HUD của cùng một
-// màn không cãi nhau. Màn 5 và 7 cố ý phá nhịp: 5 vào hành lang kim loại
-// (sky_metal), 7 vào hẻm băng (wall_ice) - hai màn cuối chặng, cần một cú đổi
-// cảnh mạnh chứ không chỉ đổi sắc độ.
+// Mỗi cảnh là MỘT dải cuộn dọc vô hạn, cắt làm hai tấm WebP 720x967:
+//   gw_scene_<tên>_0 = nửa DƯỚI = khung hình đầu tiên, y hệt mockup đã duyệt;
+//   gw_scene_<tên>_1 = nửa TRÊN = đoạn bay tiếp, không lặp vật chính (hố đen,
+//                      hành tinh) để trong một màn hình không thấy hai cái.
+// Hai chỗ nối (0->1 và vòng 1->0) đã trộn mờ sẵn lúc ghép (gw-reskin-art/scene/
+// build.py), nên xếp xen kẽ 0,1,0,1 là liền mạch.
 var GW_BG_SCENES = [
     null,
-    { sky: 'sky_blue',  belt: 'belt_grey',   wall: null },            // 1 lam
-    { sky: 'sky_deep',  belt: 'belt_grey',   wall: 'wall_violet' },   // 2 lam sâu
-    { sky: 'sky_blue',  belt: 'belt_green',  wall: null },            // 3 lục
-    { sky: 'sky_amber', belt: 'belt_grey',   wall: null },            // 4 hổ phách
-    { sky: 'sky_metal', belt: null,          wall: 'wall_violet' },   // 5 hành lang
-    { sky: 'sky_deep',  belt: 'belt_violet', wall: 'wall_violet' },   // 6 tím
-    { sky: 'sky_red',   belt: 'belt_green',  wall: 'wall_ice' },      // 7 hẻm băng
-    { sky: 'sky_red',   belt: 'belt_violet', wall: 'wall_dark' }      // 8 đỏ
+    'ocean', 'ocean',      // 1-2 bay trên hành tinh biển phát sáng
+    'ice', 'ice',          // 3-4 vành đai băng của hành tinh khí
+    'trench', 'trench',    // 5-6 hẻm trạm vũ trụ
+    'hole', 'hole'         // 7-8 hố đen
 ];
 
-// Tốc độ trôi (px/giây theo hệ toạ độ thiết kế) và độ mờ của từng lớp.
-// Chênh lệch tốc độ chính là thứ tạo chiều sâu; ba con số này đủ xa nhau để
-// mắt tách được ba mặt phẳng, mà lớp gần nhất vẫn chậm hơn tốc độ địch bổ nhào
-// - nền nhanh hơn địch thì địch trông như đang đứng yên.
-var GW_BG_SKY  = { speed: 14, opacity: 255, z: -40 };
-var GW_BG_BELT = { speed: 38, opacity: 210, z: -30 };
-var GW_BG_WALL = { speed: 66, opacity: 190, z: -20 };
+// Tốc độ trôi của dải cảnh (đơn vị thiết kế / giây). Chậm hơn hẳn địch bổ nhào
+// để địch không trông như đứng yên, đủ nhanh để thấy đang bay.
+var GW_BG_SPEED = 20;
 
 var GWBackground = cc.Node.extend({
 
@@ -131,53 +133,32 @@ var GWBackground = cc.Node.extend({
     },
 
     /**
-     * Dựng một lớp tile: hai bản của cùng một ảnh, xếp chồng dọc.
-     *
-     * Ảnh gốc rộng 720, màn thiết kế rộng 500 -> co còn 0.694 lần. Trên máy
-     * thật (nhân 1.8) thành 900 pixel, tức phóng ảnh gốc lên 1.25 lần. Vượt
-     * trần "không phóng ảnh gốc" một chút, nhưng ba lớp này đều là mảng màu
-     * mềm và đá mờ, không có nét mảnh nào để mà nhoè - khác hẳn sprite máy bay
-     * hay chữ, phóng lên là thấy răng cưa ngay.
+     * Dựng dải cảnh: các tấm xen kẽ _0,_1,_0,_1 xếp chồng dọc, co theo bề ngang
+     * màn. Luôn CHẴN tấm để lúc tấm dưới cùng trôi hết và nhấc lên đỉnh thì thứ
+     * tự 0/1 vẫn đúng. Ảnh nạp lúc đổi cảnh (không nằm trong GW_ART) để không
+     * phải giữ cả 8 tấm trong bộ nhớ.
      *
      * @return object lớp, hoặc null nếu ảnh không nạp được (mạng đứt / thiếu file)
      */
-    _makeTileLayer: function (role, cfg) {
-        var probe = GWAssets.make(role);
-        var sz = probe.getContentSize();
-        // Ảnh hỏng thì getContentSize trả về 0: bỏ hẳn lớp, đừng chia cho 0
-        // rồi để vòng cuộn quay tại chỗ vô tận.
-        if (!sz || sz.width < 1 || sz.height < 1) return null;
-        var k = this._W / sz.width;
-        var tileH = sz.height * k;
-
-        // BAO NHIÊU BẢN, chứ không phải luôn luôn hai.
-        //
-        // Ảnh gốc là 720x1024, co về bề ngang 500 thì cao 711 đơn vị - THẤP HƠN
-        // màn chơi (khoảng 888). Với n bản xếp chồng, lúc bản dưới cùng vừa trôi
-        // tới -tileH thì mép trên của cả chồng chỉ còn ở (n-1)*tileH. Với n=2 thì
-        // đó là 711, hụt 177 đơn vị so với 888: một dải ngang ở đỉnh màn KHÔNG có
-        // tile nào phủ, lòi lớp gradient lót ra. Trên máy thật là dải đặc màu cao
-        // hơn 300 pixel, chiếm một phần năm màn hình. Lớp tinh vân trôi 14 đv/giây
-        // nên khe này mất hơn 12 giây để mở rồi khép, chụp hai kiểu cách nhau vài
-        // giây thì trông như một vệt đứng yên - dễ đọc nhầm thành mối nối lúc đổi
-        // cảnh giữa hai màn, nhưng nó có mặt ở MỌI màn, chỉ là màn nào gradient
-        // lót trùng tông với tinh vân thì không ai nhận ra.
-        //
-        // Cần (n-1)*tileH >= _H, nên n = ceil(_H / tileH) + 1. Ảnh 711 trên màn
-        // 888 ra n=3. Ảnh nào cao hơn màn vẫn ra n=2 như cũ.
+    _makeScene: function (name) {
+        var paths = [GWAssets.dir() + 'gw_scene_' + name + '_0.webp',
+                     GWAssets.dir() + 'gw_scene_' + name + '_1.webp'];
+        var tex = [cc.textureCache.addImage(paths[0]), cc.textureCache.addImage(paths[1])];
+        if (!tex[0] || !tex[1]) return null;
+        var k = this._W / tex[0].getPixelsWide();
+        var tileH = tex[0].getPixelsHigh() * k;
         var n = Math.ceil(this._H / tileH) + 1;
-
+        if (n % 2) n++;
         var sps = [];
         for (var i = 0; i < n; i++) {
-            var sp = (i === 0) ? probe : GWAssets.make(role);
+            var sp = new cc.Sprite(tex[i % 2]);
             sp.setScale(k);
             sp.setAnchorPoint(cc.p(0.5, 0));
-            sp.setOpacity(cfg.opacity);
             sp.setPosition(this._W * 0.5, i * tileH);
-            this.addChild(sp, cfg.z);
+            this.addChild(sp, -40);
             sps.push(sp);
         }
-        return { sps: sps, h: tileH, speed: cfg.speed };
+        return { sps: sps, h: tileH, speed: GW_BG_SPEED };
     },
 
     _clearLayers: function () {
@@ -191,17 +172,14 @@ var GWBackground = cc.Node.extend({
     /**
      * Đổi cảnh theo màn. Gọi lại mỗi khi sang màn mới.
      *
-     * Cảnh giống hệt cảnh đang chạy thì KHÔNG dựng lại: hai màn liền nhau hay
-     * dùng chung tấm tinh vân, dựng lại chỉ để nó nhảy về vị trí cuộn ban đầu
-     * ngay giữa lúc người chơi đang nhìn - một cú giật vô cớ.
+     * Cảnh giống hệt cảnh đang chạy thì KHÔNG dựng lại: hai màn liền nhau dùng
+     * chung cảnh, dựng lại chỉ để nó nhảy về vị trí cuộn ban đầu ngay giữa lúc
+     * người chơi đang nhìn - một cú giật vô cớ.
+     *
+     * Dải gradient đáy vẫn lấy màu GW_THEMES: nó chỉ lộ ra khi ảnh cảnh không
+     * nạp được, lúc đó ít ra màn vẫn có bầu trời đúng tông.
      */
     setStage: function (stage) {
-        // XOAY VÒNG chứ không kẹp. Có tám cảnh cho 200 màn: kẹp thì từ màn 8
-        // trở đi ai cũng nhìn đúng một tấm nền suốt 193 màn còn lại, chơi một
-        // lúc là không còn cảm giác đang đi tới đâu. gwCycle() cho màn 9 về
-        // cảnh 1, màn 10 về cảnh 2... - dùng chung một hàm với địch/boss/màu
-        // HUD nên cả màn hình luôn cùng một tông, không có cảnh băng giá mà
-        // địch màu lửa.
         var i  = gwCycle(stage);
         var sc = GW_BG_SCENES[i];
         var t  = GW_THEMES[i];
@@ -209,32 +187,11 @@ var GWBackground = cc.Node.extend({
         if (this._scene !== sc) {
             this._scene = sc;
             this._clearLayers();
-            var mk = [
-                [sc.sky,  GW_BG_SKY],
-                [sc.belt, GW_BG_BELT],
-                [sc.wall, GW_BG_WALL]
-            ];
-            for (var m = 0; m < mk.length; m++) {
-                if (!mk[m][0]) continue;
-                var L = this._makeTileLayer(mk[m][0], mk[m][1]);
-                if (L) this._layers.push(L);
-            }
+            var L = this._makeScene(sc);
+            if (L) this._layers.push(L);
         }
 
-        // Nhuộm NHẸ tấm tinh vân về phía màu chủ đạo của màn. Nhuộm nhẹ vì
-        // setColor là phép NHÂN: kéo mạnh về nebula (vốn là màu tối, ví dụ
-        // [20,60,60]) sẽ dìm cả tấm ảnh xuống gần đen. Trộn 30% với trắng thì
-        // sắc độ đổi đủ để nhận ra mà độ sáng gần như giữ nguyên.
         var n = t.nebula;
-        var mix = function (c) { return Math.round(255 - (255 - Math.min(255, c * 2.6)) * 0.30); };
-        var tint = cc.color(mix(n[0]), mix(n[1]), mix(n[2]));
-        if (this._layers.length) {
-            var sky = this._layers[0].sps;
-            for (var s = 0; s < sky.length; s++) sky[s].setColor(tint);
-        }
-
-        // Gradient lót vẫn đổi theo màn: những lúc ảnh chưa nạp xong nó là thứ
-        // duy nhất người chơi thấy.
         var g = function (m) {
             return cc.color(Math.min(255, Math.round(n[0] * m)),
                             Math.min(255, Math.round(n[1] * m)),

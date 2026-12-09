@@ -1,80 +1,96 @@
 /**
  * BrickQuestAssets — lớp nạp ảnh cho Brick Quest.
  *
- * Lý do file này tồn tại giống hệt GalaxyWingAssets: 67 file PNG trong
- * res/BrickQuest/ là hàng trích từ một game thương mại, chỉ để dựng bản chơi
- * được trong lúc phát triển. Có ngày phải thay bằng đồ tự vẽ. Nếu mã game gọi
- * thẳng "res/BrickQuest/bq_tri_bl_7.png" thì hôm đó phải đục lại cả game.
- *
- * Nên: mã game chỉ biết VAI TRÒ — "gạch vuông bậc màu 7", "tam giác góc vuông
+ * Mã game chỉ biết VAI TRÒ — "gạch vuông bậc màu 7", "tam giác góc vuông
  * dưới-trái", "viên +1 bóng". File này là chỗ duy nhất biết vai trò đó ứng với
- * file nào và to bao nhiêu.
+ * frame nào và to bao nhiêu.
  *
- * Hai điểm về tỉ lệ, cả hai đều là chỗ dễ sai:
+ * BỘ ẢNH SPACE (reskin 01/11/2026, anh duyệt 4 mockup). Toàn bộ gạch, bóng,
+ * vật phẩm, bệ phóng và mảnh hiệu ứng nằm trong MỘT atlas bq_game.webp/.plist
+ * (tools/bq_art.py cắt từ tờ Codex) thay cho 74 file PNG rời: cả bức tường và
+ * đàn bóng vẽ chung một texture nên cocos gộp được lượt vẽ.
  *
- *  - Ảnh gốc là 80×80 nhưng ô lưới lúc chạy chỉ khoảng 64 px, và con số đó phụ
- *    thuộc bề ngang màn hình nên KHÔNG biết trước được. Vì vậy tỉ lệ co tính
- *    lúc chạy từ bề ngang THẬT của texture chia cho bề ngang MONG MUỐN, chứ
- *    không đóng cứng một hằng số. Lớp game gọi setBlockWidth() một lần sau khi
- *    đã tính xong cỡ ô; bộ đồ hoạ mới cỡ khác cũng vẫn ra đúng cỡ.
+ *  - Tam giác chỉ có MỘT hướng trong atlas: góc vuông dưới-trái ('bl'). Ba
+ *    hướng kia lật sprite (xem _TRI_FLIP). Đồ hoạ pha lê đối xứng ánh sáng đủ
+ *    để lật không lộ.
  *
- *  - Đổi bậc màu của một viên gạch KHÔNG được tạo sprite mới. Một ván có tới
- *    ~70 viên và mỗi cú chạm bóng là một lần đổi bậc; tạo lại sprite mỗi lần
- *    nghĩa là vài trăm lần cấp phát + addChild mỗi lượt, đủ để máy cũ tụt
- *    frame ngay giữa lúc đàn bóng đang bay. setSquareTier/setTriTier thay
- *    texture tại chỗ trên đúng sprite cũ.
+ *  - Ô lưới lúc chạy khoảng 64 đơn vị, phụ thuộc bề ngang màn nên KHÔNG biết
+ *    trước. Tỉ lệ co tính lúc chạy từ bề ngang thật của frame chia cho bề ngang
+ *    mong muốn; lớp game gọi setBlockWidth() một lần sau khi tính xong cỡ ô.
+ *
+ *  - Đổi bậc màu của một viên gạch KHÔNG tạo sprite mới: setSquareTier /
+ *    setTriTier thay frame tại chỗ (cùng trang atlas nên không mất blend).
  */
 
 var BQAssets = (function () {
 
-    var DIR    = 'res/BrickQuest/';
-    var PREFIX = 'bq_';
+    var DIR   = 'res/BrickQuest/';
+    var ATLAS = DIR + 'bq_game.webp';
+    var PLIST = DIR + 'bq_game.plist';
+    var BG    = DIR + 'bq_bg_board.webp';
+    var PRE   = 'bq_';
 
     // Bậc màu chạy 0..10, khớp đúng miền giá trị bqHpColor() trả về.
     var TIERS = 11;
 
     // Tên dáng tam giác đặt theo GÓC VUÔNG nằm ở đâu — xem BQ_TRI_N trong
     // BrickQuestDefs.js, hai chỗ phải nói cùng một quy ước thì toán va chạm mới
-    // khớp cái nhìn thấy.
+    // khớp cái nhìn thấy. Atlas chỉ có 'bl'; [lật ngang, lật dọc] cho từng hướng.
     var SHAPES = ['bl', 'br', 'tr', 'tl'];
+    var _TRI_FLIP = { bl: [false, false], br: [true, false], tl: [false, true], tr: [true, true] };
 
     var SPECIALS = ['laser_h', 'laser_v', 'bomb', 'steel'];
 
-    // Vật phẩm nhặt được. Khác SPECIALS ở chỗ chúng không phải gạch: không nảy
-    // bóng, không có máu, và vẽ NHỎ hơn ô lưới (xem ITEM_TW) để mắt tách được
-    // ngay "cái này ăn được" khỏi "cái này phải đập".
+    // Vật phẩm nhặt được: không nảy bóng, không có máu, vẽ NHỎ hơn ô lưới.
     var ITEMS = ['plus', 'ball3', 'gem', 'bolt'];
 
-    // Năm màu bóng + một ảnh bóng "đã về đáy" (bq_ball_out) dùng làm bệ phóng.
     var BALL_TIERS = 5;
 
-    /**
-     * Bề ngang mong muốn, đơn vị màn chơi.
-     *
-     * `block` để 0 lúc khởi động và được setBlockWidth() điền vào: cỡ ô chỉ biết
-     * sau khi lớp game đọc được bề ngang màn hình. Trước lúc đó mà lỡ gọi make
-     * thì rơi về DEFAULT_BLOCK_TW cho khỏi ra sprite to 80 px đè lên nhau.
-     */
     var DEFAULT_BLOCK_TW = 64;
-    var _blockTW = DEFAULT_BLOCK_TW;
 
     // Bóng và vật phẩm không ăn theo cỡ ô: chúng phải khớp bán kính va chạm
-    // BQ_BALL_R / BQ_PICK_R trong Defs, mà hai số đó là hằng số tuyệt đối.
-    // Cộng thêm vài pixel vì ảnh gốc có quầng sáng viền trong suốt.
-    //
-    // HAI SỐ NÀY BUỘC PHẢI ĐI CÙNG BQ_BALL_R / BQ_PICK_R. Lệch nhau thì hình và
-    // vùng va chạm nằm hai chỗ: bóng nảy trước khi chạm gạch, hoặc bóng đi
-    // xuyên giữa viên vật phẩm mà không ăn được — cả hai đều là kiểu lỗi người
-    // chơi nhìn thấy rõ nhưng không đoán nổi nguyên nhân.
-    //   BQ_BALL_R = 13 -> đường kính 26, cộng ~6 px quầng sáng  = 32
-    //   BQ_PICK_R = 20 -> đường kính 40, cộng ~6 px quầng sáng  = 46
-    var BALL_TW = 32;
-    var ITEM_TW = 46;   // dùng chung cho cả bốn vật phẩm, khớp BQ_PICK_R = 20
+    // BQ_BALL_R / BQ_PICK_R trong Defs (hằng số tuyệt đối).
+    //   BQ_BALL_R = 13 -> đường kính 26. Bóng sao Codex có lõi đặc ~96% bề ngang
+    //                     mảnh (bq_art.py in ball_1_core), quầng sáng mỏng ->
+    //                     mảnh 30 đơn vị, lõi ~28: chạm gạch đúng lúc mắt thấy.
+    //   BQ_PICK_R = 20 -> đường kính 40; quả cầu vật phẩm lõi 95% -> 44.
+    var BALL_TW = 30;
+    var ITEM_TW = 44;
+    // Bệ phóng: vòng cổng dẹt dưới quả bóng chờ, rộng ~2,6 lần quả bóng như mockup.
+    var PAD_TW  = 74;
 
+    var _blockTW = DEFAULT_BLOCK_TW;
     var _ready = false;
+    var _fresh = false;
 
-    function _path(name) {
-        return DIR + PREFIX + name + '.png';
+    function _frame(name) {
+        var f = cc.spriteFrameCache.getSpriteFrame(PRE + name);
+        if (!f) cc.log('BQAssets: thieu frame ' + PRE + name);
+        return f;
+    }
+
+    /**
+     * Nạp atlas vào bộ đệm frame. Lần ĐẦU mỗi lần nạp JS (CdnUpdater nạp lại JS
+     * sau khi tải bản mới) thì gỡ plist + texture cũ trước: SpriteFrameCache bỏ
+     * qua plist đã có, nên atlas mới tải về trong phiên sẽ không bao giờ hiện nếu
+     * không gỡ. Những lần sau chỉ nạp lại khi frame đã bị gỡ (rời game).
+     */
+    function _load() {
+        try {
+            if (!_fresh) {
+                cc.spriteFrameCache.removeSpriteFramesFromFile(PLIST);
+                cc.textureCache.removeTextureForKey(ATLAS);
+                cc.textureCache.removeTextureForKey(BG);
+                _fresh = true;
+            }
+            if (!cc.spriteFrameCache.getSpriteFrame(PRE + 'sq_0')) {
+                cc.textureCache.addImage(ATLAS);
+                cc.spriteFrameCache.addSpriteFrames(PLIST, ATLAS);
+            }
+            cc.textureCache.addImage(BG);
+        } catch (e) {
+            cc.log('BQAssets: nap atlas loi - ' + e);
+        }
     }
 
     function _tier(t) {
@@ -89,32 +105,13 @@ var BQAssets = (function () {
         return SHAPES[0];
     }
 
-    function _sqName(t)          { return 'sq_' + _tier(t); }
-    function _triName(shape, t)  { return 'tri_' + _shape(shape) + '_' + _tier(t); }
+    function _sqName(t)  { return 'sq_' + _tier(t); }
+    function _triName(t) { return 'tri_' + _tier(t); }
 
-    function _allPaths() {
-        var out = [], i, s;
-        for (i = 0; i < TIERS; i++) out.push(_path(_sqName(i)));
-        for (s = 0; s < SHAPES.length; s++) {
-            for (i = 0; i < TIERS; i++) out.push(_path(_triName(SHAPES[s], i)));
-        }
-        for (i = 0; i < SPECIALS.length; i++) out.push(_path(SPECIALS[i]));
-        for (i = 0; i < ITEMS.length; i++) out.push(_path(ITEMS[i]));
-        for (i = 1; i <= BALL_TIERS; i++) out.push(_path('ball_' + i));
-        out.push(_path('ball_out'));
-        return out;
-    }
-
-    /**
-     * Dựng sprite và co về bề ngang mong muốn.
-     *
-     * Tỉ lệ lấy từ getContentSize() của chính sprite vừa dựng chứ không từ một
-     * bảng kích thước: bảng số và ảnh sẽ lệch nhau ngay lần thay đồ hoạ đầu tiên,
-     * và lúc đó vùng va chạm vẫn tính theo cỡ ô còn hình thì to nhỏ tuỳ ý.
-     * tw <= 0 nghĩa là giữ nguyên cỡ gốc, bên gọi tự lo (vạch chết co ngang riêng).
-     */
+    /** Sprite của frame `name`, co về bề ngang tw (tw <= 0: giữ cỡ atlas). */
     function _make(name, tw) {
-        var sp = new cc.Sprite(_path(name));
+        var f = _frame(name);
+        var sp = f ? new cc.Sprite(f) : new cc.Sprite();
         var w = sp.getContentSize().width;
         if (tw > 0 && w > 0) sp.setScale(tw / w);
         sp.__bqName = name;
@@ -122,36 +119,47 @@ var BQAssets = (function () {
     }
 
     /**
-     * Thay texture của một sprite đã có, giữ nguyên node và vị trí.
-     *
-     * Phải setTextureRect lại bằng tay: setTexture() không tự cập nhật khung cắt,
-     * nên nếu ảnh mới khác cỡ ảnh cũ thì sprite vẫn vẽ theo rect cũ, ra hình bị
-     * xén hoặc kéo giãn. Thoát sớm khi tên không đổi vì đây là đường chạy nóng —
-     * phần lớn cú chạm bóng không làm đổi bậc màu.
+     * Đổi frame của sprite đã có, giữ nguyên node, vị trí và tỉ lệ. Thoát sớm khi
+     * tên không đổi — đây là đường chạy nóng, phần lớn cú chạm không đổi bậc màu.
+     * Lật tam giác đặt lại sau setSpriteFrame cho chắc.
      */
-    function _swap(sp, name, tw) {
+    function _swap(sp, name, flip) {
         if (!sp || sp.__bqName === name) return;
-        var tex = cc.textureCache.addImage(_path(name));
-        if (!tex) return;
-        sp.setTexture(tex);
-        var w = tex.getPixelsWide(), h = tex.getPixelsHigh();
-        sp.setTextureRect(cc.rect(0, 0, w, h));
-        if (tw > 0 && w > 0) sp.setScale(tw / w);
+        var f = _frame(name);
+        if (!f) return;
+        sp.setSpriteFrame(f);
+        if (flip) { sp.setFlippedX(flip[0]); sp.setFlippedY(flip[1]); }
         sp.__bqName = name;
+    }
+
+    function _additive(sp) {
+        var tx = sp.getTexture && sp.getTexture();
+        var pm = tx && tx.hasPremultipliedAlpha && tx.hasPremultipliedAlpha();
+        sp.setBlendFunc(pm ? cc.ONE : cc.SRC_ALPHA, cc.ONE);
     }
 
     return {
 
-        /** Nạp toàn bộ ảnh rồi gọi cb. Gọi lại lần nữa thì trả về ngay. */
+        BG: BG,
+
+        /** Nạp atlas rồi gọi cb (đồng bộ: file đã nằm trên máy). */
         preload: function (cb) {
-            if (_ready) { if (cb) cb(); return; }
-            cc.loader.load(_allPaths(), function () {
-                _ready = true;
-                if (cb) cb();
-            });
+            _load();
+            _ready = true;
+            if (cb) cb();
         },
 
         isReady: function () { return _ready; },
+
+        /** Rời hẳn game: trả texture atlas + nền (BrickQuestGameScene.onExit). */
+        unload: function () {
+            try {
+                cc.spriteFrameCache.removeSpriteFramesFromFile(PLIST);
+                cc.textureCache.removeTextureForKey(ATLAS);
+                cc.textureCache.removeTextureForKey(BG);
+            } catch (e) { cc.log('BQAssets.unload: ' + e); }
+            _ready = false;
+        },
 
         /**
          * Khai báo bề ngang một ô lưới lúc chạy. Gọi TRƯỚC mọi makeSquare/makeTri,
@@ -168,7 +176,11 @@ var BQAssets = (function () {
         },
 
         makeTri: function (shape, colorIdx) {
-            return _make(_triName(shape, colorIdx), _blockTW);
+            var sp = _make(_triName(colorIdx), _blockTW);
+            var fl = _TRI_FLIP[_shape(shape)];
+            sp.setFlippedX(fl[0]);
+            sp.setFlippedY(fl[1]);
+            return sp;
         },
 
         /** kind ∈ 'laser_h' | 'laser_v' | 'bomb' | 'steel'. */
@@ -181,15 +193,20 @@ var BQAssets = (function () {
         },
 
         /**
-         * tier 1..5 là năm màu bóng đang bay; tier 0 trả về ảnh "bóng đã về đáy",
-         * dùng vẽ bệ phóng — nhìn khác bóng đang bay nên người chơi không nhầm
-         * cái bệ đứng yên với một quả bị kẹt.
+         * tier 1..5 là năm màu bóng sao đang bay (đổi theo lượt); tier 0 là quả
+         * bóng nằm chờ trên bệ — cùng hình bóng sao trắng-lam, bệ phóng là một
+         * sprite riêng (makePad) nằm dưới nó.
          */
         makeBall: function (tier) {
             var t = Math.round(tier || 0);
-            if (t <= 0) return _make('ball_out', BALL_TW);
+            if (t <= 0) t = 1;
             if (t > BALL_TIERS) t = BALL_TIERS;
             return _make('ball_' + t, BALL_TW);
+        },
+
+        /** Vòng cổng bệ phóng; on = false là bản tắt đèn (lúc đàn bóng đang bay). */
+        makePad: function (on) {
+            return _make(on === false ? 'pad_off' : 'pad', PAD_TW);
         },
 
         /** kind ∈ BQ_ITEM_KINDS ('plus' | 'ball3' | 'gem' | 'bolt'). */
@@ -206,18 +223,26 @@ var BQAssets = (function () {
             return false;
         },
 
-        // Vạch chết KHÔNG còn là sprite. bq_cutline.png là một mẩu nâu đặc, kéo
-        // giãn hết bề ngang sân thì thành một thanh gỗ liền khối nằm ngay trên bệ
-        // phóng, mắt đọc ra cái sàn thứ hai chứ không phải mức thua. Giờ lớp game
-        // tự vẽ nét đứt đỏ — xem _drawCutline bên BrickQuestGameLayer. File ảnh
-        // vẫn nằm trong res/BrickQuest, chưa xoá.
+        /**
+         * Mảnh hiệu ứng cộng sáng, cỡ atlas (bên gọi tự setScale):
+         * trail | beam | fence | ring | spark | glow | flash | shard_0..4.
+         * Mảnh vẽ trắng / nhạt nên setColor tô được theo màu gạch.
+         */
+        makeFx: function (name) {
+            var sp = _make(name, 0);
+            _additive(sp);
+            return sp;
+        },
+
+        /** Frame thô (cho node tự dựng sprite, vd. nền khung sân). */
+        frame: function (name) { return _frame(name); },
 
         setSquareTier: function (sp, colorIdx) {
-            _swap(sp, _sqName(colorIdx), _blockTW);
+            _swap(sp, _sqName(colorIdx), null);
         },
 
         setTriTier: function (sp, shape, colorIdx) {
-            _swap(sp, _triName(shape, colorIdx), _blockTW);
+            _swap(sp, _triName(colorIdx), _TRI_FLIP[_shape(shape)]);
         }
     };
 })();

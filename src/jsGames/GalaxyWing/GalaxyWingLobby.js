@@ -4,31 +4,26 @@
  *
  * Vì sao có sảnh (khác 13 game casual còn lại vào thẳng màn chơi): Galaxy Wing là
  * game duy nhất có KINH TẾ BỀN (coin + nâng cấp vĩnh viễn) và bộ GIỮ CHÂN (điểm
- * danh, nhiệm vụ). Sảnh là nơi những thứ đó sống — tiêu coin, điểm danh, xem
+ * danh, nhiệm vụ). Sảnh là nơi những thứ đó sống — tiêu coin, điểm danh, mở màn
  * nhiệm vụ — rồi mới bấm PLAY.
  *
  * Tích hợp KHÔNG đụng GUIs.js/xoay màn: GalaxyWingGameScene.onEnter dựng sảnh này
  * thay vì GameLayer. PLAY gọi scene.startGame() để hoán sang GameLayer. Nút LOBBY
  * ở màn kết ván chạy lại scene nên quay về đúng đây.
  *
- * CHROME dựng bằng ẢNH THẬT trích từ game gốc (GWUi: khung, nút, coin) — KHÔNG vẽ
- * tay bằng DrawNode nữa. Nền + tàu tiêu đề dùng lại GWBackground + sprite tàu thật.
+ * Giao diện (reskin 03/11, bố cục v3a 04/11) dựng theo mockup "boong mẫu hạm" anh
+ * duyệt: nền gl_bg.webp + các mảnh gl_* cắt từ tấm tách Codex, đặt theo toạ độ đo
+ * trên mockup (GL_* bên dưới). Không vẽ tay bằng DrawNode. Tàu tiêu đề = tấm hero
+ * (gw_hero_*) + drone thật của trận. Popup điểm danh vẫn dùng GWUi.
+ *
+ * v3a (04/11): bảng nhiệm vụ DAILY / AWARDS rời sảnh sang màn riêng
+ * (GalaxyWingMissions.js) — chủ dự án: "sảnh v2 chật quá ... phần daily/award làm 1
+ * gui khác, có button ở sảnh dẫn vào, hoàn thành thì có chấm đỏ ở nút, các nút ở
+ * sảnh tách ra cho dễ bấm". Sảnh còn: tàu to đung đưa, bảng 7 chỉ số HAI hàng, PLAY,
+ * UPGRADES | MISSIONS (chấm đỏ khi có quà chờ nhận), FREE POWER-UP.
  *
  * File này chứa cả popup điểm danh (GalaxyWingDaily) để cả cụm giữ-chân nằm một chỗ.
  */
-
-/**
- * Màu chữ đặt TRÊN nút xám (ui_btn_gray.png).
- *
- * Tấm nút xám là màu (131,139,164) — xám ngả xanh, khá SÁNG. Nhãn cũ để
- * (155,165,195) tức là cùng tông, chỉ nhạt hơn một chút: tỉ lệ tương phản khoảng
- * 1.3:1, chữ chìm nghỉm vào nền nút ("IN PROGRESS" bên nhiệm vụ ngày là chỗ lộ
- * nhất vì chữ dài mà cỡ nhỏ). Chữ TỐI trên nền sáng cho ~4.4:1, đọc được ngay,
- * và nhìn cũng đúng nghĩa "khắc chìm, chưa bấm được" — khỏi bị nhầm với nút
- * CLAIM chữ trắng trên nền xanh lá bên cạnh.
- */
-// (cc.color gọi được ngay ở tầng file: ngay dưới đây cũng đã gọi cc.Layer.extend)
-var GW_LBL_ON_GRAY = cc.color(38, 44, 68);
 
 /**
  * Bề ngang THÂN TÀU của cụm tàu tiêu đề trên sảnh, tính bằng điểm thiết kế.
@@ -47,6 +42,111 @@ var GW_LBL_ON_GRAY = cc.color(38, 44, 68);
  * chỉnh mỗi số này.
  */
 var GW_TITLE_SHIP_TW = 100;
+
+/**
+ * BỐ CỤC SẢNH THEO MOCKUP v4 (gw-reskin-art/v8/lobby_v4.png, 04/11 sáng). So với v3a: trời
+ * rộng hơn, logo hạ xuống DƯỚI hàng back / ví (không nằm kẹp giữa hai nút), cả cảnh boong
+ * lùi xuống, bảng chỉ số đổi chỗ (nhánh nhiều cấp HULL / RAPID / RECHARGE sang hàng 3 ô
+ * rộng), cụm nút gọn lại, dòng NEXT RUN hạ thấp cách nút quà.
+ *
+ * Mọi con số dưới đây là PIXEL trên tấm mockup 1024x1536 (gốc trên-trái, y đi
+ * xuống), đo thẳng trên ảnh bằng matchTemplate (v8/match_l3.py) — muốn dời một món
+ * thì so lại với mockup chứ đừng ước bằng mắt trên máy. _gx/_gy trong
+ * GalaxyWingLobby đổi sang điểm thiết kế.
+ *   GL_BOX   hộp [x, y, w, h] của từng mảnh (mảnh co theo bề ngang hộp)
+ *   GL_T     chữ động: [x, y, cao chữ HOA]
+ *   GL_PIPS  chấm cấp trong 7 ô của bảng chỉ số (2 hàng)
+ */
+var GL_DIR = 'res/GalaxyWing/';
+var GL_K = 500 / 1024;   // 1 px mockup = GL_K điểm thiết kế (mockup rộng đúng 500 điểm)
+
+// Font (GL_FONT_NUM / GL_FONT_TXT / GL_CAP) và gwFmtNum nằm ở GalaxyWingDefs.js.
+
+var GL_BOX = {
+    back:       [18, 11, 95, 95],
+    // gl_snd_on / gl_snd_off.webp — cùng bộ nút tròn với back (Codex 04/11). Đứng TRÁI ví, cùng tâm dọc với ví
+    // (anh 04/11: "cho nút sound ở sảnh sang bên cạnh slot coin, tránh bấm nhầm" — cạnh back thì bấm nhầm thoát)
+    snd:        [681, 8, 95, 95],
+    wallet:     [792, 13, 222, 85],
+    logo:       [225, 244, 563, 188],
+    bestline:   [282, 460, 455, 14],
+    stats:      [2, 818, 1021, 252],      // gl_stats.webp: khung 2 hàng + 7 ô (icon, tên in sẵn), chấm vẽ riêng
+    play:       [141, 1068, 743, 171],
+    upgrades:   [39, 1216, 468, 129],     // gl_upgrades2.webp (mảnh gồm lề đệm 6)
+    missions:   [518, 1219, 467, 129],    // gl_missions.webp
+    dot:        [910, 1226, 42, 42],      // gx_dot.webp — chấm đỏ góc trên-phải nút MISSIONS
+    power:      [198, 1336, 614, 92],
+    dash_l:     [130, 1462.5, 62, 11],
+    dash_r:     [832, 1462.5, 62, 11]
+};
+
+// tàu tiêu đề: tâm + bề ngang thân tàu trên mockup
+var GL_SHIP = { x: 512, y: 615, w: 320 };
+
+// mốc các cụm cho _gy: tâm + mép dưới bảng chỉ số (đi theo nền), tâm khoảng từ mép
+// dưới bảng tới đáy mockup (cụm nút canh giữa khoảng đó)
+var GL_GRP = { stats: 944, statsBot: 1070, mid: 1303 };
+
+// Cụm nút (mép trên PLAY .. đáy dòng NEXT RUN, px mockup). Màn dài hơn mockup thì khoảng
+// dưới bảng chỉ số cao hơn hẳn cụm nút (anh 04/11: "dãy button thừa hơi nhiều diện tích"):
+// cụm phóng tới GL_MID_MAX lần (khoảng trống còn lại ≈ 45% cụm); phần trời dư đã dồn lên trên logo.
+var GL_MID_SPAN = [1068, 1475];
+var GL_MID_MAX = 1.04;   // hàng UPGRADES | MISSIONS rộng 946 px mockup: 1.04 là kịch bề ngang 500 điểm
+
+// Màn dài hơn mockup (anh 04/11 chiều: "phần bầu trời lại hơi nhiều, chỉnh cho bớt lại 1 chút và đặt logo lên cao
+// hơn, các button có thêm không gian để giãn cách ra"):
+//  • GL_SKY_CUT phần chiều cao dư (so với 750) bị cắt khỏi TRỜI: nền + logo + cảnh boong nhích lên, nền phóng thêm
+//    cho vẫn kín đáy màn (_lift, _gsyL);
+//  • cụm nút giãn KHOẢNG CÁCH giữa các nút (tâm) tới GL_MID_SPREAD lần, sao cho cụm chiếm ~GL_MID_FILL khoảng dưới
+//    bảng chỉ số; cỡ nút vẫn tối đa GL_MID_MAX (hàng UPGRADES | MISSIONS đã kịch bề ngang).
+var GL_SKY_CUT = 0.2;
+// Logo + BEST (anh 04/11 tối: "Logo đẩy cao hơn, giờ đang thấp"): neo theo MÉP TRÊN ở đúng chỗ mockup, màn dài hơn
+// 750 thì nhích lên thêm GL_LOGO_RISE điểm mỗi điểm dư (20:9: ~29 điểm) — vẫn dưới hàng back / sound / ví.
+var GL_LOGO_RISE = 0.08;
+var GL_MID_SPREAD = 1.4, GL_MID_FILL = 0.8;
+
+var GL_T = {
+    wallet:   [937, 55, 26],
+    coinIcon: [836, 55],                 // xu trong ví = đích bầy xu bay về
+    // BEST line: [tâm x cả dòng, y, cao chữ, cao số, khe chữ->số, khe số->WINS]
+    best:     [508, 441, 17.5, 23.5, 14, 44],
+    caption:  [512, 1463, 20]
+};
+
+// Chấm cấp trong 7 ô (thứ tự GL_PIPS_ORDER: 4 ô hàng trên, 3 ô hàng dưới).
+// Mockup vẽ 5 chấm mỗi ô, canh TRÁI dưới tên: cells = [tâm chấm đầu, tâm chấm cuối xa
+// nhất còn lọt ô]. Nhánh nhiều cấp hơn 5 (HULL 8, RAPID 6) khép khoảng chấm cho lọt
+// tới chấm cuối, chấm co theo; nhánh ít cấp giữ đúng bước mockup.
+var GL_PIPS = [
+    { y: 908.5,  pitch: 22.5, d: 18.5, cells: [[144.5, 240], [398, 482], [634.5, 722], [878, 966]] },
+    { y: 1010.5, pitch: 25.5, d: 20,   cells: [[185, 322], [507, 645], [832, 966]] }
+];
+// thứ tự ô trên bảng v4 (khác GWProfile.UP_ORDER): CANNON DRONE LIVES MAGNET / HULL RAPID RECHARGE
+var GL_PIPS_ORDER = ['gun', 'drone', 'lives', 'magnet', 'hp', 'fire', 'ult'];
+
+// vệt sáng lướt nút PLAY: độ mờ (0..255), cao vệt / cao nút, thời gian lướt, nghỉ giữa hai lượt
+var GL_SHINE = { op: 110, h: 1.3, t: 0.9, wait: 2.8 };
+
+// dòng chú thích dưới nút quà (v3a): chữ Russo nghiêng như mockup, 2 cách sau dấu hai
+// chấm và giữa các món, 1 cách giữa "+1" và tên món
+var GL_CAPTION_BOOST = 'NEXT RUN:  +1 GUN  +1 DRONE  +1 SHIELD';
+
+// Cheat cho anh test (03/11, như Skewer Sort / Monster Catch / Dragon Castle): CHỈ hiện ở
+// gói test. Chuỗi gói lấy từ NativeUtils.getPackageNameJS nướng cứng trong JS, nên bản app
+// khác dùng chung phần game CDN không bao giờ thấy nút. Khác GW_CHEAT (Defs) — cờ dev sửa
+// tay trong code, cái này là nút bấm trên máy.
+var GW_CHEAT_PKGS = ['com.app.test', 'com.app.test.portrait'];
+var GW_CHEAT_COINS = 10000;
+function gwCheatOn() {
+    var pkg = typeof NativeUtils !== 'undefined' && NativeUtils.getPackageNameJS ? NativeUtils.getPackageNameJS() : '';
+    return GW_CHEAT_PKGS.indexOf(pkg) >= 0;
+}
+// Nút CHEAT dưới nút back (px mockup) + bảng cheat GWPop (cùng hệ toạ độ GW_POP).
+var GL_CHEAT_BTN = [16, 112, 100, 44];
+// 5 nút (05/11 thêm FULL BOOSTERS / UNLOCK ALL STAGES / RESET ALL DATA): nút thấp hơn, cách nhau 145, khung kéo dài.
+var GW_POP_CHEAT = { frame: [300, 1370], lamps: [835], title: [400, 60], sub: [476, 24],
+                     btnX: 512, btnY0: 590, btnDy: 145, btnW: 660, btnH: 125, btnTxt: 34 };
+
 
 var GalaxyWingLobby = cc.Layer.extend({
 
@@ -95,8 +195,8 @@ var GalaxyWingLobby = cc.Layer.extend({
         // Cần cả art game (tàu tiêu đề, nền) lẫn art UI (khung/nút) nạp xong.
         GWAssets.preload(function () {
             GWUi.preload(function () {
-                self._bg = new GWBackground(self._W, self._H0, 1);
-                self.addChild(self._bg, -50);
+                // Nền sảnh là TẤM boong mẫu hạm vẽ theo mockup (gl_bg.webp, dựng
+                // trong _glSetup), không còn dải sao cuộn GWBackground của bàn chơi.
                 self._buildUI();
                 if (GWProfile.dailyStatus().canClaim) {
                     // Đợi sảnh trượt vào xong mới bật popup. Bật cùng lúc thì hai
@@ -134,119 +234,89 @@ var GalaxyWingLobby = cc.Layer.extend({
     onEnter: function () {
         this._super();
         MyGameAds.getInstance().hideBanner();
+        // nhạc sảnh (bản đồ / nâng cấp / nhiệm vụ là lớp phủ trên sảnh: cùng bài); từ ván về thì nhạc trận hạ dần
+        GalaxyWingSoundEngine.music('lobby');
     },
 
     // ── dựng lại chrome (gọi lúc mở và sau khi coin/nhiệm vụ đổi) ────────
+    //
+    // RESKIN 03/11 — sảnh dựng theo mockup 6 "boong mẫu hạm" anh duyệt
+    // (gw-reskin-art/lobby/ref_l6.png, 1024x1536). Mọi toạ độ trong GL_* là PIXEL
+    // MOCKUP, đổi sang điểm thiết kế bằng _gx/_gy (xem _glSetup). Mảnh = tấm Codex
+    // nền trong suốt cắt bằng lobby/cut.py; chữ động (coin, BEST, nhiệm vụ, tiến
+    // độ) vẽ bằng font, chữ cố định (logo, PLAY, tab, tên 7 chỉ số...) nằm sẵn
+    // trong ảnh.
     _buildUI: function () {
-        var W = this._W, H = this._H;
+        var W = this._W;
         this._uiChrome.removeAllChildren();
         this._uiTxt.removeAllChildren();
         this._hit = [];
         this._bands = [];
-        // Con tàu "vừa lên đời" của _upgradeTitleShip nằm THẲNG trên layer chứ
-        // không trong chrome, nên hai dòng dọn ở trên không với tới. Không gỡ ở
-        // đây thì nó chồng lên con tàu vừa dựng lại — hai cái tàu đè nhau.
         if (this._shipSwap) { this._shipSwap.removeFromParent(); this._shipSwap = null; }
         this._shipSwapped = false;
 
-        // Ví bám số thật, TRỪ khi đang có bầy xu trên đường bay: lúc đó số phải
-        // đứng yên chờ xu tới (xem _coinLand). Không có nhánh này thì mọi lần
-        // dựng lại khác — đóng màn UPGRADES sau khi tiêu coin chẳng hạn — sẽ để
-        // lại con số cũ trên ví cho tới lần nhận thưởng kế tiếp.
-        // Cú bò số đang chạy dở thì bỏ: nhãn cũ sắp bị gỡ, mà cú bò ghim theo
-        // đích tính từ trước — để nó chạy tiếp trên nhãn mới là kéo ngược con
-        // số về giá trị cũ ngay sau khi _buildUI vừa in số thật lên.
         this._coinRoll = null;
         if (!this._coinPending) this._coinShown = GWProfile.coins();
 
-        // ── băng 1: ví + nút back, trượt xuống từ mép trên ──
+        this._glSetup();
+
+        // ví + nút back
         this._band(0, -70);
-        // ví coin, góc trên phải: pill viền + xu thật + số
-        var wPill = this._pill(W - 150, H - 52, 140, 38);
-        var wCoin = this._coin(W - 130, H - 33, 26);
-        this._coinLbl = this._text('' + this._coinShown, W - 112, H - 33, 18,
-            cc.color(255, 230, 150), 0);
-        // Ba mảnh của ví + chỗ đứng gốc của từng mảnh, để _shakeWallet giật rồi
-        // trả về đúng chỗ. Phải ghi lại toạ độ chứ không đọc lúc giật: giật bằng
-        // moveBy, mà bấm nhận thưởng hai lần liên tiếp thì cú giật sau bắt đầu
-        // lúc cú trước còn dở dang, đọc chỗ đứng lúc đó là ghim luôn cái lệch.
+        this._glGroup('top');
+        this._glPut('back', GL_BOX.back);
+        this._glHit(GL_BOX.back, 'back');
+        // bật / tắt CẢ nhạc lẫn tiếng (anh 04/11): hai tấm chồng nhau, đổi bằng ẩn / hiện
+        this._sndPic = [this._glPut('snd_on.webp', GL_BOX.snd), this._glPut('snd_off.webp', GL_BOX.snd)];
+        this._showSnd();
+        this._glHit(GL_BOX.snd, 'snd');
+        if (gwCheatOn()) this._buildCheatButton();
+        var wl = this._glPut('wallet', GL_BOX.wallet);
+        this._coinLbl = this._glText(gwFmtNum(this._coinShown), GL_T.wallet, GL_FONT_NUM,
+            cc.color(255, 226, 140), 0.5);
+        this._coinTarget = cc.p(this._gx(GL_T.coinIcon[0]), this._gy(GL_T.coinIcon[1]));
         this._wallet = [
-            { n: wPill,         x: W - 150, y: H - 52 },
-            { n: wCoin,         x: W - 130, y: H - 33 },
-            { n: this._coinLbl, x: W - 112, y: H - 33 }
+            { n: wl,            x: wl.getPositionX(),            y: wl.getPositionY() },
+            { n: this._coinLbl, x: this._coinLbl.getPositionX(), y: this._coinLbl.getPositionY() }
         ];
-        // nút back (icon vuông)
-        this._backButton(30, H - 34, 44);
 
-        // ── băng 2: tên game + tàu, trượt xuống từ trên, chậm hơn một nhịp ──
+        // logo + BEST / WINS: đi theo NỀN (giữa bầu trời, trên đường chân trời) — màn dài
+        // hơn mockup thì khoảng trời giữa hàng back / ví và logo rộng thêm, logo không bao
+        // giờ kẹp giữa hai nút như v3a
         this._band(0, -110);
+        this._glGroup('logo', GL_BOX.logo[1] + GL_BOX.logo[3] / 2);
+        this._glPut('logo', GL_BOX.logo, Math.min(this._gsy, 1.12));
+        this._glPut('bestline', GL_BOX.bestline);
+        this._glBestLine();
 
-        // TÊN GAME TRÊN, TÀU DƯỚI. Bản cũ ngược lại: con tàu treo sát mép trên
-        // rồi tên game nằm dưới nó. Đọc theo lối tự nhiên trên xuống thì thứ
-        // đầu tiên đập vào mắt phải là tên game — nó nói mình đang ở đâu; con
-        // tàu là nội dung, đứng dưới cái tên và được nhìn kỹ hơn.
-        //
-        // Cỡ 26 chứ không phải 30: "GALAXY SHOOTER" dài hơn "GALAXY WING" ba chữ,
-        // mà Orbitron là font chữ vuông rất rộng - để 30 là hai đầu chạm mép màn
-        // trên máy 500 điểm thiết kế.
-        this._text('GALAXY SHOOTER', W * 0.5, H - 70, 26, cc.color(255, 220, 120), 0.5, GW_FONT_TITLE);
-        this._text('BEST  ' + GWProfile.best() + '     WINS  ' + GWProfile.wins(),
-            W * 0.5, H - 98, 14, cc.color(170, 200, 255), 0.5);
-
-        // ── ĐO NGƯỢC TỪ ĐÁY MÀN LÊN ────────────────────────────────────────
-        // Bố cục cũ đo XUÔI từ đỉnh xuống rồi lấy phần thừa nhét vào bảng nhiệm
-        // vụ, nên bảng đó phình tới 373 điểm (gần nửa màn) trong khi con tàu —
-        // thứ đáng nhìn nhất sảnh — bị ép vào khe 99 điểm. Đo ngược thì bảng
-        // nhiệm vụ nhận đúng phần nó cần, mọi khe hở là con số cố tình, và chỗ
-        // dôi ra dồn hết lên cụm tàu.
-        //
-        // Chuỗi khe từ dưới lên (máy 500x889): bảng 12..300, hở 20, cụm BOOST
-        // (nút + dòng chú thích) 320..385, hở 22, UPGRADES 407..455, hở 22,
-        // PLAY 477..555, hở 24, dải trang bị 579..635, hở 17, cụm tàu, hở 17,
-        // đáy dòng BEST ở 784. Đổi một khe là phải chạy lại cả chuỗi.
-        var missY = 12, missH = 288;
-        var boostY = missY + missH + 20 + 41 + 24;   // 41 = chỗ dòng chú thích dưới nút
-        var eqY    = boostY + 24 + 22 + 24;
-        var midY   = eqY + 24 + 22 + 39;
-        var loadY  = midY + 39 + 24;
-
-        // Cụm tàu ngồi GIỮA khe còn lại giữa dòng BEST và dải trang bị. Tính chứ
-        // không ghim số: khe này là phần dôi ra của cả chuỗi trên, màn cao thấp
-        // khác nhau thì nó co giãn theo, mà tàu vẫn luôn cân giữa khe.
-        var shipLo = loadY + 56, shipHi = H - 98 - 7;
-        this._shipPos = cc.p(W * 0.5, (shipLo + shipHi) / 2);
-        this._shipGroup = this._buildTitleShip(this._shipPos.x, this._shipPos.y,
-            GW_TITLE_SHIP_TW, false);
+        // tàu tiêu đề đậu trên đường phóng (đi cùng nền nên phóng theo chiều dọc màn)
+        this._glGroup('scene', GL_SHIP.y);
+        var tw = GL_SHIP.w * GL_K * Math.min(this._gsyL, 1.25);
+        this._shipTw = tw;
+        this._shipPos = cc.p(this._gx(GL_SHIP.x), this._gy(GL_SHIP.y));
+        this._shipGroup = this._buildTitleShip(this._shipPos.x, this._shipPos.y, tw, false);
         this._chromeAdd(this._shipGroup);
 
-        // ── băng 3: dải trang bị, trượt vào từ mép trái ──
+        // bảng 7 chỉ số hai hàng (đi theo nền: ngồi ngay dưới gờ đường phóng)
         this._band(-W, 0);
+        this._glGroup('scene', GL_GRP.stats);
+        this._glPut('stats.webp', GL_BOX.stats);
+        this._glPips();
 
-        // Dải TRANG BỊ ĐANG CÓ, ngay dưới tiêu đề. Trước đây sảnh không nói gì về
-        // đồ của người chơi — muốn biết mình đang có súng cấp mấy, mấy drone, mấy
-        // mạng thì phải mở màn UPGRADES ra xem. Giờ nhìn thẳng ở sảnh.
-        this._buildLoadout(14, loadY, W - 28, 56);
-
-        // ── băng 4: cụm nút chính, trượt vào từ mép phải ──
+        // PLAY / UPGRADES | MISSIONS / FREE POWER-UP
         this._band(W, 0);
-
-        // PLAY (tấm nút lớn) + UPGRADES + BOOST giữa màn. Ba chỗ đứng đã tính ở
-        // trên theo chuỗi khe đo ngược từ đáy.
-        var cx = W * 0.5;
-        this._pulsePlay(
-            this._button('play', cx, midY, 280, 78, 'PLAY', cc.color(255, 255, 255), 'play', 30));
-        this._button('blue', cx, eqY, 260, 48, 'UPGRADES', cc.color(235, 245, 255), 'equip', 20);
-
-        // Nút BOOST: xem quảng cáo để vào ván với súng cao hơn + 1 drone + khiên.
-        // Chừa thêm chỗ phía dưới cho dòng chú thích nói rõ đổi được cái gì.
-        this._boostPos = cc.p(cx, boostY);   // đích cho bầy item bay về sau khi xem ads
-        this._buildBoostButton(cx, boostY, 260, 48);
-
-        // ── băng 5: bảng nhiệm vụ, đẩy lên từ mép dưới ──
-        this._band(0, -260);
-
-        // bảng nhiệm vụ hàng ngày, phần dưới màn
-        this._buildMissions(14, missY, W - 28, missH);
+        this._glGroup('mid');
+        var playBtn = this._glButton('play', GL_BOX.play, 'play');
+        this._pulsePlay(playBtn);
+        this._playShine(playBtn);
+        this._glButton('upgrades2.webp', GL_BOX.upgrades, 'equip');
+        this._glButton('missions.webp', GL_BOX.missions, 'missions');
+        // chấm đỏ: còn nhiệm vụ hôm nay / mốc thành tựu đủ mà chưa nhận (đi theo tâm nút MISSIONS)
+        if (GalaxyWingMissions.claimable() > 0) {
+            this._glGroup('mid', GL_BOX.missions[1] + GL_BOX.missions[3] / 2);
+            this._glDot(GL_BOX.dot);
+            this._glGroup('mid');
+        }
+        this._buildBoostButton();
 
         this._band(0, 0);   // đóng băng cuối: từ đây addChild lại về thẳng lớp gốc
         this._playIntro();
@@ -317,383 +387,275 @@ var GalaxyWingLobby = cc.Layer.extend({
     },
 
     /**
-     * Dải "đang có gì": mỗi nhánh nâng cấp một ô — tên nhánh + dãy chấm cấp +
-     * Lv n/max.
-     *
-     * Cùng nguồn số với màn UPGRADES (GWProfile.upLevel/upMax) chứ không chép
-     * sang bảng riêng — hai bảng rời nhau thì có ngày sảnh khoe cấp 3 trong khi
-     * ván chơi thật sự chạy cấp 2.
-     *
-     * Số ô và số chấm mỗi ô đều đọc từ bảng nâng cấp, nên hàm này KHÔNG được
-     * chốt cứng con số nào: thêm một nhánh (hay nới trần một nhánh) là ô hẹp
-     * lại, mà dãy chấm rộng 11 điểm một chấm thì chỉ riêng HULL 8 cấp đã ăn
-     * lấn sang ô bên cạnh. Cỡ chấm co theo ô, chỉ co chứ không phình - ô rộng
-     * thì giữ nguyên nét cũ.
+     * Quy đổi mockup -> màn. Mockup 2:3 (500 x 750 điểm) còn màn 9:16 / 20:9 cao
+     * hơn: nền phủ kín theo chiều cao (co H/1536, thừa hai mép bên thì cắt), mọi
+     * mảnh đặt theo TÂM đã giãn dọc cùng tỉ lệ đó nên vẫn nằm đúng chỗ trên nền
+     * (dải chỉ số ngồi trên gờ máy phóng, nút trên vách thép), còn CỠ mảnh giữ
+     * nguyên như mockup — không phình theo màn dài. Màn thấp hơn mockup (máy
+     * tính bảng 4:3) thì co cả cỡ lẫn khoảng cách.
      */
-    _buildLoadout: function (x, y, w, h) {
-        this._panelDark(x, y, w, h);
-
-        var order = GWProfile.UP_ORDER;
-        var n = order.length;
-        var cw = w / n;
-        var dots = new cc.DrawNode();
-
-        var widest = 1;
-        for (var m = 0; m < n; m++) {
-            widest = Math.max(widest, GWProfile.upMax(order[m]));
-        }
-        var gap = Math.min(11, (cw - 12) / Math.max(1, widest - 1));
-        var dotR = Math.max(2, Math.min(4, gap * 0.38));
-
-        for (var i = 0; i < n; i++) {
-            var key = order[i];
-            var lv = GWProfile.upLevel(key);
-            var max = GWProfile.upMax(key);
-            var cx = x + cw * (i + 0.5);
-
-            this._text(GWProfile.UP[key].label, cx, y + h - 15, 11,
-                lv > 0 ? cc.color(255, 220, 140) : cc.color(145, 158, 190), 0.5);
-
-            // dãy chấm cấp, căn giữa ô (chỉ báo phẳng — cùng kiểu thanh nhiệm vụ)
-            var dx = cx - (max - 1) * gap / 2;
-            for (var d = 0; d < max; d++) {
-                dots.drawDot(cc.p(dx + d * gap, y + h - 33), dotR,
-                    d < lv ? cc.color(255, 210, 90) : cc.color(58, 68, 98));
+    _glSetup: function () {
+        this._gsy = this._H / 750;
+        this._gsu = Math.min(1, this._gsy);
+        this._lift = Math.max(0, this._H - 750) * GL_SKY_CUT;
+        this._gsyL = (this._H + this._lift) / 750;
+        var k = GL_K, sb = this._glSb();
+        var ch = (GL_MID_SPAN[1] - GL_MID_SPAN[0]) * k * this._gsu;
+        this._gms = Math.max(1, Math.min(GL_MID_MAX, sb / (ch * 1.45)));
+        this._gmy = Math.max(this._gms, Math.min(GL_MID_SPREAD, sb * GL_MID_FILL / ch));
+        if (!this._glBg) {
+            var bg = new cc.Sprite(GL_DIR + 'gl_bg.webp');
+            var cs = bg.getContentSize();
+            if (cs.width > 0) {
+                bg.setScale(Math.max(this._W / cs.width, (this._H + this._lift) / cs.height));
+                bg.setAnchorPoint(cc.p(0.5, 1));
+                bg.setPosition(this._W * 0.5, this._H + this._lift);
             }
-
-            this._text(lv + '/' + max, cx, y + 11, 11,
-                lv >= max ? cc.color(150, 230, 150) : cc.color(170, 190, 225), 0.5);
+            this.addChild(bg, -50);
+            this._glBg = bg;
         }
-        this._chromeAdd(dots);
+    },
+
+    _gx: function (xm) { return this._W * 0.5 + (xm - 512) * this._gs(); },
+
+    /** px mockup -> điểm của cụm đang dựng (cụm nút 'mid' phóng thêm _gms trên màn dài). */
+    _gs: function () {
+        return GL_K * this._gsu * (this._gm && this._gm.mode === 'mid' ? this._gms : 1);
     },
 
     /**
-     * Nút đổi quảng cáo lấy quà vào ván. Ba trạng thái, và MỖI trạng thái đều có
-     * một dòng chú thích ngay dưới nói rõ đổi được cái gì.
-     *
-     * Chữ "BOOST" trần không nói lên điều gì: người chơi bấm, ngồi xem hết quảng
-     * cáo, rồi quay lại một cái nút đổi màu mà không biết mình vừa nhận được gì.
-     * Nay nhãn gọi thẳng tên món hàng và dòng dưới liệt kê đúng ba thứ GameLayer
-     * thật sự phát trong `_applyLaunchBoost`.
+     * y mockup -> y màn, theo CỤM đang dựng (_glGroup). Trong một cụm khoảng
+     * cách giữ đúng mockup (co _gsu như cỡ mảnh), chỉ chỗ đứng của cả cụm đổi
+     * theo màn — giãn đều mọi toạ độ theo chiều cao thì trên máy 20:9 các hàng
+     * nhiệm vụ toác xa nhau còn khung bảng thì không dài ra.
+     *   'top'    neo mép trên (ví, back, logo, BEST)
+     *   'scene'  điểm neo a đi theo NỀN (nền phủ theo chiều cao, co _gsy):
+     *            tàu đậu trên đường phóng, dải chỉ số ngồi trên gờ boong
+     *   'mid'    cụm nút: canh giữa khoảng từ mép dưới bảng chỉ số tới đáy màn
+     *   'bottom' neo mép dưới
+     * Màn đúng tỉ lệ mockup (2:3) thì bốn kiểu ra cùng một kết quả = mockup.
      */
-    _buildBoostButton: function (cx, cy, w, h) {
-        var capY = cy - h / 2 - 11;
-        if (GWProfile.hasLaunchBoost()) {
-            // XÁM chứ không xanh lá. Nhận xong thì nút này hết việc, mà cả sảnh
-            // đang theo đúng một quy ước: xám = không bấm được nữa (tab AWARDS
-            // lúc đang đóng, nút mua lúc thiếu xu). Để xanh lá thì nó thành thứ
-            // nổi nhất màn hình trong khi nó là thứ DUY NHẤT không bấm được —
-            // người chơi bấm đi bấm lại chờ một cái gì đó xảy ra.
-            //
-            // Chữ vẫn xanh nhạt trên nền xám: xám tuyền đọc ra "chưa tới lượt",
-            // mà đây là trạng thái ĐÃ CÓ HÀNG, phải đọc ra tin tốt.
-            this._button('gray', cx, cy, w, h, 'POWER-UP READY', cc.color(150, 222, 168), null, 17);
-            this._text('NEXT RUN:  +1 GUN   +1 DRONE   +1 SHIELD', cx, capY, 11,
-                cc.color(150, 225, 165), 0.5);
-            return;
-        }
-        if (MyGameAds.getInstance().isRewardedForRewardReady()) {
-            // Nhãn để trống rồi vẽ đè bằng _adText: nhãn của _button là chữ
-            // trần, muốn có icon đứng trước thì phải là một cụm hai món.
-            // Có icon rồi nên dòng dưới bỏ luôn tiền tố "WATCH AD:" —
-            // nói hai lần cùng một việc chỉ tổ dài dòng.
-            this._button('gold', cx, cy, w, h, '', cc.color(255, 255, 255), 'boost', 18);
-            this._adText('FREE POWER-UP', cx, cy, 18, cc.color(255, 255, 255));
-            this._text('+1 GUN   +1 DRONE   +1 SHIELD', cx, capY, 11,
-                cc.color(255, 215, 130), 0.5);
-        } else {
-            this._button('gray', cx, cy, w, h, 'FREE POWER-UP', cc.color(170, 176, 195), null, 18);
-            this._text('AD NOT READY YET - COME BACK IN A MOMENT', cx, capY, 11,
-                cc.color(135, 145, 175), 0.5);
-        }
+    _glGroup: function (mode, a) { this._gm = { mode: mode, a: a }; },
+
+    /** Khoảng từ mép dưới bảng chỉ số tới đáy màn (điểm) — chỗ của cụm nút 'mid'. */
+    _glSb: function () {
+        var G = GL_GRP, k = GL_K;
+        return this._H + this._lift - G.stats * k * this._gsyL - (G.statsBot - G.stats) * k * this._gsu;
     },
 
     /**
-     * Cụm dưới sảnh, HAI TAB dùng chung một tấm panel: nhiệm vụ hàng ngày và
-     * thành tựu vĩnh viễn.
-     *
-     * Tab chứ không phải panel thứ hai vì sảnh đã kín: tàu + tên + trang bị +
-     * PLAY + UPGRADES + BOOST đã ăn hết nửa trên, chỗ trống duy nhất còn lại là
-     * đúng ô này. Nhét thêm một bảng nữa là bóp cả hai xuống còn vài dòng chữ
-     * không đọc nổi trên máy nhỏ.
+     * 'mid': tâm từng mảnh giãn _gmy (khoảng cách giữa các nút), cỡ mảnh co _gms. Mảnh con gắn vào một nút (chấm
+     * đỏ của MISSIONS) thì _glGroup('mid', tâm nút): giãn theo tâm nút, lệch so với nút co _gms như cỡ nút.
      */
-    _buildMissions: function (x, y, w, h) {
-        // Dựng lại bảng là mất khung cắt cũ (_buildUI đã removeAllChildren), nên
-        // trạng thái cuộn phải chết theo. Giữ lại là _setMissionScroll sờ vào
-        // node đã bị gỡ -> "Invalid Native Object".
-        this._msScroll = null;
-
-        // panel nền cho cả cụm
-        this._panel(x, y, w, h);
-
-        if (this._tab !== 'awards') this._tab = 'daily';
-        var awards = this._tab === 'awards';
-
-        // Hai tab thế chỗ dòng tiêu đề cũ. Tab đang mở dùng art xanh, tab kia xám —
-        // cùng quy ước "xám = chưa/không dùng được" mà cả sảnh đang dùng.
-        // th phải LỚN HƠN 2*14: viền 9-slice của ui_btn_*.png là 14 px mỗi bên
-        // (xem bảng UI trong GalaxyWingUi.js), thấp hơn thế là hai viền chồng nhau.
-        var tw = (w - 36) / 2, th = 32, ty = y + h - 21;
-        this._button(awards ? 'gray' : 'blue', x + 12 + tw / 2, ty, tw, th, 'DAILY',
-            awards ? cc.color(165, 175, 200) : cc.color(255, 235, 170), awards ? 'tabDaily' : null, 15);
-
-        var nClaim = GWProfile.achiClaimable();
-        this._button(awards ? 'blue' : 'gray', x + w - 12 - tw / 2, ty, tw, th,
-            'AWARDS' + (nClaim > 0 ? '  (' + nClaim + ')' : ''),
-            awards ? cc.color(255, 235, 170) : (nClaim > 0 ? cc.color(255, 215, 130)
-                                                           : cc.color(165, 175, 200)),
-            awards ? null : 'tabAwards', 15);
-
-        var items = awards ? GWProfile.achievements() : GWProfile.missions();
-        var n = items.length;
-        if (!n) return;
-
-        // HÀNG CAO CỐ ĐỊNH, thừa thì cuộn — không giãn cho đầy panel như bản cũ.
-        // Bản cũ chia đều chiều cao panel cho số dòng, nên tab DAILY (3 dòng) có
-        // dòng cao 72 còn tab AWARDS (4 dòng) chỉ còn 52: đổi tab một cái là cả
-        // bảng nhảy cỡ, đọc ra như hai bảng khác nhau. Cố định 62 thì hai tab
-        // giống hệt nhau, và dòng thứ tư ló nửa người ra ở mép dưới — đúng cái
-        // tín hiệu "còn nữa, kéo đi" mà thanh cuộn nào cũng cần.
-        var top  = y + h - 44;
-        var winLo = y + 10, winH = top - winLo;
-        var rowH = 62, gap = 12, pitch = rowH + gap;
-        var contentH = n * pitch - gap;
-        var maxOff = Math.max(0, contentH - winH);
-
-        // Chỉ dựng khung cắt khi THẬT SỰ tràn. Layout cắt bằng scissor là một lần
-        // đổi trạng thái GL cho mỗi lần vẽ; tab DAILY không tràn thì không đáng.
-        var host = null;
-        if (maxOff > 0) {
-            var clip = new ccui.Layout();
-            clip.setContentSize(w, winH);
-            clip.setPosition(x, winLo);
-            clip.setClippingEnabled(true);
-            clip.setClippingType(ccui.Layout.CLIPPING_SCISSOR);
-
-            // Hai node con giữ nguyên hai tầng sâu chrome/chữ của _band, và cả hai
-            // lùi về (-x,-winLo) để BÊN TRONG khung vẫn là toạ độ màn hình. Nhờ
-            // vậy _missionRow/_awardRow không phải biết mình đang bị cắt, và ô bấm
-            // (_hit, ghi theo toạ độ màn hình) khớp luôn ở vị trí cuộn 0.
-            var inChrome = new cc.Node(), inTxt = new cc.Node();
-            inChrome.setPosition(-x, -winLo);
-            inTxt.setPosition(-x, -winLo);
-            clip.addChild(inChrome, 0);
-            clip.addChild(inTxt, 1);
-            this._chromeAdd(clip);
-
-            host = { clip: clip, chrome: inChrome, txt: inTxt };
+    _gy: function (ym) {
+        var k = GL_K, su = this._gsu, g = this._gm || { mode: 'top' };
+        if (g.mode === 'bottom') return (1536 - ym) * k * su;
+        if (g.mode === 'scene') return this._H + this._lift - g.a * k * this._gsyL - (ym - g.a) * k * su;
+        if (g.mode === 'logo') {
+            return this._H - (g.a * k * su - Math.max(0, this._H - 750) * GL_LOGO_RISE) - (ym - g.a) * k * su;
         }
-
-        var oldChrome = this._bandChrome, oldTxt = this._bandTxt;
-        if (host) { this._bandChrome = host.chrome; this._bandTxt = host.txt; }
-        var h0 = this._hit.length;
-
-        for (var i = 0; i < n; i++) {
-            var ry = top - i * pitch - rowH;
-            if (awards) this._awardRow(items[i], x + 12, ry, w - 24, rowH);
-            else        this._missionRow(items[i], i, x + 12, ry, w - 24, rowH);
+        if (g.mode === 'mid') {
+            var c = g.a === undefined ? ym : g.a;
+            var y = this._glSb() / 2 - (c - GL_GRP.mid) * k * su * this._gmy;
+            return y - (ym - c) * k * su * this._gms;
         }
+        return this._H - ym * k * su;
+    },
 
-        this._bandChrome = oldChrome;
-        this._bandTxt = oldTxt;
+    /** 'play' -> res/GalaxyWing/gl_play.png; 'stats.webp' -> gl_stats.webp (mảnh v3a là WebP). */
+    _glFile: function (name) {
+        return GL_DIR + 'gl_' + name + (name.indexOf('.') < 0 ? '.png' : '');
+    },
 
-        if (!host) return;
-
-        // Ghi chỗ đứng GỐC của từng ô bấm trong khung: cuộn chỉ cộng thêm độ lệch
-        // vào con số này chứ không dịch dồn, nếu không thì mỗi cú kéo lại làm tròn
-        // một lần và ô bấm trôi dần khỏi nút sau vài chục lần cuộn.
-        for (var k = h0; k < this._hit.length; k++) {
-            this._hit[k].msc = true;
-            this._hit[k].sy = this._hit[k].y;
-        }
-        this._msScroll = {
-            nodes: [host.chrome, host.txt], baseY: -winLo,
-            off: 0, maxOff: maxOff, lo: winLo, hi: top,
-            i0: h0, i1: this._hit.length
-        };
+    /** Chấm đỏ báo quà (gx_dot của màn nhiệm vụ) đập nhẹ — node bọc giữ tỉ lệ co của sprite. */
+    _glDot: function (box) {
+        var hold = new cc.Node();
+        hold.setPosition(this._gx(box[0] + box[2] / 2), this._gy(box[1] + box[3] / 2));
+        var sp = new cc.Sprite(GL_DIR + 'gx_dot.webp');
+        var cs = sp.getContentSize();
+        if (cs.width > 0) sp.setScale(box[2] * this._gs() / cs.width);
+        hold.addChild(sp);
+        this._chromeAdd(hold);
+        hold.runAction(cc.repeatForever(cc.sequence(
+            cc.scaleTo(0.35, 1.18).easing(cc.easeSineOut()),
+            cc.scaleTo(0.35, 1.0).easing(cc.easeSineIn()),
+            cc.delayTime(0.9))));
+        return hold;
     },
 
     /**
-     * Đưa bảng nhiệm vụ tới độ lệch cuộn `off` (0 = đầu bảng, maxOff = cuối).
-     *
-     * Kéo cả hai node trong khung cắt CHỨ KHÔNG kéo khung: khung là thứ định
-     * vùng được nhìn thấy, kéo nó là kéo luôn cái lỗ nhìn.
+     * Mảnh gl_<name> đặt vào hộp [x, y, w, h] của mockup, co theo bề ngang hộp
+     * (fit = true: co cho LỌT hộp cả hai chiều, giữ tỉ lệ — icon cao/thấp khác nhau).
      */
-    _setMissionScroll: function (off) {
-        var s = this._msScroll;
-        if (!s) return;
-        s.off = Math.max(0, Math.min(s.maxOff, off));
-        for (var i = 0; i < s.nodes.length; i++) {
-            s.nodes[i].setPositionY(s.baseY + s.off);
+    _glPut: function (name, box, mul, fit) {
+        var sp = new cc.Sprite(this._glFile(name));
+        var cs = sp.getContentSize();
+        if (cs.width > 0) {
+            var k = box[2] / cs.width;
+            if (fit) k = Math.min(k, box[3] / cs.height);
+            sp.setScale(k * this._gs() * (mul || 1));
         }
-        for (var k = s.i0; k < s.i1 && k < this._hit.length; k++) {
-            var b = this._hit[k];
-            if (b.msc) b.y = b.sy + s.off;
+        sp.setPosition(this._gx(box[0] + box[2] / 2), this._gy(box[1] + box[3] / 2));
+        this._chromeAdd(sp);
+        return sp;
+    },
+
+    /** Như _glPut nhưng kéo đúng cả hai chiều hộp — chỉ dùng cho tấm TRƠN (chip, nút không chữ). */
+    _glPutBox: function (name, box) {
+        var sp = new cc.Sprite(this._glFile(name));
+        var cs = sp.getContentSize();
+        if (cs.width > 0) {
+            sp.setScaleX(box[2] * this._gs() / cs.width);
+            sp.setScaleY(box[3] * this._gs() / cs.height);
         }
+        sp.setPosition(this._gx(box[0] + box[2] / 2), this._gy(box[1] + box[3] / 2));
+        this._chromeAdd(sp);
+        return sp;
     },
 
-    /**
-     * Một nhánh thành tựu. Cùng bố cục hàng với nhiệm vụ (nhãn trái, số phải,
-     * thanh dưới, nút bên phải) để mắt không phải học lại cách đọc khi đổi tab.
-     *
-     * Khác một chỗ: sau tên có dãy chấm đếm mốc — nhánh này còn mấy mốc nữa.
-     * Thiếu nó thì người chơi nhận xong mốc 1 thấy con số nhảy về 0 và tưởng
-     * mình vừa mất tiến độ, thay vì hiểu là đã sang mốc kế.
-     *
-     * Chấm chứ KHÔNG phải số La Mã "II/IV": Orbitron vẽ dấu gạch chéo thành nét
-     * xiên gần như dính liền với I và V, nên "I/IV" trên máy đọc ra thành một cục
-     * chữ vô nghĩa (đã thấy tận mắt trên BlueStacks). Chấm thì đọc được ngay, lại
-     * đúng cách thanh trang bị ngay phía trên đang đếm cấp — cùng một sảnh thì
-     * cùng một cách đếm.
-     */
-    _awardRow: function (it, x, y, w, h) {
-        this._panelDark(x, y, w, h);
-
-        var barX = x + 14, barW = w - 150;
-
-        // Cụm chữ + thanh bám TÂM hàng, không ghim vào hai mép nữa: hàng giờ tự
-        // giãn cho đầy panel, mà ghim mép thì hàng cao lên là giữa hở một băng đen
-        // còn chữ với thanh dạt về hai đầu. Hai số 12/16 giữ nguyên khoảng cách cũ
-        // ở hàng 52px, nên nhìn không khác gì trước khi giãn.
-        var txtY = y + h / 2 + 12;
-
-        var title = this._text(it.title, barX, txtY, 13,
-            it.done ? cc.color(255, 225, 150) : cc.color(230, 238, 255), 0);
-        this._text(it.maxed ? 'MAX' : (it.value + ' / ' + it.target), barX + barW, txtY, 12,
-            (it.done || it.maxed) ? cc.color(150, 230, 150) : cc.color(180, 200, 235), 1);
-
-        var barY = y + h / 2 - 16, barH = 6;
-        var bar = new cc.DrawNode();
-
-        // Dãy chấm bám ngay sau tên, nên phải đo tên đã dựng chứ không ước lượng:
-        // tên dài ngắn khác nhau (EXTERMINATOR và VETERAN lệch nhau cả trăm pixel).
-        var px = barX + title.getContentSize().width + 12;
-        for (var t = 0; t < it.total; t++) {
-            bar.drawDot(cc.p(px + t * 10, txtY), 3.5,
-                t < it.tier ? cc.color(255, 210, 90) : cc.color(58, 68, 98));
-        }
-        bar.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW, barY + barH), cc.color(34, 42, 64));
-        var r = it.maxed ? 1 : Math.max(0, Math.min(1, it.value / it.target));
-        bar.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW * r, barY + barH),
-            (it.done || it.maxed) ? cc.color(120, 220, 130) : cc.color(90, 160, 235));
-        this._chromeAdd(bar);
-
-        var bw = 108, bh = Math.min(44, h - 14), bx = x + w - bw - 8, by = y + (h - bh) / 2;
-        if (it.maxed) {
-            this._button('gray', bx + bw / 2, by + bh / 2, bw, bh, 'COMPLETE',
-                GW_LBL_ON_GRAY, null, 12);
-        } else if (it.done) {
-            this._button('green', bx + bw / 2, by + bh / 2, bw, bh, '+' + it.reward,
-                cc.color(255, 255, 255), 'claimAchi', 15, it.id);
-        } else {
-            this._button('gray', bx + bw / 2, by + bh / 2, bw, bh, '+' + it.reward,
-                GW_LBL_ON_GRAY, null, 13);
-        }
+    _glHit: function (box, act, arg) {
+        var w = box[2] * this._gs(), h = box[3] * this._gs();
+        var cx = this._gx(box[0] + box[2] / 2), cy = this._gy(box[1] + box[3] / 2);
+        this._hit.push({ x: cx - w / 2, y: cy - h / 2, w: w, h: h, act: act, arg: arg });
     },
 
-    _missionRow: function (it, index, x, y, w, h) {
-        var done = it.prog >= it.target;
-
-        // khung hàng (xám)
-        this._panelDark(x, y, w, h);
-
-        // Nhãn TRÁI + số tiến độ PHẢI trên CÙNG một hàng trên; thanh bar nằm hẳn
-        // DƯỚI cả hai. Bản cũ đặt số ngay chồng lên thanh -> chữ đè bar, khó đọc.
-        // Cụm chữ + thanh bám TÂM hàng (xem chú thích ở _awardRow): hàng tự giãn
-        // theo panel nên ghim vào hai mép là giữa hàng hở ra một băng đen.
-        var barX = x + 14, barW = w - 150, txtY = y + h / 2 + 12;
-        this._text(it.label, barX, txtY, 13, cc.color(230, 238, 255), 0);
-        this._text(it.prog + ' / ' + it.target, barX + barW, txtY, 12,
-            done ? cc.color(150, 230, 150) : cc.color(180, 200, 235), 1);
-
-        // thanh tiến độ (chỉ thanh này vẽ DrawNode — bản gốc cũng là thanh phẳng)
-        var barY = y + h / 2 - 16, barH = 6;
-        var bar = new cc.DrawNode();
-        bar.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW, barY + barH), cc.color(34, 42, 64));
-        var r = Math.max(0, Math.min(1, it.prog / it.target));
-        bar.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW * r, barY + barH),
-            done ? cc.color(120, 220, 130) : cc.color(90, 160, 235));
-        this._chromeAdd(bar);
-
-        // nút nhận / trạng thái, bên phải
-        var bw = 108, bh = Math.min(44, h - 14), bx = x + w - bw - 8, by = y + (h - bh) / 2;
-        if (it.claimed) {
-            this._button('gray', bx + bw / 2, by + bh / 2, bw, bh, 'CLAIMED',
-                GW_LBL_ON_GRAY, null, 13);
-        } else if (done) {
-            this._button('green', bx + bw / 2, by + bh / 2, bw, bh, 'CLAIM',
-                cc.color(255, 255, 255), 'claim', 15, index);
-        } else {
-            this._button('gray', bx + bw / 2, by + bh / 2, bw, bh, 'IN PROGRESS',
-                GW_LBL_ON_GRAY, null, 11);
-        }
-    },
-
-    // ── tiện ích dựng chrome bằng sprite thật ───────────────────────────
-
-    /** panel xanh, mỏ neo góc dưới-trái tại (x,y). */
-    _panel: function (x, y, w, h) {
-        var s = GWUi.panel(w, h);
-        s.setAnchorPoint(cc.p(0, 0));
-        s.setPosition(x, y);
-        this._chromeAdd(s);
-    },
-    _panelDark: function (x, y, w, h) {
-        var s = GWUi.panelDark(w, h);
-        s.setAnchorPoint(cc.p(0, 0));
-        s.setPosition(x, y);
-        this._chromeAdd(s);
-    },
-    _pill: function (x, y, w, h) {
-        var s = GWUi.pill(w, h);
-        s.setAnchorPoint(cc.p(0, 0));
-        s.setPosition(x, y);
-        this._chromeAdd(s);
-        return s;
-    },
-
-    _coin: function (cx, cy, size) {
-        var s = GWUi.coin(size);
-        s.setPosition(cx, cy);
-        this._chromeAdd(s);
-        return s;
-    },
-
-    _backButton: function (cx, cy, size) {
-        var s = GWUi.back(size);
-        s.setPosition(cx, cy);
-        this._chromeAdd(s);
-        this._hit.push({ x: cx - size / 2, y: cy - size / 2, w: size, h: size, act: 'back' });
-    },
-
-    /**
-     * Nút = tấm sprite 9-slice + nhãn giữa + hit-rect. `kind` chọn bộ art:
-     * 'play' cam lớn, 'green' xác nhận, 'blue' phụ, 'gold' quảng cáo, 'gray' khoá.
-     * Tâm nút tại (cx,cy). act=null nghĩa là nút trạng thái, không bắt chạm.
-     */
-    _button: function (kind, cx, cy, w, h, label, labelColor, act, size, arg) {
-        var s;
-        if      (kind === 'play')  s = GWUi.btnPlay(w, h);
-        else if (kind === 'green') s = GWUi.btnGreen(w, h);
-        else if (kind === 'blue')  s = GWUi.btnBlue(w, h);
-        else if (kind === 'gold')  s = GWUi.btnGold(w, h);
-        else                       s = GWUi.btnGray(w, h);
-        s.setAnchorPoint(cc.p(0.5, 0.5));
-        s.setPosition(0, 0);
-
-        // Tấm nút nằm trong một node BỌC đặt đúng tâm nút, chứ không thả thẳng
-        // vào băng. Muốn cho nút thở hay nảy thì phóng cái bọc: nhánh dự phòng
-        // của GWUi._slice (máy không có lớp 9-slice) co tấm nút bằng
-        // setScaleX/Y, mà cc.scaleTo đặt tỉ lệ TUYỆT ĐỐI — phóng thẳng lên tấm
-        // nút là xoá mất cỡ nút, nút bung về cỡ ảnh gốc 408×156.
+    /** Nút = mảnh trong một node giữ (để _pulsePlay phóng cả cụm), kèm vùng chạm. */
+    _glButton: function (name, box, act, arg) {
         var holder = new cc.Node();
-        holder.setPosition(cx, cy);
-        holder.addChild(s);
+        holder.setPosition(this._gx(box[0] + box[2] / 2), this._gy(box[1] + box[3] / 2));
+        var sp = new cc.Sprite(this._glFile(name));
+        var cs = sp.getContentSize();
+        if (cs.width > 0) sp.setScale(box[2] * this._gs() / cs.width);
+        holder.addChild(sp);
         this._chromeAdd(holder);
+        if (act) this._glHit(box, act, arg);
+        return { sp: sp, holder: holder, lbl: null };
+    },
 
-        var lbl = this._text(label, cx, cy, size || 16, labelColor, 0.5);
-        if (act) this._hit.push({ x: cx - w / 2, y: cy - h / 2, w: w, h: h, act: act, arg: arg });
-        return { sp: s, holder: holder, lbl: lbl };
+    /**
+     * Chữ theo cỡ CHỮ HOA đo trên mockup: spec = [x, y, cao chữ hoa px mockup].
+     * Cỡ font = cao chữ hoa / tỉ lệ chữ hoa của chính font đó (GL_CAP).
+     */
+    _glText: function (str, spec, font, color, anchorX, outline) {
+        var size = Math.max(6, Math.round(spec[2] * this._gs() / GL_CAP[font] * 10) / 10);
+        var t = new ccui.Text(str, font, size);
+        t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
+        t.setPosition(this._gx(spec[0]), this._gy(spec[1]));
+        if (color) t.setColor(color);
+        if (outline && t.enableOutline) t.enableOutline(cc.color(16, 20, 30, 255), 1);
+        if (t.enableShadow) t.enableShadow(cc.color(0, 0, 0, 170), cc.size(0, -1));
+        this._txtAdd(t);
+        return t;
+    },
+
+    /** "BEST 48,920    WINS 37": bốn mẩu chữ hai cỡ, dàn theo bề ngang thật, canh giữa. */
+    _glBestLine: function () {
+        var y = GL_T.best[1];
+        var parts = [
+            ['BEST', GL_T.best[2], cc.color(232, 236, 245), 0],
+            [gwFmtNum(GWProfile.best()), GL_T.best[3], cc.color(255, 204, 64), GL_T.best[4]],
+            ['WINS', GL_T.best[2], cc.color(232, 236, 245), GL_T.best[5]],
+            ['' + GWProfile.wins(), GL_T.best[3], cc.color(255, 204, 64), GL_T.best[4]]
+        ];
+        var nodes = [], total = 0;
+        for (var i = 0; i < parts.length; i++) {
+            var t = this._glText(parts[i][0], [0, y, parts[i][1]], GL_FONT_NUM, parts[i][2], 0);
+            total += parts[i][3] * this._gs() + t.getContentSize().width;
+            nodes.push(t);
+        }
+        var x = this._gx(GL_T.best[0]) - total / 2;
+        for (var j = 0; j < nodes.length; j++) {
+            x += parts[j][3] * this._gs();
+            nodes[j].setPositionX(x);
+            x += nodes[j].getContentSize().width;
+        }
+    },
+
+    /**
+     * Chấm cấp trong 7 ô của bảng chỉ số (GL_PIPS: 4 ô hàng trên, 3 ô hàng dưới).
+     * Số chấm = trần cấp của nhánh (HULL 8, DRONE 2...), đọc từ GWProfile chứ không
+     * chốt cứng. Chấm đầu đứng đúng chỗ mockup (canh trái dưới tên); nhánh nhiều cấp
+     * thì khép khoảng chấm cho lọt tới chấm cuối xa nhất của ô, chấm co theo.
+     */
+    _glPips: function () {
+        var order = GL_PIPS_ORDER, n = 0;
+        for (var r = 0; r < GL_PIPS.length; r++) {
+            var row = GL_PIPS[r];
+            for (var c = 0; c < row.cells.length && n < order.length; c++, n++) {
+                var key = order[n], cell = row.cells[c];
+                var lv = GWProfile.upLevel(key), max = GWProfile.upMax(key);
+                var pitch = Math.min(row.pitch, (cell[1] - cell[0]) / Math.max(1, max - 1));
+                var d = Math.min(row.d, pitch * 0.84);
+                for (var k = 0; k < max; k++) {
+                    var sp = new cc.Sprite(GL_DIR + (k < lv ? 'gl_pip_on.png' : 'gl_pip_off.png'));
+                    var cs = sp.getContentSize();
+                    if (cs.width > 0) sp.setScale(d * this._gs() / cs.width);
+                    sp.setPosition(this._gx(cell[0] + k * pitch), this._gy(row.y));
+                    this._chromeAdd(sp);
+                }
+            }
+        }
+    },
+
+    /**
+     * Nút đổi quảng cáo lấy quà vào ván. Ba trạng thái, mỗi trạng thái một tấm
+     * (vàng = bấm được, xám = quảng cáo chưa sẵn, xanh = đã nhận, chờ ván sau)
+     * và một dòng chú thích nghiêng giữa hai vạch cam như mockup.
+     */
+    _buildBoostButton: function () {
+        var name, act = null, cap, col;
+        if (GWProfile.hasLaunchBoost()) {
+            name = 'power_ready';
+            cap = GL_CAPTION_BOOST;
+            col = cc.color(150, 232, 168);
+        } else if (MyGameAds.getInstance().isRewardedForRewardReady()) {
+            name = 'power'; act = 'boost';
+            cap = GL_CAPTION_BOOST;
+            col = cc.color(236, 238, 246);
+        } else {
+            name = 'power_off';
+            cap = 'AD NOT READY - TRY AGAIN SOON';
+            col = cc.color(150, 158, 182);
+        }
+        this._glButton(name, GL_BOX.power, act);
+        this._boostPos = cc.p(this._gx(512), this._gy(GL_BOX.power[1] + GL_BOX.power[3] / 2));
+        this._glPut('dash_l', GL_BOX.dash_l);
+        this._glPut('dash_r', GL_BOX.dash_r);
+        var t = this._glText(cap, GL_T.caption, GL_FONT_NUM, col, 0.5);
+        if (t.setSkewX) t.setSkewX(10);
+    },
+
+    // ── hiệu ứng nút ────────────────────────────────────────────────────
+
+    /**
+     * Vệt sáng lướt qua nút PLAY (anh 04/11: "effect ánh sáng nhẹ lướt qua nút play, nhẹ
+     * nhàng tinh tế"). Vệt = gl_shine.webp (Codex: dải sáng trắng xiên, mép mờ) blend cộng,
+     * mờ GL_SHINE.op; cắt theo đúng hình nút bằng ClippingNode lấy CHÍNH tấm nút làm khuôn
+     * (alphaThreshold: chỉ phần nút đặc mới cho sáng lọt qua). Nằm trong node bọc của nút
+     * nên phồng / nảy cùng nút. Lướt trái -> phải rồi nghỉ, lặp mãi.
+     */
+    _playShine: function (btn) {
+        if (!btn || !btn.sp || typeof cc.ClippingNode !== 'function') return;
+        var k = btn.sp.getScale(), cs = btn.sp.getContentSize();
+        var bw = cs.width * k, bh = cs.height * k;
+        var stencil = new cc.Sprite(this._glFile('play'));
+        stencil.setScale(k);
+        var clip = new cc.ClippingNode(stencil);
+        clip.setAlphaThreshold(0.5);
+        btn.holder.addChild(clip, 1);
+        var sh = new cc.Sprite(GL_DIR + 'gl_shine.webp');
+        var ss = sh.getContentSize();
+        if (!(ss.height > 0)) return;
+        sh.setScale(bh * GL_SHINE.h / ss.height);
+        sh.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        sh.setOpacity(GL_SHINE.op);
+        var x0 = bw * 0.5 + ss.width * sh.getScale() * 0.6;
+        sh.setPosition(-x0, 0);
+        clip.addChild(sh);
+        sh.runAction(cc.repeatForever(cc.sequence(
+            cc.delayTime(GL_SHINE.wait),
+            cc.moveTo(GL_SHINE.t, cc.p(x0, 0)).easing(cc.easeSineInOut()),
+            cc.place(cc.p(-x0, 0)))));
     },
 
     /**
@@ -733,53 +695,12 @@ var GalaxyWingLobby = cc.Layer.extend({
         if (btn.lbl)    btn.lbl.runAction(mk());
     },
 
-    _text: function (str, x, y, size, color, anchorX, font) {
-        var t = new ccui.Text(str, font || GW_FONT, size);
-        t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
-        t.setPosition(x, y);
-        if (color) t.setColor(color);
-        this._txtAdd(t);
-        return t;
-    },
-
-    /**
-     * Như _text nhưng có ICON CUỘN PHIM đứng trước: dùng ở mọi chỗ bấm vào là
-     * phải ngồi xem hết một đoạn video.
-     *
-     * Chữ "WATCH AD" không đủ: người chơi lướt sảnh đọc nhãn nút chứ ít khi đọc
-     * dòng chú thích bé bên dưới, nên có chỗ bấm vào mới ngã ngửa ra là quảng
-     * cáo. Cái icon cuộn phim + tam giác play thì nhận ra được từ xa, và nó là
-     * ký hiệu chung của cả làng game casual nên không phải học.
-     *
-     * Rơi về _text thường nếu thiếu ảnh — thà mất icon còn hơn mất cả cái nhãn.
-     */
-    _adText: function (str, x, y, size, color) {
-        try {
-            var g = GWUi.adLabel(str, GW_FONT, size, x, y, color);
-            this._txtAdd(g);
-            return g;
-        } catch (ex) {
-            return this._text(str, x, y, size, color, 0.5);
-        }
-    },
-
-    // ── chạm ────────────────────────────────────────────────────────────
-
-    /**
-     * Trả về chỉ số ô bấm trúng, hoặc -1.
-     *
-     * Ô nằm trong bảng nhiệm vụ cuộn được (`msc`) còn phải NẰM TRONG Ô CỬA mới
-     * tính: hàng bị cuộn khuất đã bị scissor cắt mất phần hình, nhưng ô bấm của
-     * nó thì vẫn nằm đó — không chặn thì bấm vào khoảng trống ngay dưới bảng lại
-     * nhận thưởng của một nhiệm vụ đang không nhìn thấy.
-     */
+    /** Trả về chỉ số ô bấm trúng, hoặc -1. */
     _pickHit: function (loc) {
-        var s = this._msScroll;
         for (var i = 0; i < this._hit.length; i++) {
             var b = this._hit[i];
             if (loc.x < b.x || loc.x > b.x + b.w) continue;
             if (loc.y < b.y || loc.y > b.y + b.h) continue;
-            if (b.msc && s && (loc.y < s.lo || loc.y > s.hi)) continue;
             return i;
         }
         return -1;
@@ -792,44 +713,14 @@ var GalaxyWingLobby = cc.Layer.extend({
             swallowTouches: true,
             onTouchBegan: function (touch) {
                 if (self._introBusy) return false;
-                var loc = touch.getLocation();
-                var idx = self._pickHit(loc);
-
-                // Chạm vào ô cửa bảng nhiệm vụ đang cuộn được: HOÃN lại, chưa bắn
-                // hành động vội. Chưa biết đây là cú bấm hay cú kéo — bắn ngay thì
-                // mỗi lần kéo bảng là nhận nhầm một phần thưởng.
-                var s = self._msScroll;
-                if (s && s.maxOff > 0 && loc.y >= s.lo && loc.y <= s.hi) {
-                    self._msDrag = { y0: loc.y, off0: s.off, moved: false, idx: idx };
-                    return true;
-                }
-
+                var idx = self._pickHit(touch.getLocation());
                 if (idx >= 0) {
                     var b = self._hit[idx];
                     self._onButton(b.act, b.arg, b);
                     return true;
                 }
                 return false;
-            },
-            onTouchMoved: function (touch) {
-                var d = self._msDrag;
-                if (!d) return;
-                var dy = touch.getLocation().y - d.y0;
-                // 8 điểm: dưới ngưỡng này thì coi là ngón tay rung lúc bấm, không
-                // phải ý định kéo. Không có ngưỡng thì gần như không bấm nổi nút
-                // nào trong bảng.
-                if (Math.abs(dy) > 8) d.moved = true;
-                if (d.moved) self._setMissionScroll(d.off0 + dy);
-            },
-            onTouchEnded: function (touch) {
-                var d = self._msDrag;
-                if (!d) return;
-                self._msDrag = null;
-                if (d.moved || d.idx < 0) return;
-                var b = self._hit[d.idx];
-                if (b) self._onButton(b.act, b.arg, b);
-            },
-            onTouchCancelled: function () { self._msDrag = null; }
+            }
         });
         cc.eventManager.addListener(this._listener, this);
 
@@ -840,7 +731,7 @@ var GalaxyWingLobby = cc.Layer.extend({
             onKeyReleased: function (code, ev) {
                 if (code !== cc.KEY.back && code !== cc.KEY.backspace && code !== cc.KEY.escape) return;
                 if (ev && ev.stopPropagation) ev.stopPropagation();
-                // Đang có lớp phủ (UPGRADES / điểm danh) mở đè lên sảnh: back
+                // Đang có lớp phủ (UPGRADES / MISSIONS / điểm danh) mở đè lên sảnh: back
                 // nghĩa là LÙI MỘT BƯỚC về sảnh, không phải thoát game. Lớp phủ
                 // có listener riêng và bình thường nó nuốt phím trước; đây là
                 // lưới hứng cho trường hợp nó không nhận được (thứ tự listener
@@ -848,7 +739,7 @@ var GalaxyWingLobby = cc.Layer.extend({
                 // thì back trong màn UPGRADES bật popup thoát, bấm YES là văng
                 // hẳn ra menu game — đúng lỗi đã gặp.
                 if (self._closeOverlay()) return;
-                _showExitPopup(self);
+                self._showLeave();
             }
         });
         cc.eventManager.addListener(this._keyListener, this);
@@ -874,7 +765,64 @@ var GalaxyWingLobby = cc.Layer.extend({
         return false;
     },
 
+    /**
+     * Popup LEAVE GAME? riêng của Galaxy Wing (mockup pop_1), thay _showExitPopup dùng
+     * chung của Popups.js (10 game khác vẫn dùng bản đó). Cùng hành vi: z200,
+     * director.pause(); YES = về danh sách game (không thoát app, không mất tiến độ);
+     * NO hoặc chạm ra ngoài khung = đóng. Back cứng lúc popup mở = NO: root khai _close
+     * nên _closeOverlay đóng nó thay vì chỉ nuốt phím.
+     *
+     * Không nảy vào: director pause ngay khi mở nên action đứng im.
+     */
+    _showLeave: function () {
+        if (this._leavePop) return;
+        var self = this, L = GW_POP.leave;
+        var pop = GWPop.open(this, 200, { top: L.frame[0], bot: L.frame[1], lamps: L.lamps, scrim: 175 });
+        this._leavePop = pop;
+        cc.director.pause();
+        GalaxyWingSoundEngine.musicHold(true);
+
+        pop.put('t_leave', 512, L.title[0], L.title[1], 0, 2);
+        pop.text('BACK TO THE GAME LIST', L.sub[0], L.sub[1], L.sub[2],
+                 { skew: 10, outline: GWPop.INK_BLUE() });
+        var yes = pop.button({ plate: 'redh', x: L.yes[0], y: L.yes[1], w: L.yes[2],
+            hitW: L.yes[3], hitH: L.yes[4], act: 'yes',
+            label: 'YES', cap: L.btnTxt, color: GWPop.GOLD_DEEP(), outline: GWPop.INK_RED() });
+        var no = pop.button({ plate: 'blue', x: L.no[0], y: L.no[1], w: L.no[2],
+            hitW: L.no[3], hitH: L.no[4], act: 'no',
+            label: 'NO', cap: L.btnTxt, outline: GWPop.INK_BLUE() });
+
+        function close() {
+            if (self._leavePop !== pop) return;
+            self._leavePop = null;
+            pop.close();
+            cc.director.resume();
+            GalaxyWingSoundEngine.musicHold(false);
+        }
+        pop.root._close = close;
+
+        var lis = cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches: true,
+            onTouchBegan: function (touch, event) {
+                if (event && event.stopPropagation) event.stopPropagation();
+                var p = touch.getLocation(), h = pop.hit(p);
+                if (h === yes) {
+                    // resume trước khi chuyển scene: scene mới dựng lúc director còn
+                    // pause là đứng hình.
+                    cc.director.resume();
+                    GameUtils.backToMainScene();
+                } else if (h === no || !pop.inside(p)) {
+                    close();
+                }
+                return true;
+            }
+        });
+        cc.eventManager.addListener(lis, pop.root);
+    },
+
     _onButton: function (act, arg, hit) {
+        GalaxyWingSoundEngine.playClick();
         switch (act) {
             case 'play':
                 // PLAY không vào thẳng màn 1 nữa mà mở BẢN ĐỒ để chọn màn. Cùng
@@ -887,46 +835,138 @@ var GalaxyWingLobby = cc.Layer.extend({
                 break;
             case 'equip':
                 var self = this;
-                this.addChild(new GalaxyWingEquip(function () { self._buildUI(); }), 210);
-                break;
-            case 'claim':
-                var reward = GWProfile.claimMission(arg);
-                if (reward > 0) {
-                    GalaxyWingSoundEngine.playCoin();
-                    Analytics.logEvent('gw_mission_claim', 'count');
-                    // Gold bay từ nút CLAIM về ô ví góc trên phải, có đuôi mờ.
-                    var fx = hit ? hit.x + hit.w / 2 : this._W / 2;
-                    var fy = hit ? hit.y + hit.h / 2 : this._H / 2;
-                    this._flyCoins(fx, fy, Math.min(8, 3 + Math.round(reward / 40)));
+                // Tàu tiêu đề "bay sang" màn nâng cấp (GalaxyWingEquip, `from`): giấu tàu
+                // của sảnh trong lúc đó, đóng màn xong _buildUI dựng lại nó đúng chỗ cũ.
+                var from = null;
+                if (this._shipGroup && this._shipPos) {
+                    from = { x: this._shipPos.x, y: this._shipPos.y,
+                             tw: this._shipTw * GWAssets.heroScale(this._shipGroup.gwTier || 0) };
+                    this._shipGroup.setVisible(false);
                 }
-                this._buildUI();
+                this.addChild(new GalaxyWingEquip(function () { self._buildUI(); }, from), 210);
                 break;
-            case 'claimAchi':
-                var got = GWProfile.claimAchievement(arg);
-                if (got > 0) {
-                    GalaxyWingSoundEngine.playCoin();
-                    Analytics.logEvent('gw_achi_claim', 'count');
-                    var ax = hit ? hit.x + hit.w / 2 : this._W / 2;
-                    var ay = hit ? hit.y + hit.h / 2 : this._H / 2;
-                    this._flyCoins(ax, ay, Math.min(10, 4 + Math.round(got / 60)));
-                }
-                this._buildUI();
-                break;
-            case 'tabDaily':
-                this._tab = 'daily';
-                this._buildUI();
-                break;
-            case 'tabAwards':
-                this._tab = 'awards';
-                this._buildUI();
+            case 'missions':
+                // Màn NHIỆM VỤ riêng (GalaxyWingMissions) phủ lên sảnh như UPGRADES;
+                // đóng lại thì dựng lại sảnh (ví + chấm đỏ nút MISSIONS có thể vừa đổi).
+                var me = this;
+                this.addChild(new GalaxyWingMissions(function () { me._buildUI(); }), 210);
                 break;
             case 'boost':
                 this._buyBoost();
                 break;
             case 'back':
-                _showExitPopup(this);
+                this._showLeave();
+                break;
+            case 'snd':
+                var on = !this._sndOn();
+                GalaxyWingSoundEngine.setOn('sfx', on);
+                GalaxyWingSoundEngine.setOn('music', on);
+                this._showSnd();
+                if (on) {
+                    GalaxyWingSoundEngine.playClick();
+                    GalaxyWingSoundEngine.music('lobby');
+                }
+                break;
+            case 'cheat':
+                this._showCheat();
                 break;
         }
+    },
+
+    _sndOn: function () { return GalaxyWingSoundEngine.isOn('sfx') || GalaxyWingSoundEngine.isOn('music'); },
+
+    _showSnd: function () {
+        if (!this._sndPic) return;
+        var on = this._sndOn();
+        this._sndPic[0].setVisible(on);
+        this._sndPic[1].setVisible(!on);
+    },
+
+    /** Nút CHEAT nhỏ dưới nút back — chỉ gói test (gwCheatOn). Tấm nút trơn kéo theo hộp. */
+    _buildCheatButton: function () {
+        var b = GL_CHEAT_BTN;
+        var sp = new cc.Sprite(GWPop.file('b_blue'));
+        var cs = sp.getContentSize();
+        if (cs.width > 0) {
+            sp.setScaleX(b[2] * this._gs() / cs.width);
+            sp.setScaleY(b[3] * this._gs() / cs.height);
+        }
+        sp.setPosition(this._gx(b[0] + b[2] / 2), this._gy(b[1] + b[3] / 2));
+        this._chromeAdd(sp);
+        this._glText('CHEAT', [b[0] + b[2] / 2, b[1] + b[3] / 2, 15], GL_FONT_NUM,
+                     cc.color(255, 226, 92), 0.5, true);
+        this._glHit(b, 'cheat');
+    },
+
+    /**
+     * Bảng cheat (GWPop, như popup LEAVE): +GW_CHEAT_COINS xu bay về ví, và hoàn thành
+     * mọi nhiệm vụ (DAILY + mốc đang làm của AWARDS) để thử luồng CLAIM. Chạm ra ngoài
+     * khung hoặc back cứng = đóng. Không pause director: xu phải bay được.
+     */
+    _showCheat: function () {
+        if (this._cheatPop) return;
+        var self = this, L = GW_POP_CHEAT;
+        var pop = GWPop.open(this, 200, { top: L.frame[0], bot: L.frame[1], lamps: L.lamps, scrim: 175 });
+        this._cheatPop = pop;
+        pop.text('CHEAT', 512, L.title[0], L.title[1], { skew: 10, color: GWPop.GOLD(), outline: GWPop.INK_BLUE() });
+        pop.text('TEST BUILD ONLY', 512, L.sub[0], L.sub[1], { skew: 10, outline: GWPop.INK_BLUE() });
+        var row = 0;
+        function btn(plate, act, label, ink) {
+            var y = L.btnY0 + L.btnDy * (row++);
+            return pop.button({ plate: plate, x: L.btnX, y: y, w: L.btnW, h: L.btnH, hitH: L.btnH, act: act,
+                label: label, cap: L.btnTxt, outline: ink, maxW: L.btnW * 0.68 });
+        }
+        var coins = btn('green', 'coins', '+' + gwFmtNum(GW_CHEAT_COINS) + ' COINS', GWPop.INK_GREEN());
+        var done = btn('blue', 'done', 'COMPLETE MISSIONS', GWPop.INK_BLUE());
+        // anh 05/11: "Thêm cheat full booster và reset. Cheat mở all map"
+        var boost = btn('green', 'boost', 'FULL BOOSTERS', GWPop.INK_GREEN());
+        var unlock = btn('blue', 'unlock', 'UNLOCK ALL STAGES', GWPop.INK_BLUE());
+        var reset = btn('red', 'reset', 'RESET ALL DATA', GWPop.INK_RED());
+
+        function close() {
+            if (self._cheatPop !== pop) return;
+            self._cheatPop = null;
+            pop.close();
+        }
+        pop.root._close = close;
+        pop.popIn(0.62, 0.30);
+
+        var lis = cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches: true,
+            onTouchBegan: function (touch, event) {
+                if (event && event.stopPropagation) event.stopPropagation();
+                var p = touch.getLocation(), h = pop.hit(p);
+                if (h === coins) {
+                    GWProfile.addCoins(GW_CHEAT_COINS);
+                    GalaxyWingSoundEngine.playCoin();
+                    close();
+                    self._flyCoins(h.x + h.w / 2, h.y + h.h / 2, 10);
+                    self._buildUI();
+                } else if (h === done) {
+                    GWProfile.cheatCompleteMissions();
+                    GalaxyWingSoundEngine.playCoin();
+                    close();
+                    self._buildUI();
+                } else if (h === boost || h === unlock || h === reset) {
+                    if (h === boost) GWProfile.cheatMaxUpgrades();
+                    else if (h === unlock) GWProfile.cheatUnlockAll();
+                    else GWProfile.cheatReset();
+                    GalaxyWingSoundEngine.playClaim();
+                    close();
+                    self._coinShown = GWProfile.coins();
+                    self._buildUI();
+                    // RESET = như máy mới cài: bật luôn DAILY ngày 1 như lần mở đầu (thử lại luồng chơi lần đầu)
+                    if (h === reset && GWProfile.dailyStatus().canClaim) {
+                        self.addChild(new GalaxyWingDaily(function () { self._buildUI(); }), 200);
+                    }
+                } else if (!pop.inside(p)) {
+                    close();
+                }
+                return true;
+            }
+        });
+        cc.eventManager.addListener(lis, pop.root);
     },
 
     /**
@@ -944,7 +984,7 @@ var GalaxyWingLobby = cc.Layer.extend({
         MyGameAds.getInstance().showRewardedForReward(
             function () {
                 GWProfile.grantLaunchBoost();
-                GalaxyWingSoundEngine.playCoin();
+                GalaxyWingSoundEngine.playClaim();
                 Analytics.logEvent('gw_boost_armed', 'count');
                 self._boostToast = true;
             },
@@ -983,32 +1023,14 @@ var GalaxyWingLobby = cc.Layer.extend({
      * đây là kết quả.
      */
     _showBoostGrant: function () {
-        var self = this;
+        var self = this, L = GW_POP.armed;
         var toX = this._shipPos ? this._shipPos.x : this._W / 2;
         var toY = this._shipPos ? this._shipPos.y : this._H - 96;
-
-        // Để NGUYÊN cỡ mặc định trong bảng GWAssets, không ghi đè tw cho to hơn:
-        // ảnh gốc chỉ 59-86px bề ngang, phóng quá cỡ đó là vỡ nét ngay trên máy
-        // (đúng cái anh đã bắt được hồi vật phẩm rơi trong ván). Muốn nhìn rõ thì
-        // dùng cú nảy 1.25 lần trong chớp mắt chứ không nới cỡ đứng yên.
-        //
-        // Món +1 GUN dùng đúng sprite vật phẩm trong ván — nay là CON TÀU bậc kế
-        // chứ không còn ngôi sao trắng, nên nó với con tàu tiêu đề nó bay tới là
-        // cùng một hình: nhìn phát biết nâng cái gì.
-        var nextTier = Math.min(GW_MAX_TIER, GWProfile.startTier() + 1);
-        var items = [
-            { make: function () { return GWAssets.makeTierPickup(nextTier); }, label: '+1 GUN' },
-            { make: function () { return GWAssets.makeDronePickup();     }, label: '+1 DRONE' },
-            { make: function () { return GWAssets.make('pickup_shield'); }, label: '+1 SHIELD' }
-        ];
-
-        var cx = this._W / 2, cy = this._H * 0.52, gap = 96;
         var hold = 0.9;
-        var cardW = 320, cardH = 150;
 
         // Màn lọc tối phủ cả sảnh trong lúc khoe đồ. Sảnh đầy nút màu và bảng
-        // nhiệm vụ, ba món nhỏ đặt lên đó bị chìm nghỉm; hạ sáng nền xuống là
-        // mắt bám ngay vào cụm item mà không phải phóng to chúng lên cho vỡ nét.
+        // nhiệm vụ, ba món đặt lên đó bị chìm nghỉm; hạ sáng nền xuống là mắt bám
+        // ngay vào bảng thưởng.
         var veil = new cc.LayerColor(cc.color(4, 8, 22, 0), this._W, this._H);
         this.addChild(veil, 305);
         veil.runAction(cc.sequence(
@@ -1018,51 +1040,41 @@ var GalaxyWingLobby = cc.Layer.extend({
             cc.removeSelf()
         ));
 
-        // Tấm thẻ đặc phía sau cụm. Chỉ hạ sáng nền thôi chưa đủ: nút UPGRADES và
-        // POWER-UP READY nằm đúng dải giữa sảnh, ba món với dòng chữ rơi chồng lên
-        // chữ của hai nút đó, đọc ra hai tầng chữ đè nhau. Thẻ đặc cắt hẳn nền ra
-        // khỏi vùng khoe quà, và biến ba món lơ lửng thành một bảng thưởng.
-        // Thẻ vào/ra bằng PHÓNG TO chứ không bằng mờ dần: 9-slice ở bản JSB này là
-        // lớp native, setOpacity trên nó không chắc thấm xuống ba mảnh viền (đã
-        // dính đúng kiểu này với DrawNode). Phóng thì chắc chắn chạy. Đặt thẳng
-        // trên thẻ được vì Scale9Sprite co bằng setContentSize, tỉ lệ vẫn là 1 —
-        // không giẫm phải bẫy scaleTo ghi đè tỉ lệ như bên sprite vật phẩm.
-        var card = GWUi.panelDark(cardW, cardH);
-        card.setAnchorPoint(cc.p(0.5, 0.5));
-        card.setPosition(cx, cy);
+        // Bảng POWER-UP ARMED theo mockup pop_1 (GWPop, GW_POP.armed): tiêu đề, dòng "FOR
+        // NEXT RUN" (quà dùng cho VÁN SAU chứ không phải ngay bây giờ) và ba ô. Bảng vào/ra
+        // bằng PHÓNG chứ không bằng mờ: phóng thì chắc chắn chạy trên mọi con của card.
+        var pop = GWPop.open(this, 306, { top: L.frame[0], bot: L.frame[1], lamps: L.lamps, scrim: 0 });
+        var card = pop.card;
+        pop.put('t_armed', 512, L.title[0], L.title[1], 0, 2);
+        pop.text('FOR NEXT RUN', L.sub[0], L.sub[1], L.sub[2], { skew: 10, outline: GWPop.INK_BLUE() });
+        pop.put('line_c', L.lines[0][0], L.lines[0][1], L.lines[2], 0, 2);
+        pop.put('line_c', L.lines[1][0], L.lines[1][1], L.lines[2], 0, 2).setFlippedX(true);
+        var labels = ['+1 GUN', '+1 DRONE', '+1 SHIELD'];
+        for (var j = 0; j < L.slots.length; j++) {
+            pop.put('slot', L.slots[j][0], L.slots[j][1], L.slot, 0, 1);
+            pop.text(labels[j], L.icons[j][1], L.lblY, L.lblCap,
+                     { skew: 10, color: cc.color(255, 236, 160), outline: GWPop.INK_BLUE() });
+        }
         card.setScale(0.6);
-        this.addChild(card, 306);
         card.runAction(cc.sequence(
             cc.scaleTo(0.18, 1.0).easing(cc.easeBackOut()),
             cc.delayTime(hold + 0.9),
             cc.scaleTo(0.22, 0.6).easing(cc.easeBackIn()),
-            cc.removeSelf()
+            cc.callFunc(function () { pop.close(); })
         ));
 
-        for (var i = 0; i < items.length; i++) {
-            (function (it, i) {
-                var sp;
-                try { sp = it.make(); } catch (e) { return; }
-                var sx = cx + (i - 1) * gap;
-
-                // Sprite nằm trong một node BỌC, và hiệu ứng phóng chạy trên node
-                // bọc chứ không chạy trên sprite. cc.scaleTo đặt tỉ lệ TUYỆT ĐỐI:
-                // gọi thẳng lên sprite là nó ghi đè mất tỉ lệ co GWAssets đã tính
-                // (pickup_tier ảnh gốc 232px, co còn 36) — món quà nở bung ra cỡ
-                // gốc, che kín nửa sảnh.
+        // Ba món nằm NGOÀI card (thẳng trên sảnh, toạ độ màn) vì chúng còn phải bay
+        // khỏi bảng lên TÀU TIÊU ĐỀ; tàu đổi hình ngay lúc món đầu tiên chạm tới, câu
+        // chuyện tự khép: đây là đồ, đây là chỗ nó đi vào, đây là kết quả.
+        for (var i = 0; i < L.icons.length; i++) {
+            (function (ic, i) {
+                // Sprite nằm trong một node BỌC, hiệu ứng phóng chạy trên node bọc:
+                // cc.scaleTo đặt tỉ lệ TUYỆT ĐỐI, gọi thẳng lên sprite là mất tỉ lệ co.
                 var holder = new cc.Node();
-                holder.setPosition(sx, cy - 6);
+                holder.setPosition(pop.sx(ic[1]), pop.sy(ic[2]));
                 holder.setScale(0);
-                sp.setPosition(0, 0);
-                holder.addChild(sp);
+                pop.put(ic[0], 0, 0, ic[3], 0, 1, holder);
                 self.addChild(holder, 310);
-
-                var lbl = new ccui.Text(it.label, GW_FONT, 13);
-                lbl.setAnchorPoint(cc.p(0.5, 0.5));
-                lbl.setPosition(sx, cy - 46);
-                lbl.setColor(cc.color(255, 228, 150));
-                lbl.setOpacity(0);
-                self.addChild(lbl, 311);
 
                 var appear = i * 0.13;
                 holder.runAction(cc.sequence(
@@ -1072,35 +1084,13 @@ var GalaxyWingLobby = cc.Layer.extend({
                     cc.delayTime(hold),
                     cc.spawn(cc.moveTo(0.45, cc.p(toX, toY)).easing(cc.easeIn(2)),
                              cc.scaleTo(0.45, 0.35)),
-                    // Tàu lột xác đúng lúc món đầu tiên CHẠM TỚI, không phải lúc
-                    // bấm nút: cùng lối với con số trên ví chỉ nhảy khi xu hạ cánh.
-                    // Ba món cùng bay nên hàm tự chặn gọi lại lần hai.
+                    // Tàu lột xác đúng lúc món đầu tiên CHẠM TỚI, không phải lúc bấm
+                    // nút. Ba món cùng bay nên hàm tự chặn gọi lại lần hai.
                     cc.callFunc(function () { self._upgradeTitleShip(); }),
                     cc.removeSelf()
                 ));
-                lbl.runAction(cc.sequence(
-                    cc.delayTime(appear + 0.22),
-                    cc.fadeIn(0.15),
-                    cc.delayTime(hold),
-                    cc.fadeOut(0.25),
-                    cc.removeSelf()
-                ));
-            })(items[i], i);
+            })(L.icons[i], i);
         }
-
-        // Dòng chữ vẫn giữ, làm tiêu đề TRONG thẻ: nó nói được cái mà ba hình
-        // không nói - rằng quà này dùng cho VÁN SAU chứ không phải ngay bây giờ.
-        // Cỡ 14 chứ không 15 vì dòng này dài, phải nằm lọt bề ngang thẻ 320.
-        var t = new ccui.Text('POWER-UP ARMED FOR NEXT RUN', GW_FONT, 14);
-        t.setAnchorPoint(cc.p(0.5, 0.5));
-        t.setPosition(cx, cy + cardH * 0.5 - 24);
-        t.setColor(cc.color(255, 228, 150));
-        t.setCascadeOpacityEnabled(true);
-        t.setOpacity(0);
-        this.addChild(t, 320);
-        t.runAction(cc.sequence(
-            cc.fadeIn(0.2), cc.delayTime(hold + 0.7), cc.fadeOut(0.35), cc.removeSelf()
-        ));
     },
 
     /**
@@ -1161,28 +1151,72 @@ var GalaxyWingLobby = cc.Layer.extend({
 
         var st = this._titleShipState(forceBoost);
         try {
-            var ship = GWAssets.make(GWAssets.shipRole(st.tier), { tw: tw });
-            ship.setPosition(0, 0);
-            g.addChild(ship, 2);
-        } catch (ex) { /* thiếu ảnh thân tàu thì tên game vẫn còn */ }
+            // Thân tàu sảnh to gần gấp đôi trong trận (mockup: 370/1024 bề ngang
+            // màn), nên dùng tấm "hero" cắt riêng ở độ phân giải 5x (gw_hero_<role>,
+            // khung 0 của cùng tờ Codex) thay cho tấm 3x của trận — tấm 3x phóng tới
+            // cỡ này là nhoè viền. Tấm tĩnh nên cho nhấp nhô nhẹ như đang lơ lửng
+            // chờ phóng; bọc trong node riêng để cú nảy lên đời không giẫm lên.
+            var role = GWAssets.shipRole(st.tier);
+            var ship = new cc.Sprite(GL_DIR + 'gw_hero_' + role + '.webp');
+            var cs = ship.getContentSize();
+            if (!(cs.width > 0)) throw new Error('no hero');
+            ship.setScale(tw * GWAssets.heroScale(st.tier) / cs.width);
+            // ĐUNG ĐƯA (chủ dự án 04/11: "giữ tàu bay to, có action đung đưa"): ba nhịp
+            // lệch chu kỳ nhau trên ba node lồng — nghiêng thân ±2.4°, trôi ngang ±5,
+            // nhấp nhô ±5. Chu kỳ 3.6 / 4.4 / 2.8 giây không là bội của nhau nên không
+            // bao giờ trùng đỉnh, mắt không bắt ra vòng lặp. Mỗi action một node riêng:
+            // rotateTo/moveBy chung một node thì nhịp nọ đè nhịp kia.
+            var sway = new cc.Node(), drift = new cc.Node(), bob = new cc.Node();
+            sway.addChild(ship);
+            GWAssets.heroLights(sway, role, ship.getScale());
+            bob.addChild(sway);
+            drift.addChild(bob);
+            sway.setRotation(-2.4);
+            sway.runAction(cc.repeatForever(cc.sequence(
+                cc.rotateTo(1.8, 2.4).easing(cc.easeSineInOut()),
+                cc.rotateTo(1.8, -2.4).easing(cc.easeSineInOut()))));
+            drift.setPositionX(-5);
+            drift.runAction(cc.repeatForever(cc.sequence(
+                cc.moveBy(2.2, 10, 0).easing(cc.easeSineInOut()),
+                cc.moveBy(2.2, -10, 0).easing(cc.easeSineInOut()))));
+            bob.runAction(cc.repeatForever(cc.sequence(
+                cc.moveBy(1.4, 0, 5).easing(cc.easeSineInOut()),
+                cc.moveBy(1.4, 0, -5).easing(cc.easeSineInOut()))));
+            g.addChild(drift, 2);
+        } catch (ex) {
+            try {
+                var ship2 = GWAssets.make(GWAssets.shipRole(st.tier), { tw: tw });
+                ship2.setPosition(0, 0);
+                g.addChild(ship2, 2);
+            } catch (ex1) { /* thiếu ảnh thân tàu thì tên game vẫn còn */ }
+        }
 
         // Drone kèm hai bên, hơi lùi về sau — đúng thế đứng trong trận
         // (GW_DRONE_OFFSET/GW_DRONE_HALF), và con đầu tiên ở BÊN TRÁI như
-        // _addDroneSprite (side = idx % 2 === 0 ? -1 : 1).
-        var dx = tw * 0.70, dw = Math.round(tw * 0.55);
+        // _addDroneSprite (side = idx % 2 === 0 ? -1 : 1). Khoảng cách + cỡ đo
+        // trên mockup sảnh: drone cách tâm 0,75 thân tàu, rộng 0,38 thân tàu.
+        var dx = tw * 0.75, dw = Math.round(tw * 0.38);
         g.gwDrones = [];
         for (var i = 0; i < st.drones.length; i++) {
             try {
                 var holder = new cc.Node();
-                holder.setPosition((i % 2 === 0 ? -1 : 1) * dx, -tw * 0.06);
+                holder.setPosition((i % 2 === 0 ? -1 : 1) * dx, -tw * 0.04);
                 var d = GWAssets.make(GWAssets.droneRole(st.drones[i]), { tw: dw });
                 d.setPosition(0, 0);
-                holder.addChild(d);
+                // drone nhấp nhô riêng, lệch nhịp tàu và lệch nhau (node con: holder còn
+                // nhận cú nhấn nháy lúc lên cấp)
+                var dbob = new cc.Node();
+                dbob.addChild(d);
+                dbob.runAction(cc.repeatForever(cc.sequence(
+                    cc.moveBy(1.1 + i * 0.25, 0, 4).easing(cc.easeSineInOut()),
+                    cc.moveBy(1.1 + i * 0.25, 0, -4).easing(cc.easeSineInOut()))));
+                holder.addChild(dbob);
                 g.addChild(holder, 1);
                 g.gwDrones.push(holder);
             } catch (ex2) { g.gwDrones.push(null); }
         }
         g.gwChanged = st.changed;
+        g.gwTier = st.tier;
         return g;
     },
 
@@ -1205,7 +1239,7 @@ var GalaxyWingLobby = cc.Layer.extend({
         this._shipSwapped = true;
 
         var g = this._buildTitleShip(this._shipPos.x, this._shipPos.y,
-                                     GW_TITLE_SHIP_TW, true);
+                                     this._shipTw || GW_TITLE_SHIP_TW, true);
         this.addChild(g, 312);
         this._shipSwap = g;
 
@@ -1275,7 +1309,9 @@ var GalaxyWingLobby = cc.Layer.extend({
      */
     _flyCoins: function (fromX, fromY, count) {
         var self = this;
-        var toX = this._W - 130, toY = this._H - 33;     // vị trí xu trong ví (khớp _buildUI)
+        // xu trong ví (_buildUI ghi lại theo mockup)
+        var toX = this._coinTarget ? this._coinTarget.x : this._W - 130;
+        var toY = this._coinTarget ? this._coinTarget.y : this._H - 33;
         count = Math.max(1, Math.min(10, count || 6));
         var dur = 0.55;
         var hold = 0.55;      // đứng lại bao lâu trước khi bay
@@ -1415,7 +1451,7 @@ var GalaxyWingLobby = cc.Layer.extend({
         if (!this._coinLbl || target === this._coinShown) {
             this._coinShown = target;
             this._coinRoll = null;
-            if (this._coinLbl) this._coinLbl.setString('' + target);
+            if (this._coinLbl) this._coinLbl.setString(gwFmtNum(target));
             return;
         }
         var diff = Math.abs(target - this._coinShown);
@@ -1440,10 +1476,10 @@ var GalaxyWingLobby = cc.Layer.extend({
         // đoạn cuối trông như treo máy, mắt chờ mãi mới thấy nó dừng.
         k = 1 - (1 - k) * (1 - k);
         this._coinShown = Math.round(r.from + (r.to - r.from) * k);
-        this._coinLbl.setString('' + this._coinShown);
+        this._coinLbl.setString(gwFmtNum(this._coinShown));
         if (r.t >= r.dur) {
             this._coinShown = r.to;
-            this._coinLbl.setString('' + r.to);
+            this._coinLbl.setString(gwFmtNum(r.to));
             this._coinRoll = null;
             // Cái nảy chốt hạ, đặt Ở CUỐI cú bò chứ không ở đầu: nó là dấu chấm
             // câu "xong, đây là số của anh", để ở đầu thì nó nảy trong lúc số
@@ -1460,11 +1496,11 @@ var GalaxyWingLobby = cc.Layer.extend({
 
 
 /**
- * GalaxyWingDaily — popup điểm danh hàng ngày.
+ * GalaxyWingDaily — popup điểm danh hàng ngày (mockup pop_1, GWPop + GW_POP.daily).
  *
- * Hiện dãy 7 ô thưởng, ô hôm nay sáng lên. Hai nút: CLAIM nhận thường, hoặc
- * CLAIM x2 xem quảng cáo nhân đôi (chỉ hiện khi có rewarded sẵn). onDone gọi lại
- * để Lobby vẽ lại ví coin. Chrome dùng ẢNH THẬT (GWUi), không vẽ tay.
+ * Lưới 6 ô ngày (3x2) + ô ngày 7 có rương; ô hôm nay khung vàng sáng, ngày đã nhận có
+ * dấu tích. Hai nút: CLAIM nhận thường, hoặc x2 xem quảng cáo nhân đôi (chỉ hiện khi có
+ * rewarded sẵn; không có thì CLAIM đứng giữa). onDone gọi lại để Lobby vẽ lại ví coin.
  */
 var GalaxyWingDaily = cc.Layer.extend({
 
@@ -1474,13 +1510,8 @@ var GalaxyWingDaily = cc.Layer.extend({
         this._W = size.width;
         this._H = size.height;
         this._onDone = onDone || function () {};
-        this._hit = [];
         this._claimed = false;
-
-        this._dim = new cc.DrawNode();   // chỉ nền mờ là DrawNode
-        this.addChild(this._dim, 0);
-        this._chrome = new cc.Node(); this.addChild(this._chrome, 1);
-        this._txt = new cc.Node();    this.addChild(this._txt, 2);
+        this._pop = null;
 
         var self = this;
         GWUi.preload(function () { self._build(); });
@@ -1489,77 +1520,61 @@ var GalaxyWingDaily = cc.Layer.extend({
     },
 
     _build: function () {
-        var W = this._W, H = this._H;
-        this._dim.clear();
-        this._chrome.removeAllChildren();
-        this._txt.removeAllChildren();
-        this._hit = [];
-
-        // nền mờ
-        this._dim.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(0, 0, 0, 225));
-
-        // khung giữa (panel xanh thật)
-        var pw = Math.min(W - 30, 460), ph = 300;
-        var px = (W - pw) / 2, py = (H - ph) / 2;
-        this._panel(px, py, pw, ph);
+        if (this._pop) this._pop.close();
+        var L = GW_POP.daily;
+        var pop = GWPop.open(this, 1, { top: L.frame[0], bot: L.frame[1], lamps: L.lamps, scrim: 200 });
+        this._pop = pop;
+        var INK = GWPop.INK_BLUE(), GOLD = GWPop.GOLD();
 
         var st = GWProfile.dailyStatus();
         var rewards = GWProfile.dailyRewards();
+        pop.put('t_daily', 512, L.title[0], L.title[1], 0, 2);
 
-        this._label('DAILY CHECK-IN', W / 2, py + ph - 30, 22, cc.color(255, 220, 120), GW_FONT_TITLE);
-        this._label('DAY ' + st.day + '   STREAK ' + st.streak, W / 2, py + ph - 58, 14,
-            cc.color(170, 200, 255));
+        // "DAY n" trắng + "STREAK n" vàng thành MỘT khối canh giữa, hai vạch cam hai bên.
+        var dl = pop.text('DAY ' + st.day, 512, L.head[0], L.head[1], { ax: 0, skew: 10, outline: INK });
+        var sl = pop.text('STREAK ' + st.streak, 512, L.head[0], L.head[1],
+                          { ax: 0, skew: 10, color: GOLD, outline: INK });
+        var w1 = dl.getContentSize().width, w2 = sl.getContentSize().width, gap = L.head[2] * pop.k;
+        dl.setPositionX(-(w1 + gap + w2) / 2);
+        sl.setPositionX(-(w1 + gap + w2) / 2 + w1 + gap);
+        pop.put('line_o', L.lines[0][0], L.lines[0][1], L.lines[2], 0, 2);
+        pop.put('line_o', L.lines[1][0], L.lines[1][1], L.lines[2], 0, 2).setFlippedX(true);
 
-        // dãy 7 ô thưởng — ô thật, ô hôm nay đóng khung vàng, xu thật
-        var cols = rewards.length;
-        var cellGap = 6;
-        var cellW = Math.floor((pw - 28 - cellGap * (cols - 1)) / cols);
-        var cellH = 74;
-        var cy = py + ph - 168;
-        var startX = px + 14;
-        for (var i = 0; i < cols; i++) {
-            var cxp = startX + i * (cellW + cellGap);
+        // 6 ô ngày. Nhớ chỗ xu của ĐÚNG ô hôm nay: nhận xong bầy xu xuất phát từ đây bay
+        // lên ví. Bay từ nút CLAIM thì không nói được là nhận của ngày nào.
+        for (var i = 0; i < 6; i++) {
+            var cx = L.colX[i % 3], cy = L.rowY[Math.floor(i / 3)];
             var isToday = (i + 1 === st.day);
-            this._reward(cxp, cy, cellW, cellH, isToday);
-            this._label('D' + (i + 1), cxp + cellW / 2, cy + cellH - 12, 11,
-                isToday ? cc.color(255, 235, 150) : cc.color(190, 200, 220));
-            this._coin(cxp + cellW / 2, cy + cellH * 0.46, cellW * 0.55);
-            this._label('' + rewards[i], cxp + cellW / 2, cy + 12, 12, cc.color(255, 230, 150));
-            // Nhớ chỗ xu của ĐÚNG ô hôm nay: nhận xong bầy xu xuất phát từ đây
-            // bay lên ví. Bay từ nút CLAIM thì không nói được là nhận của ngày nào.
-            if (isToday) this._todayCoin = cc.p(cxp + cellW / 2, cy + cellH * 0.46);
+            pop.put(isToday ? 'card_on' : 'card', cx, cy, isToday ? L.cardOn : L.card, 0, 1);
+            pop.text('DAY ' + (i + 1), cx, cy + L.dayDy, L.dayCap, { outline: INK });
+            pop.put('pile', cx, cy + L.pileDy, L.pile, 0, 2);
+            pop.text('' + rewards[i], cx, cy + L.amtDy, L.amtCap, { skew: 10, color: GOLD, outline: INK });
+            if (i + 1 < st.day) pop.put('check', cx + L.check[0], cy + L.check[1], L.check[2], 0, 3);
+            if (isToday) this._todayCoin = cc.p(pop.sx(cx), pop.sy(cy + L.pileDy));
         }
+        // ô ngày 7: rương bên trái (vẽ sẵn trong tấm), nhãn + xu + số bên phải
+        pop.put('card7', L.card7[0], L.card7[1], L.card7[2], 0, 1);
+        pop.text('DAY 7', L.day7[0], L.day7[1], L.day7[2], { outline: INK });
+        pop.put('pile7', L.pile7[0], L.pile7[1], L.pile7[2], 0, 2);
+        pop.text('' + rewards[6], L.amt7[0], L.amt7[1], L.amt7[2], { skew: 10, color: GOLD, outline: INK });
+        if (st.day === 7) this._todayCoin = cc.p(pop.sx(L.pile7[0]), pop.sy(L.pile7[1]));
 
-        // nút nhận — hai nút căn ĐỐI XỨNG quanh tâm panel. Bản cũ tính tâm nút
-        // bằng W/2 ± bw/2 ∓ hằng số lẻ (96/84) nên nút xanh tràn hẳn ra mép trái
-        // panel. Nay hai nút rộng bw, cách nhau gap, khối gộp căn giữa W/2.
-        var reward = st.reward;
-        var bh = 50, by = py + 30;
+        // nút nhận. Bỏ chữ "AD" khỏi nút x2: icon cuộn phim đã nói đúng chuyện đó rồi.
+        var reward = st.reward, c = L.claim, x = L.x2, t = L.btnTxt;
         var canAd = MyGameAds.getInstance().isRewardedForRewardReady();
+        pop.button({ plate: 'green', x: canAd ? c[0] : 512, y: c[1], w: c[2],
+            hitW: c[3], hitH: c[4], act: 'claim1',
+            label: 'CLAIM +' + reward, cap: t[0], outline: GWPop.INK_GREEN(), maxW: 360 });
         if (canAd) {
-            var bw = 158, gap = 14, half = (bw + gap) / 2;
-            this._btn('green', W / 2 - half, by, bw, bh, 'CLAIM +' + reward, 'claim1');
-            // Bỏ chữ "AD" khỏi nhãn: icon cuộn phim đã nói đúng chuyện đó rồi,
-            // giữ lại thì nút rộng 158px không đủ chỗ cho cả ba món.
-            this._btn('gold',  W / 2 + half, by, bw, bh, 'x2 +' + (reward * 2), 'claim2', true);
-        } else {
-            this._btn('green', W / 2, by, 190, bh, 'CLAIM  +' + reward, 'claim1');
+            pop.button({ plate: 'red', x: x[0], y: x[1], w: x[2], hitW: x[3], hitH: x[4], act: 'claim2',
+                label: 'x2 +' + (reward * 2), cap: t[0], color: GOLD, outline: GWPop.INK_RED(),
+                icon: 'film', iw: t[1], gap: t[2], shift: t[3], maxW: 250 });
         }
 
         this._popIn();
     },
 
-    /**
-     * Popup nảy vào màn thay vì hiện đứng sẵn.
-     *
-     * Phóng từ tâm màn: node chrome/txt không có contentSize nên mỏ neo vô
-     * nghĩa, phải tự dời gốc — con ở (x,y) với tỉ lệ s rơi vào (node.x + s·x).
-     * Muốn tâm C đứng yên thì node.pos phải là C·(1−s). Cho vị trí và tỉ lệ
-     * chạy cùng một hàm easing thì hệ thức đó đúng ở MỌI khung hình chứ không
-     * riêng lúc đầu và lúc cuối, nên khung không bị trượt khỏi tâm giữa chừng.
-     *
-     * Nền mờ không tham gia: nó là DrawNode phủ kín màn, phóng nó là hở bốn mép.
-     */
+    /** Popup nảy vào màn thay vì hiện đứng sẵn (card của GWPop đứng giữa màn). */
     _popIn: function () {
         if (this._poppedIn) return;
         this._poppedIn = true;
@@ -1567,73 +1582,7 @@ var GalaxyWingDaily = cc.Layer.extend({
         var self = this;
         this._popBusy = true;
         this.scheduleOnce(function () { self._popBusy = false; }, 0.32);
-
-        var s0 = 0.62;
-        var c = cc.p(this._W / 2 * (1 - s0), this._H / 2 * (1 - s0));
-        var pair = [this._chrome, this._txt];
-        for (var i = 0; i < pair.length; i++) {
-            pair[i].setScale(s0);
-            pair[i].setPosition(c.x, c.y);
-            pair[i].runAction(cc.spawn(
-                cc.scaleTo(0.30, 1).easing(cc.easeBackOut()),
-                cc.moveTo(0.30, 0, 0).easing(cc.easeBackOut())
-            ));
-        }
-    },
-
-    // ── tiện ích dựng chrome ────────────────────────────────────────────
-    _panel: function (x, y, w, h) {
-        var s = GWUi.panel(w, h);
-        s.setAnchorPoint(cc.p(0, 0));
-        s.setPosition(x, y);
-        this._chrome.addChild(s);
-    },
-    _reward: function (x, y, w, h, today) {
-        // Cùng một ô thưởng cho mọi ngày; ô HÔM NAY tô sáng vàng để nổi bật
-        // (khung vàng composite cũ bị loại vì rách viền khi co nhỏ).
-        var s = GWUi.reward(w, h);
-        if (today) s.setColor(cc.color(255, 225, 140));
-        s.setAnchorPoint(cc.p(0, 0));
-        s.setPosition(x, y);
-        this._chrome.addChild(s);
-    },
-    _coin: function (cx, cy, size) {
-        var s = GWUi.coin(size);
-        s.setPosition(cx, cy);
-        this._chrome.addChild(s);
-    },
-
-    _label: function (str, x, y, size, color, font) {
-        var t = new ccui.Text(str, font || GW_FONT, size);
-        t.setAnchorPoint(cc.p(0.5, 0.5));
-        t.setPosition(x, y);
-        if (color) t.setColor(color);
-        this._txt.addChild(t);
-    },
-
-    /**
-     * nút popup: tâm ngang tại `cx`... thực ra nhận x-trái để khớp layout cũ.
-     *
-     * `ad` bật thì nhãn có icon cuộn phim đứng trước — cùng ký hiệu với nút
-     * FREE POWER-UP ngoài sảnh, để hai chỗ đổi quảng cáo lấy quà nhìn ra là
-     * cùng một loại giao dịch.
-     */
-    _btn: function (kind, cx, y, w, h, label, act, ad) {
-        var s = (kind === 'gold') ? GWUi.btnGold(w, h) : GWUi.btnGreen(w, h);
-        s.setAnchorPoint(cc.p(0.5, 0));
-        s.setPosition(cx, y);
-        this._chrome.addChild(s);
-        var lblY = y + h / 2;
-        var done = false;
-        if (ad) {
-            try {
-                this._txt.addChild(GWUi.adLabel(label, GW_FONT, 16, cx, lblY,
-                    cc.color(255, 255, 255)));
-                done = true;
-            } catch (ex) { done = false; }
-        }
-        if (!done) this._label(label, cx, lblY, 16, cc.color(255, 255, 255));
-        this._hit.push({ x: cx - w / 2, y: y, w: w, h: h, act: act });
+        this._pop.popIn(0.62, 0.30);
     },
 
     _initTouch: function () {
@@ -1652,15 +1601,8 @@ var GalaxyWingDaily = cc.Layer.extend({
                 // đứng CUỐI, mà khung thì còn đang phóng dở - bấm lúc này là trúng
                 // nút ở chỗ mắt chưa thấy nó.
                 if (self._popBusy) return true;
-                var loc = touch.getLocation();
-                for (var i = 0; i < self._hit.length; i++) {
-                    var b = self._hit[i];
-                    if (loc.x >= b.x && loc.x <= b.x + b.w &&
-                        loc.y >= b.y && loc.y <= b.y + b.h) {
-                        self._onButton(b.act);
-                        return true;
-                    }
-                }
+                var h = self._pop ? self._pop.hit(touch.getLocation()) : null;
+                if (h) self._onButton(h.act);
                 return true;   // nuốt chạm ngoài nút: bắt buộc bấm một trong hai
             }
         });
@@ -1683,7 +1625,7 @@ var GalaxyWingDaily = cc.Layer.extend({
         var self = this;
         if (act === 'claim1') {
             var got = GWProfile.claimDaily(false);
-            GalaxyWingSoundEngine.playCoin();
+            GalaxyWingSoundEngine.playClaim();
             Analytics.logEvent('gw_daily_claim', 'count');
             this._finish(got);
             return;
@@ -1702,7 +1644,7 @@ var GalaxyWingDaily = cc.Layer.extend({
             CasualAds.afterAd(function () {
                 if (rewarded) {
                     var got = GWProfile.claimDaily(true);
-                    GalaxyWingSoundEngine.playCoin();
+                    GalaxyWingSoundEngine.playClaim();
                     Analytics.logEvent('gw_daily_claim_x2', 'count');
                     self._finish(got);
                 } else {

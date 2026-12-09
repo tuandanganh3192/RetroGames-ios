@@ -64,7 +64,9 @@ var RMAssets = (function () {
 
     var DIR = 'res/RoyalMatch/';
 
-    var ATLAS_PNG   = DIR + 'rm_atlas.png';
+    // WebP tu reskin FARM MATCH (01/11/2026): 3,3 MB PNG -> ~0,7 MB. Ten khung
+    // trong plist van duoi .png (chi la ten), tools/km_art.py pack ghi ra.
+    var ATLAS_PNG   = DIR + 'rm_atlas.webp';
     var ATLAS_PLIST = DIR + 'rm_atlas.plist';
 
     /**
@@ -72,16 +74,43 @@ var RMAssets = (function () {
      * danh sách để cc.loader.load gọi lại đúng một lần khi xong.
      */
     var LOOSE = [
-        'rm_bg_room', 'rm_top_bg', 'rm_top_info', 'rm_bottom_bg',
-        'rm_goal_panel', 'rm_goal_banner', 'rm_node_bg',
-        'rm_booster_bg', 'rm_booster_btn', 'rm_booster_frame',
+        // Kiểu 2 (02/11) đã GỠ: rm_bg_room (nền phòng), rm_top_info, rm_goal_banner,
+        // rm_node_bg, rm_booster_bg/_btn/_frame — HUD / kệ / nền mới thay hết.
+        'rm_top_bg', 'rm_bottom_bg', 'rm_goal_panel',
         'rm_btn_blue', 'rm_btn_green', 'rm_btn_grey', 'rm_btn_orange', 'rm_btn_red',
         'rm_btn_frame', 'rm_border_side', 'rm_red_line', 'rm_gear', 'rm_quit_btn',
         // Bốn booster của bản gốc + chân dung vua + dấu tích + hai hạt hiệu ứng.
         // Tất cả rút từ datapack.unity3d (xem báo cáo); để RỜI chứ không nhét vào
         // atlas vì mỗi khung hình chỉ vẽ 5-6 cái, mà ảnh thì 200 điểm.
         'rm_hammer', 'rm_arrow', 'rm_cannon', 'rm_jester',
-        'rm_king', 'rm_king_head', 'rm_team', 'rm_check', 'rm_flash', 'rm_ray'
+        // rm_king / rm_team (vua nửa người, dàn nhân vật) chỉ sảnh cũ dùng — sảnh mẫu C
+        // thay bằng ông nông dân + chó nên đã GỠ khỏi gói (bớt 85 KB CDN).
+        'rm_king_head', 'rm_check', 'rm_flash', 'rm_ray',
+        // Bộ popup FARM MATCH (RMPop cuối file).
+        'rm_pop_panel', 'rm_pop_sign', 'rm_pop_btn_green', 'rm_pop_btn_orange',
+        'rm_pop_btn_red', 'rm_pop_ring', 'rm_pop_coins', 'rm_pop_video', 'rm_pop_x',
+        'rm_pop_gp_cheer', 'rm_pop_gp_sad', 'rm_pop_gp_thumb', 'rm_pop_dog_happy',
+        'rm_pop_dog_sad',
+        // thẻ TARGET đầu ván (tools/km_target.py)
+        'rm_pop_tgt_gp', 'rm_pop_tgt_gphand', 'rm_pop_tgt_slot', 'rm_pop_tgt_moves',
+        // bàn chơi kiểu 2 (tools/km_board.py)
+        'rm_b2_bg', 'rm_b2_frame', 'rm_b2_cell_a', 'rm_b2_cell_b', 'rm_b2_shelf', 'rm_b2_btn',
+        'rm_b2_exit', 'rm_b2_badge', 'rm_b2_sign_t', 'rm_b2_sign_m', 'rm_b2_pill', 'rm_b2_portrait', 'rm_b2_portrait_wink', 'rm_b2_thumb', 'rm_b2_hand',
+        // tờ hiệu ứng (chữ khen + hạt): MỘT texture, cắt theo RM_FX2 (tools/km_fx.py)
+        'rm_b2_fx',
+        // 03/11: biểu tượng FARMTASTIC + lòng tủ chuồng khi mở (đầy / vơi) + biển số bánh (tools/km_fx2.py)
+        'rm_b2_farmtastic', 'rm_b2_cup_full', 'rm_b2_cup_half', 'rm_b2_cup_tag',
+        // 03/11 mục 44: tủ bình mứt một hốc có nhãn quả + ổ khoá vàng của két (tools/km_fx3.py)
+        'rm_b2_potion', 'rm_b2_lock', 'rm_b2_jars', 'rm_b2_mixfruit',
+        // 03/11 tối: dây buộc rèm 2 / 3 lớp (tools/km_fx3.py ropes)
+        'rm_b2_rope2', 'rm_b2_rope3',
+        // bảng chọn màn kiểu 2 (tools/km_levels.py)
+        'rm_map_bg', 'rm_map_crate', 'rm_map_crate_on', 'rm_map_lock', 'rm_map_tick',
+        'rm_map_bar_top', 'rm_map_bar_bot', 'rm_map_close',
+        // Sảnh mẫu C (RoyalMatchLobby.js): nền hiên nhà + mảnh rời để làm chuyển động.
+        'rm_lobby_bg', 'rm_lobby_chair', 'rm_lobby_dog', 'rm_lobby_tail',
+        'rm_lobby_title', 'rm_lobby_play', 'rm_lobby_tray', 'rm_lobby_shadow_chair',
+        'rm_lobby_shadow_dog', 'rm_lobby_steam1', 'rm_lobby_steam2', 'rm_lobby_bubble'
     ];
 
     /**
@@ -258,11 +287,18 @@ var RMAssets = (function () {
     var _ready = false;
     var _frames = null;     // {tên khung: true} — biết khung nào có thật
 
-    function _loosePath(n) { return DIR + n + '.png'; }
+    function _loosePath(n) { return DIR + n + '.webp'; }
 
     /** Tên khung trong plist có đuôi .png; chỗ gọi thì không muốn nhớ điều đó. */
     function _fname(n) {
         return (n.slice(-4) === '.png') ? n : n + '.png';
+    }
+
+    /** Bề ngang để khung `name` nằm gọn trong hộp vuông tw (khung cao hơn rộng thì co theo chiều cao). */
+    function _boxW(name, tw) {
+        var f = cc.spriteFrameCache.getSpriteFrame(_fname(name));
+        var s = f ? f.getOriginalSize() : null;
+        return (s && s.height > s.width) ? tw * s.width / s.height : tw;
     }
 
     function _indexFrames() {
@@ -394,21 +430,6 @@ var RMAssets = (function () {
     }
 
     /**
-     * Một mảnh NƯỚC trong bình thuốc.
-     *
-     * Ảnh rm_potion_liq_* là canvas 92x20 nhưng MỰC chỉ nằm ở x 2..88 (rộng
-     * 87, tâm 45) và y 2..17 (cao 16, tâm 9.5) — lệch so với tâm canvas (46,
-     * 10). Nếu tính vị trí theo cỡ canvas thì nước đặt đâu cũng lệch, nên hàm
-     * này nhận thứ mình thật sự quan tâm — mép TRÊN, mép DƯỚI và bề ngang của
-     * phần MỰC, toạ độ hộp 282 với +y hướng lên — rồi tự quy ra [tên, dx, dy,
-     * sx, sy] cho _bigSpec.
-     */
-    function _liquid(name, top, bot, wide) {
-        var sx = wide / 87, sy = (top - bot) / 16;
-        return [name, sx, (top + bot) / 2 - 0.5 * sy, sx, sy];
-    }
-
-    /**
      * Kẹp một sprite vật cản cho CAO không quá một ô.
      *
      * frame() co ảnh theo BỀ NGANG. Với ảnh vuông thì vừa khít, nhưng bộ art
@@ -452,6 +473,17 @@ var RMAssets = (function () {
              * hàng 48 tới 277, cột 21 tới 262 -> 242x230, tâm cửa sổ THẤP hơn tâm
              * ảnh 14px. Nên ruột, kệ và cánh đều dời xuống 14.
              */
+            /*
+             * 03/11 anh: "khi mở thể hiện chưa ổn, lúc hiện 1 bánh, lúc hiện 2, mà lại 2 ngăn
+             * trên dưới khó hiểu, slot hiện số cũng xấu". Giờ: cánh mở là thấy LÒNG TỦ Codex
+             * (vách ván + rơm) với MỘT tháp bánh — 6 cái khi còn 10, 3 cái khi còn 5 — không
+             * còn kệ hai tầng; số bánh in trên biển gỗ kem ở chân tủ (big2x2). Ảnh rời, cỡ
+             * theo đơn vị hộp 297: cửa sổ 242x230 tâm (0,-14), chừa 4 điểm mỗi bên nấp sau khung.
+             */
+            if (dmg > 0) {
+                return { box: 297, parts: [[h >= 2 ? 'rm_b2_cup_full' : 'rm_b2_cup_half', 0, -14, 250, 236],
+                                           ['rm_cupboard_frame', 0, 0]] };
+            }
             p = [['rm_cupboard_inner', 0, -14],
                  ['rm_cupboard_shelf', 0, -20]];
             /*
@@ -483,56 +515,32 @@ var RMAssets = (function () {
 
         if (name === 'potion') {
             /*
-             * Lòng tủ cam (đo cạnh sáng trên bản đã soi gương 282x282): dọc
-             * 24..245, ngang 24..258, tâm lòng cao hơn tâm tủ 6.5px. Nhưng lòng
-             * tủ KHÔNG rỗng suốt: hàng 166 là mép trên tấm ván MẶT TRƯỚC, từ đó
-             * xuống là ván che, không phải chỗ nhìn xuyên qua được.
+             * TỦ BÌNH MỨT (03/11). Tủ Codex rm_b2_potion (ảnh rời 320x320 phủ cả hộp 282): MỘT
+             * hốc trên, gờ kệ (mặt sàn hàng ~178..196/320, mép trước hàng 196), ngăn dưới
+             * đóng kín có NHÃN tròn kem tâm (-2,-80) đường kính 80 — trước đó tủ hai ngăn
+             * (bình đứng kệ giữa, ngăn dưới trống trơn, đúng cái lỗi tủ chuồng).
              *
-             * Ảnh bình 106x129 mà mực chỉ tới hàng 83, 46 hàng dưới trống trơn.
-             * Chỗ trống đó CỐ Ý: lấy kb = 221/129 thì đáy mực rơi đúng hàng 166,
-             * tức đáy bình cắt phẳng nấp sau ván mặt trước — nên bình mới không
-             * cần vẽ đáy. Đừng "sửa" kb theo chiều cao mực (83): làm thế bình
-             * phình to thò xuống dưới ván, hỏng đúng cái mẹo của bản gốc.
+             * Bình: anh "bình nước và nước bên trong trông giả, bình ko đứng trên bục mà lơ
+             * lửng". Bản cũ ghép bình thuỷ tinh trong của bản gốc + mảnh mặt nước kéo giãn
+             * thành khối, đáy bình CẮT PHẲNG nấp sau ván trước — sang tủ mới không còn ván
+             * che nên trơ ra cái bình không đáy lơ lửng. Giờ bình VẼ TRỌN (Codex jars.png ->
+             * tờ rm_b2_jars, bảng RM_JARS): thuỷ tinh dày, mứt thật có miếng quả, đế + bóng
+             * đổ; đáy đặt lên MẶT gờ (y -30), ngang 120. Đầy khi còn 2 nhát, vơi ở nhát cuối.
+             *
+             * Màu: bình có needColor (chỉ màn 108+) mứt đúng màu quả + nhãn là quả đó; bình
+             * KHÔNG màu (27/33 màn có bình, quả nào cạnh cũng rút) là mứt CẦU VỒNG như icon
+             * Target + nhãn chùm năm quả (rm_b2_mixfruit).
              */
-            var kb = 221 / 129;                 // 129 = chiều cao CANVAS ảnh bình
-            var LIP = -25;                      // hàng 166 quy về toạ độ tâm hộp
-            p = [['rm_potion_base', 0, 0]];
-            var liq = 'rm_potion_liq_' + (COLOR_NAME[color] || 'blue');
-            if (_hasFrame(liq)) {
-                /*
-                 * Ảnh nước gốc chỉ là MẶT nước (92x20). Bụng bình trong suốt nên
-                 * dán y nguyên chỉ ra một vệt màu mỏng dính. Kéo thành KHỐI nước
-                 * đứng trên mép ván, rồi chồng thêm một mặt nước mỏng ở mực trên
-                 * cho ra đường ranh — đây là mảnh DUY NHẤT mang màu, mà bình có
-                 * màu thì phải ăn bộ ĐÚNG MÀU mới hạ được, nhìn không rõ màu là
-                 * không chơi được.
-                 *
-                 * Đáy khối nước phải dừng ở LIP. Bản cũ kéo tới -48 nên phần
-                 * dưới bị vẽ ĐÈ LÊN ván mặt trước: đọc ra thành vũng màu loang
-                 * trên mặt tủ chứ không ra nước trong bình.
-                 *
-                 * Bề ngang phải bám THÀNH BÌNH ở đúng cao độ mặt nước, vì bụng
-                 * bình phình ở giữa rồi thóp lại lên vai. Quét alpha ảnh bình
-                 * (scratchpad/potprev2.py) ra bề rộng lòng bình quy về hộp 282:
-                 *   mặt nước y=+4  -> lòng ~172   y=+30 -> ~153   y=+56 -> ~112
-                 * Nên mực càng cao thì đĩa mặt nước càng phải HẸP lại.
-                 *
-                 * Mực đầy cũ để +30: trên máy thật bình đọc ra mới non nửa,
-                 * thành một thấu kính xanh lơ lửng giữa bụng bình chứ không ra
-                 * "bình thuốc đầy" (chụp tận mắt ở scratchpad/L65_a.jpg, so bảng
-                 * bốn phương án ở scratchpad/potprev2.jpg). Kéo mực đầy lên +56
-                 * là chạm vai bình, đọc ngay ra bình đầy; nhát cuối tụt về +4
-                 * thì hụt hẳn một khúc, hai trạng thái tách bạch rõ.
-                 *
-                 * Nội suy theo máu để bình máu 3 trở lên cũng có mực trung gian.
-                 */
-                var f = (mx > 1) ? (h - 1) / (mx - 1) : 1;   // 0 = sắp vỡ
-                var top = 4 + 52 * f;
-                p.push(_liquid(liq, top, LIP, 150 - 2 * f));
-                p.push(_liquid(liq, top + 4, top - 8, 146 - 42 * f));
+            var jn = (color ? (COLOR_NAME[color] || 'blue') : 'rainbow') + (h > 1 ? '' : '_low');
+            var jr = RM_JARS[jn], JW = 120, FLOOR = -30;
+            p = [['rm_b2_potion', 0, 0, 282, 282]];
+            if (jr) {
+                var jh = JW * jr[3] / jr[2];
+                p.push(['jar:' + jn, 0, FLOOR + jh / 2, JW, jh]);
             }
-            p.push(['rm_potion_glass', 0, 6.5, kb, kb]);
-            return { box: 282, parts: p };
+            return { box: 282, parts: p,
+                     emblem: color ? { color: color, x: -2, y: -80, w: 56 }
+                                   : { loose: 'rm_b2_mixfruit', x: -2, y: -80, w: 64 } };
         }
 
         if (name === 'safe') {
@@ -555,14 +563,18 @@ var RMAssets = (function () {
              *
              * Xoay là mảnh THỨ SÁU của spec (xem vòng lặp bên big2x2).
              */
-            p = [['rm_safe_0', 0, 0], ['rm_safe_1', 0, 0]];
-            if (h >= 4) {
-                p.push(['rm_safe_3', 0, 0, 0.5]);
-                p.push(['rm_safe_4', 0, 0, 0.62, 0.62, h >= mx ? 0 : 38]);
-            } else if (h === 3) {
-                p.push(['rm_safe_2', 0, 0, 0.5]);
-            } else if (h === 2) {
-                p.push(['rm_safe_3', 0, 0, 0.5]);
+            /*
+             * 03/11 (mục 44): năm bước tháo dần ở trên quá TINH VI — trên máy, tay quay
+             * vặn lệch hay mất ngàm nhìn không ra là vừa trúng một nhát. Giờ két giữ
+             * nguyên dáng còn mới (cánh + mặt số + tay quay táo) và đeo ĐÚNG `h` ổ khoá
+             * vàng (Codex rm_b2_lock) — 4 góc khung + giữa đáy; mỗi nhát nổ bật một ổ,
+             * ổ cuối là giữa đáy. Đếm được bằng mắt, không cần số.
+             */
+            p = [['rm_safe_0', 0, 0], ['rm_safe_1', 0, 0],
+                 ['rm_safe_3', 0, 0, 0.5], ['rm_safe_4', 0, 0, 0.62, 0.62]];
+            var LOCKS = [[0, -100], [-104, 100], [104, 100], [-104, -100], [104, -100]];
+            for (var q = 0; q < Math.min(h, LOCKS.length); q++) {
+                p.push(['rm_b2_lock', LOCKS[q][0], LOCKS[q][1], 46, 60]);
             }
             return { box: 282, parts: p };
         }
@@ -908,12 +920,26 @@ var RMAssets = (function () {
         // ── viên trên bàn cờ ────────────────────────────────────────────
 
         /** Viên màu 1..5, bề ngang `tw`. */
-        item: function (color, tw) { return this.frame(ITEM[color], tw); },
-        itemShadow: function (color, tw) { return this.frame(ITEM_SHADOW[color], tw); },
+        /**
+         * Quả nằm GỌN trong hộp vuông tw x tw. frame() co theo bề NGANG, mà quả Codex của
+         * FARM MATCH có quả cao hơn rộng (táo 104x116 vì cuống + lá): co ngang là táo cao
+         * hơn ô, chờm lên quả ô trên. Bóng co CÙNG tỉ lệ với quả (đo trên khung quả).
+         */
+        item: function (color, tw) { return this.frame(ITEM[color], _boxW(ITEM[color], tw)); },
+        itemShadow: function (color, tw) { return this.frame(ITEM_SHADOW[color], _boxW(ITEM[color], tw)); },
 
         /** Vật đặc biệt: 'rh' | 'rv' | 'tnt' | 'ball' | 'prop'. */
         special: function (sp, tw) { return this.frame(SPECIAL[sp], tw); },
-        specialShadow: function (sp, tw) { return this.frame(SPECIAL_SHADOW[sp], tw); },
+        /**
+         * Bóng dưới vật đặc biệt. Hai hoả tiễn DÙNG CHUNG rm_rocket_shadow — hình bóng
+         * NẰM NGANG — nên hoả tiễn dọc phải xoay bóng 90°. Không xoay thì hai đầu bóng
+         * ngang lòi ra hai bên thân dọc thành một mảng đen (anh bắt được trên máy 03/11).
+         */
+        specialShadow: function (sp, tw) {
+            var s = this.frame(SPECIAL_SHADOW[sp], tw);
+            if (s && sp === 'rv') s.setRotation(90);
+            return s;
+        },
 
         /**
          * Vật cản. `name` là khoá trong RMBoard.OB, `hp`/`maxHp` là máu hiện tại.
@@ -963,18 +989,15 @@ var RMAssets = (function () {
             var cx = tw * 0.31, cy = -tw * 0.31;
 
             /*
-             * drawDot chứ không phải drawCircle: drawCircle nhận BẢY tham số,
-             * nhét màu vào ô thứ sáu là ra NaN rồi ném lỗi câm giữa hàm dựng.
-             * Vẽ MỘT lần lúc dựng node, không đụng lại mỗi khung hình.
+             * FARM MATCH: huy hiệu ĐỎ VIỀN VÀNG của kệ booster (rm_b2_badge, Codex) thay đĩa
+             * tím than vẽ bằng DrawNode của bản cũ — cả bàn một bộ UI nông trại.
              */
-            var g = new cc.DrawNode();
-            g.drawDot(cc.p(cx, cy), r, cc.color(255, 255, 255, 235));
-            g.drawDot(cc.p(cx, cy), r * 0.82, cc.color(58, 44, 96, 240));
-            n.addChild(g, 0);
+            var bd = this.loose('rm_b2_badge', r * 2.3);
+            if (bd) { bd.setPosition(cx, cy); n.addChild(bd, 0); }
 
-            var lb = new cc.LabelTTF(String(h), RM_FONT, Math.round(tw * 0.26));
-            lb.setColor(cc.color(255, 232, 150));
-            lb.setPosition(cx, cy);
+            var lb = new cc.LabelTTF(String(h), RM_FONT, Math.round(tw * 0.24));
+            lb.setColor(cc.color(255, 255, 255));
+            lb.setPosition(cx, cy + 1);
             n.addChild(lb, 1);
             return n;
         },
@@ -1017,14 +1040,41 @@ var RMAssets = (function () {
 
             var k = tw / spec.box;
             spec.parts.forEach(function (p, i) {
-                var sx = p[3] || 1;
-                var sy = p[4] || sx;
-                var sp = _part(p[0], k * sx, k * sy);
+                var sp;
+                if (p[0].indexOf('jar:') === 0) {
+                    // Bình mứt vẽ trọn: ô con của tờ rm_b2_jars (bảng RM_JARS), p[3] x p[4] đơn vị hộp.
+                    var jr0 = RM_JARS[p[0].substr(4)];
+                    sp = new cc.Sprite(_loosePath('rm_b2_jars'), cc.rect(jr0[0], jr0[1], jr0[2], jr0[3]));
+                    sp.setScale(k * p[3] / jr0[2], k * p[4] / jr0[3]);
+                } else if (p[0].indexOf('rm_b2_') === 0) {
+                    // Ảnh RỜI (lòng tủ FARM MATCH): p[3] x p[4] là bề ngang x cao đích, đơn vị hộp.
+                    sp = new cc.Sprite(_loosePath(p[0]));
+                    var cs0 = sp.getContentSize();
+                    sp.setScale(k * p[3] / cs0.width, k * p[4] / cs0.height);
+                } else {
+                    var sx = p[3] || 1;
+                    var sy = p[4] || sx;
+                    sp = _part(p[0], k * sx, k * sy);
+                }
                 if (!sp) return;
                 sp.setPosition(p[1] * k, p[2] * k);
                 if (p[5]) sp.setRotation(p[5]);   // mảnh thứ 6: xoay, xem két
                 n.addChild(sp, i);
             });
+            // Quả cần ăn in lên nhãn (tủ bình mứt): bình nào cũng đọc ra ngay "ăn táo cạnh nó".
+            if (spec.emblem) {
+                var em = null;
+                if (spec.emblem.loose) {
+                    em = new cc.Sprite(_loosePath(spec.emblem.loose));
+                    em.setScale(spec.emblem.w * k / em.getContentSize().width);
+                } else if (spec.emblem.color) {
+                    em = this.item(spec.emblem.color, spec.emblem.w * k);
+                }
+                if (em) {
+                    em.setPosition(spec.emblem.x * k, spec.emblem.y * k);
+                    n.addChild(em, 50);
+                }
+            }
 
             /*
              * ══ CON SỐ BÁT CÒN LẠI TRONG TỦ ══ (#500)
@@ -1041,26 +1091,26 @@ var RMAssets = (function () {
              * Chỉ hiện khi cánh ĐÃ MỞ (hp < maxHp): tủ còn đóng thì chưa ai
              * nhìn thấy cái bát nào, in số lên cánh là lộ trước.
              *
-             * Đặt dưới kệ, trong lòng tủ — chỗ duy nhất còn trống ở cả hai
-             * trạng thái đĩa, và không đụng huy hiệu góc dưới-phải của ô.
+             * 03/11: in trên BIỂN GỖ ở chân tủ (đè thanh khung dưới), dưới tháp
+             * bánh, không đụng huy hiệu góc dưới-phải của ô.
              */
             if (name === 'cupboard' && hp > 0 && hp < (maxHp || 0)) {
                 var left = rmBowlsLeft(hp, maxHp);
-                var by = -tw * 0.19, br = tw * 0.115;
-
-                // drawDot, KHÔNG drawCircle: drawCircle nhận BẢY tham số, nhét
-                // màu vào ô thứ sáu là ra NaN rồi ném lỗi câm giữa hàm dựng.
-                var bg = new cc.DrawNode();
-                bg.drawDot(cc.p(-br * 0.7, by), br, cc.color(38, 24, 66, 232));
-                bg.drawDot(cc.p(br * 0.7, by), br, cc.color(38, 24, 66, 232));
-                bg.drawRect(cc.p(-br * 0.7, by - br), cc.p(br * 0.7, by + br),
-                            cc.color(38, 24, 66, 232), 0, cc.color(38, 24, 66, 232));
-                n.addChild(bg, 90);
-
-                var nb = new cc.LabelTTF(String(left), RM_FONT,
-                                         Math.round(tw * 0.155));
-                nb.setColor(cc.color(255, 232, 150));
-                nb.setPosition(0, by);
+                // 03/11: biển gỗ kem (Codex) ở chân tủ, chữ nâu khắc như số trên biển Target —
+                // thay viên thuốc tím than vẽ bằng DrawNode (anh: "slot hiện số cũng xấu").
+                var kk = tw / 297;
+                // 03/11 tối (anh: "số dưới ô tủ bánh cho đúng vào trung tâm slot"): biển cũ rộng
+                // 118 tâm -128 thò QUÁ mép dưới ô (hàng dưới đè mất nửa biển, số trông tụt xuống).
+                // Giờ rộng 104 (cao 53,6), mép dưới cách mép ô 2 điểm; số đặt đúng TÂM VÙNG KEM
+                // của ảnh biển (lệch tâm ảnh -1,5 / +1 px trên khổ 132 -> -1,2 / +0,8 hộp).
+                var tag = new cc.Sprite(_loosePath('rm_b2_cup_tag'));
+                var ty = -120 * kk;
+                tag.setScale(104 * kk / tag.getContentSize().width);
+                tag.setPosition(0, ty);
+                n.addChild(tag, 90);
+                var nb = new cc.LabelTTF(String(left), RM_FONT, Math.round(tw * 0.13));
+                nb.setColor(cc.color(70, 34, 10));
+                nb.setPosition(-1.2 * kk, ty + 0.8 * kk);
                 n.addChild(nb, 91);
             }
 
@@ -1172,7 +1222,10 @@ var RMAssets = (function () {
             // Xoay cùng thân nên trục dôi luôn nằm ngang trục cây.
             var NARROW = 0.86;
             sp.setScaleY(sp.getScaleY() * NARROW);
-            if (vert) sp.setRotation(90);
+            // FARM MATCH: ảnh gỗ mới có gờ SÁNG ở mép trên, mép dưới tối. Xoay -90
+            // (ngược kim) để cây dựng đứng có gờ sáng bên TRÁI — cùng hướng sáng
+            // trên-trái với mọi thứ khác trên bàn; xoay 90 thì sáng bên phải.
+            if (vert) sp.setRotation(-90);
 
             var n = new cc.Node();
             /**
@@ -1403,6 +1456,17 @@ var RMAssets = (function () {
                 if (!lf) put('rm_curtain_knob', 'mid', false, -0.82 * H, 0.84 * H, 0);
                 if (!rt) put('rm_curtain_knob', 'mid', false, 0.82 * H, 0.84 * H, 0);
             }
+            /*
+             * 03/11 tối (anh: rèm 2 lớp và 3 lớp trông y hệt — chỉ nhuộm tối từ 2 lớp): đếm
+             * lớp bằng DÂY THỪNG buộc trên mỗi ô (Codex rope.png): 2 lớp một dây ngang có nút,
+             * 3 lớp hai dây chéo chữ X. Dây chạy mép-tới-mép nên ô kề nhau nối liền. Mỗi nhát
+             * bóc một lớp thì ô dựng lại (khoá lớp phủ đổi) -> bớt một dây.
+             */
+            if (hp >= 2) {
+                var rope = new cc.Sprite(_loosePath(hp >= 3 ? 'rm_b2_rope3' : 'rm_b2_rope2'));
+                rope.setScale(tw / rope.getContentSize().width);
+                n.addChild(rope, 50);
+            }
             return n;
         },
 
@@ -1417,11 +1481,10 @@ var RMAssets = (function () {
          * setColor chạy thật vì đây là cc.Sprite thường, không phải Scale9Sprite.
          */
         cell: function (tw, dark) {
-            var sp = this.frame('rm_cell', tw);
-            if (!sp) return null;
-            sp.setColor(cc.color(8, 26, 56));
-            sp.setOpacity(dark ? 104 : 72);
-            return sp;
+            // FARM MATCH kiểu 2: ô là tấm GỖ vuông (rm_b2_cell_a sáng / _b sẫm, ca-rô)
+            // như mockup anh chọn 02/11 — không còn đĩa trắng rm_cell ("Bỏ slot trắng
+            // sau mấy quả đi"). Ô bị chặn vẫn không có tấm: lộ lòng ván khung bàn.
+            return this.loose(dark ? 'rm_b2_cell_b' : 'rm_b2_cell_a', tw);
         },
 
         // ── mảnh dựng bố cục ────────────────────────────────────────────
@@ -1604,33 +1667,6 @@ var RMAssets = (function () {
         },
 
         /**
-         * Chân dung vua — bản NỬA NGƯỜI, dùng ở sảnh.
-         *
-         * Cắt ra từ ảnh dàn nhân vật gốc của bản gốc (TeamCharacters trong bộ
-         * textasset), ô (42,0)-(390,424). Không thể lấy nguyên người: con chó
-         * ngồi đè chân phải ông vua từ dòng 424 trở xuống, muốn có chân thì
-         * phải VẼ THÊM. Nên dừng ngay dưới thắt lưng, mép phải 390 để giữ trọn
-         * vạt áo choàng vàng (bản trước cắt ở 339 nên vạt áo bị xén thành khối
-         * vuông), và tan dần 30 dòng cuối để chỗ cắt không thành vạch thẳng.
-         */
-        king: function (tw) { return this.loose('rm_king', tw); },
-
-        /**
-         * Cả DÀN nhân vật — vua, quản gia và con chó — dùng làm hình chính ở sảnh.
-         *
-         * Chủ dự án: "thay ông vua lobby bằng ảnh nhiều người hơn, tìm trong game
-         * gốc". Ảnh gốc nằm ở `textassets-other/TeamCharacters` trong bản Royal
-         * Match đã bung: một file PNG bị Unity cất dưới dạng TextAsset nên MẤT
-         * ĐUÔI — `find *.png` không ra, phải đọc 8 byte đầu mới thấy chữ ký PNG.
-         * (Chính nó cũng là nguồn của rm_king: bản cũ chỉ cắt riêng ông vua ra.)
-         *
-         * Giữ nguyên khung 670x842 của bản gốc, chỉ thu về bề ngang 560 cho nhẹ
-         * file — KHÔNG cắt cúp gì, vì ba nhân vật xếp chéo nhau, cắt cạnh nào
-         * cũng mất một cái đầu hoặc mất chân con chó.
-         */
-        team: function (tw) { return this.loose('rm_team', tw); },
-
-        /**
          * Chân dung vua bản CHỈ ĐẦU, dùng giữa thanh trên lúc đang chơi.
          *
          * Thanh trên chỉ cao 138 điểm: nhét ảnh nửa người vào đó thì hoặc thò
@@ -1638,6 +1674,21 @@ var RMAssets = (function () {
          * cắt riêng phần đầu + vương miện, cùng một ảnh gốc.
          */
         kingHead: function (tw) { return this.loose('rm_king_head', tw); },
+
+        /**
+         * Một mảnh của tờ hiệu ứng rm_b2_fx (Codex, tools/km_fx.py): chữ khen w_* và
+         * hạt splat / drop / sparkle / glow / ring / puff / straw / leaf / petal /
+         * conf0..2 / coin / beam. size > 0 là bề NGANG; byH = true thì size là bề CAO
+         * (chữ khen dài ngắn khác nhau nhưng phải cao bằng nhau). Hạt hàng trắng
+         * (splat, drop, sparkle, glow, ring, puff, beam) nhuộm bằng setColor.
+         */
+        fx2: function (name, size, byH) {
+            var r = RM_FX2[name];
+            if (!r) return null;
+            var sp = new cc.Sprite(_loosePath('rm_b2_fx'), cc.rect(r[0], r[1], r[2], r[3]));
+            if (size > 0) sp.setScale(size / (byH ? r[3] : r[2]));
+            return sp;
+        },
 
         /** Dấu tích XANH của bản gốc, thay số khi một mục tiêu xong. */
         check: function (tw) { return this.loose('rm_check', tw); },
@@ -1740,3 +1791,847 @@ var RMAssets = (function () {
         }
     };
 })();
+
+
+/* ══ POPUP FARM MATCH ══ (01/11/2026, anh: "Các popup bảo codex vẽ mới hết cho đẹp nhé")
+ *
+ * MỘT bộ hộp cho mọi popup của game: thẻ mục tiêu đầu màn, hộp trong ván (thắng /
+ * hết nước / rời màn / mua / thiếu xu / hết quảng cáo), hộp mua ở sảnh, và hai hộp
+ * thay cho Popups.js (LEAVE GAME? / CONTINUE?) — popup chung chỉ đổi được màu.
+ *
+ * Mảnh do Codex vẽ nền trong suốt theo 4 mockup km-reskin-art/gen/km_pop1..4.png
+ * (tools/km_art.py pops): khung gỗ mật ong + giấy kem (rm_pop_panel, plate9), biển
+ * gỗ xanh có lá + hướng dương (rm_pop_sign, KHÔNG kéo giãn: biển cong, kéo là méo),
+ * nút viên thuốc viền gỗ ba màu (rm_pop_btn_*), ông nông dân / chó ló đầu theo tâm
+ * trạng hộp (rm_pop_gp_* / rm_pop_dog_*).
+ *
+ * Toạ độ TUYỆT ĐỐI theo layer (cx, cy = giữa màn) như hộp cũ: node cha (_popBox)
+ * dời cả hộp được mà không phải tính lại gì, và hit() đo theo chỗ đứng cuối.
+ */
+
+/* global RMAssets, RM_FONT, GameUtils, RM_WOW */
+
+var RM_POP_PANEL_K = 0.32;   // khung 568x519 px -> viền gỗ ~15 đv như mockup
+var RM_POP_SIGN_PAD = 40;    // biển rộng hơn hộp: chùm lá thò ra hai bên
+
+/**
+ * Thẻ TARGET đầu ván (RoyalMatchGameLayer._showIntro), đơn vị thiết kế, gốc = tâm khung,
+ * y tính từ mép trên (top +) hoặc mép dưới (-top +) khung. Đo trên mockup km_target.png
+ * (1024 px = 500 đv) bằng ảnh ghép thử; mảnh cắt ở tools/km_target.py.
+ *  w/h: khung (một-hai mục tiêu; ba-bốn thì rộng thêm 40 mỗi mục tiêu)
+ *  gp: ông (x từ mép trái khung, y đáy mảnh so với mép trên, ax = bàn tay = trục đung đưa)
+ *  slot: d / d2 đường kính đĩa (một / nhiều mục tiêu), tâm hàng đĩa = giữa dải trống
+ *        chữ TARGET -> bảng số lượt; icon/num theo đường kính đĩa
+ *  moves: bảng số lượt, thân gỗ căn giữa khung (x: lùi ảnh vì chùm lá bên trái; tx/tw: tâm + bề rộng vùng chữ theo bề ngang
+ *         bảng — phần kem bên phải chiếc ủng)
+ *  lift: hạ tâm khung dưới giữa màn để cả cụm (cả ông nhô trên) nằm giữa
+ */
+/**
+ * Bàn chơi FARM MATCH kiểu 2 (anh chọn 02/11, mockup ref_board_opt2), mảnh cắt ở
+ * tools/km_board.py — mọi tỉ lệ dưới đây đo trên chính ảnh đã cắt:
+ *  frame: rm_b2_frame 420x396, viền xanh + nẹp mật ong tới px 28 -> k = pad/28; r =
+ *         cạnh 9-slice (px ảnh); pad = bề dày viền trên màn (đv)
+ *  panel: rm_b2_panel (cao/rộng hw), dải xanh tâm ở head (từ đáy), lòng kem cream
+ *         [đáy, đỉnh] (từ đáy), bề ngang kem creamW
+ *  ring:  rm_b2_portrait (đĩa + ông + vành ghép sẵn), vòng = cả bề ngang, tâm vòng ay
+ *  pill:  rm_b2_pill 313x64, cạnh 9-slice r = nửa cao
+ *  shelf: rm_b2_shelf rộng W+8, cao/rộng hw; lòng ván band [đáy, đỉnh] (từ đáy); ngăn
+ *         booster left [x0, x1], ngăn EXIT exit [x0, x1] (theo bề ngang kệ)
+ */
+var RM_B2 = {
+    frame: { pad: 11, src: 28, r: 40 },
+    panel: { w: 134, hw: 0.834, head: 0.846, cream: [0.059, 0.745], creamW: 0.81, x: 90 },
+    ring: { d: 116, ay: 0.4576, up: 4 },
+    // Phương án 1 (anh 02/11 "1 nhé"): BIỂN GỖ TREO DÂY + VÒNG BÁNH XE BÒ — tools/km_hud1.py đo trên
+    // mockup gen/hud_pa1.png (1024 px = 500 dv), cả cụm THU 0,937 lần cho lọt dải trên (cọc vòng -> đáy viên LEVEL).
+    //   sign_*: w rộng ảnh (dv), hw cao/rộng ảnh, x tâm, y tâm TẤM GỖ (dv tính từ ĐỈNH màn), ay neo = tâm
+    //           tấm gỗ, head tâm dải chữ, cream / creamX ô kem (phân số, y tính từ đáy ảnh)
+    //   ring:   d rộng ảnh chân dung ghép sẵn, x / y tâm vòng, ay neo tâm vòng;  pill: y tâm viên LEVEL
+    hud: {"sign_t": {"w": 138.1, "hw": 1.0208, "x": 104.9, "y": 84.2, "ay": 0.3808, "head": 0.6134,
+                     "cream": [0.0683, 0.4709], "creamX": [0.1261, 0.8947]},
+          "sign_m": {"w": 139.6, "hw": 1.016, "x": 395.9, "y": 84.8, "ay": 0.3798, "head": 0.6152,
+                     "cream": [0.0644, 0.4735], "creamX": [0.1265, 0.8735]},
+          "ring": {"d": 153.4, "x": 249.1, "y": 70.2, "ay": 0.456}, "pill": {"y": 133.7, "h": 26.5}},
+    pill: { h: 30, src: 64, r: 32, padX: 18 },
+    shelf: { hw: 0.29, band: [0.0861, 0.764], left: [0.049, 0.775], exit: [0.80, 0.949] },
+    btn: { d: 74, icon: 46, badge: 27, label: 12 }
+};
+
+/** Ô chữ nhật từng mảnh trong rm_b2_fx.webp (px) — sinh bởi tools/km_fx.py. */
+// Bình mứt vẽ trọn (Codex jars.png, tools/km_fx3.py): ô 110x159 canh ĐÁY, tên = COLOR_NAME / 'rainbow' (+ '_low' = vơi).
+var RM_JARS = {"rainbow": [2, 2, 110, 159],
+    "blue": [116, 2, 110, 159],
+    "green": [230, 2, 110, 159],
+    "red": [344, 2, 110, 159],
+    "yellow": [458, 2, 110, 159],
+    "pink": [572, 2, 110, 159],
+    "rainbow_low": [2, 165, 110, 159],
+    "blue_low": [116, 165, 110, 159],
+    "green_low": [230, 165, 110, 159],
+    "red_low": [344, 165, 110, 159],
+    "yellow_low": [458, 165, 110, 159],
+    "pink_low": [572, 165, 110, 159]};
+
+var RM_FX2 = {"beam": [244, 450, 384, 94],
+    "coin": [685, 450, 64, 52],
+    "conf0": [862, 450, 23, 40],
+    "conf1": [893, 450, 37, 40],
+    "conf2": [938, 450, 40, 37],
+    "drop": [810, 450, 44, 44],
+    "glow": [204, 4, 128, 126],
+    "leaf": [636, 450, 41, 56],
+    "petal": [757, 450, 45, 48],
+    "puff": [4, 450, 128, 106],
+    "ring": [4, 4, 192, 182],
+    "sparkle": [140, 450, 96, 96],
+    "splat": [887, 322, 128, 109],
+    "straw": [767, 322, 112, 111],
+    "w_amazing": [4, 322, 377, 120],
+    "w_fantastic": [389, 322, 370, 120],
+    "w_good": [340, 4, 368, 120],
+    "w_great": [4, 194, 350, 120],
+    "w_sweet": [362, 194, 376, 120]};
+
+var RM_TGT = {
+    w: 381, h: 337, lift: 87,
+    sign: { w: 340, x: 6, y: 8, font: 44 },
+    label: { y: -64, font: 24, fontB: 18 },
+    gp: { w: 236, x: -12, y: 15, ax: 0.33, sway: 2.2 },
+    slot: { d: 156, d2: 130, icon: 0.54, iconY: 0.10, num: 0.19, numY: -0.30 },
+    moves: { w: 300, x: -19, y: 49, font: 25, tx: 0.65, ty: 2, tw: 0.56 }
+};
+var RM_POP_INK = cc.color(96, 62, 24);
+var RM_POP_EDGE = {
+    green:  cc.color(22, 86, 14),
+    orange: cc.color(150, 72, 0),
+    red:    cc.color(120, 18, 14)
+};
+
+/** Chữ viền (8 bản viền + 1 bản ruột), cùng cách _mkOutline / rmOutlineText. */
+function rmPopText(text, size, fill, edge, th) {
+    var host = new cc.Node();
+    var offs = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+    var subs = [], i, l;
+    th = th || 2;
+    for (i = 0; i < offs.length; i++) {
+        l = new cc.LabelTTF(text, RM_FONT, size);
+        l.setColor(edge);
+        l.setPosition(offs[i][0] * th, offs[i][1] * th);
+        host.addChild(l, 0);
+        subs.push(l);
+    }
+    l = new cc.LabelTTF(text, RM_FONT, size);
+    l.setColor(fill);
+    host.addChild(l, 1);
+    subs.push(l);
+    host.__subs = subs;
+    host.setCascadeOpacityEnabled(true);
+    return host;
+}
+
+/** Đổi chữ (+ màu viền nếu có), co cho vừa maxW. Trả bề ngang đang hiện. */
+function rmPopSetText(host, s, maxW, edge) {
+    var n = host.__subs.length, i, w;
+    for (i = 0; i < n; i++) {
+        host.__subs[i].setString(s);
+        if (edge && i < n - 1) host.__subs[i].setColor(edge);
+    }
+    host.setScale(1);
+    w = host.__subs[n - 1].getContentSize().width;
+    if (maxW > 0 && w > maxW) host.setScale(maxW / w);
+    return w * host.getScale();
+}
+
+// ── bộ hoạt cảnh "wow" dùng chung (anh 05/11) — nhịp ở RM_WOW (RoyalMatchDefs.js) ──
+
+/**
+ * Bung một node TẠI CHỖ: chờ `delay` giây ở cỡ 0 (vô hình), rồi base x RM_WOW.pop[0]
+ * -> quá đà pop[1] -> base. Chỉ đổi CỠ, không đổi chỗ: vùng chạm đo theo chỗ đứng nên
+ * bấm trúng được cả lúc còn đang bung. `then` (tuỳ chọn) chạy khi bung xong — chỗ bật
+ * vòng lặp thở (cc.repeatForever phải đứng NGOÀI CÙNG, không nhét vào sequence này).
+ *
+ * Ai stopAllActions giữa chừng thì PHẢI setScale lại cỡ thật, không thì node kẹt ở
+ * cỡ 0 (_doBuy của sảnh, _denyTile / _pickNode của bảng màn, RMPop._still đã làm).
+ */
+function rmPopIn(node, delay, base, then) {
+    var P = RM_WOW.pop;
+    base = base || 1;
+    node.stopAllActions();
+    var acts = [];
+    if (delay > 0) {
+        node.setScale(0);
+        acts.push(cc.delayTime(delay));
+    }
+    acts.push(cc.callFunc(function () { node.setScale(base * P[0]); }));
+    acts.push(cc.scaleTo(P[2], base * P[1]).easing(cc.easeSineOut()));
+    acts.push(cc.scaleTo(P[3], base).easing(cc.easeSineInOut()));
+    if (then) acts.push(cc.callFunc(then));
+    node.runAction(cc.sequence(acts));
+}
+
+/**
+ * Một ngôi sao loé tại (x, y) rồi tự gỡ: phồng ra, xoay, tắt. Mảnh 'sparkle' của tờ
+ * rm_b2_fx (Codex), vẽ CỘNG SÁNG — alpha thường chìm mất trên gỗ cam / giấy kem.
+ * Dựng + gắn + chạy ngay trong cùng khung (node rời / action tạo sẵn bị JSB nhả).
+ */
+function rmSparkle(parent, x, y, size, delay, z, col) {
+    var st = RMAssets.fx2('sparkle', size);
+    if (!st) return null;
+    var s = st.getScale();
+    st.setColor(col || cc.color(255, 246, 200));
+    st.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+    st.setPosition(x, y);
+    st.setRotation(Math.random() * 90);
+    st.setScale(0);
+    parent.addChild(st, z || 0);
+    st.runAction(cc.sequence(cc.delayTime(delay || 0),
+        cc.spawn(cc.sequence(cc.scaleTo(0.14, s).easing(cc.easeSineOut()),
+                             cc.scaleTo(0.30, 0).easing(cc.easeSineIn())),
+                 cc.rotateBy(0.44, 120)),
+        cc.removeSelf()));
+    return st;
+}
+
+/** Chùm `n` sao toả ra quanh (x, y) rồi tắt — lúc phần thưởng / hình giữa hộp vừa nảy xong. */
+function rmSparkleBurst(parent, x, y, n, dist, size, delay, z) {
+    for (var i = 0; i < n; i++) {
+        var st = RMAssets.fx2('sparkle', size * (0.7 + Math.random() * 0.5));
+        if (!st) return;
+        var s = st.getScale();
+        var a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+        var d = dist * (0.7 + Math.random() * 0.5);
+        st.setColor(cc.color(255, 246, 200));
+        st.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        st.setPosition(x, y);
+        st.setScale(0);
+        parent.addChild(st, z || 0);
+        st.runAction(cc.sequence(cc.delayTime(delay || 0), cc.scaleTo(0.06, s),
+            cc.spawn(cc.moveBy(0.42, cc.p(Math.cos(a) * d, Math.sin(a) * d)).easing(cc.easeOut(2.2)),
+                     cc.rotateBy(0.42, 140),
+                     cc.sequence(cc.delayTime(0.16), cc.scaleTo(0.26, 0))),
+            cc.removeSelf()));
+    }
+}
+
+/**
+ * Ngôi sao lấp lánh ĐỨNG MỘT CHỖ, loé lại mỗi `every` giây (lần đầu sau `first`).
+ * Vòng lặp bật từ callFunc: repeatForever phải là action ngoài cùng của node.
+ */
+function rmTwinkle(parent, x, y, size, first, every, z) {
+    var st = RMAssets.fx2('sparkle', size);
+    if (!st) return null;
+    var s = st.getScale();
+    st.setColor(cc.color(255, 248, 214));
+    st.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+    st.setPosition(x, y);
+    st.setScale(0);
+    parent.addChild(st, z || 0);
+    st.runAction(cc.sequence(cc.delayTime(first), cc.callFunc(function (n) {
+        n.runAction(cc.repeatForever(cc.sequence(
+            cc.spawn(cc.sequence(cc.scaleTo(0.18, s).easing(cc.easeSineOut()),
+                                 cc.scaleTo(0.32, 0).easing(cc.easeSineIn())),
+                     cc.rotateBy(0.5, 90)),
+            cc.delayTime(every))));
+    })));
+    return st;
+}
+
+/**
+ * o: { w, mid (tâm hộp so với cy), row (hai nút nằm ngang), btnW, mainH, altH }
+ *
+ * Chiều cao hộp KHÔNG cố định: set() đo nội dung (hình giữa, dòng chữ, một hay
+ * hai nút) rồi mới dựng khung, như mockup — hộp ít chữ mà cao 360 thì trống hoác.
+ */
+function RMPop(W, H, o) {
+    o = o || {};
+    this.cx = W / 2;
+    this.cy = H / 2;
+    this.w = o.w || 330;
+    this.mid = (typeof o.mid === 'number') ? o.mid : -20;
+    this.row = !!o.row;
+
+    var cx = this.cx;
+    var n = this.node = new cc.Node();
+    n.setCascadeOpacityEnabled(true);
+    // Cỡ = cả màn để con đặt theo toạ độ màn như cũ; set() dời NEO về tâm hộp nên
+    // pop() phóng to từ giữa hộp chứ không từ góc dưới trái màn.
+    this.H = H;
+    n.setContentSize(cc.size(W, H));
+
+    // Mọi lớp con đều bật đổ độ đục: close() mờ CẢ khối, node trung gian nào không
+    // bật là chặn đường mờ, phần dưới nó vẫn đục 255 trong lúc hộp đang rút.
+    // Lớp sau hộp: nhân vật núp sau biển tên (ông giơ tay mừng).
+    this.back = new cc.Node();
+    this.back.setCascadeOpacityEnabled(true);
+    n.addChild(this.back, 0);
+
+    // Khung dựng trong set() (cao theo nội dung).
+    this.panel = null;
+
+    // Lớp đè góc hộp (chó ngồi buồn ở góc dưới).
+    this.front = new cc.Node();
+    this.front.setCascadeOpacityEnabled(true);
+    n.addChild(this.front, 2);
+
+    // Biển: 650x205 px, bảng xanh nằm ở hàng 52..141 (tâm cao hơn tâm ảnh 6 px)
+    // và cột 81..535 (lệch trái 17 px: bông hướng dương chiếm đầu phải).
+    var sw = this.w + RM_POP_SIGN_PAD;
+    this.ss = sw / 650;
+    this.sign = RMAssets.loose('rm_pop_sign', sw);
+    n.addChild(this.sign, 3);
+    this.titleX = cx - 17 * this.ss / 2;
+    this.titleW = 454 * this.ss - 26;
+
+    // Lớp trên biển: nhân vật tì tay lên mép biển (ông buồn / ông giơ ngón cái,
+    // chó mừng tì hai chân).
+    this.top = new cc.Node();
+    this.top.setCascadeOpacityEnabled(true);
+    n.addChild(this.top, 4);
+
+    // Quầng sáng sau dòng tiêu đề (LEAVE GAME? / LEAVE LEVEL?): trên biển, dưới chữ.
+    this.halo = new cc.Node();
+    this.halo.setCascadeOpacityEnabled(true);
+    n.addChild(this.halo, 4);
+
+    this.title = rmPopText('', 26, cc.color(255, 255, 255), cc.color(24, 74, 16), 2);
+    n.addChild(this.title, 5);
+
+    // Cụm hình giữa hộp (vòng booster / đống xu): set() đặt node ở TÂM hình, con ở
+    // (0, 0) — enter() bung cả cụm quanh tâm của nó chứ không quanh góc màn.
+    this.art = new cc.Node();
+    this.art.setCascadeOpacityEnabled(true);
+    n.addChild(this.art, 5);
+
+    // Sao lấp lánh / chùm sao trên cùng; set() / close() quét sạch.
+    this.fx = new cc.Node();
+    this.fx.setCascadeOpacityEnabled(true);
+    n.addChild(this.fx, 7);
+
+    this.sub = new cc.LabelTTF('', RM_FONT, 20, cc.size(this.w - 56, 0),
+                               cc.TEXT_ALIGNMENT_CENTER);
+    this.sub.setColor(RM_POP_INK);
+    n.addChild(this.sub, 5);
+    this.subCoin = RMAssets.coin(32);
+    if (this.subCoin) {
+        this.subCoin.setVisible(false);
+        this._coinS = this.subCoin.getScale();
+        n.addChild(this.subCoin, 5);
+    }
+
+    this.chars = [];          // nhân vật set() vừa dựng: { kind, sp } — enter() cho trồi lên
+    this.deco = '';
+    this.coinRow = false;
+    this.artIcon = null;
+
+    this.mainH = o.mainH || 62;
+    this.altH = this.row ? this.mainH : (o.altH || 56);
+    var bw = this.row ? Math.min(150, (this.w - 70) / 2) : (o.btnW || 206);
+    this.main = this._btn(bw, this.mainH, 22);
+    this.alt = this._btn(bw, this.altH, 20);
+}
+
+RMPop.prototype._btn = function (w, h, size) {
+    var b = { node: new cc.Node(), faces: {}, w: w, h: h };
+    var F = ['green', 'orange', 'red'], i;
+    for (i = 0; i < F.length; i++) {
+        // plate9 chứ không scale9: scale9 không cho lòng hẹp hơn ảnh gốc (386 px)
+        // nên nút đôi 130 đv bị bóp thấp đi; plate9 co được cả phần giữa.
+        var f = RMAssets.plate9('rm_pop_btn_' + F[i], w, h, h / 112, 52);
+        f.setCascadeOpacityEnabled(true);
+        f.setVisible(false);
+        b.node.addChild(f, 0);
+        b.faces[F[i]] = f;
+    }
+    var white = cc.color(255, 255, 255);
+    b.lbl = rmPopText('', size, white, RM_POP_EDGE.green, 2);
+    b.node.addChild(b.lbl, 2);
+    b.video = RMAssets.loose('rm_pop_video', 28);
+    b.node.addChild(b.video, 2);
+    b.cross = RMAssets.loose('rm_pop_x', 20);
+    b.node.addChild(b.cross, 2);
+    b.coin = RMAssets.coin(24);
+    if (b.coin) b.node.addChild(b.coin, 2);
+    b.cost = rmPopText('', size, white, RM_POP_EDGE.green, 2);
+    b.node.addChild(b.cost, 2);
+    b.node.setCascadeOpacityEnabled(true);
+    this.node.addChild(b.node, 6);
+    return b;
+};
+
+RMPop.prototype._setBtn = function (b, text, face, icon, cost, x, y) {
+    var k, GAP = 7;
+    b.node.setPosition(x, y);
+    for (k in b.faces) b.faces[k].setVisible(k === face);
+    var edge = RM_POP_EDGE[face] || RM_POP_EDGE.green;
+    var ic = icon === 'video' ? b.video : (icon === 'x' ? b.cross : null);
+    b.video.setVisible(ic === b.video);
+    b.cross.setVisible(ic === b.cross);
+    var icW = ic ? ic.getContentSize().width * ic.getScale() : 0;
+    var hasCost = cost > 0;
+    if (b.coin) b.coin.setVisible(hasCost);
+    b.cost.setVisible(hasCost);
+    var costW = hasCost ? rmPopSetText(b.cost, String(cost), 0, edge) : 0;
+    var extra = (ic ? icW + GAP : 0) + (hasCost ? GAP + 24 + 4 + costW : 0);
+    var lw = rmPopSetText(b.lbl, text, b.w - 34 - extra, edge);
+    var xx = -(lw + extra) / 2;
+    if (ic) { ic.setPosition(xx + icW / 2, 2); xx += icW + GAP; }
+    b.lbl.setPosition(xx + lw / 2, 3);
+    xx += lw;
+    if (hasCost) {
+        xx += GAP;
+        if (b.coin) b.coin.setPosition(xx + 12, 2);
+        xx += 24 + 4;
+        b.cost.setPosition(xx + costW / 2, 3);
+    }
+};
+
+/** Thêm một nhân vật neo ĐÁY vào lớp `layer` (rộng `tw` đv). */
+RMPop.prototype._char = function (layer, name, tw, x, y) {
+    var sp = RMAssets.loose(name, tw);
+    sp.setAnchorPoint(cc.p(0.5, 0));
+    sp.setPosition(x, y);
+    layer.addChild(sp);
+    return sp;
+};
+
+/**
+ * sp: { title, sub, main, alt, mainFace ('green'), altFace ('orange'),
+ *       mainIcon / altIcon ('video' | 'x'), cost (xu đính sau nhãn nút chính),
+ *       art ('coins' | id booster), deco ('win' | 'lose' | 'leave' | 'exit') }
+ */
+/**
+ * Hộp bật ra (anh 02/11: "Tất cả popup cần có action xuất hiện"; 05/11 "wow"): CẢ
+ * KHỐI (khung + biển + chữ + nút là con của this.node) bung quanh tâm hộp 0,55 ->
+ * 1,04 -> 1 trong ~0,23 s, rồi enter() cho nội dung hiện so le. Gọi SAU set() —
+ * set() mới biết tâm hộp ở đâu.
+ */
+RMPop.prototype.pop = function () {
+    var n = this.node, B = RM_WOW.boxPop;
+    n.stopAllActions();
+    n.setOpacity(255);
+    n.setScale(B[0]);
+    n.runAction(cc.sequence(cc.scaleTo(B[2], B[1]).easing(cc.easeSineOut()),
+                            cc.scaleTo(B[3], 1).easing(cc.easeSineInOut())));
+    this.enter(RM_WOW.inAt);
+};
+
+/**
+ * Nội dung hiện LẦN LƯỢT sau khi khối đã mở (mốc t0 giây): tiêu đề nảy, hình giữa hộp
+ * nảy + chùm sao, dòng chữ mờ vào ("+N COINS" đếm lên, đồng xu nảy), nút chính rồi nút
+ * phụ bung, nút chính THỞ; nhân vật trồi lên rồi nhún theo tâm trạng; LEAVE GAME? /
+ * LEAVE LEVEL? có quầng sáng sau tiêu đề + sao lấp lánh quanh hộp.
+ *
+ * Chỉ đổi CỠ / độ đục của nút (không dời chỗ) nên hit() đúng ngay từ khung đầu. Trong
+ * ván hộp BAY từ trên xuống (_popBox, #503) thay cho pop(), nên GameLayer gọi thẳng hàm
+ * này. Mọi vòng lặp dừng ở _still() (set() / close()).
+ */
+RMPop.prototype.enter = function (t0) {
+    var F = RM_WOW, g = F.inGap, t = t0, self = this, cx = this.cx;
+    rmPopIn(this.title, t, this.title.getScale());
+    t += g;
+    if (this.art.getChildrenCount() > 0) {
+        var ap = this.art.getPosition();
+        rmPopIn(this.art, t, 1, function () {
+            rmSparkleBurst(self.fx, ap.x, ap.y, 6, 62, 30, 0, 0);
+            self._artLoop();
+        });
+        t += g;
+    }
+    this.sub.setOpacity(0);
+    this.sub.runAction(cc.sequence(cc.delayTime(t), cc.fadeIn(0.16)));
+    if (this.coinRow) {
+        // "+N COINS": đồng xu nảy + loé, con số đếm từ +0 lên +N.
+        var m = /^\+(\d+)(\s+COINS?)$/i.exec(this.coinText), total = parseInt(m[1], 10), tail = m[2];
+        var steps = [cc.delayTime(t)], k, N = F.coinN;
+        this.sub.setString('+0' + tail);
+        for (k = 1; k <= N; k++) {
+            steps.push(cc.delayTime(F.coinT / N));
+            steps.push(cc.callFunc((function (n, v) {
+                return function () { n.setString('+' + v + tail); };
+            })(this.sub, Math.round(total * k / N))));
+        }
+        this.sub.runAction(cc.sequence(steps));
+        if (this.subCoin) {
+            var cp = this.subCoin.getPosition();
+            rmPopIn(this.subCoin, t, this._coinS, function () {
+                rmSparkleBurst(self.fx, cp.x, cp.y, 5, 40, 22, 0, 0);
+            });
+        }
+    }
+    t += g;
+    rmPopIn(this.main.node, t, 1, function () { self._breathe(self.main.node); });
+    if (this.alt.node.isVisible()) rmPopIn(this.alt.node, t + g, 1);
+
+    // Nhân vật trồi lên từ sau mép (mờ vào + nảy) rồi nhún theo tâm trạng.
+    for (var i = 0; i < this.chars.length; i++) this._charIn(this.chars[i], t0 + i * g);
+
+    // LEAVE GAME? (sảnh) / LEAVE LEVEL? (trong ván): cho hộp "có hồn" — quầng ấm
+    // thở sau dòng tiêu đề + sao lấp lánh lệch nhịp quanh hộp.
+    if (this.deco === 'exit' || this.deco === 'leave') {
+        var gl = RMAssets.fx2('glow', this.titleW * 0.9);
+        if (gl) {
+            var gs = gl.getScale();
+            gl.setColor(cc.color(255, 236, 160));
+            gl.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            gl.setPosition(this.titleX, this.title.getPositionY());
+            gl.setScale(gs, gs * 0.45);
+            gl.setOpacity(0);
+            this.halo.addChild(gl);
+            gl.runAction(cc.sequence(cc.delayTime(t0), cc.fadeTo(0.3, 150), cc.callFunc(function (n) {
+                n.runAction(cc.repeatForever(cc.sequence(
+                    cc.fadeTo(0.9, 70).easing(cc.easeSineInOut()),
+                    cc.fadeTo(0.9, 150).easing(cc.easeSineInOut()))));
+            })));
+        }
+        var w2 = this.w / 2, sy = this.signY - 30;
+        var spots = [[-w2 - 6, sy + 10], [w2 + 10, sy + 34], [-w2 + 14, this.B + 30],
+                     [w2 - 10, this.B + 46], [-70, sy + 40]];
+        for (var j = 0; j < spots.length; j++) {
+            rmTwinkle(this.fx, cx + spots[j][0], spots[j][1], 26 + (j % 2) * 8,
+                      t0 + 0.25 + j * 0.37, 1.5 + j * 0.31, 0);
+        }
+    }
+};
+
+/** Nút chính thở 1 <-> 1,05 tới khi hộp đóng (_still dừng). */
+RMPop.prototype._breathe = function (node) {
+    var T = RM_WOW.btnBreathe;
+    node.runAction(cc.repeatForever(cc.sequence(
+        cc.scaleTo(T, 1.05).easing(cc.easeSineInOut()),
+        cc.scaleTo(T, 1.0).easing(cc.easeSineInOut()))));
+};
+
+/** Hình giữa hộp sau khi nảy: icon booster lắc nhẹ; đống xu thì sao loé thưa trên mặt xu. */
+RMPop.prototype._artLoop = function () {
+    var ic = this.artIcon;
+    if (ic) {
+        var s = ic.getScale();
+        ic.runAction(cc.repeatForever(cc.sequence(
+            cc.spawn(cc.rotateTo(0.5, 6).easing(cc.easeSineInOut()), cc.scaleTo(0.5, s * 1.05).easing(cc.easeSineInOut())),
+            cc.spawn(cc.rotateTo(0.5, -6).easing(cc.easeSineInOut()), cc.scaleTo(0.5, s).easing(cc.easeSineInOut())))));
+    }
+    var ap = this.art.getPosition();
+    rmTwinkle(this.fx, ap.x - 30, ap.y + 22, 24, 0.5, 1.7, 0);
+    rmTwinkle(this.fx, ap.x + 34, ap.y - 12, 20, 1.3, 2.1, 0);
+};
+
+/**
+ * Nhân vật trồi lên: dưới chỗ cuối 26 đv + trong suốt -> về đúng chỗ (easeBackOut) +
+ * hiện ra, rồi nhún. Node nhân vật do set() dựng MỚI mỗi lần và không ai khác đặt lại
+ * chỗ, nên moveTo ở đây không đụng bẫy moveTo cộng dồn (stackable).
+ */
+RMPop.prototype._charIn = function (c, at) {
+    var sp = c.sp, x = sp.getPositionX(), y = sp.getPositionY(), s = sp.getScale(), kind = c.kind;
+    sp.setPosition(x, y - 26);
+    sp.setOpacity(0);
+    // Nhịp nhún dựng NGAY trong callFunc lúc chạy: action tạo sẵn để qua vài khung mới
+    // runAction thì JSB đã nhả (chết câm, bẫy hơi cà phê 01/11).
+    var mk = function () {
+        var sine = function (a) { return a.easing(cc.easeSineInOut()); };
+        if (kind === 'cheer') {            // ông giơ tay mừng: nhảy cẫng từng chặp
+            return cc.sequence(cc.moveBy(0.2, cc.p(0, 9)).easing(cc.easeSineOut()),
+                               cc.moveBy(0.2, cc.p(0, -9)).easing(cc.easeSineIn()), cc.delayTime(0.45));
+        }
+        if (kind === 'happy') {            // chó mừng: lắc lư nhanh rồi nghỉ
+            return cc.sequence(cc.rotateTo(0.14, 6), cc.rotateTo(0.14, -6), cc.rotateTo(0.14, 4),
+                               sine(cc.rotateTo(0.16, 0)), cc.delayTime(0.8));
+        }
+        if (kind === 'sadDog') {           // chó buồn: thở dài (phồng dọc quanh đáy)
+            return cc.sequence(sine(cc.scaleTo(1.1, s, s * 1.035)), sine(cc.scaleTo(1.2, s, s)));
+        }
+        var A = kind === 'thumb' ? 3 : 2;  // ông ló đầu (buồn / giơ ngón cái): đung đưa chậm
+        return cc.sequence(sine(cc.rotateTo(0.95, A)), sine(cc.rotateTo(0.95, -A)));
+    };
+    sp.runAction(cc.sequence(cc.delayTime(at),
+        cc.spawn(cc.moveTo(0.3, cc.p(x, y)).easing(cc.easeBackOut()), cc.fadeIn(0.15)),
+        cc.callFunc(function (n) { n.runAction(cc.repeatForever(mk())); })));
+};
+
+/**
+ * Dừng MỌI hoạt cảnh của nội dung và trả về cỡ / độ đục thật — trước khi dựng lại
+ * (set) và sau khi rút xong (close). Hộp sảnh dựng sẵn một lần rồi ẩn: vòng lặp thở /
+ * lấp lánh mà không dừng thì cứ chạy ngầm trong node ẩn tới hết phiên.
+ */
+RMPop.prototype._still = function () {
+    var ns = [this.title, this.art, this.sub, this.main.node, this.alt.node], i, j, L;
+    for (i = 0; i < ns.length; i++) ns[i].stopAllActions();
+    this.art.setScale(1);
+    this.sub.setOpacity(255);
+    this.main.node.setScale(1);
+    this.alt.node.setScale(1);
+    if (this.artIcon) this.artIcon.stopAllActions();
+    if (this.subCoin) { this.subCoin.stopAllActions(); this.subCoin.setScale(this._coinS); }
+    L = [this.back, this.front, this.top];
+    for (i = 0; i < L.length; i++) {
+        var ks = L[i].getChildren();
+        for (j = 0; j < ks.length; j++) ks[j].stopAllActions();
+    }
+    this.fx.removeAllChildren(true);
+    this.halo.removeAllChildren(true);
+};
+
+/**
+ * Đóng: cả khối rút về 0,85 + mờ trong RM_WOW.closeT rồi mới gọi `cb` (chỗ gọi ẩn /
+ * gỡ hộp). Chỗ gọi tự chặn chạm trong lúc rút (cờ đóng), và callFunc của node đã bị gỡ
+ * thì không chạy nên `cb` không đụng vào node chết.
+ */
+RMPop.prototype.close = function (cb) {
+    var n = this.node, self = this;
+    n.stopAllActions();
+    n.runAction(cc.sequence(
+        cc.spawn(cc.scaleTo(RM_WOW.closeT, 0.85).easing(cc.easeSineIn()), cc.fadeOut(RM_WOW.closeT)),
+        cc.callFunc(function () { self._still(); if (cb) cb(); })));
+};
+
+/** Tấm tối sau hộp mờ dần vào. LayerColor chứ không DrawNode: DrawNode không fade được trên JSB. */
+function rmPopDim(parent, W, H, a) {
+    var dim = new cc.LayerColor(cc.color(0, 0, 0, a), W, H);
+    dim.setOpacity(0);
+    parent.addChild(dim, 0);
+    dim.runAction(cc.fadeTo(RM_WOW.dimT, a));
+    return dim;
+}
+
+RMPop.prototype.set = function (sp) {
+    var cx = this.cx, ss = this.ss;
+    // Dừng hoạt cảnh của lần mở trước TRƯỚC khi đặt cỡ / chỗ mới: scaleTo đang chạy
+    // trên tiêu đề sẽ đè lên cỡ vừa co cho vừa biển.
+    this._still();
+    this.deco = sp.deco || '';
+    rmPopSetText(this.title, sp.title || '', this.titleW);
+
+    // ── đo nội dung -> chiều cao hộp ──
+    var s = sp.sub || '';
+    var fs = s.length <= 12 ? 30 : (s.length <= 18 ? 24 : 20);
+    this.sub.setString(s);
+    this.sub.setFontSize(fs);
+    var subH = Math.max(Math.round(fs * 1.3), this.sub.getContentSize().height);
+    var ART = 100, showAlt = !!sp.alt;
+    var btnBlock = (this.row || !showAlt) ? this.mainH : this.altH + 12 + this.mainH;
+    var SIGN_IN = 40;                 // biển đè xuống lòng hộp (mép dưới khung biển)
+    var h = SIGN_IN + 6 + (sp.art ? ART + 6 : 4) + subH + 18 + btnBlock + 14 + 19;
+    if (h < 200) h = 200;
+    var T = this.cy + this.mid + h / 2, B = T - h;
+    this.T = T;
+    this.B = B;
+    this.h = h;
+    // Neo node ở tâm hộp; gốc toạ độ của con vẫn là góc dưới trái màn (vị trí -
+    // neo x cỡ = 0) nên mọi setPosition bên dưới giữ nguyên toạ độ màn.
+    this.node.setAnchorPoint(cc.p(0.5, (T + B) / 2 / this.H));
+    this.node.setPosition(cx, (T + B) / 2);
+    if (this.panel) this.panel.removeFromParent(true);
+    this.panel = RMAssets.plate9('rm_pop_panel', this.w, h, RM_POP_PANEL_K, 64);
+    this.panel.setPosition(cx, T - h / 2);
+    this.node.addChild(this.panel, 1);
+    // Biển: 650x205 px, bảng xanh hàng 52..141 (tâm cao hơn tâm ảnh 6 px), cột
+    // 81..535 (lệch trái 17 px: bông hướng dương chiếm đầu phải). Mép dưới
+    // khung biển ở hàng 166 — nội dung giữa hộp bắt đầu dưới mức đó.
+    this.signY = T - 2;
+    this.sign.setPosition(cx, this.signY);
+    this.title.setPosition(this.titleX, this.signY + 6 * ss + 1);
+    this.signBot = this.signY - (166 - 102.5) * ss;
+
+    // ── nút ──
+    // Hộp thua: chó ngồi buồn trong lòng hộp bên trái (mockup), hai nút dịch phải.
+    var shift = (sp.deco === 'lose' && !this.row) ? 40 : 0;
+    var cream = B + 19, mainX = cx + shift, altX = cx + shift, mainY, altY;
+    if (this.row) {
+        mainY = altY = cream + 14 + this.mainH / 2;
+        if (showAlt) {
+            mainX = cx - this.main.w / 2 - 8;
+            altX = cx + this.alt.w / 2 + 8;
+        }
+    } else {
+        altY = cream + 14 + this.altH / 2;
+        mainY = showAlt ? altY + this.altH / 2 + 12 + this.mainH / 2 : cream + 14 + this.mainH / 2;
+    }
+    this._setBtn(this.main, sp.main || '', sp.mainFace || 'green', sp.mainIcon,
+                 sp.cost || 0, mainX, mainY);
+    this._setBtn(this.alt, sp.alt || '', sp.altFace || 'orange', sp.altIcon, 0, altX, altY);
+    this.alt.node.setVisible(showAlt);
+
+    // ── hình giữa hộp + dòng chữ ──
+    this.art.removeAllChildren(true);
+    this.artIcon = null;
+    var top = this.signBot - 2, bot = mainY + this.mainH / 2 + 6, subY;
+    if (sp.art) {
+        var A = ART, artY = top - 4 - A / 2;
+        // Node cụm đặt ở TÂM hình, con ở (0, 0): enter() bung cả cụm quanh tâm.
+        this.art.setPosition(cx, artY);
+        if (sp.art === 'coins') {
+            var pile = RMAssets.loose('rm_pop_coins', 120);
+            this.art.addChild(pile);
+        } else {
+            var ring = RMAssets.loose('rm_pop_ring', A);
+            this.art.addChild(ring, 0);
+            var ico = RMAssets.boosterIcon(sp.art, 70);
+            if (ico) { ico.setPosition(0, 1); this.art.addChild(ico, 1); }
+            this.artIcon = ico;
+        }
+        top = artY - A / 2;
+    }
+    subY = Math.round((top + bot) / 2);
+    this.coinRow = false;
+    this.coinText = s;
+    this.sub.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+    this.sub.setPosition(cx, subY);
+    if (this.subCoin) {
+        var coinRow = /^\+\d+\s+COINS?$/i.test(s);
+        this.subCoin.setVisible(coinRow);
+        if (coinRow) {
+            // Nhãn rộng cố định (w - 56): đo bề chữ thật bằng nhãn trần.
+            // Cụm [xu][chữ] canh giữa hộp, như mockup "+50 COINS".
+            var tw = new cc.LabelTTF(s, RM_FONT, fs).getContentSize().width;
+            var left = cx - (32 + 10 + tw) / 2;
+            this.subCoin.setPosition(left + 16, subY);
+            // Chữ canh TRÁI trong khung nhãn (05/11): enter() đếm "+0" -> "+N COINS",
+            // chữ dài ra về bên phải, mép trái đứng yên sát đồng xu. Chỗ chữ khi đã
+            // đếm xong y như bản canh giữa cũ (mép trái left + 42).
+            this.sub.setHorizontalAlignment(cc.TEXT_ALIGNMENT_LEFT);
+            this.sub.setPosition(left + 42 + (this.w - 56) / 2, subY);
+            this.coinRow = true;
+        }
+    }
+
+    // ── nhân vật theo tâm trạng ── (kind: nhịp nhún riêng ở _charIn)
+    this.back.removeAllChildren(true);
+    this.front.removeAllChildren(true);
+    this.top.removeAllChildren(true);
+    this.chars = [];
+    var edgeY = this.signY + (102.5 - 40) * (this.w + RM_POP_SIGN_PAD) / 650;  // mép trên biển
+    if (sp.deco === 'win') {
+        this.chars.push({ kind: 'cheer', sp: this._char(this.back, 'rm_pop_gp_cheer', 196, cx - this.w * 0.22, edgeY - 44) });
+        this.chars.push({ kind: 'happy', sp: this._char(this.top, 'rm_pop_dog_happy', 132, cx + this.w * 0.27, edgeY - 14) });
+    } else if (sp.deco === 'leave') {
+        this.chars.push({ kind: 'sad', sp: this._char(this.top, 'rm_pop_gp_sad', 150, cx, edgeY - 12) });
+    } else if (sp.deco === 'exit') {
+        this.chars.push({ kind: 'thumb', sp: this._char(this.top, 'rm_pop_gp_thumb', 156, cx, edgeY - 12) });
+    } else if (sp.deco === 'lose') {
+        this.chars.push({ kind: 'sadDog', sp: this._char(this.front, 'rm_pop_dog_sad', 84, cx - this.w / 2 + 58, B + 20) });
+    }
+};
+
+/** 'main' | 'alt' | null theo chỗ đứng CUỐI của nút (hộp ở (0,0)). */
+RMPop.prototype.hit = function (loc) {
+    if (this._in(loc, this.main)) return 'main';
+    if (this.alt.node.isVisible() && this._in(loc, this.alt)) return 'alt';
+    return null;
+};
+
+RMPop.prototype._in = function (loc, b) {
+    var p = b.node.getPosition();
+    return Math.abs(loc.x - p.x) <= b.w / 2 + 6 && Math.abs(loc.y - p.y) <= b.h / 2 + 6;
+};
+
+/** Chạm có nằm trong thân hộp (cả biển tên) không. */
+RMPop.prototype.inside = function (loc) {
+    return Math.abs(loc.x - this.cx) <= this.w / 2 && loc.y >= this.B && loc.y <= this.T + 40;
+};
+
+/**
+ * LEAVE GAME? của sảnh — thay _showExitPopup (Popups.js) để cùng bộ hộp nông trại.
+ * YES về danh sách game, NO / chạm ngoài hộp thì đóng. Gọi lần hai khi đang mở (back
+ * cứng) = đóng.
+ *
+ * ══ KHÔNG DỪNG DIRECTOR NỮA (05/11) ══
+ *
+ * Bản chung (và bản này tới 04/11) gọi cc.director.pause() sau khi hộp bật xong. Hộp
+ * này CHỈ mở ở sảnh (MENU / back) — sảnh không có ván nào đang chạy để mà dừng, còn
+ * pause thì đóng băng mọi action: sao lấp lánh, quầng sáng thở, ông giơ ngón cái đung
+ * đưa (anh 05/11: "LEAVE GAME? thêm ánh sáng lấp lánh cho có hồn") đứng chết sau 0,34
+ * s. Nên bỏ pause; chạm vẫn bị NUỐT hết (listener swallow + stopPropagation), ông kể
+ * chuyện ở sảnh tự hoãn khi thấy layer._rmLeave.
+ */
+function rmLeavePopup(layer) {
+    if (layer._rmLeave) {
+        var open = layer._rmLeave;
+        layer._rmLeave = null;
+        if (open.__close) open.__close();
+        else layer.removeChild(open);
+        return;
+    }
+    var W = layer._W, H = layer._H;
+    var popup = layer._rmLeave = new cc.Node();
+    layer.addChild(popup, 200);
+
+    var dim = rmPopDim(popup, W, H, 180);
+
+    var pop = new RMPop(W, H, { w: 330, mid: 0, row: true });
+    pop.set({ title: 'LEAVE GAME?', sub: 'BACK TO THE GAME LIST',
+              main: 'YES', mainFace: 'red', alt: 'NO', altFace: 'green', deco: 'exit' });
+    popup.addChild(pop.node, 1);
+    pop.pop();
+
+    // Đóng = rút hộp + tấm tối mờ đi rồi mới gỡ; đang rút thì nuốt chạm, không hỏi lại.
+    var closing = false;
+    function close() {
+        if (closing) return;
+        closing = true;
+        if (layer._rmLeave === popup) layer._rmLeave = null;
+        dim.stopAllActions();
+        dim.runAction(cc.fadeTo(RM_WOW.closeT, 0));
+        pop.close(function () { layer.removeChild(popup); });
+    }
+    popup.__close = close;
+    cc.eventManager.addListener(cc.EventListener.create({
+        event: cc.EventListener.TOUCH_ONE_BY_ONE,
+        swallowTouches: true,
+        onTouchBegan: function (touch, event) {
+            if (event && event.stopPropagation) event.stopPropagation();
+            if (closing) return true;
+            var loc = touch.getLocation(), h = pop.hit(loc);
+            if (h === 'main') {
+                closing = true;
+                // Không còn pause nào của hộp này; resume để phòng ai khác đã dừng.
+                cc.director.resume();
+                GameUtils.backToMainScene();
+            } else if (h === 'alt' || !pop.inside(loc)) {
+                close();
+            }
+            return true;
+        }
+    }), popup);
+}
+
+/**
+ * CONTINUE? — thay _showRevivePopup (Popups.js). Giữ y hành vi bản chung: điếc
+ * 0,5 s đầu (cú chạm đang dở lúc thua không lọt vào nút), KHÔNG pause director
+ * (setTimeout canh quảng cáo của CasualAds treo trên scheduler), chỉ hai nút đóng
+ * được hộp, mỗi hộp trả lời đúng một lần. 05/11: trả lời xong hộp RÚT đi (0,12 s)
+ * rồi mới gỡ — câu trả lời chạy NGAY (hộp OUT OF MOVES rơi xuống sau lưng hộp đang rút).
+ */
+function rmRevivePopup(layer, onYes, onNo) {
+    var W = layer._W, H = layer._H;
+    var popup = new cc.Node();
+    layer.addChild(popup, 200);
+
+    var dim = rmPopDim(popup, W, H, 180);
+
+    var pop = new RMPop(W, H, { w: 340, mid: 0, row: true });
+    pop.set({ title: 'CONTINUE?', sub: 'WATCH A VIDEO TO REVIVE',
+              main: 'WATCH', mainIcon: 'video', alt: 'GIVE UP', altFace: 'red', altIcon: 'x' });
+    popup.addChild(pop.node, 1);
+    pop.pop();
+
+    var answered = false, deafUntil = Date.now() + 500;
+    function answer(cb) {
+        if (answered) return;
+        answered = true;
+        dim.stopAllActions();
+        dim.runAction(cc.fadeTo(RM_WOW.closeT, 0));
+        pop.close(function () { layer.removeChild(popup); });
+        cb();
+    }
+    cc.eventManager.addListener(cc.EventListener.create({
+        event: cc.EventListener.TOUCH_ONE_BY_ONE,
+        swallowTouches: true,
+        onTouchBegan: function (touch, event) {
+            if (event && event.stopPropagation) event.stopPropagation();
+            if (answered || Date.now() < deafUntil) return true;
+            var h = pop.hit(touch.getLocation());
+            if (h === 'main') answer(onYes);
+            else if (h === 'alt') answer(onNo);
+            return true;
+        }
+    }), popup);
+}

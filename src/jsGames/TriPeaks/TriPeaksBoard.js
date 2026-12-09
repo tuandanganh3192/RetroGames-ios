@@ -35,7 +35,7 @@
  */
 
 /* global cc, ccui, CardTable, CardSprite, CardAssets, CardProfile, CardAds,
-          CardBot, CardDefs, TriPeaksDefs, TriPeaksLevels, TriPeaksState */
+          CardBot, CardDefs, TriPeaksDefs, TriPeaksLevels, TriPeaksState, CasualAds, MyGameAds */
 
 // Dai diem/day ngay duoi HUD. 19/09: HINT va AUTO da roi khoi dai nay (HINT
 // xuong hang vat pham, AUTO bo han) nen no chi con chua DIEM va so day.
@@ -166,7 +166,13 @@ function tpDrawStar(dn, cx, cy, r, col) {
     }
 }
 
-var TriPeaksBoard = CardTable.extend({
+// 06/11 (reskin JAZZ AGE SKYLINE 1929): theme tron bo ham ban qua `TriPeaksJazz.board` (TriPeaksJazzBoard.js) - ham cung
+// ten bi thay, ban goc giu ten `_tj<ten>`. Khong co theme (ban live) -> y nhu cu.
+var TriPeaksBoard = CardTable.extend((function (o) {
+    var mix = (typeof TriPeaksJazz !== 'undefined' && TriPeaksJazz.board) ? TriPeaksJazz.board : {};
+    for (var k in mix) { if (o[k] !== undefined) o['_tj' + k] = o[k]; o[k] = mix[k]; }
+    return o;
+})({
 
     /**
      * @param scene  TriPeaksGameScene — chỉ dùng để quay về sảnh/đổi màn.
@@ -230,6 +236,7 @@ var TriPeaksBoard = CardTable.extend({
         // Banner CHỈ ở bàn chơi, không ở sảnh (#333, #334). Chiều cao thật do SDK
         // trả về sau, `onBannerHeight` sẽ dồn cả bàn lên.
         this.attachBanner('TriPeaks');
+        this.schedule(this._bannerKick, 2);
     },
 
     /**
@@ -348,6 +355,49 @@ var TriPeaksBoard = CardTable.extend({
         // atlas 8 MB giữa hai màn, một cú khựng thấy rõ. Chỉ gỡ khi rời hẳn nhóm
         // bài (TriPeaksController lo).
         this._super();
+    },
+
+    /**
+     * 09/11 (anh: "Trepeaks: chua update UI khi banner xuat hien trong ban choi - banner che day item").
+     *
+     * BAN -> BAN (NEXT / RETRY / RESTART LEVEL) di qua `TriPeaksGameScene._swap`: gan ban MOI truoc (onEnter ->
+     * attachBanner -> showBanner) roi moi go ban CU (onExit -> CardAds.detachBanner -> hideBanner). hideBanner cua ban cu
+     * den SAU nen:
+     *   1. banner bi giau suot man moi (JS `_bannerWanted` = null, Java GONE), ban moi bannerPad = 0;
+     *   2. Java xu ly showBanner -> loadAd() (QC chua nap duoc lan nao), roi hideBanner -> GONE ngay. Luot nap do TRUNG
+     *      (fill ~9 %) luc view dang GONE -> onAdLoaded do getHeight() = 0 -> mBannerHeightPx giu 0. Lan sau banner hien
+     *      lai (MAP -> man / sanh -> PLAY) Java bao 0 du banner dang nam tren man -> ban khong chua cho -> de day 4 o.
+     * Harness shots_bnj0911.js bnj_stale / bnj_next / bnj_restart (onBannerHeight + _relayout thi 0 loi ke ca node chet).
+     *
+     * Nen ban -> ban chi go listener + nhip 1 s cua ban cu (CasualAds.detachBanner), KHONG hideBanner: banner song tiep cho
+     * ban moi (ban moi da nhan chieu cao qua lan goi dau cua attachBanner). Ban -> sanh / ban do van ha banner nhu cu.
+     */
+    detachBanner: function () {
+        this.unschedule(this._bannerKick);
+        var sc = this._scene, nx = sc ? sc._content : null;
+        if (nx && nx !== this && (nx instanceof TriPeaksBoard) &&
+            typeof CasualAds !== 'undefined' && CasualAds.detachBanner) {
+            CasualAds.detachBanner(this);
+            return;
+        }
+        CardTable.prototype.detachBanner.call(this);
+    },
+
+    /**
+     * 09/11 (anh: "sua luon di nhe" - lo hong con lai cua loi banner de day nut): Java co the NHO chieu cao banner = 0 trong
+     * khi banner dang nam tren man - luot nap QC trung dung luc view dang GONE (roi ban ve ban do / sanh dung luc dang nap):
+     * onAdLoaded do getHeight() = 0 nen khong ghi, va getBannerHeightPx() tra 0 toi luot nap trung ke tiep. Nhip 1 s cua
+     * CasualAds chi HOI Java (van 0) nen ban khong chua cho.
+     * Cu 2 s: man dang xin banner (`_bannerWanted`) ma JS van nhan 0 thi nho Java DO LAI view (MyGameAds.relayoutBanner -
+     * ham Java co tu c8343a4e cung luc getBannerHeightPx, dang dung sau xoay may): banner dang hien that -> do ra > 0 ->
+     * bao len JS -> onBannerHeight don ban; chua co QC thi view cao 0, khong doi gi. Da co chieu cao thi khong goi gi.
+     */
+    _bannerKick: function () {
+        if (typeof MyGameAds === 'undefined' || !MyGameAds.getInstance) return;
+        var ads = MyGameAds.getInstance();
+        if (!ads || !ads._bannerWanted || !ads._callBannerJava) return;
+        if (ads.getBannerHeight() > 0) return;
+        ads._callBannerJava('relayoutBanner', '()V');
     },
 
     /** Chưa đi nước nào thì thoát không mất gì — CardTable.askLeave đọc cái này. */
@@ -1885,7 +1935,7 @@ var TriPeaksBoard = CardTable.extend({
 
         return p;
     }
-});
+}));
 
 /**
  * Mốc lần cuối chiếu interstitial, dùng CHUNG cho mọi bàn.

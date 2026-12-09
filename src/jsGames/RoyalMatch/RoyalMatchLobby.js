@@ -1,69 +1,174 @@
 /**
- * RoyalMatchLobby.js — TRANG BÌA của Royal Match: tên game, chân dung vua, ví xu,
- * nút PLAY, và dãy booster đang có.
+ * RoyalMatchLobby.js — TRANG BÌA của FARM MATCH: hiên nhà trang trại lúc hoàng hôn,
+ * ông nông dân đung đưa ghế bập bênh, chú chó nằm vẫy đuôi, biển tên treo dây, nút
+ * PLAY và khay BOOSTERS.
  *
- * ══ BẢN ĐỒ KHÔNG CÒN Ở ĐÂY ══
+ * ══ SẢNH MẪU C (01/11/2026) ══
  *
- * Bản trước mở sảnh ra là thấy ngay con đường 200 chặng chiếm trọn màn hình. Nó
- * chạy được, nhưng sảnh khi ấy không nói được điều cơ bản nhất: đây là game gì.
- * Không tên, không hình, chỉ một dải nút số — mà người chơi vừa từ danh sách hơn
- * chục game casual bấm vào, họ cần một giây để chắc mình vào đúng chỗ.
+ * Anh chọn mẫu C trong bốn mẫu sảnh Codex vẽ: "C, nhớ tách người ra, để làm action
+ * lobby sống động, ví dụ ghế đẩu đung đưa,…". Nên cảnh KHÔNG phải một tấm ảnh dán
+ * phẳng mà là nền + từng mảnh rời, mỗi mảnh một nhịp riêng:
  *
- * Mấy game khác trong bộ đều mở bằng một trang bìa rồi mới tới nội dung. Ở đây
- * cũng vậy: bìa là tên + vua + PLAY + đồ đang có; bấm PLAY mới phủ bảng chọn màn
- * (RoyalMatchMap) lên trên. Bảng đó là cc.Layer chứ không phải scene mới — không
- * đổi scene thì không lo xoay màn, không lo mất camera.
+ *   rm_lobby_bg     nền hiên nhà 9:16 đã xoá người / ghế / chó / UI (940x1672)
+ *   rm_lobby_chair  ông + ghế bập bênh — cả khối đung đưa, thanh cong lăn trên sàn
+ *   rm_lobby_shadow_chair / _dog  bóng đổ xuống sàn (cắt mảnh ra là mất bóng)
+ *   rm_lobby_dog    chó nằm — thở (co giãn dọc quanh mép dưới)
+ *   rm_lobby_tail   đuôi chó — vẫy từng chặp quanh gốc, nằm SAU thân chó
+ *   rm_lobby_title  biển FARM MATCH treo dây — lắc nhẹ quanh đầu dây
+ *   rm_lobby_play   nút PLAY trống — chữ PLAY / LEVEL n viết bằng code
+ *   rm_lobby_tray   khay BOOSTERS trống — bốn ô booster dựng bằng code
  *
- * ══ TIM VÀ SAO ĐÃ BỎ ══
+ *   rm_lobby_steam1/2  làn hơi cà phê bốc từ cốc của ông
+ *   rm_lobby_bubble    bong bóng thoại — thỉnh thoảng ông nói một câu về game
+ *                      (anh 01/11: "thêm logic thỉnh thoảng bác nông dân nói random
+ *                      1 câu liên quan đến game"); thưa thôi, không chạm để nói
  *
- * Thanh trên trước đây có ba viên nhộng tim / xu / sao và một đồng hồ đếm ngược
- * hồi tim chạy mỗi giây. Cả tim lẫn sao đều đã gỡ khỏi hồ sơ (lý do ghi ở đầu
- * RoyalMatchProfile.js), nên thanh trên giờ chỉ còn ví xu, và không còn hàm nào
- * chạy theo đồng hồ.
+ * Đom đóm (rm_fx_dot) và quầng đèn lồng (rm_flash) là hạt hiệu ứng có sẵn của game,
+ * vẽ cộng sáng. Hơi cà phê KHÔNG dùng rm_fx_smoke: cộng sáng trắng lên mặt / nền
+ * hoàng hôn sáng thì không thấy gì. Không mảnh nào tự vẽ bằng code.
  *
- * ══ ĐO NGƯỢC TỪ ĐÁY MÀN LÊN ══
+ * ══ GHẾ ĐUNG ĐƯA: CẢ KHỐI LĂN TRÊN THANH CONG ══
  *
- * Bảng booster neo ở đáy, nút PLAY ngồi ngay trên nó, phần dôi ra dồn hết cho
- * cụm tên game + vua. Đo xuôi từ đỉnh xuống thì mọi sai số dồn xuống đáy và trên
- * máy 20:9 cái bảng booster sẽ trôi ra khỏi mép dưới — đúng lỗi #179 cũ.
+ * Đã thử và bị chê hai kiểu, đừng quay lại:
+ *  - Xoay quanh "điểm thấp nhất của mảnh" — điểm đó là ĐẾ GIÀY ông (gần người xem
+ *    nên thấp hơn trên ảnh), không phải thanh cong: cả ghế xoay quanh chiếc giày,
+ *    hai thanh cong nhấc lên hạ xuống. Anh: "ghế đung đưa không thật, cảm giác lơ
+ *    lửng trên không".
+ *  - Ngả bằng skewX quanh đường sàn: thanh cong đứng im, người bị xô lệch. Anh:
+ *    "phần cong tiếp xúc đất thì đứng im, phần người thì cảm giác bị kéo méo".
+ * Cách đúng của ghế bập bênh thật: cả khối (ghế + ông) là vật CỨNG, xoay quanh TÂM
+ * CUNG của thanh cong (cao R trên sàn, R khớp parabol trên đáy hai thanh cong ≈ 0,29
+ * bề ngang ảnh) và đồng thời LĂN ngang đúng R·góc — thanh cong lăn trên sàn chứ
+ * không trượt, không xoay quanh một điểm. Bóng đổ nằm trên sàn, trượt theo đúng
+ * đoạn lăn đó. Thiếu bóng là mảnh nào cũng như dán nổi (Codex vẽ bóng cho ghế, chó).
+ *
+ * ══ TOẠ ĐỘ NỀN, KHÔNG PHẢI TOẠ ĐỘ MOCKUP ══
+ *
+ * Mockup km_lobC.png là 2:3, nền Codex vẽ lại là 9:16 — tức mockup kéo DỌC thêm
+ * ~15% (affine SIFT: ngang x0,93, dọc x1,07). Cảnh vật (ghế, chó, đuôi, đèn) phải
+ * đứng đúng chỗ trên SÀN của nền nên số trong RM_LOBBY là điểm ảnh NỀN (gốc trên-
+ * trái), do tools/km_lobby.py đo trên mockup rồi quy sang. Phần giao diện (PLAY,
+ * khay) thì đo theo hộp trên mockup, co theo bề ngang màn (u điểm / px mockup).
+ *
+ * Nền phủ kín màn theo cạnh dài hơn (máy 20:9 cắt bớt hai bên). Khay neo đáy, PLAY
+ * nằm giữa khay và chân ghế; nếu màn thấp quá thì nâng cả nền lên cho chân ghế
+ * khỏi chui dưới PLAY.
+ *
+ * ══ BIỂN TÊN TREO TỪ THANH TRÊN ══
+ *
+ * Trên mockup hai sợi dây chui dưới thanh xanh. Banner quảng cáo lên xuống làm
+ * thanh trên tụt / nhảy, nên dây trong ảnh đã được NỐI DÀI (lặp khúc dây Codex vẽ
+ * theo chu kỳ xoắn) — đầu dây luôn khuất dưới thanh dù có banner hay không. Tấm
+ * bảng đặt theo nền (treo dưới xà hiên); thanh trên tụt xuống tới bảng thì đẩy bảng
+ * xuống theo.
+ *
+ * ══ BẢN ĐỒ KHÔNG Ở ĐÂY ══
+ *
+ * Bấm PLAY mới phủ bảng chọn màn (RoyalMatchMap) lên trên. Bảng đó là cc.Layer chứ
+ * không phải scene mới — không đổi scene thì không lo xoay màn, không lo mất camera.
+ *
+ * ══ VÀO SẢNH: CÁC CỤM HIỆN LẦN LƯỢT (anh 05/11: "khi vào sảnh ... chưa có hiệu
+ * ứng, action khiến user wow") ══
+ *
+ * _enterFx(): thanh trên trượt xuống (MENU bung, ví trượt vào từ phải, số xu đếm
+ * lên), biển FARM MATCH thả dây xuống rồi nảy + loé sao, PLAY bung, khay trồi lên,
+ * bốn ô booster bung so le — trọn ~0,9 s. Sau đó vòng lặp nhẹ: PLAY thở + thỉnh
+ * thoảng nảy loé, biển loé sao, huy hiệu ô booster đập nhịp, cánh hướng dương / lá
+ * trôi chậm qua hiên. Nhịp ở RM_WOW (Defs). Đóng bảng chọn màn = đổi trang: chạy bản
+ * NHẸ (PLAY + bốn ô bung lại).
+ *
+ * Mọi cú TRƯỢT chạy trên một node con (_signHost > _sign, _topBar, _coinIn,
+ * _trayIn) mà _layout không bao giờ đặt chỗ — cc.moveTo của engine CỘNG DỒN
+ * (stackable): _layout đặt chỗ giữa lúc trượt là đích lệch đúng quãng còn lại. Nút
+ * chỉ đổi CỠ. Vùng bấm đọc chỗ đứng CUỐI nên chạm được ngay từ khung đầu.
  *
  * Bẫy đã tránh: không removeAllChildren() trên scene; phím back bắt ở
- * onKeyReleased; DrawNode duy nhất (tấm mờ sau hộp thoại mua đồ) vẽ đúng một
- * lần lúc dựng, không bao giờ clear() rồi vẽ lại.
+ * onKeyReleased; không DrawNode nào (tấm tối sau hộp mua là LayerColor để fade
+ * được); mọi chuyển động là cc.Action lặp (RepeatForever nằm NGOÀI CÙNG), không
+ * có hàm chạy mỗi khung.
  */
 
 /* global RM_FONT, RM_BOOSTERS, RM_AD_COINS, RM_AD_LIMIT, RMLevels, RMAssets,
           RMProfile, RMSound, RoyalMatchMap, rmOutlineText, rmSetText,
-          rmPanelCream, rmFitLabel,
-          CasualAds, GameUtils, MyGameAds, _showExitPopup */
+          rmPopText, rmPopSetText, RM_COIN_WIN,
+          CasualAds, GameUtils, MyGameAds, rmLeavePopup, RMPop, RM_WOW,
+          rmPopIn, rmSparkle, rmTwinkle */
 
 /**
- * ══ BỐ CỤC HỘP THOẠI SẢNH — ĐO TỪ MÉP KEM ══
+ * Số đo sảnh mẫu C — tools/km_lobby.py in ra (lobC_table.json).
  *
- * Luật 26/379 (đáy rm_goal_panel là viền xanh, không đặt được đồ lên) viết ở
- * rmPanelCream() trong RoyalMatchDefs.js. Ở đây chỉ áp dụng.
+ * Cảnh: x, y là điểm NEO tính bằng điểm ảnh nền (gốc trên-trái, nền 940x1672); w là
+ * bề ngang mảnh trên nền; ax, ay là điểm neo trong ảnh (0..1, gốc dưới-trái như
+ * cocos). Ghế neo ở điểm chạm sàn của thanh cong (tâm đung đưa), đuôi neo ở gốc
+ * đuôi (tâm vẫy). cup: miệng cốc cà phê trong ảnh ghế.
  *
- * Mép TRÊN hộp cố định ở cy+114 — bằng đúng chỗ cũ — để dải ruy-băng ở cy+82
- * khỏi phải tính lại. Hộp dài thêm xuống dưới.
+ * title: topY = y đầu dây CŨ (trước khi nối), ext = phần dây nối thêm / cao ảnh,
+ * board = mép trên tấm bảng / cao ảnh (đo từ đỉnh ảnh).
  *
- * Gốc toạ độ là tâm màn hình (cx, cy).
+ * play / tray: hộp trên mockup (px mockup) + vị trí chuẩn hoá trong hộp (0..1, gốc
+ * dưới-trái). txt / sub: tâm dòng PLAY / LEVEL; col: tâm bốn ô; ring: tâm vòng
+ * booster; name / price: dòng tên / dòng giá; ...D: đường kính theo bề ngang khay.
  */
-var RM_LPOP_H       = 300;
-var RM_LPOP_TOP     = 114;                                  // mép trên hộp
-var RM_LPOP_CY      = RM_LPOP_TOP - RM_LPOP_H / 2;          // tâm hộp = -36
-// Viết thẳng phép tính chứ KHÔNG gọi rmPanelCream() ở đây: dòng này chạy lúc
-// NẠP file, mà thứ tự nạp giữa các file trong jsList không phải thứ mình muốn
-// dựa vào. rmPanelCream() chỉ được gọi trong thân hàm (lúc đó đã nạp đủ).
-var RM_LPOP_CREAM   = RM_LPOP_CY - RM_LPOP_H / 2 + RM_LPOP_H * 26 / 379;   // ≈ -165
-var RM_LPOP_ALT_H   = 54;
-var RM_LPOP_MAIN_H  = 60;
-/** Nút phụ (cam): đáy cách mép kem 16 điểm. */
-var RM_LPOP_ALT_Y   = Math.round(RM_LPOP_CREAM + 16 + RM_LPOP_ALT_H / 2);        // -122
-/** Nút chính (xanh) khi CÓ nút phụ: cách nút phụ 14 điểm. */
-var RM_LPOP_MAIN_Y  = RM_LPOP_ALT_Y + RM_LPOP_ALT_H / 2 + 14 + RM_LPOP_MAIN_H / 2;
-/** Nút chính khi ĐỨNG MỘT MÌNH: giữa vùng nút. */
-var RM_LPOP_SOLO_Y  = Math.round((RM_LPOP_ALT_Y - RM_LPOP_ALT_H / 2 +
-                                  RM_LPOP_MAIN_Y + RM_LPOP_MAIN_H / 2) / 2);
+var RM_LOBBY = {
+    W: 940, H: 1672,
+    // say: mũi bong bóng thoại theo toạ độ ảnh ghế — phía trên bên phải mặt ông,
+    // cách mặt một quãng (anh 02/11: "cao hơn và xa người hơn 1 chút").
+    // R: bán kính cung thanh cong / bề ngang ảnh ghế (tâm đung đưa cao R trên sàn).
+    chair: { x: 433.9, y: 1021.0, w: 486.2, ax: 0.5, ay: 0.0281, R: 0.2914,
+             cup: [0.4414, 0.6181], say: [0.71, 0.79] },
+    dog:   { x: 689.5, y: 1025.0, w: 271.6 },
+    tail:  { x: 782.4, y: 980.2,  w: 118.5, ax: 0.16, ay: 0.30 },
+    title: { x: 467.4, topY: 172.6, w: 722.8, ext: 0.4114, board: 0.5269 },
+    lamp:  [79.9, 379.9],
+    // Đom đóm: vạt cỏ tối sau hàng rào bên phải ghế (chỗ mockup có đốm sáng) + hai bụi
+    // cây tối ở mép dưới hiên. Đặt trên trời hoàng hôn thì chấm vàng chìm mất.
+    flies: [[600, 770], [700, 750], [790, 795], [880, 765], [650, 840], [860, 845],
+            [70, 1110], [150, 1190], [880, 1150], [820, 1240]],
+    // Bóng đổ: bề ngang theo bề ngang mảnh; dy = tâm bóng cao hơn điểm neo (px nền).
+    shadow: { chair: { w: 1.06, dy: 4 }, dog: { w: 1.0, dy: 10 } },
+    // Bong bóng: mũi (tip) và lòng chữ (txt: x0, y0, x1, y1) theo ảnh, gốc dưới-trái.
+    // Ảnh đã giãn dọc 36% (anh: "Box nói cho cao hơn").
+    bubble: { w: 210, tip: [0.0961, 0.0124], txt: [0.07, 0.20, 0.88, 0.86] },
+    play:  { w: 639, h: 212, txt: 0.6368, sub: 0.3066, txtW: 275, subW: 180 },
+    // Đo lại 02/11 (anh: "booster sảnh giống mockup, chữ đang bị đè"): vòng thật
+    // trên mockup 155 px chứ không 173 (số cũ ăn cả bóng), tâm cao hơn — vòng cũ to
+    // và thấp nên mép dưới đè lên tên.
+    tray:  { w: 1011, h: 356, col: [0.1513, 0.3848, 0.6182, 0.8506], ring: 0.587,
+             ringD: 0.154, badge: [0.051, -0.036], badgeD: 0.050, name: 0.300,
+             price: 0.170, coinD: 0.0425, coinX: -0.0425, numX: 0.0198 },
+    // Bề ngang mockup THẤY ĐƯỢC trên nền 9:16 (940 / 0,9316): u = W / số này.
+    MOCK_W: 1009
+};
+
+/** Viền chữ xanh lá đậm của nút PLAY (mockup: PLAY trắng, LEVEL vàng, cùng viền). */
+var RM_LOBBY_EDGE = cc.color(18, 78, 12);
+
+/**
+ * Câu bác nông dân nói ở sảnh. Mỗi câu phải ĐÚNG với game — đã soát:
+ *   4 thẳng hàng -> hoả tiễn (quét hàng/cột), vuông 2x2 -> chong chóng (bay tới mục
+ *   tiêu), chữ L / T -> TNT, 5 thẳng hàng -> cầu sáng; đổi chỗ hai vật đặc biệt ra
+ *   combo; thắng = RM_COIN_WIN xu + RM_COIN_STAR xu mỗi nước thừa; thiếu xu thì hộp
+ *   mua mời xem video lấy RM_AD_COINS xu.
+ * Tên vật đặc biệt của bản FARM MATCH chưa đặt nên KHÔNG gọi tên, chỉ tả.
+ * {L} = màn đang tới, {C} = số xu, {W} = xu một trận thắng. Bốn câu booster ghép từ
+ * RM_BOOSTERS (tên + tip) lúc dựng để tên / công dụng luôn khớp Defs.
+ */
+var RM_FARMER_LINES = [
+    "Line up 3 to clear 'em out!",
+    'Match 4 in a row and watch it blast!',
+    'A square of 4 takes off flying!',
+    'L or T shapes pack a big bang!',
+    'Match 5 in a row for my best trick!',
+    'Swap two specials together for a combo!',
+    'Every move counts, partner!',
+    'Leftover moves turn into coins!',
+    'Each win puts {W} coins in your pocket!',
+    'Short on coins? Watch a video!',
+    'Level {L} is waiting for you!',
+    '{C} coins! Spend \'em wisely.',
+    'My pup is rooting for you!',
+    'Nothing beats a match at sunset.'
+];
 
 var RoyalMatchLobby = cc.Layer.extend({
 
@@ -93,22 +198,25 @@ var RoyalMatchLobby = cc.Layer.extend({
         this._bannerH = 0;
 
         this._TOPBAR = 58;
-        this._PLAY_R = 78;           // bán kính vùng bấm của đĩa PLAY
 
         this._leaving = false;
         this._map = null;            // bảng chọn màn đang mở, nếu có
 
         RMSound.init();
+        RMSound.music(0.38);
 
-        this._buildBg();
+        this._buildScene();
         this._buildTopBar();
-        this._buildTitle();
+        this._buildSign();
         this._buildPlay();
         this._buildShop();
+        this._buildTalk();
+        this._buildLeaves();
         this._layout();
         this._refresh();
         this._initInput();
         this._initBackKey();
+        this._enterFx(false);
 
         // Xếp lại một nhát ở khung hình sau. Lúc onEnter chạy, cc.view có thể chưa
         // chốt xong khung nhìn thật (JSB đo lại sau khi surface Android sẵn sàng);
@@ -131,12 +239,15 @@ var RoyalMatchLobby = cc.Layer.extend({
         this._attachBanner();
     },
 
-    /** Xin banner + nghe chiều cao. Cả hai lối vào của onEnter đều qua đây. */
+    /**
+     * Sảnh KHÔNG có banner (anh 02/11: "Bỏ banner ở lobby"): tắt banner mà màn chơi
+     * để lại rồi xếp như banner cao 0. Cả hai lối vào của onEnter đều qua đây. Màn
+     * chơi vẫn tự xin banner của nó (CasualAds.attachBanner trong RoyalMatchGameLayer).
+     */
     _attachBanner: function () {
-        var self = this;
-        CasualAds.attachBanner(this, 'RoyalMatchLobby', function (h) {
-            self._applyBannerHeight(h);
-        });
+        var ads = (typeof MyGameAds !== 'undefined') ? MyGameAds.getInstance() : null;
+        if (ads && ads.hideBanner) ads.hideBanner();
+        this._applyBannerHeight(0);
     },
 
     onExit: function () {
@@ -149,8 +260,8 @@ var RoyalMatchLobby = cc.Layer.extend({
     },
 
     /**
-     * Banner neo TRÊN nên mọi thứ phải TỤT XUỐNG đúng bằng chiều cao banner, không
-     * thì quảng cáo đè lên ví xu.
+     * Banner neo TRÊN nên thanh trên phải TỤT XUỐNG đúng bằng chiều cao banner,
+     * không thì quảng cáo đè lên ví xu. Biển tên đi theo thanh trên (xem _layout).
      *
      * `h` đã là đơn vị thiết kế, đừng chia lại cho cc.view.getScaleY(). Chốt chặn
      * h === this._bannerH là để SDK refresh banner mỗi 30-60 giây không làm sảnh
@@ -165,27 +276,189 @@ var RoyalMatchLobby = cc.Layer.extend({
         if (this._map) this._map.setBannerH(h);
     },
 
-    // ── nền ─────────────────────────────────────────────────────────────
+    // ── cảnh: nền + ông + chó + đèn + đom đóm ──────────────────────────
 
     /**
-     * rm_bg_room là ảnh nền DUY NHẤT của bộ art (1024x1024, phòng hoàng gia).
-     * Phủ kín màn theo cạnh dài hơn rồi cắt phần thừa.
+     * Mọi thứ thuộc CẢNH nằm trong một node `_stage` có toạ độ = điểm nền x k (gốc
+     * dưới-trái của nền). _layout chỉ dời cả khối theo chiều dọc, không đụng từng
+     * mảnh — nhịp đung đưa / vẫy đuôi đang chạy không bị giật.
      *
-     * Chốt chặn s.width > 0: nếu texture chưa vào (tải CDN dở, tên sai) thì
-     * getContentSize trả 0 và phép chia ra Infinity. setScale(Infinity) không ném
-     * lỗi mà đẩy ma trận biến hình thành NaN, và trên JSB một node NaN đủ sức làm
-     * hỏng cả lượt vẽ — đúng kiểu hỏng "không có lỗi nào mà màn hình trống trơn".
+     * Chốt chặn bề ngang > 0 ở RMAssets.loose: texture chưa vào (tải CDN dở, tên
+     * sai) thì getContentSize trả 0 và phép chia ra Infinity — setScale(Infinity)
+     * đẩy ma trận thành NaN, trên JSB đủ làm hỏng cả lượt vẽ.
      */
-    _buildBg: function () {
-        var bg = RMAssets.loose('rm_bg_room', 0);
-        var s = bg.getContentSize();
-        if (s.width > 0 && s.height > 0) {
-            bg.setScale(Math.max(this._W / s.width, this._H / s.height));
-        } else {
-            cc.log('RM sanh: rm_bg_room khong co texture, bo qua nen');
+    _buildScene: function () {
+        var L = RM_LOBBY, W = this._W, H = this._H;
+        var k = this._k = Math.max(W / L.W, H / L.H);
+        this._u = W / L.MOCK_W;
+        this._bgX = (W - L.W * k) / 2;
+
+        var st = this._stage = new cc.Node();
+        this.addChild(st, 0);
+
+        var bg = RMAssets.loose('rm_lobby_bg', L.W * k);
+        bg.setAnchorPoint(cc.p(0, 0));
+        st.addChild(bg, 0);
+
+        // Quầng đèn lồng: chập chờn như ngọn lửa — đổi độ sáng không đều nhịp.
+        var lamp = RMAssets.flash(110 * k, cc.color(255, 186, 96));
+        if (lamp) {
+            lamp.setPosition(this._bgPt(L.lamp[0], L.lamp[1]));
+            lamp.setOpacity(170);
+            lamp.runAction(cc.repeatForever(cc.sequence(
+                cc.fadeTo(0.14, 215), cc.fadeTo(0.22, 150), cc.fadeTo(0.10, 200),
+                cc.fadeTo(0.35, 165), cc.fadeTo(0.12, 225), cc.fadeTo(0.40, 155))));
+            st.addChild(lamp, 1);
         }
-        bg.setPosition(this._W / 2, this._H / 2);
-        this.addChild(bg, 0);
+
+        this._buildFlies(st, k);
+
+        // Đuôi SAU chó (gốc đuôi khuất dưới mông), chó, rồi ghế trước cùng: trên
+        // mockup đế giày của ông đè lên mép lông chó.
+        var tail = this._putPiece(st, 'rm_lobby_tail', L.tail, 2);
+        var dog = this._putPiece(st, 'rm_lobby_dog', L.dog, 3);
+        this._putShadow(st, 'rm_lobby_shadow_dog', L.dog, L.shadow.dog);
+        var chShadow = this._putShadow(st, 'rm_lobby_shadow_chair', L.chair, L.shadow.chair);
+
+        var sine = function (a) { return a.easing(cc.easeSineInOut()); };
+
+        /*
+         * Ghế: cây node  roll (đặt ở TÂM CUNG, chỉ lăn ngang) -> rock (chỉ xoay) ->
+         * ảnh ghế (neo ở đáy thanh cong, cách tâm cung đúng R về phía dưới). Xoay rock
+         * là xoay cả khối quanh tâm cung; roll trượt R·góc(rad) cùng nhịp nên thanh
+         * cong lăn trên sàn. cc xoay dương = theo chiều kim đồng hồ = lăn sang phải.
+         * Ngả ra sau (ông nhìn sang phải, lưng ghế bên trái) là góc âm, ngả xa hơn
+         * chúi tới — nhịp của người đang thả lỏng.
+         *
+         * Bóng không nằm trong roll: nó phải ở DƯỚI chó (z 1 của _stage), nên chạy
+         * một nhịp trượt riêng, cùng thời lượng + cùng easing => khớp từng khung.
+         */
+        var chair = this._chair = RMAssets.loose('rm_lobby_chair', L.chair.w * k);
+        chair.setAnchorPoint(cc.p(L.chair.ax, L.chair.ay));
+        var R = L.chair.R * L.chair.w * k;
+        var base = this._bgPt(L.chair.x, L.chair.y);
+        var roll = new cc.Node(), rock = new cc.Node();
+        roll.setPosition(base.x, base.y + R);
+        chair.setPosition(0, -R);
+        rock.addChild(chair);
+        roll.addChild(rock);
+        st.addChild(roll, 4);
+
+        var T = 1.6, BACK = -2.8, FWD = 2.0, rad = Math.PI / 180;
+        var sp = chShadow.getPosition();
+        rock.runAction(cc.repeatForever(cc.sequence(
+            sine(cc.rotateTo(T, BACK)), sine(cc.rotateTo(T, FWD)))));
+        roll.runAction(cc.repeatForever(cc.sequence(
+            sine(cc.moveTo(T, base.x + R * BACK * rad, base.y + R)),
+            sine(cc.moveTo(T, base.x + R * FWD * rad, base.y + R)))));
+        chShadow.runAction(cc.repeatForever(cc.sequence(
+            sine(cc.moveTo(T, sp.x + R * BACK * rad, sp.y)),
+            sine(cc.moveTo(T, sp.x + R * FWD * rad, sp.y)))));
+
+        // Chó thở: phồng lên 2,5% theo chiều dọc, neo mép dưới nên bụng không rời sàn.
+        var ds = dog.getScale();
+        dog.runAction(cc.repeatForever(cc.sequence(
+            sine(cc.scaleTo(1.3, ds, ds * 1.025)), sine(cc.scaleTo(1.5, ds, ds)))));
+
+        // Đuôi vẫy từng chặp: ba nhát nhanh rồi nghỉ, không vẫy đều như máy.
+        tail.runAction(cc.repeatForever(cc.sequence(
+            cc.rotateTo(0.15, -13), cc.rotateTo(0.15, 9), cc.rotateTo(0.15, -13),
+            cc.rotateTo(0.15, 9), cc.rotateTo(0.15, -13), sine(cc.rotateTo(0.3, 0)),
+            cc.delayTime(1.6))));
+
+        this._buildSteam(chair);
+    },
+
+    /** Điểm nền (gốc trên-trái) -> toạ độ trong _stage. */
+    _bgPt: function (x, y) {
+        return cc.p(x * this._k, (RM_LOBBY.H - y) * this._k);
+    },
+
+    /** Bóng đổ nằm trên sàn dưới mảnh `g` (tâm bóng = điểm neo + dy px nền). */
+    _putShadow: function (parent, name, g, o) {
+        var sp = RMAssets.loose(name, g.w * o.w * this._k);
+        sp.setPosition(this._bgPt(g.x, g.y - o.dy));
+        parent.addChild(sp, 1);
+        return sp;
+    },
+
+    _putPiece: function (parent, name, g, z) {
+        var sp = RMAssets.loose(name, g.w * this._k);
+        sp.setAnchorPoint(cc.p(typeof g.ax === 'number' ? g.ax : 0.5,
+                               typeof g.ay === 'number' ? g.ay : 0));
+        sp.setPosition(this._bgPt(g.x, g.y));
+        parent.addChild(sp, z);
+        return sp;
+    },
+
+    /**
+     * Đom đóm: mỗi con hai nhịp độc lập — trôi lơ lửng (đi rồi về) và chớp sáng.
+     * Hai RepeatForever trên cùng một node là hợp lệ, miễn mỗi cái ở ngoài cùng.
+     * Độ dài nhịp lệch nhau theo chỉ số để cả đàn không chớp cùng lúc.
+     */
+    _buildFlies: function (st, k) {
+        var L = RM_LOBBY, sine = function (a) { return a.easing(cc.easeSineInOut()); };
+        for (var i = 0; i < L.flies.length; i++) {
+            var f = RMAssets.fx('dot', 22 * k, cc.color(255, 232, 110));
+            if (!f) continue;
+            f.setPosition(this._bgPt(L.flies[i][0], L.flies[i][1]));
+            f.setOpacity(0);
+            var dx = (i % 2 ? 1 : -1) * (14 + (i * 7) % 18) * k;
+            var dy = ((i % 3) - 1) * 12 * k + 8 * k;
+            var t = 2.4 + (i * 0.37) % 1.4;
+            f.runAction(cc.repeatForever(cc.sequence(
+                sine(cc.moveBy(t, dx, dy)), sine(cc.moveBy(t * 0.9, -dx * 0.6, -dy * 1.3)),
+                sine(cc.moveBy(t * 0.8, -dx * 0.4, dy * 0.3)))));
+            f.runAction(cc.repeatForever(cc.sequence(
+                cc.delayTime(0.3 + (i * 0.53) % 1.7), cc.fadeTo(0.7, 235),
+                cc.delayTime(0.4 + (i * 0.29) % 0.8), cc.fadeTo(0.9, 0))));
+            st.addChild(f, 5);
+        }
+    },
+
+    /**
+     * Hơi cà phê: hai làn hơi (Codex vẽ, nền trong suốt) dựng SẴN, mỗi làn lặp vòng
+     * bốc lên - tan, lệch pha nhau. Không tạo node mới mỗi vòng (node rời chưa gắn
+     * bị JSB nhả giữa chừng). Là con của ảnh ghế nên ngả theo cốc; toạ độ là điểm
+     * ẢNH ghế, nên số đo bằng điểm thiết kế phải nhân px (= 1 / hệ số co của ghế).
+     */
+    _buildSteam: function (chair) {
+        var cs = chair.getContentSize(), sc = chair.getScale();
+        if (!(cs.width > 0) || !(sc > 0)) return;
+        var cx = RM_LOBBY.chair.cup[0] * cs.width, cy = RM_LOBBY.chair.cup[1] * cs.height;
+        var px = 1 / sc;                      // 1 điểm thiết kế = px điểm ảnh ghế
+        for (var i = 0; i < 2; i++) {
+            var p = RMAssets.loose('rm_lobby_steam' + (i + 1), 15 * px);
+            p.setAnchorPoint(cc.p(0.5, 0));
+            p.setOpacity(0);
+            chair.addChild(p, 1);
+            this._loopSteam(p, cx + (i ? 3 : -2) * px, cy, px, p.getScale(), i === 1);
+        }
+    },
+
+    /**
+     * Một làn hơi: về miệng cốc - bốc lên, nở ra, tan - nghỉ. Hai làn cùng chu kỳ
+     * 4 giây, làn thứ hai nghỉ TRƯỚC khi bốc nên lệch nửa nhịp.
+     *
+     * Vòng lặp phải chạy NGAY trong khung dựng. Bản đầu đợi một cc.delayTime rồi
+     * mới runAction cái vòng đã tạo sẵn: tới lúc đó JSB đã nhả (autorelease) mấy
+     * action tạo sẵn kia, callFunc không bao giờ chạy và hơi cà phê không hiện —
+     * đo bằng cc.log trên máy (01/11). Cùng họ với bẫy "node chưa gắn qua khung
+     * bị JSB nhả".
+     */
+    _loopSteam: function (p, cx, cy, px, ps, lag) {
+        var reset = cc.callFunc(function () {
+            p.setPosition(cx, cy);
+            p.setOpacity(0);
+            p.setScale(ps * 0.7, ps * 0.45);
+        });
+        var rise = cc.spawn(
+            cc.moveBy(2.6, 5 * px, 16 * px),
+            cc.sequence(cc.fadeTo(0.7, 225), cc.delayTime(0.7), cc.fadeTo(1.2, 0)),
+            cc.scaleTo(2.6, ps * 1.05, ps * 1.1));
+        var rest = cc.delayTime(1.4);
+        p.runAction(cc.repeatForever(lag ? cc.sequence(reset, rest, rise)
+                                         : cc.sequence(reset, rise, rest)));
     },
 
     // ── thanh trên: nút MENU + ví xu ─────────────────────────────────────
@@ -209,261 +482,446 @@ var RoyalMatchLobby = cc.Layer.extend({
         this._menuBtn.addChild(ml, 1);
         this._topBar.addChild(this._menuBtn, 1);
 
-        // Ví xu, mép phải.
+        // Ví xu, mép phải. Mọi mảnh nằm trong _coinIn (đứng ở (0, 0) của ví) để cú
+        // trượt vào của _enterFx chạy trên node mà _layout không đặt chỗ.
         this._coinPill = new cc.Node();
+        this._coinIn = new cc.Node();
+        this._coinPill.addChild(this._coinIn, 0);
         this._coinPanel = RMAssets.scale9('rm_goal_panel', 148, 40);
-        this._coinPill.addChild(this._coinPanel, 0);
+        this._coinIn.addChild(this._coinPanel, 0);
         this._coinIcon = RMAssets.coin(28);
-        if (this._coinIcon) this._coinPill.addChild(this._coinIcon, 2);
+        if (this._coinIcon) this._coinIn.addChild(this._coinIcon, 2);
         // Chữ TRẮNG TRƠN chìm nghỉm: rm_goal_panel là tấm KEM sáng, trắng trên kem
         // gần như cùng độ sáng nên số xu chỉ còn là một vệt mờ. Dùng chữ có viền —
         // ruột kem, viền nâu sẫm — thì nó nổi trên cả nền sáng lẫn nền tối, không
         // phụ thuộc tấm nền sau này có đổi màu hay không.
         this._coinLbl = rmOutlineText('0', 18,
             cc.color(255, 246, 214), cc.color(92, 50, 12));
-        this._coinPill.addChild(this._coinLbl, 2);
+        this._coinIn.addChild(this._coinLbl, 2);
         this._topBar.addChild(this._coinPill, 1);
     },
 
-    // ── tên game + chân dung vua ────────────────────────────────────────
-
-    _buildTitle: function () {
-        // Dải ruy băng xanh gốc (rm_goal_banner) làm nền cho tên game. Đặt MỘT ảnh
-        // nguyên, không 9-slice: hai đầu ruy băng cong lên, kéo giãn là thành hai
-        // cái sừng.
-        this._ribbon = RMAssets.loose('rm_goal_banner', 0);
-        this.addChild(this._ribbon, 2);
-
-        /**
-         * ══ TÊN GAME PHẢI CONG THEO DẢI RUY-BĂNG ══
-         *
-         * Dải rm_goal_banner võng xuống hơn 31 điểm ở hai đầu (bảng BANNER_SAG
-         * bên Assets). Đặt "KING MATCH" thành MỘT dòng chữ thẳng thì chữ K đầu
-         * và chữ H cuối trôi lên khỏi nền xanh, nằm đè lên vệt vàng viền — đúng
-         * chỗ chủ dự án chỉ ("text king match ngoài lobby chưa cong theo nền").
-         *
-         * Nên tách từng ký tự, đặt mỗi ký tự xuống đúng cao độ của dải tại cột
-         * đó và xoay theo tiếp tuyến. Cùng cách RMAssets.setArcTitle() làm cho
-         * tiêu đề popup, chỉ khác là ở đây mỗi ký tự là một cụm CÓ VIỀN
-         * (rmOutlineText) chứ không phải LabelTTF trơn — tên game nằm trên nền
-         * xanh đậm, mất viền là chữ chìm.
-         *
-         * Dựng thật trong _layoutTitleArc() vì đường cong phụ thuộc cỡ dải, mà
-         * cỡ dải chỉ biết được lúc dựng bố cục.
-         */
-        this._titleLbl = new cc.Node();
-        this._titleArcKey = null;
-        this.addChild(this._titleLbl, 3);
-
-        // Quầng sáng ấm sau chân dung. rm_flash vẽ CỘNG SÁNG (xem RMAssets.flash)
-        // nên nó thêm ánh sáng chứ không dán một mảng màu lên nền — và vì là
-        // cc.Sprite thường nên fadeTo chạy thật, khác cc.DrawNode.
-        this._glow = RMAssets.flash(0, cc.color(255, 226, 150));
-        if (this._glow) {
-            this._glow.setOpacity(120);
-            this._glow.runAction(cc.repeatForever(cc.sequence(
-                cc.fadeTo(0.9, 175), cc.fadeTo(0.9, 105))));
-            this.addChild(this._glow, 2);
-        }
-
-        /*
-         * Cả dàn nhân vật gốc: vua, quản gia, con chó (RMAssets.team).
-         *
-         * Trước đây chỗ này là rm_king — mỗi ông vua đứng một mình, sảnh nhìn
-         * trống. Ảnh dàn ba nhân vật lấy nguyên từ bản gốc nên vẫn đúng tông,
-         * mà khoảng giữa sảnh có người ra người.
-         *
-         * Vẫn để nguyên biến `_king`: bố cục bên dưới, quầng sáng rm_flash và
-         * mọi phép tính cao độ đều bám vào tên này, đổi tên chỉ tổ sinh chỗ sót.
-         */
-        this._king = RMAssets.team(0) || RMAssets.king(0);
-        this.addChild(this._king, 3);
-    },
+    // ── biển tên ────────────────────────────────────────────────────────
 
     /**
-     * Rải "KING MATCH" theo đúng độ võng của dải ruy băng cỡ `w` x `h`.
-     *
-     * Không dùng thẳng RMAssets.setArcTitle() được vì hàm đó dựng cc.LabelTTF
-     * trơn; ở đây mỗi ký tự phải là một cụm rmOutlineText (chữ kem, viền xanh
-     * đậm) mới đọc được trên nền ruy băng. Phần TOÁN thì mượn nguyên: cùng
-     * bannerArcY() để tra cao độ và cùng cách lấy tiếp tuyến bằng sai phân hai
-     * bên, nên chữ ở sảnh và tiêu đề popup cong y hệt nhau.
-     *
-     * Dựng lại tốn 10 ký tự x 9 label; chốt bằng khoá "w x h" để chỉ dựng khi
-     * dải thật sự đổi cỡ, chứ _layout() còn được gọi lại mỗi lần xoay màn hay
-     * banner quảng cáo lên xuống.
+     * Biển FARM MATCH đã có chữ sẵn trong ảnh (Codex vẽ cùng tấm bảng), neo ở ĐỈNH
+     * ảnh — tức đầu dây nối dài, khuất dưới thanh trên — nên xoay quanh neo đó là
+     * tấm bảng lắc như treo thật. Biên độ nhỏ (1,3°): dây dài, bảng nặng.
      */
-    _layoutTitleArc: function (w, h) {
-        var key = Math.round(w) + 'x' + Math.round(h);
-        if (this._titleArcKey === key) return;
-        this._titleArcKey = key;
-
-        // Node phẳng do chính mình dựng, không phải scene — quét sạch con ở đây
-        // là an toàn.
-        this._titleLbl.removeAllChildren(true);
-
-        var TEXT = 'KING MATCH', SIZE = 34;
-        var space = SIZE * 0.30, parts = [], widths = [], total = 0;
-        var i, ch, nd, cw;
-        for (i = 0; i < TEXT.length; i++) {
-            ch = TEXT.charAt(i);
-            if (ch === ' ') { parts.push(null); widths.push(space); total += space; continue; }
-            nd = rmOutlineText(ch, SIZE, cc.color(255, 236, 150), cc.color(16, 48, 96));
-            // host là cc.Node trần nên getContentSize() bằng 0 — phải đo ở label
-            // chữ CHÍNH (cái cuối trong __subs), không đo host.
-            cw = nd.__subs[nd.__subs.length - 1].getContentSize().width;
-            if (!(cw > 1)) cw = space;
-            parts.push(nd);
-            widths.push(cw);
-            total += cw;
-        }
-        if (!(total > 0)) return;
-
-        var maxW = w * 0.78;
-        var f = (total > maxW) ? maxW / total : 1;
-        var x = -total * f / 2, d = 3, mid, y0, y1;
-        for (i = 0; i < parts.length; i++) {
-            cw = widths[i] * f;
-            nd = parts[i];
-            if (nd) {
-                mid = x + cw / 2;
-                y0 = RMAssets.bannerArcY(mid - d, w, h);
-                y1 = RMAssets.bannerArcY(mid + d, w, h);
-                nd.setScale(f);
-                nd.setPosition(mid, RMAssets.bannerArcY(mid, w, h));
-                // cc xoay THEO CHIỀU KIM ĐỒNG HỒ còn trục y hướng LÊN: đoạn dốc
-                // xuống bên phải (y1 < y0) phải ra góc DƯƠNG.
-                nd.setRotation(-Math.atan2(y1 - y0, 2 * d) * 180 / Math.PI);
-                this._titleLbl.addChild(nd);
-            }
-            x += cw;
-        }
+    _buildSign: function () {
+        var L = RM_LOBBY;
+        var sw = Math.min(L.title.w * this._k, this._W - 36);
+        this._sign = RMAssets.loose('rm_lobby_title', sw);
+        this._sign.setAnchorPoint(cc.p(0.5, 1));
+        var s = this._sign.getContentSize();
+        this._signH = s.width > 0 ? s.height * sw / s.width : 0;
+        this._signW = sw;
+        // _layout đặt chỗ _signHost; biển (con, đứng ở (0, 0)) mới là thứ thả xuống
+        // lúc vào sảnh — xem bẫy moveTo cộng dồn ở đầu file.
+        this._signHost = new cc.Node();
+        this.addChild(this._signHost, 3);
+        this._signHost.addChild(this._sign, 0);
+        this._sign.runAction(cc.repeatForever(cc.sequence(
+            cc.rotateTo(1.7, 1.3).easing(cc.easeSineInOut()),
+            cc.rotateTo(1.7, -1.3).easing(cc.easeSineInOut()))));
     },
 
     // ── nút PLAY ────────────────────────────────────────────────────────
 
     /**
-     * ══ VÌ SAO NÚT PLAY LÀ ĐĨA TRÒN ══
-     *
-     * Bộ art này KHÔNG có nút nằm ngang nào. rm_btn_green là ảnh 156x241 — một nút
-     * ĐỨNG; ép nó thành 260x70 là kéo bề ngang gấp bốn lần so với chiều cao, bo
-     * góc dẹp lại và dải chuyển màu dồn thành một vệt, ra đúng cái "khối chữ nhật
-     * xanh phẳng lì" đã bị chê. Nút PLAY của bản gốc vốn là ĐĨA TRÒN, dựng từ hai
-     * ảnh tròn thật: rm_booster_btn (mặt) + rm_booster_frame (vành).
+     * Tấm PLAY của mẫu C (khung gỗ, lòng xanh, hoa cúc hai bên) để TRỐNG chữ: số
+     * màn đổi theo người chơi nên chữ phải là chữ thật. Cỡ chữ lấy theo bề ngang
+     * dòng chữ trên mockup (PLAY 275 px, LEVEL 1 180 px) chứ không đoán cỡ font —
+     * font khác máy đo ra khác.
      */
     _buildPlay: function () {
+        var L = RM_LOBBY, u = this._u;
         this._playBtn = new cc.Node();
-        this.addChild(this._playBtn, 4);
+        this.addChild(this._playBtn, 6);
 
-        var face = RMAssets.loose('rm_booster_btn', 142);
-        if (face) this._playBtn.addChild(face, 0);
-        var ring = RMAssets.loose('rm_booster_frame', 168);
-        if (ring) this._playBtn.addChild(ring, 2);
+        this._playW = L.play.w * u;
+        this._playH = L.play.h * u;
+        // _playBtn: bung + thở (đổi CỠ); _playIn: cú nảy thỉnh thoảng (dời chỗ) — tách
+        // hai node để hai nhịp không giành nhau một thuộc tính.
+        this._playIn = new cc.Node();
+        this._playBtn.addChild(this._playIn, 0);
+        var face = RMAssets.loose('rm_lobby_play', this._playW);
+        this._playIn.addChild(face, 0);
 
-        var EDGE = cc.color(16, 74, 12);
-        this._playLbl = rmOutlineText('PLAY', 32, cc.color(255, 255, 255), EDGE);
-        this._playLbl.setPosition(0, 15);
-        this._playBtn.addChild(this._playLbl, 3);
+        this._playLbl = rmPopText('PLAY', 60, cc.color(255, 255, 255), RM_LOBBY_EDGE, 3.5);
+        rmPopSetText(this._playLbl, 'PLAY', L.play.txtW * u);
+        this._playLbl.setPosition(0, (L.play.txt - 0.5) * this._playH);
+        this._playIn.addChild(this._playLbl, 2);
 
-        this._playSub = rmOutlineText('', 16, cc.color(255, 238, 160), EDGE);
-        this._playSub.setPosition(0, -20);
-        this._playBtn.addChild(this._playSub, 3);
-
-        // Nhịp thở nhẹ để mắt bắt ngay vào nút. cc.Action lặp, không vẽ lại gì.
-        this._playBtn.runAction(cc.repeatForever(cc.sequence(
-            cc.scaleTo(0.62, 1.04), cc.scaleTo(0.62, 1.0))));
+        this._playSub = rmPopText('LEVEL 1', 26, cc.color(255, 228, 40), RM_LOBBY_EDGE, 2.2);
+        this._playSub.setPosition(0, (L.play.sub - 0.5) * this._playH);
+        this._playIn.addChild(this._playSub, 2);
+        // Nhịp thở (1 <-> 1,05): _breathe(), bật sau cú bung của _enterFx.
     },
 
-    // ── bảng booster ────────────────────────────────────────────────────
+    // ── khay booster ────────────────────────────────────────────────────
 
     /**
-     * Danh sách đồ: bốn booster, mỗi ô một ảnh nút gốc + số đang có + giá xu.
+     * Khay BOOSTERS (nhãn đã in sẵn trong ảnh) + bốn ô: vòng xanh viền gỗ
+     * (rm_pop_ring — cùng vòng của hộp mua), ảnh booster, huy hiệu đỏ đếm số, tên,
+     * giá. Mọi vị trí chuẩn hoá theo khay trên mockup nên chỉ cần bề ngang khay.
      *
-     * Xếp lớp Y HỆT nút booster trong ván (RoyalMatchGameLayer._buildBoosters):
-     * bóng đổ → thân xanh → ảnh booster → vành vàng → huy hiệu đỏ. Bản trước ở
-     * sảnh lấy luôn rm_booster_bg (đĩa ĐỎ SẪM, vốn là bóng đổ) làm mặt nút nên
-     * nhìn tối thui và lệch hẳn với trong ván.
+     * Huy hiệu: có đồ thì ghi SỐ trên đĩa đỏ, hết đồ thì hiện DẤU CỘNG xanh (rm_plus
+     * tự nó đã là nút tròn, nên tắt đĩa đỏ đi cho khỏi thò vành). Con số 0 nói "cái
+     * này rỗng"; dấu cộng nói "bấm vào để lấy thêm".
      *
-     * Giá ghi thẳng dưới mỗi ô. Trước đây không ghi ở đâu cả: bấm một cái nút im
-     * lìm rồi nghe tiếng "không được" mà không biết mình thiếu bao nhiêu.
+     * Giá ghi luôn dưới mỗi ô — ở SẢNH bấm ô nào cũng ra hộp mua (sảnh không có
+     * chỗ nào DÙNG đồ), nên giá là thông tin người chơi cần trước khi bấm.
      */
     _buildShop: function () {
-        this._shopRoot = new cc.Node();
-        this.addChild(this._shopRoot, 4);
+        var T = RM_LOBBY.tray, u = this._u;
+        var TW = this._trayW = T.w * u, TH = this._trayH = T.h * u;
+        this._tray = new cc.Node();
+        this.addChild(this._tray, 6);
+        // Mọi thứ của khay nằm trong _trayIn (đứng ở (0, 0) của khay): _enterFx cho
+        // _trayIn trồi lên, _layout chỉ đặt chỗ _tray. Vùng bấm ô (hx, hy) tính từ chỗ
+        // ô trong khay — không đổi khi _trayIn đang trượt.
+        this._trayIn = new cc.Node();
+        this._tray.addChild(this._trayIn, 0);
+        this._trayIn.addChild(RMAssets.loose('rm_lobby_tray', TW), 0);
 
-        this._shopPanel = RMAssets.scale9('rm_goal_panel', 100, 100);
-        this._shopRoot.addChild(this._shopPanel, 0);
-
-        this._shopTitle = rmOutlineText('BOOSTERS', 15,
-            cc.color(255, 236, 170), cc.color(16, 48, 96));
-        this._shopRoot.addChild(this._shopTitle, 3);
-
+        var D = T.ringD * TW, gap = (T.col[1] - T.col[0]) * TW;
+        this._cellW = gap;
         this._shopBtns = [];
-        for (var i = 0; i < RM_BOOSTERS.length; i++) {
+        for (var i = 0; i < RM_BOOSTERS.length && i < T.col.length; i++) {
             var def = RM_BOOSTERS[i];
+            var x = (T.col[i] - 0.5) * TW;
 
             var host = new cc.Node();
-            var sh = RMAssets.loose('rm_booster_bg', 56);
-            if (sh) { sh.setPosition(0, -3); host.addChild(sh, 0); }
-            var body = RMAssets.loose('rm_booster_btn', 54);
-            if (body) host.addChild(body, 1);
-            var icon = RMAssets.boosterIcon(def.id, 36);
-            if (icon) host.addChild(icon, 2);
-            var fr = RMAssets.loose('rm_booster_frame', 64);
-            if (fr) host.addChild(fr, 3);
+            host.setPosition(x, (T.ring - 0.5) * TH);
+            host.addChild(RMAssets.loose('rm_pop_ring', D), 0);
+            var icon = RMAssets.boosterIcon(def.id, D * 0.68);
+            if (icon) host.addChild(icon, 1);
 
-            // Huy hiệu đỏ: có đồ thì ghi SỐ, hết đồ thì hiện DẤU CỘNG.
-            //
-            // Con số 0 nói "cái này rỗng"; dấu cộng nói "bấm vào để lấy thêm" — cùng
-            // một chỗ, cùng một cái nhìn, nhưng một cái là lời báo còn một cái là
-            // lời mời. rm_plus là khung có sẵn trong rm_atlas của bản gốc, không
-            // phải hình tự vẽ.
-            //
-            // rm_plus tự nó ĐÃ LÀ một cái nút tròn xanh có dấu cộng, nên khi
-            // hiện dấu cộng phải TẮT cái nền đỏ đi — chồng hai cái nút lên nhau
-            // ra một vành đỏ thò ra sau vòng xanh.
             var badge = new cc.Node();
-            badge.setPosition(21, -19);
-            var bd = RMAssets.loose('rm_btn_red', 28);
+            badge.setPosition(T.badge[0] * TW, T.badge[1] * TW);
+            var bd = RMAssets.loose('rm_btn_red', T.badgeD * TW);
             if (bd) badge.addChild(bd, 0);
-            var cnt = new cc.LabelTTF('0', RM_FONT, 14);
+            var cnt = new cc.LabelTTF('0', RM_FONT, 15);
             cnt.setColor(cc.color(255, 255, 255));
             cnt.setPosition(0, 1);
             badge.addChild(cnt, 1);
-            var plus = RMAssets.plus(30);
-            if (plus) { plus.setPosition(0, 0); badge.addChild(plus, 2); }
-            host.addChild(badge, 4);
-            this._shopRoot.addChild(host, 2);
+            var plus = RMAssets.plus(T.badgeD * TW + 2);
+            if (plus) badge.addChild(plus, 2);
+            host.addChild(badge, 2);
+            this._trayIn.addChild(host, 2);
 
-            /*
-             * ══ TÊN ĐỒ, RỒI GIÁ NGAY DƯỚI TÊN ══
-             *
-             * Bốn cái đĩa xanh giống nhau như đúc, chỉ khác cái hình bé tí ở
-             * giữa: búa với pháo ở cỡ 36 điểm thì ai phân biệt được. Không có
-             * tên thì bảng này là bốn cái nút bí ẩn, phải bấm thử từng cái rồi
-             * đọc hộp thoại "BUY ROYAL HAMMER" mới biết mình vừa bấm cái gì.
-             *
-             * Tên lấy từ RM_BOOSTERS[].name (đúng tên bản gốc), bỏ dấu chấm
-             * than và viết hoa hết cho khỏi so le hàng.
-             */
-            var nm = new cc.LabelTTF(def.name.replace('!', '').toUpperCase(),
-                                     RM_FONT, 12);
-            nm.setColor(cc.color(92, 52, 12));
-            this._shopRoot.addChild(nm, 2);
+            // Tên RM_BOOSTERS[].name, bỏ chấm than, viết hoa; đo rồi thu cho khỏi
+            // thò sang ô bên cạnh (font khác máy đo ra khác).
+            var nm = new cc.LabelTTF(def.name.replace('!', '').toUpperCase(), RM_FONT, 15);
+            nm.setColor(cc.color(86, 42, 8));
+            nm.setPosition(x, (T.name - 0.5) * TH);
+            var ns = nm.getContentSize();
+            if (ns.width > gap - 10 && ns.width > 0) nm.setScale((gap - 10) / ns.width);
+            this._trayIn.addChild(nm, 2);
 
-            // Hàng giá: đồng xu thật + con số, không phải chữ "900 coins".
+            // Hàng giá: đồng xu thật + con số, không phải chữ "250 coins".
             var price = new cc.Node();
-            var pc = RMAssets.coin(17);
-            if (pc) { pc.setPosition(-17, 0); price.addChild(pc, 0); }
-            var pl = new cc.LabelTTF(String(def.cost), RM_FONT, 15);
-            pl.setPosition(8, 0);
+            price.setPosition(x, (T.price - 0.5) * TH);
+            var pc = RMAssets.coin(T.coinD * TW);
+            if (pc) { pc.setPosition(T.coinX * TW, 0); price.addChild(pc, 0); }
+            var pl = new cc.LabelTTF(String(def.cost), RM_FONT, 19);
+            pl.setPosition(T.numX * TW + 4, 0);
             price.addChild(pl, 1);
-            this._shopRoot.addChild(price, 2);
+            this._trayIn.addChild(price, 2);
 
             this._shopBtns.push({ id: def.id, cost: def.cost, host: host,
-                                  cnt: cnt, plus: plus, bd: bd, name: nm,
+                                  cnt: cnt, plus: plus, bd: bd, badge: badge, name: nm,
                                   price: price, priceLbl: pl });
         }
+    },
+
+    // ── bác nông dân nói ────────────────────────────────────────────────
+
+    /**
+     * Bong bóng thoại dựng SẴN một lần (ảnh Codex + một LabelTTF xuống dòng), gốc
+     * node = MŨI bong bóng nên bật ra từ miệng ông (scale từ mũi). Nhịp hẹn bằng
+     * cc.Action trên một node riêng (_talkClock): node.schedule với hàm vô danh không
+     * chạy trên JSB, còn setTimeout thì sống dai hơn layer.
+     */
+    _buildTalk: function () {
+        var B = RM_LOBBY.bubble;
+        var bw = B.w * this._W / 500;
+        var bub = this._bubble = new cc.Node();
+        bub.setCascadeOpacityEnabled(true);
+        bub.setVisible(false);
+        this.addChild(bub, 4);
+
+        var art = RMAssets.loose('rm_lobby_bubble', bw);
+        art.setAnchorPoint(cc.p(B.tip[0], B.tip[1]));
+        bub.addChild(art, 0);
+        var as = art.getContentSize();
+        var bh = as.width > 0 ? as.height * bw / as.width : bw * 0.44;
+
+        var tw = (B.txt[2] - B.txt[0]) * bw;
+        this._talkBox = { w: tw, h: (B.txt[3] - B.txt[1]) * bh };
+        this._talkLbl = new cc.LabelTTF('', RM_FONT, 17, cc.size(tw, 0),
+                                        cc.TEXT_ALIGNMENT_CENTER);
+        this._talkLbl.setColor(cc.color(92, 52, 12));
+        this._talkLbl.setPosition(((B.txt[0] + B.txt[2]) / 2 - B.tip[0]) * bw,
+                                  ((B.txt[1] + B.txt[3]) / 2 - B.tip[1]) * bh);
+        bub.addChild(this._talkLbl, 1);
+
+        this._talkLines = RM_FARMER_LINES.slice(0);
+        for (var i = 0; i < RM_BOOSTERS.length; i++) {
+            var d = RM_BOOSTERS[i];
+            if (d.tip) this._talkLines.push(d.name.replace('!', '').toUpperCase() + ': ' + d.tip);
+        }
+        this._talkLast = -1;
+        this._talkClock = new cc.Node();
+        this.addChild(this._talkClock);
+        this._queueTalk(5);
+    },
+
+    _queueTalk: function (t) {
+        var self = this;
+        this._talkClock.stopAllActions();
+        this._talkClock.runAction(cc.sequence(cc.delayTime(t),
+            cc.callFunc(function () { self._say(); })));
+    },
+
+    /** Mũi bong bóng trên màn: điểm `say` trong ảnh ghế (tính như ghế đứng thẳng). */
+    _talkPoint: function () {
+        var L = RM_LOBBY, c = this._chair, st = this._stage.getPosition();
+        var cs = c.getContentSize(), sc = c.getScale();
+        var a = this._bgPt(L.chair.x, L.chair.y);
+        return cc.p(st.x + a.x + (L.chair.say[0] - L.chair.ax) * cs.width * sc,
+                    st.y + a.y + (L.chair.say[1] - L.chair.ay) * cs.height * sc);
+    },
+
+    /** Nói một câu ngẫu nhiên (không lặp câu vừa nói), rồi hẹn câu sau 20-32 giây
+     *  (anh: "cho tần suất nói ít thôi, ko cho touch để nói"). */
+    _say: function () {
+        if (this._leaving) return;
+        if (this._map || this._rmLeave || (this._popup && this._popup.isVisible())) {
+            this._queueTalk(4);
+            return;
+        }
+        var n = this._talkLines.length, i = Math.floor(Math.random() * n);
+        if (i === this._talkLast) i = (i + 1) % n;
+        this._talkLast = i;
+        var line = this._talkLines[i]
+            .replace('{L}', String(RMProfile.level()))
+            .replace('{C}', String(RMProfile.coins()))
+            .replace('{W}', String(RM_COIN_WIN));
+        var lb = this._talkLbl;
+        lb.setString(line);
+        lb.setScale(1);
+        var ls = lb.getContentSize();
+        if (ls.height > this._talkBox.h && ls.height > 0) lb.setScale(this._talkBox.h / ls.height);
+
+        var bub = this._bubble;
+        bub.stopAllActions();
+        bub.setPosition(this._talkPoint());
+        bub.setOpacity(255);
+        bub.setScale(0.2);
+        bub.setVisible(true);
+        bub.runAction(cc.sequence(
+            cc.scaleTo(0.16, 1.06), cc.scaleTo(0.10, 1.0), cc.delayTime(6.5),
+            cc.fadeOut(0.3), cc.hide()));
+        this._queueTalk(24 + Math.random() * 12);
+    },
+
+    // ── vào sảnh: các cụm hiện lần lượt + vòng lặp nhẹ (anh 05/11 "wow") ──
+
+    /**
+     * Hoạt cảnh VÀO SẢNH. `light` = bản nhẹ khi đóng bảng chọn màn (đổi trang): chỉ
+     * PLAY + bốn ô booster bung lại, thanh trên / biển / khay đã ở đó rồi.
+     *
+     * Toạ độ CUỐI không đổi: thứ trượt là node con mà _layout không đặt chỗ (_topBar,
+     * _coinIn, _sign trong _signHost, _trayIn), thứ bung chỉ đổi cỡ (rmPopIn). Không
+     * cụm nào chặn chạm — vùng bấm đo theo chỗ cuối (_onUp, hx / hy của ô).
+     *
+     * Vòng lặp (thở, loé, đập nhịp) bật bằng callFunc khi cụm đã vào chỗ: repeatForever
+     * phải là action ngoài cùng của node. Mỗi vòng sống trên node riêng, dựng lại thì
+     * stopAllActions node đó trước nên không chồng vòng.
+     */
+    _enterFx: function (light) {
+        var F = RM_WOW, self = this, i;
+        var out = function (a) { return a.easing(cc.easeBackOut()); };
+
+        if (!light) {
+            // Thanh trên (MENU + ví) trượt từ trên xuống; MENU bung; ví trượt vào từ
+            // mép phải, số xu đếm từ 0.
+            var bar = this._topBar;
+            bar.stopAllActions();
+            bar.setPosition(0, this._TOPBAR + 16);
+            bar.runAction(cc.sequence(cc.delayTime(F.barAt), out(cc.moveTo(F.barT, cc.p(0, 0)))));
+            rmPopIn(this._menuBtn, F.menuAt, 1);
+            var ci = this._coinIn, pw = Math.min(148, this._W * 0.34);
+            ci.stopAllActions();
+            ci.setPosition(pw + 30, 0);
+            ci.runAction(cc.sequence(cc.delayTime(F.pillAt), out(cc.moveTo(F.pillT, cc.p(0, 0)))));
+            this._countCoins(0, F.countAt);
+
+            // Biển FARM MATCH thả dây từ cao xuống, nảy như treo thật, rồi loé sao.
+            var sg = this._sign;
+            sg.stopAllActions();
+            sg.setRotation(0);
+            sg.setPosition(0, F.signUp * this._signH);
+            sg.runAction(cc.sequence(cc.delayTime(F.signAt), out(cc.moveTo(F.signT, cc.p(0, 0))),
+                cc.callFunc(function () { self._signLanded(); })));
+
+            // Khay BOOSTERS trồi lên từ đáy.
+            var ti = this._trayIn;
+            ti.stopAllActions();
+            ti.setPosition(0, -(this._trayH + 40));
+            ti.runAction(cc.sequence(cc.delayTime(F.trayAt), out(cc.moveTo(F.trayT, cc.p(0, 0)))));
+        }
+
+        // PLAY bung rồi thở; bốn ô booster bung so le, xong thì huy hiệu đập nhịp.
+        var t0 = light ? 0.02 : F.playAt;
+        rmPopIn(this._playBtn, t0, 1, function () { self._breathe(); });
+        var c0 = light ? 0.10 : F.cellAt;
+        for (i = 0; i < this._shopBtns.length; i++) {
+            rmPopIn(this._shopBtns[i].host, c0 + i * F.cellGap, 1);
+            this._badgeLoop(this._shopBtns[i].badge, c0 + 0.4 + i * 0.35);
+        }
+
+        // PLAY thỉnh thoảng nảy + loé sao (đồng hồ riêng, không đụng nhịp thở).
+        if (!this._glintClock) {
+            this._glintClock = new cc.Node();
+            this.addChild(this._glintClock);
+        }
+        this._glintClock.stopAllActions();
+        this._glintClock.runAction(cc.sequence(cc.delayTime(F.glintAt), cc.callFunc(function (n) {
+            n.runAction(cc.repeatForever(cc.sequence(
+                cc.callFunc(function () { self._playGlint(); }), cc.delayTime(F.glintEvery))));
+        })));
+    },
+
+    /** PLAY thở 1 <-> RM_WOW.breatheK. Gọi sau cú bung (rmPopIn đã dừng mọi action cũ). */
+    _breathe: function () {
+        var T = RM_WOW.breathe, K = RM_WOW.breatheK;
+        this._playBtn.runAction(cc.repeatForever(cc.sequence(
+            cc.scaleTo(T, K).easing(cc.easeSineInOut()),
+            cc.scaleTo(T, 1.0).easing(cc.easeSineInOut()))));
+    },
+
+    /**
+     * Một nhịp "để ý tôi" của PLAY: lòng nút (_playIn) nảy lên 7 rồi rơi về đúng 0 —
+     * hai moveBy ngược dấu nên cộng dồn bao nhiêu cũng về chỗ — kèm hai ngôi sao loé
+     * ở mép lòng xanh. Không chạy khi bảng chọn màn / hộp thoại đang che.
+     */
+    _playGlint: function () {
+        if (this._leaving || this._map || this._rmLeave ||
+            (this._popup && this._popup.isVisible())) return;
+        this._playIn.runAction(cc.sequence(
+            cc.moveBy(0.12, cc.p(0, 7)).easing(cc.easeSineOut()),
+            cc.moveBy(0.18, cc.p(0, -7)).easing(cc.easeSineIn())));
+        var w = this._playW, h = this._playH;
+        rmSparkle(this._playIn, -0.30 * w, 0.20 * h, 34, 0.05, 5, cc.color(255, 255, 230));
+        rmSparkle(this._playIn, 0.27 * w, -0.16 * h, 26, 0.22, 5, cc.color(255, 255, 230));
+    },
+
+    /**
+     * Huy hiệu số / dấu cộng của ô booster đập nhịp ("chấm đỏ thông báo"). Mỗi ô lệch
+     * nhịp (bắt đầu `first`) cho bốn chấm không đập cùng lúc như máy.
+     */
+    _badgeLoop: function (badge, first) {
+        var E = RM_WOW.badgeEvery;
+        badge.stopAllActions();
+        badge.setScale(1);
+        badge.runAction(cc.sequence(cc.delayTime(first), cc.callFunc(function (n) {
+            n.runAction(cc.repeatForever(cc.sequence(
+                cc.scaleTo(0.10, 1.28).easing(cc.easeSineOut()),
+                cc.scaleTo(0.16, 1.0).easing(cc.easeSineIn()),
+                cc.delayTime(E))));
+        })));
+    },
+
+    /**
+     * Biển vừa thả xuống: quầng ấm loé qua mặt chữ + chùm sao rải trên tấm bảng, rồi
+     * bật lại nhịp lắc treo dây và một ngôi sao loé thưa trên biển.
+     * Mặt bảng (phần dưới dây): từ RM_LOBBY.title.board tới đáy ảnh, đo từ đỉnh ảnh.
+     */
+    _signLanded: function () {
+        var L = RM_LOBBY, sh = this._signH, sw = this._signW, host = this._signHost;
+        var by = -(L.title.board + (1 - L.title.board) * 0.5) * sh;    // tâm tấm bảng
+        var bh = (1 - L.title.board) * sh;
+        var gl = RMAssets.fx2('glow', sw * 0.8);
+        if (gl) {
+            var gs = gl.getScale();
+            gl.setColor(cc.color(255, 236, 170));
+            gl.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            gl.setPosition(0, by);
+            gl.setScale(gs * 0.5, gs * 0.22);
+            gl.setOpacity(200);
+            host.addChild(gl, 1);
+            gl.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.35, gs * 1.1, gs * 0.4), cc.fadeOut(0.35)), cc.removeSelf()));
+        }
+        for (var i = 0; i < 6; i++) {
+            rmSparkle(host, (Math.random() - 0.5) * sw * 0.80, by + (Math.random() - 0.5) * bh * 0.7,
+                      24 + Math.random() * 14, i * 0.06, 2);
+        }
+        this._sign.runAction(cc.repeatForever(cc.sequence(
+            cc.rotateTo(1.7, 1.3).easing(cc.easeSineInOut()),
+            cc.rotateTo(1.7, -1.3).easing(cc.easeSineInOut()))));
+        var self = this;
+        host.runAction(cc.repeatForever(cc.sequence(cc.delayTime(RM_WOW.signEvery), cc.callFunc(function () {
+            if (self._map || self._rmLeave) return;
+            rmSparkle(host, (Math.random() - 0.5) * sw * 0.7, by + (Math.random() - 0.5) * bh * 0.5, 30, 0, 2);
+        }))));
+    },
+
+    /**
+     * Số xu ở ví đếm từ `from` lên số thật sau `at` giây (RM_WOW.countN nấc). Chạy trên
+     * chính cụm chữ — _refresh dừng nó rồi ghi số thật, nên mua đồ giữa chừng không bị
+     * nấc đếm sau ghi đè.
+     */
+    _countCoins: function (from, at) {
+        var F = RM_WOW, lb = this._coinLbl, to = RMProfile.coins(), steps = [cc.delayTime(at)], k;
+        lb.stopAllActions();
+        if (to === from) { rmSetText(lb, String(to)); return; }
+        rmSetText(lb, String(from));
+        for (k = 1; k <= F.countN; k++) {
+            steps.push(cc.delayTime(F.countT / F.countN));
+            steps.push(cc.callFunc((function (v) {
+                return function () { rmSetText(lb, String(v)); };
+            })(Math.round(from + (to - from) * k / F.countN))));
+        }
+        lb.runAction(cc.sequence(steps));
+    },
+
+    /**
+     * Cánh hướng dương / lá trôi chậm qua hiên (mảnh 'petal' / 'leaf' sẵn trong tờ
+     * rm_b2_fx — cùng mảnh mưa mừng thắng). Dựng SẴN RM_WOW.leaves mảnh, mỗi mảnh một
+     * vòng lặp: chọn chỗ xuất phát ngẫu nhiên trên cao - lượn xuống chéo + xoay - mờ
+     * dần - nghỉ. Nằm trên cảnh (z 2), dưới biển / thanh / nút.
+     */
+    _buildLeaves: function () {
+        for (var i = 0; i < RM_WOW.leaves; i++) {
+            var lf = RMAssets.fx2(i % 2 ? 'leaf' : 'petal', 15 + (i % 3) * 3);
+            if (!lf) return;
+            lf.setOpacity(0);
+            this.addChild(lf, 2);
+            lf.runAction(cc.sequence(cc.delayTime(0.8 + i * 1.7), cc.callFunc(this._leafLoop(i))));
+        }
+    },
+
+    /**
+     * Vòng trôi của mảnh thứ i. Action dựng NGAY trong callFunc lúc runAction: action
+     * tạo sẵn rồi để qua vài giây mới chạy thì JSB đã nhả (chết câm, như hơi cà phê 01/11).
+     */
+    _leafLoop: function (i) {
+        var W = this._W, H = this._H, T = 6.5 + i * 1.3, dir = (i % 2 ? -1 : 1), rest = 1.5 + i * 0.9;
+        return function (nd) {
+            nd.runAction(cc.repeatForever(cc.sequence(
+                cc.callFunc(function (m) {
+                    m.setPosition(W * (0.1 + Math.random() * 0.8), H * (0.62 + Math.random() * 0.14));
+                    m.setRotation(Math.random() * 360);
+                    m.setOpacity(0);
+                }),
+                cc.spawn(cc.moveBy(T, cc.p(dir * W * 0.22, -H * 0.30)).easing(cc.easeSineInOut()),
+                         cc.rotateBy(T, dir * 260),
+                         cc.sequence(cc.fadeTo(1.2, 205), cc.delayTime(T - 2.6), cc.fadeTo(1.4, 0))),
+                cc.delayTime(rest))));
+        };
     },
 
     // ── bố cục ──────────────────────────────────────────────────────────
@@ -471,18 +929,19 @@ var RoyalMatchLobby = cc.Layer.extend({
     /**
      * Một hàm xếp DUY NHẤT cho cả sảnh, gọi lại mỗi lần banner đổi chiều cao.
      *
-     * Chuỗi khe đo NGƯỢC từ đáy lên (máy 500x889, không banner):
-     *   bảng booster 14..152, hở 26, đĩa PLAY 176..332, hở 16, dòng LEVEL ~362,
-     *   chân dung vua 421..643, ruy băng 754, đáy thanh trên 831.
-     * Đổi một khe là phải chạy lại cả chuỗi.
+     * Đo ngược từ đáy lên: khay neo đáy (cách mép 24, máy 9:16 nền đặt khay ở ~40
+     * nhưng mép sàn dưới khay trông như khay lơ lửng), PLAY giữa khay và chân ghế.
+     * Nền không dời trừ khi màn thấp quá: khi đó nâng nền để chân ghế cao hơn đỉnh
+     * PLAY - 12 (trên mockup PLAY cũng che chân ghế một chút).
      */
     _layout: function () {
-        var W = this._W, top = this._H - this._bannerH;
+        var L = RM_LOBBY, W = this._W, H = this._H, k = this._k;
+        var top = H - this._bannerH;
 
         // ── thanh trên ──
         // Gốc toạ độ của bar() là MÉP DƯỚI thanh (nẹp vàng nằm ngay dưới đó).
         this._topStrip.setPosition(W / 2, top - this._TOPBAR);
-        var barMid = top - this._TOPBAR / 2;
+        var barMid = top - this._TOPBAR / 2, barBot = top - this._TOPBAR;
         this._menuBtn.setPosition(55, barMid);
 
         var pw = Math.min(148, W * 0.34);
@@ -493,117 +952,34 @@ var RoyalMatchLobby = cc.Layer.extend({
         if (this._coinIcon) this._coinIcon.setPosition(-pw / 2 + 20, 0);
         this._coinLbl.setPosition(12, 0);
 
-        // ── bảng booster, neo đáy ──
-        //
-        /*
-         * Bảng cao 158 chứ không 138 như bản trước: thêm DÒNG TÊN giữa ô và
-         * dòng giá thì phải có chỗ cho nó, chứ không nhồi vào khe cũ.
-         *
-         * ĐO THEO LÒNG KEM, KHÔNG THEO MÉP HỘP (đúng luật ghi ở đầu rmPopup
-         * bên Defs): rm_goal_panel có 26/379 chiều cao dưới là viền xanh +
-         * vệt xám, tức bảng cao 158 thì 11 điểm dưới cùng KHÔNG đặt được gì.
-         * Lần đầu để giá ở 22 và chụp máy ra ngay lỗi đó: đồng xu tràn qua
-         * viền dưới 2 điểm.
-         *
-         * Chuỗi khe trong bảng, tính từ đáy bảng lên — đáy dùng được là 25:
-         *   giá 30 (xu 17 -> 21..39), tên 52 (-> 45..59), tâm ô 96 (vành vàng
-         *   bán kính 32 -> 64..128), tiêu đề 140 (-> 132..148), nóc dùng được
-         *   169. Đổi một khe là phải chạy lại cả chuỗi.
-         */
-        var panW = W - 28, panH = 158, panY = 14;
-        RMAssets.resize9(this._shopPanel, panW, panH);
-        this._shopRoot.setPosition(0, 0);
-        this._shopPanel.setPosition(W / 2, panY + panH / 2);
-        this._shopTitle.setPosition(W / 2, panY + panH - 18);
+        // ── khay, neo đáy ──
+        var TH = this._trayH, PH = this._playH;
+        var trayCy = 24 + TH / 2, trayTop = trayCy + TH / 2;
+        this._tray.setPosition(W / 2, trayCy);
 
-        /*
-         * Lòng kem theo BỀ NGANG cũng thụt vào: viền trái/phải của
-         * rm_goal_panel là 25/26 điểm ảnh trên ảnh rộng 108, resize9 giữ
-         * nguyên viền ở cỡ đã vẽ nên rơi vào ~12 điểm mỗi bên. Ô ngoài cùng
-         * bên trái có tâm ở 73 mà lòng kem bắt đầu ở 26 — chỉ còn 47 điểm về
-         * bên trái, ÍT HƠN nửa ô (59). Chụp máy lần đầu ra đúng lỗi này: chữ
-         * ROYAL HAMMER dính sát mép kem, không còn lề.
-         */
-        var padIn = 14, innerL = 14 + padIn, innerR = 14 + panW - padIn;
-        var cellW = panW / this._shopBtns.length;
+        // ── nền: căn giữa theo chiều dọc, nâng lên nếu chân ghế chui dưới PLAY ──
+        var chairUp = (L.H - L.chair.y) * k;
+        var b = Math.max((H - L.H * k) / 2, trayTop + 4 + PH - 12 - chairUp);
+        b = Math.min(0, Math.max(H - L.H * k, b));
+        this._stage.setPosition(this._bgX, b);
+        var chairY = b + chairUp;
+
+        // ── PLAY giữa khay và chân ghế ──
+        var py = Math.max((trayTop + chairY) / 2, trayTop + 4 + PH / 2);
+        this._playBtn.setPosition(W / 2, py);
+
+        // ── biển tên: treo dưới xà hiên, nhưng không bao giờ chui lên thanh trên ──
+        var sH = this._signH;
+        var spTop = b + (L.H - L.title.topY) * k + L.title.ext * sH;
+        var boardTop = spTop - L.title.board * sH, lim = barBot - 16;
+        if (boardTop > lim) spTop -= boardTop - lim;
+        this._signHost.setPosition(this._bgX + L.title.x * k, spTop);
+
+        // Toạ độ màn của từng ô booster cho vùng bấm (ô là con của khay).
         for (var i = 0; i < this._shopBtns.length; i++) {
-            var b = this._shopBtns[i];
-            var cx = 14 + cellW * (i + 0.5);
-            b.host.setPosition(cx, panY + 96);
-            b.price.setPosition(cx, panY + 30);
-            b.cx = cx;
-            if (b.name) {
-                b.name.setPosition(cx, panY + 52);
-                // Không tin số đo thuộc lòng mà ĐO rồi thu: máy khác font khác
-                // đo ra khác, mà thò sang ô bên cạnh thì hai tên đọc thành một
-                // chuỗi dài. Trần rộng lấy min(nửa ô, lối tới mép kem) để ô đầu
-                // và ô cuối cũng có lề.
-                b.name.setScale(1);
-                var ns = b.name.getContentSize();
-                var nmax = Math.min(cellW - 16,
-                                    2 * Math.min(cx - innerL, innerR - cx) - 8);
-                if (ns.width > nmax && ns.width > 0)
-                    b.name.setScale(nmax / ns.width);
-            }
-        }
-
-        // ── đĩa PLAY, ngồi ngay trên bảng ──
-        var playCy = panY + panH + 26 + this._PLAY_R;
-        this._playBtn.setPosition(W / 2, playCy);
-
-        // ── phần dôi ra: ruy băng trên cùng, vua ở giữa ──
-        var lo = playCy + this._PLAY_R + 16;
-        /*
-         * Khoảng hở giữa mép dưới thanh trên và mép trên dải ruy băng.
-         *
-         * #401 kéo cụm tên game lên cho hết khoảng trống, để hở 4 — trên máy
-         * thật thì 4 đơn vị ≈ 7 điểm ảnh, mắt đọc ra là DÍNH: "tên game và slot
-         * nền lobby đang hơi cao, chạm vào top bar". Ruy băng lại có vệt cam đổ
-         * bóng loang lên trên mép ảnh nên khoảng hở nhìn thấy còn hẹp hơn số đo.
-         * 18 cho ra một đường tối rõ rệt giữa hai khối mà vẫn chưa lấn vào chỗ
-         * ngồi của ông vua bên dưới (band tối thiểu 60).
-         */
-        var hi = top - this._TOPBAR - 18;
-
-        var ribTw = Math.min(382, W - 44);
-        var rs = this._ribbon.getContentSize();
-        var ribH = (rs.width > 0) ? rs.height * ribTw / rs.width : 0;
-        if (rs.width > 0) this._ribbon.setScale(ribTw / rs.width);
-        var ribCy = hi - ribH / 2;
-        this._ribbon.setPosition(W / 2, ribCy);
-        /*
-         * ĐO THẬT TRÊN ẢNH CHỤP MÁY, KHÔNG ƯỚC LƯỢNG THEO ẢNH GỐC.
-         *
-         * Bản trước để 9% vì tính nhẩm trên rm_goal_banner (390x141) rằng tâm
-         * dải xanh cao hơn tâm ảnh 6,4%. Chụp máy ra thì chữ vẫn nằm THẤP: cắt
-         * cột giữa (x=450 trên ảnh 900x1600) thấy khoảng xanh phẳng nằm giữa
-         * hai nẹp vàng chạy từ hàng 149 tới 247, tâm 198; trong khi hộp chữ
-         * KING MATCH chiếm 191..233, tâm 212 — lệch xuống 14 điểm ảnh.
-         *
-         * 14 điểm ảnh = 7,8 đơn vị thiết kế (hệ số 1,8) = thêm 5,6% chiều cao
-         * dải. 9% + 5,6% ≈ 15%. Chỗ này ĐỪNG tính lại theo ảnh gốc nữa: hai
-         * nẹp vàng có vệt cam đổ bóng loang xuống nên mép trong của nẹp dưới
-         * cao hơn mép ảnh khá nhiều, đo trên file png không ra con số này.
-         *
-         * (Đây là chỗ chữ ngồi TRONG dải; còn cả cụm nằm cao hay thấp thì do
-         * `hi` ở trên quyết định — xem chú thích ở đó.)
-         */
-        this._layoutTitleArc(ribTw, ribH);
-        this._titleLbl.setPosition(W / 2, ribCy + ribH * 0.15);
-
-        var kingHi = ribCy - ribH / 2 - 4;
-        var kingLo = lo + 34;                 // chừa chỗ dòng LEVEL dưới chân vua
-        var ks = this._king.getContentSize();
-        var band = Math.max(60, kingHi - kingLo);
-        var kingTw = Math.min(236, ks.height > 0 ? band * ks.width / ks.height : 236);
-        if (ks.width > 0) this._king.setScale(kingTw / ks.width);
-        var kingCy = (kingLo + kingHi) / 2;
-        this._king.setPosition(W / 2, kingCy);
-
-        if (this._glow) {
-            var gs = this._glow.getContentSize();
-            if (gs.width > 0) this._glow.setScale(kingTw * 2.1 / gs.width);
-            this._glow.setPosition(W / 2, kingCy);
+            var bt = this._shopBtns[i], hp = bt.host.getPosition();
+            bt.hx = W / 2 + hp.x;
+            bt.hy = trayCy + hp.y;
         }
     },
 
@@ -611,9 +987,13 @@ var RoyalMatchLobby = cc.Layer.extend({
 
     _refresh: function () {
         var coins = RMProfile.coins();
+        // Số xu đang đếm lên (_countCoins) thì dừng hẳn rồi ghi số thật, không thì
+        // nấc đếm kế tiếp ghi đè lại con số cũ.
+        this._coinLbl.stopAllActions();
         rmSetText(this._coinLbl, String(coins));
 
-        rmSetText(this._playSub, 'LEVEL ' + RMProfile.level());
+        rmPopSetText(this._playSub, 'LEVEL ' + RMProfile.level(),
+                     RM_LOBBY.play.subW * this._u * 1.4);
 
         for (var i = 0; i < this._shopBtns.length; i++) {
             var b = this._shopBtns[i];
@@ -623,33 +1003,10 @@ var RoyalMatchLobby = cc.Layer.extend({
             // Đổi HẲN huy hiệu, không chồng: nút cộng xanh thay chỗ đĩa đỏ.
             if (b.plus) b.plus.setVisible(have <= 0);
             if (b.bd)   b.bd.setVisible(have > 0);
-            // Nâu đậm = mua được, đỏ = chưa đủ tiền. Nói bằng MÀU chứ không bằng
-            // tiếng động lúc bấm: người chơi phải biết trước khi bấm.
-            //
-            // ══ VÌ SAO KHÔNG PHẢI VÀNG KEM NHƯ BẢN TRƯỚC ══
-            //
-            // Bản trước để (255,240,170) cho ô mua được. Chụp máy thì con số 250
-            // MẤT HẲN: tấm bảng booster là ảnh nền KEM, vàng kem trên kem thì
-            // chênh lệch gần bằng không. Đúng cái lỗi anh đã bắt một lần rồi ở
-            // chỗ khác — "text coin lobby màu trắng bị chìm vào màu nền" — chỉ là
-            // lần này nó tái diễn ở dòng giá. Chữ trên nền SÁNG thì phải TỐI.
-            b.priceLbl.setColor(coins >= b.cost ? cc.color(112, 66, 16)
+            // Nâu đậm = mua được, đỏ = chưa đủ tiền. Chữ trên nền KEM thì phải
+            // TỐI — vàng kem trên kem từng làm con số 250 mất hẳn.
+            b.priceLbl.setColor(coins >= b.cost ? cc.color(90, 48, 10)
                                                 : cc.color(190, 52, 42));
-            /*
-             * ══ GIÁ HIỆN LUÔN, KHÔNG ẨN NỮA ══
-             *
-             * Bản trước ẩn giá khi còn đồ, lý do ghi lại là "ô đang có 2 lần
-             * dùng mà treo 250 bên dưới thì đọc thành bấm là mất 250 xu".
-             * Nhưng ở SẢNH thì đọc như thế lại ĐÚNG: bấm ô booster ngoài sảnh
-             * bao giờ cũng ra hộp mua (xem _onUp -> _askBuy), còn đồ hay không
-             * cũng vậy — sảnh không có chỗ nào DÙNG đồ cả.
-             *
-             * Nên ẩn giá là ẩn đúng cái thông tin duy nhất người chơi cần
-             * trước khi bấm, và ẩn đúng lúc bảng có đồ (tức gần như mọi lúc):
-             * mở sảnh ra thấy bốn cái đĩa trơn không nói giá. Trong ván thì
-             * khác — bấm là DÙNG — nên chỗ đó vẫn chỉ hiện giá khi rỗng.
-             */
-            b.price.setVisible(true);
         }
     },
 
@@ -670,16 +1027,6 @@ var RoyalMatchLobby = cc.Layer.extend({
         return Math.abs(loc.x - x) <= w / 2 && Math.abs(loc.y - y) <= h / 2;
     },
 
-    /**
-     * Vùng bấm HÌNH TRÒN cho đĩa PLAY. Kiểm bằng hộp chữ nhật thì bốn góc hộp rơi
-     * ra ngoài đĩa — chạm vào khoảng trống cạnh nút vẫn mở bảng chọn màn.
-     */
-    _hitCircle: function (loc, node, r) {
-        var p = node.getPosition();
-        var dx = loc.x - p.x, dy = loc.y - p.y;
-        return dx * dx + dy * dy <= r * r;
-    },
-
     _onUp: function (loc) {
         if (this._leaving || this._map) return;
 
@@ -691,11 +1038,13 @@ var RoyalMatchLobby = cc.Layer.extend({
         var mp = this._menuBtn.getPosition();
         if (this._hitRect(loc, mp.x, mp.y, 90, 44)) {
             RMSound.playClick();
-            _showExitPopup(this);
+            rmLeavePopup(this);
             return;
         }
 
-        if (this._hitCircle(loc, this._playBtn, this._PLAY_R)) {
+        // Vùng bấm PLAY: lòng xanh của tấm (bỏ hai chùm hoa hai bên).
+        var pp = this._playBtn.getPosition();
+        if (this._hitRect(loc, pp.x, pp.y, this._playW * 0.84, this._playH * 0.86)) {
             RMSound.playClick();
             this._openMap();
             return;
@@ -703,8 +1052,9 @@ var RoyalMatchLobby = cc.Layer.extend({
 
         for (var i = 0; i < this._shopBtns.length; i++) {
             var b = this._shopBtns[i];
-            var hp = b.host.getPosition();
-            if (!this._hitRect(loc, hp.x, hp.y, 96, 108)) continue;
+            // Cả cột ô: vòng + tên + giá (tâm hạ xuống 18 cho phủ dòng giá).
+            if (!this._hitRect(loc, b.hx, b.hy - 18, this._cellW - 4,
+                               RM_LOBBY.tray.ringD * this._trayW + 64)) continue;
             RMSound.playClick();
             this._askBuy(b);
             return;
@@ -738,7 +1088,7 @@ var RoyalMatchLobby = cc.Layer.extend({
             this._showPopup('BUY ' + name.toUpperCase(),
                 'Spend ' + b.cost + ' coins?',
                 'BUY', function () { self._doBuy(b); },
-                'CANCEL', null);
+                'CANCEL', null, { art: b.id, cost: b.cost });
             return;
         }
 
@@ -747,7 +1097,7 @@ var RoyalMatchLobby = cc.Layer.extend({
             this._showPopup('NEED COINS',
                 'Watch an ad for ' + RM_AD_COINS + ' coins  (' + left + ' left today)',
                 'WATCH AD', function () { self._watchAdFor(b); },
-                'NO THANKS', null);
+                'NO THANKS', null, { art: 'coins', mainIcon: 'video' });
             return;
         }
 
@@ -766,6 +1116,7 @@ var RoyalMatchLobby = cc.Layer.extend({
         RMSound.playCoin();
         // Ô vừa mua nảy một cái: mua xong mà số chỉ lặng lẽ +1 thì trên màn 500
         // điểm gần như không nhận ra là đã trừ tiền.
+        // stopAllActions + setScale(1) cũng cứu ô đang bung dở (rmPopIn để cỡ 0 lúc chờ).
         b.host.stopAllActions();
         b.host.setScale(1);
         b.host.runAction(cc.sequence(
@@ -838,10 +1189,8 @@ var RoyalMatchLobby = cc.Layer.extend({
     /**
      * Hộp thoại dùng chung của sảnh. Dựng SẴN một lần rồi ẩn đi.
      *
-     * Tấm mờ là cc.DrawNode DUY NHẤT của file và nó vẽ ĐÚNG MỘT LẦN — không bao
-     * giờ clear() rồi vẽ lại (rác cc.p làm hỏng bộ nhớ SpiderMonkey, sập giữa
-     * ván). Alpha nằm thẳng trong màu truyền vào drawPoly vì setOpacity không ăn
-     * trên DrawNode ở JSB.
+     * Tấm tối là cc.LayerColor (không phải DrawNode — setOpacity không ăn trên
+     * DrawNode ở JSB): mỗi lần mở nó mờ dần vào, hộp RMPop bật ra từ tâm.
      */
     _buildPopup: function () {
         var W = this._W, cx = W / 2, cy = this._H / 2;
@@ -849,10 +1198,9 @@ var RoyalMatchLobby = cc.Layer.extend({
         this._popup.setVisible(false);
         this.addChild(this._popup, 220);   // trên cả bảng chọn màn (z 210)
 
-        var dim = new cc.DrawNode();
-        dim.drawPoly([cc.p(0, 0), cc.p(W, 0), cc.p(W, this._H), cc.p(0, this._H)],
-                     cc.color(0, 0, 0, 200), 0, cc.color(0, 0, 0, 0));
-        this._popup.addChild(dim, 0);
+        // LayerColor (fade được) thay DrawNode: tấm tối mờ dần vào mỗi lần mở.
+        this._popDim = new cc.LayerColor(cc.color(0, 0, 0, 200), W, this._H);
+        this._popup.addChild(this._popDim, 0);
 
         /**
          * ══ HỘP CAO 300 CHỨ KHÔNG PHẢI 240 — VÌ ĐO TỪ MÉP KEM ══
@@ -867,99 +1215,56 @@ var RoyalMatchLobby = cc.Layer.extend({
          * Giữ NGUYÊN mép trên hộp (cy+114) cho dải ruy-băng khỏi phải tính lại,
          * chỉ nới xuống dưới 60 điểm.
          */
-        var panel = RMAssets.scale9('rm_goal_panel', 330, RM_LPOP_H);
-        if (panel) { panel.setPosition(cx, cy + RM_LPOP_CY); this._popup.addChild(panel, 1); }
+        // Hộp FARM MATCH dùng chung với trong ván (RMPop, RoyalMatchAssets.js).
+        this._pop = new RMPop(W, this._H, { w: 330, mid: -20 });
+        this._popup.addChild(this._pop.node, 1);
+    },
 
-        var rib = RMAssets.scale9('rm_goal_banner', 306, 82);
-        if (rib) { rib.setPosition(cx, cy + 82); this._popup.addChild(rib, 1); }
-
-        // +12: dải xanh viết chữ của rm_goal_banner nằm ở hàng 22..77 của ảnh
-        // 390x141, phần dưới là bóng đổ trong suốt nên tâm HÌNH HỌC thấp hơn tâm
-        // dải chữ. Xem chú thích dài ở RoyalMatchGameLayer._buildPopupLayer.
-        // Chữ CONG theo dải: arcTitle() bẻ từng ký tự lên đường võng đo được của
-        // rm_goal_banner. Xem BANNER_SAG bên RoyalMatchAssets.js.
-        this._popTitle = RMAssets.arcTitle(RM_FONT, 26, cc.color(255, 240, 200), 306, 82);
-        this._popTitle.setPosition(cx, cy + 82 + 12);
-        this._popup.addChild(this._popTitle, 2);
-
-        /**
-         * Chữ phụ nằm trong lòng tấm KEM nên phải màu tối. Bọc chiều rộng để câu
-         * dài không tràn ra hai bên tấm.
-         *
-         * Chiều cao truyền 0 chứ KHÔNG phải 66: LabelTTF có chiều cao cố định thì
-         * CẮT phần chữ vượt ra. Câu dài nhất đang dùng là "You have used all 2 ad
-         * rewards for this item today" — ở cỡ 17 trong 276 điểm là ba dòng, mà 66
-         * điểm chỉ chứa được ba dòng sát sạt; thêm một chữ nữa là mất dòng cuối
-         * không có dấu hiệu gì. Truyền 0 để cao tự nở, neo vẫn ở tâm nên nở đều
-         * hai phía quanh y đặt sẵn.
-         */
-        this._popSub = new cc.LabelTTF('', RM_FONT, 17, cc.size(276, 0),
-                                       cc.TEXT_ALIGNMENT_CENTER);
-        this._popSub.setColor(cc.color(96, 62, 24));
-        this._popSub.setPosition(cx, cy + 12);
-        this._popup.addChild(this._popSub, 2);
-
-        this._popMain = RMAssets.scale9('rm_btn_green', 190, RM_LPOP_MAIN_H);
-        this._popMain.setPosition(cx, cy + RM_LPOP_MAIN_Y);
-        this._popup.addChild(this._popMain, 2);
-        this._popMainLbl = new cc.LabelTTF('', RM_FONT, 20);
-        this._popMainLbl.setColor(cc.color(255, 255, 255));
-        this._popMainLbl.setPosition(cx, cy + RM_LPOP_MAIN_Y);
-        this._popup.addChild(this._popMainLbl, 3);
-
-        this._popAlt = RMAssets.scale9('rm_btn_orange', 190, RM_LPOP_ALT_H);
-        this._popAlt.setPosition(cx, cy + RM_LPOP_ALT_Y);
-        this._popup.addChild(this._popAlt, 2);
-        this._popAltLbl = new cc.LabelTTF('', RM_FONT, 18);
-        this._popAltLbl.setColor(cc.color(255, 255, 255));
-        this._popAltLbl.setPosition(cx, cy + RM_LPOP_ALT_Y);
-        this._popup.addChild(this._popAltLbl, 3);
+    /** kind (tuỳ chọn): { art: 'coins'|id booster, mainIcon: 'video', cost } — xem RMPop.set. */
+    _showPopup: function (title, sub, mainText, onMain, altText, onAlt, kind) {
+        if (!this._popup) this._buildPopup();
+        var k = kind || {};
+        this._pop.set({ title: title, sub: sub, main: mainText, alt: altText,
+                        art: k.art, mainIcon: k.mainIcon, cost: k.cost || 0 });
+        this._onPopMain = onMain || null;
+        this._onPopAlt = onAlt || null;
+        // Mở đè lúc hộp cũ đang rút: pop() dừng cú rút (cùng node), hộp lên lại từ đầu.
+        this._popClosing = false;
+        this._popup.setVisible(true);
+        this._popDim.stopAllActions();
+        this._popDim.setOpacity(0);
+        this._popDim.runAction(cc.fadeTo(RM_WOW.dimT, 200));
+        this._pop.pop();
     },
 
     /**
-     * @param altText để trống -> hộp còn MỘT nút, và nút đó tụt xuống giữa vùng
-     *        nút (RM_LPOP_SOLO_Y). Giữ chỗ cũ thì đáy hộp hở một khoảng bằng cả
-     *        cái nút.
+     * Đóng hộp: rút về 0,85 + mờ (RMPop.close) cùng tấm tối, XONG mới ẩn. Trong lúc rút
+     * _popupTap nuốt mọi chạm (cờ _popClosing) — không bấm trúng nút lần hai, không lọt
+     * xuống ô booster bên dưới.
      */
-    _showPopup: function (title, sub, mainText, onMain, altText, onAlt) {
-        if (!this._popup) this._buildPopup();
-        var cx = this._W / 2, cy = this._H / 2;
-        var showAlt = !!altText;
-
-        RMAssets.setArcTitle(this._popTitle, title, 286);   // lòng dải rộng 306
-        this._popSub.setString(sub || '');
-        this._popMainLbl.setString(mainText || '');
-        rmFitLabel(this._popMainLbl, 168);       // nút rộng 190, chừa bo góc
-        this._popAltLbl.setString(altText || '');
-        rmFitLabel(this._popAltLbl, 168);
-
-        var mainY = cy + (showAlt ? RM_LPOP_MAIN_Y : RM_LPOP_SOLO_Y);
-        this._popMain.setPosition(cx, mainY);
-        this._popMainLbl.setPosition(cx, mainY);
-
-        this._popAlt.setVisible(showAlt);
-        this._popAltLbl.setVisible(showAlt);
-        this._onPopMain = onMain || null;
-        this._onPopAlt = onAlt || null;
-        this._popup.setVisible(true);
-    },
-
     _hidePopup: function () {
-        if (this._popup) this._popup.setVisible(false);
         this._onPopMain = null;
         this._onPopAlt = null;
+        if (!this._popup || !this._popup.isVisible() || this._popClosing) return;
+        var self = this;
+        this._popClosing = true;
+        this._popDim.stopAllActions();
+        this._popDim.runAction(cc.fadeTo(RM_WOW.closeT, 0));
+        this._pop.close(function () {
+            if (!self._popClosing) return;
+            self._popClosing = false;
+            self._popup.setVisible(false);
+        });
     },
 
     /** true = cú chạm đã bị hộp thoại tiêu, đừng để phần sảnh xử lý tiếp. */
     _popupTap: function (loc) {
         if (!this._popup || !this._popup.isVisible()) return false;
-        var cb = null;
-        if (this._hitRect(loc, this._popMain.getPositionX(),
-                          this._popMain.getPositionY(), 200, 70)) {
+        if (this._popClosing) return true;          // đang rút: nuốt
+        var cb = null, ph = this._pop.hit(loc);
+        if (ph === 'main') {
             cb = this._onPopMain;
-        } else if (this._popAlt.isVisible() &&
-                   this._hitRect(loc, this._popAlt.getPositionX(),
-                                 this._popAlt.getPositionY(), 200, 64)) {
+        } else if (ph === 'alt') {
             cb = this._onPopAlt;
         } else {
             return true;   // chạm ra ngoài hai nút: nuốt, KHÔNG đóng hộp
@@ -974,10 +1279,11 @@ var RoyalMatchLobby = cc.Layer.extend({
 
     _openMap: function () {
         if (this._map || this._leaving) return;
+        if (this._bubble) { this._bubble.stopAllActions(); this._bubble.setVisible(false); }
         var self = this;
         this._map = new RoyalMatchMap(
             function (n) { self._play(n); },
-            function () { self._map = null; self._refresh(); },
+            function () { self._map = null; self._refresh(); self._enterFx(true); },
             this._bannerH);
         // z 210: trên mọi thứ của sảnh. Bảng có nền đục riêng nên nó che hẳn bìa.
         this.addChild(this._map, 210);
@@ -1021,7 +1327,7 @@ var RoyalMatchLobby = cc.Layer.extend({
                     self._hidePopup();
                     return;
                 }
-                _showExitPopup(self);
+                rmLeavePopup(self);
             }
         });
         cc.eventManager.addListener(this._keyLsn, this);

@@ -39,6 +39,14 @@ GameUtils.ENABLE_PLAYED_OLD_VERSION_CHECK = true;
 // DEFAULT_ALL_GAMES_TIME_DELAY ("all games" nghe như gồm cả Casual games — sai).
 GameUtils.DEFAULT_RETRO_GAMES_TIME_DELAY = 60;
 
+// Số NGÀY (tính từ lúc cài, DATE_INSTALLED_KEY) phải chờ mới hiện tab CARDS, dùng khi CHƯA lấy
+// được remote config `cardsTabDelayDays` (mất mạng / máy vừa cài chưa có cache). Lấy được config
+// thì giá trị KV thắng và được cache lại, lần sau mất mạng vẫn dùng giá trị remote gần nhất.
+// Chỉ áp cho bản app có game chủ là game casual, hoặc bản app không có danh sách mở sẵn (phải bấm
+// SEARCH như app retro) - xem GuiRetroGames.cardsTabGated (anh 03/12/2026: mặc định 2 ngày).
+// 0 = không chờ.
+GameUtils.DEFAULT_CARDS_TAB_DELAY_DAYS = 2;
+
 // DEFAULT_ADS_NETWORK / DEFAULT_ADS_TYPE từng nằm ở đây, đọc thẳng
 // MyGameAds.AdsNetwork lúc nạp file. Không giữ được nữa: GameUtils thuộc tầng
 // bootstrap (trong APK) còn MyGameAds đã dời sang tầng CDN, nên lúc GameUtils
@@ -156,6 +164,15 @@ GameUtils.getDefaultRetroGamesTimeDelay = function () {
     return GameUtils.DEFAULT_RETRO_GAMES_TIME_DELAY;
 };
 
+// 06/10/2026 (anh: "làm 1 phiên bản dọc, chỉ phần portal"): bản app này dựng menu theo
+// chiều DỌC. Chỉ portal đổi chiều — game nào vẫn chạy đúng chiều của nó (game ngang quay
+// ngang lúc mở, thoát ra quay dọc lại; game dọc giữ nguyên). Mọi chỗ đổi chiều/độ phân
+// giải của menu đều hỏi cờ này: setupDesignResolution, backToMainScene, và bên portal là
+// runJSGameScene / returnToMenuPose / GuiStart (GUIs.js) cùng GUIsPortrait.js.
+// AppActivity khai `portrait` trong AndroidManifest.xml cho khớp — sửa một bên là phải
+// sửa bên kia.
+GameUtils.PORTRAIT_PORTAL = true;
+
 // 29/10/2026 (anh: game chủ "chỉ định nghĩa ở code, ko cần cho trong config remote"): game chủ
 // của bản app = `scene` của một mục trong CasualGameList (GameList.js). Lần mở app ĐẦU TIÊN
 // vào thẳng game này, thoát game ra là menu vừa dựng (review hay không vẫn như cũ); các lần
@@ -165,6 +182,17 @@ GameUtils.MAIN_GAME_SCENE = "";
 GameUtils.setupDesignResolution = function () {
     var frameSize = cc.view.getFrameSize();
     var ratio = frameSize.width / frameSize.height;
+    if (GameUtils.PORTRAIT_PORTAL) {
+        // Khung dọc 1080 ngang, chiều cao co giãn theo máy (1920 ở 16:9, ~2400 ở 20:9):
+        // menu dọc là lưới cuộn nên ăn hết bề cao thừa, còn bề ngang thì cố định để
+        // lưới 3 cột không đổi cỡ giữa các máy. Khung còn NGANG (quay chưa kịp, cửa sổ
+        // chia đôi) thì SHOW_ALL: viền đen hai bên nhưng không méo, không mất nút.
+        if (frameSize.height >= frameSize.width)
+            cc.view.setDesignResolutionSize(1080, 1920, cc.ResolutionPolicy.FIXED_WIDTH);
+        else
+            cc.view.setDesignResolutionSize(1080, 1920, cc.ResolutionPolicy.SHOW_ALL);
+        return;
+    }
     if (ratio >= 1.8)
         cc.view.setDesignResolutionSize(1920, 1080, cc.ResolutionPolicy.FIXED_HEIGHT);
     else
@@ -229,6 +257,75 @@ GameUtils.setOrientation = function (portrait, cb) {
 };
 
 /**
+ * Vùng an toàn TRÊN (Dynamic Island / tai thỏ / dải trạng thái) — CHỈ iOS, nơi khác 0 (Android giữ cách tính riêng của
+ * từng game). Anh 08/12/2026: "nền vẫn full, chỉ đẩy UI xuống": game giữ nền phủ kín màn, chỉ dời HUD / nút / chữ bám mép
+ * trên xuống bấy nhiêu. Đo bằng cc.view.getSafeAreaRect() (đơn vị thiết kế, gốc dưới trái) như portal (GUIsPortrait
+ * rpApplyIosSafeArea), nên bản app đang có (TestFlight 7) dùng được luôn, không cần build.
+ *   GameUtils.safeTopDesign(): đơn vị cc.winSize (thiết kế).
+ *   GameUtils.safeTopPx():     pixel màn thật (= safeTopDesign x cc.view.getScaleY()) — cho game tính theo px màn.
+ * Màn ngang: iOS trả 0 cho mép trên (tai thỏ nằm cạnh trái / phải).
+ */
+/**
+ * CHỈ iOS (anh 08/12/2026: "Pipo vào đầu có trailer, sang sảnh nhạc trailer vẫn đè nhạc sảnh; Skewer level 1 cũng bị";
+ * Bomb Knight cũng chồng nhạc). Bộ lặp nhạc liền của game casual (PRSound / SSSound / ... `_mAlive`: getState(id) > 0)
+ * coi trạng thái 0 = "bản đang phát đã tắt" rồi play2d thêm một bản. Android (audio/android AudioEngine-inl.cpp) đặt
+ * PLAYING ngay trong play2d; iOS (audio/apple) để INITIALIZING (0) tới khi nạp xong file — .ogg dài (trailer Pipo 77 s)
+ * giải mã ~1 s -> game phát thêm bản thứ hai, chồng nhạc (đo Simulator: 2, 3, 4 bản cùng kêu). Ở đây đổi 0 -> 1 như
+ * Android; ERROR (-1, id không còn) / PAUSED (2) giữ nguyên.
+ */
+(function () {
+    if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_IOS) return;
+    if (typeof jsb === 'undefined' || !jsb.AudioEngine || jsb.AudioEngine._rgStateShim) return;
+    var orig = jsb.AudioEngine.getState;
+    if (typeof orig !== 'function') return;
+    jsb.AudioEngine.getState = function (id) {
+        var st = orig.call(jsb.AudioEngine, id);
+        return st === 0 ? 1 : st;
+    };
+    jsb.AudioEngine._rgStateShim = true;
+})();
+
+GameUtils.safeTopDesign = function () {
+    if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_IOS || !cc.view || !cc.view.getSafeAreaRect) return 0;
+    try {
+        var r = cc.view.getSafeAreaRect(), H = cc.winSize.height;
+        if (!r || !(r.height > 0)) return 0;
+        var o = cc.view.getVisibleOrigin ? cc.view.getVisibleOrigin() : { y: 0 };
+        return Math.max(0, Math.round(o.y + cc.view.getVisibleSize().height - (r.y + r.height)));
+    } catch (e) {
+        return 0;
+    }
+};
+
+/**
+ * Vùng an toàn CẠNH TRÁI / PHẢI khi màn NGANG — CHỈ iOS, nơi khác 0. Anh 08/12/2026 (Gummy Rush, Pipo, Bomb Knight, Ludo
+ * Beast): nút sát mép trái / phải bị tai thỏ / Dynamic Island và góc bo màn che -> game dời UI bám mép vào bấy nhiêu,
+ * nền vẫn phủ kín. Trả về {left, right} (đơn vị cc.winSize) và GameUtils.safeSideDesign() = max(left, right) để giữ bố cục
+ * đối xứng (xoay 180° thì đảo đổi bên). Màn dọc: 0 (dùng safeTopDesign).
+ */
+GameUtils.safeSidesDesign = function () {
+    var z = { left: 0, right: 0 };
+    if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_IOS || !cc.view || !cc.view.getSafeAreaRect) return z;
+    try {
+        var r = cc.view.getSafeAreaRect(), o = cc.view.getVisibleOrigin(), v = cc.view.getVisibleSize();
+        if (!r || !(r.width > 0) || v.width <= v.height) return z;
+        z.left = Math.max(0, Math.round(r.x - o.x));
+        z.right = Math.max(0, Math.round(o.x + v.width - (r.x + r.width)));
+    } catch (e) { /* 0 */ }
+    return z;
+};
+
+GameUtils.safeSideDesign = function () {
+    var z = GameUtils.safeSidesDesign();
+    return Math.max(z.left, z.right);
+};
+
+GameUtils.safeTopPx = function () {
+    var d = GameUtils.safeTopDesign();
+    return d > 0 ? Math.round(d * (cc.view.getScaleY ? cc.view.getScaleY() : 1)) : 0;
+};
+
+/**
  * Rời một game casual về menu chính.
  *
  * Đây là CỬA DUY NHẤT mọi game casual đi ra — cả nút "< BACK" lẫn đường tự thoát của
@@ -240,10 +337,15 @@ GameUtils.setOrientation = function (portrait, cb) {
  * mở + giữa ván là đủ.
  */
 GameUtils.backToMainScene = function () {
-    // Quay lại ngang TRƯỚC khi tính lại design resolution: setupDesignResolution
-    // chọn FIXED_HEIGHT hay FIXED_WIDTH theo tỉ lệ khung hiện tại, gọi lúc còn
-    // đang dọc thì menu chính dựng theo chính sách sai.
-    GameUtils.setOrientation(false, function () {
+    if (cc.sys.os === cc.sys.OS_IOS) {
+        // anh 08/12: "vào chơi game có nhạc, thoát ra menu vẫn còn" -> dừng hết tiếng của game; menu không có nhạc
+        try { if (typeof jsb !== 'undefined' && jsb.AudioEngine) jsb.AudioEngine.stopAll(); } catch (e) { /* bỏ qua */ }
+        try { cc.audioEngine.stopMusic(); cc.audioEngine.stopAllEffects(); } catch (e) { /* bỏ qua */ }
+    }
+    // Quay về chiều của MENU (ngang, hoặc dọc nếu PORTRAIT_PORTAL) TRƯỚC khi tính
+    // lại design resolution: setupDesignResolution chọn chính sách theo tỉ lệ khung
+    // hiện tại, gọi lúc khung còn theo chiều của game thì menu dựng theo chính sách sai.
+    GameUtils.setOrientation(!!GameUtils.PORTRAIT_PORTAL, function () {
         GameUtils.setupDesignResolution();
         cc.director.replaceScene(gv.mainScene);
     });

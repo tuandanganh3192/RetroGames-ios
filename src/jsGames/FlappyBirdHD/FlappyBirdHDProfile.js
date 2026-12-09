@@ -30,6 +30,7 @@ var FBHProfile = (function () {
         if (typeof p.runs  !== 'number') p.runs  = 0;
         if (typeof p.pipes !== 'number') p.pipes = 0;
         if (!p.bird) p.bird = FBH_BIRDS[0].id;
+        if (typeof p.music !== 'boolean') p.music = true;   // nút nhạc góc phải (01/11): mặc định bật
         // Bản cũ có thể lưu một id không còn tồn tại; rơi về con đầu bảng chứ
         // đừng để lớp chơi đi tra một khung hình không có và ra sprite rỗng.
         var ok = false;
@@ -59,6 +60,10 @@ var FBHProfile = (function () {
         runs:  function () { return _load().runs;  },
 
         bird: function () { return _load().bird; },
+
+        /** Nhạc nền bật / tắt (nút góc trên phải). Chỉ nhạc — tiếng hiệu ứng luôn kêu. */
+        musicOn: function () { return _load().music; },
+        setMusicOn: function (on) { _load().music = !!on; _save(); },
         selectBird: function (id) {
             for (var i = 0; i < FBH_BIRDS.length; i++) {
                 if (FBH_BIRDS[i].id === id) { _load().bird = id; _save(); return true; }

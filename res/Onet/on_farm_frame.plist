@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>frames</key><dict>
+<key>on_farm_board</key><dict><key>frame</key><string>{{0,0},{1320,735}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{1320,735}}</string><key>sourceSize</key><string>{1320,735}</string></dict>
+<key>on_farm_bt_hint</key><dict><key>frame</key><string>{{1466,0},{119,140}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{119,140}}</string><key>sourceSize</key><string>{119,140}</string></dict>
+<key>on_farm_bt_shuffle</key><dict><key>frame</key><string>{{1466,142},{115,147}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{115,147}}</string><key>sourceSize</key><string>{115,147}</string></dict>
+<key>on_farm_bt_time</key><dict><key>frame</key><string>{{1466,291},{117,148}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{117,148}}</string><key>sourceSize</key><string>{117,148}</string></dict>
+<key>on_farm_rail</key><dict><key>frame</key><string>{{1322,0},{142,509}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{142,509}}</string><key>sourceSize</key><string>{142,509}</string></dict>
+</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>on_farm_frame.webp</string><key>size</key><string>{1585,735}</string><key>textureFileName</key><string>on_farm_frame.webp</string></dict></dict></plist>

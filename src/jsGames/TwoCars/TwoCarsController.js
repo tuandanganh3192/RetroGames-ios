@@ -1,14 +1,24 @@
 /**
  * TwoCars — TwoCarsController.js — cửa vào cảnh chơi.
  *
- * Mở SẢNH (TwoCarsLobby) trước, giống Galaxy Wing: sảnh là nơi đổi skin, điểm danh,
+ * Mở SẢNH (TwoCarsLobby) trước, giống Galaxy Wing: sảnh là nơi đổi chủ đề, điểm danh,
  * xem coin; bấm PLAY mới hoán sang GameLayer. Nút back trong game chạy lại scene này
  * để quay về sảnh.
+ *
+ * Sảnh và ván dùng chung bộ ảnh của chủ đề đang chọn (tc_<t> + tc_<t>_ui + ảnh thẻ), nạp một lần; chỉ trả texture khi
+ * rời hẳn cảnh (onExit) — chuyển qua lại sảnh / ván không nạp lại gì.
  */
 var TwoCarsGameScene = cc.Scene.extend({
     onEnter: function () {
         this._super();
+        _tcCoinsShown = -1;          // vào Two Cars: ví sảnh đếm từ 0 lên (xem TwoCarsLobby)
         this.addChild(new TwoCarsLobby(this));
+    },
+
+    onExit: function () {
+        this._super();
+        TwoCarsSoundEngine.stopAll();
+        tcUnloadAll();
     },
 
     startGame: function () {

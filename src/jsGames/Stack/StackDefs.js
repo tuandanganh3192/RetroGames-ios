@@ -52,12 +52,15 @@
 
 // ── Nhận dạng ────────────────────────────────────────────────────────
 
-// Chữ: bản gốc dùng Urbanist Bold (đọc từ Font asset trong bundle). Google
-// Fonts chỉ phát hành Urbanist ở dạng variable font, mà cocos JSB nạp
-// variable font thì ra weight mặc định 400 — mảnh hơn hẳn bản gốc. Nên
-// extract_stack_art.py cắt ra một bản TĨNH wght=700 bằng fontTools.
-// Giấy phép SIL OFL 1.1, chép kèm ở res/Stack/OFL-Urbanist.txt.
-var STK_FONT = 'res/Stack/stk_font.ttf';
+// Chữ: Fredoka đậm (font của bộ mockup BÁNH NGỌT). Google Fonts chỉ phát hành dạng variable font mà JSB nạp
+// variable thì ra weight 400, nên tools/stk_art.py cắt bản TĨNH wght=700 wdth=100, chỉ giữ ASCII.
+// Giấy phép SIL OFL 1.1, chép kèm ở res/Stack/OFL-Fredoka.txt.
+var STK_FONT = 'res/Stack/stk_fredoka.ttf';
+
+// Màu chữ bộ bánh (đo trên mockup): nâu sô-cô-la cho chữ và viền chữ trắng, hồng dâu cho tab đang mở.
+var STK_INK   = [92, 38, 24];
+var STK_PINK  = [236, 72, 118];
+var STK_GOLD  = [255, 206, 64];
 
 // Khoá localStorage — tiền tố stk_ riêng, không giẫm lên bb_/bq_/gw_/tc_.
 var STK_BEST_KEY   = 'stk_best';
@@ -95,6 +98,27 @@ var STK_CHEAT = {
      */
     alwaysPerfect:   false
 };
+
+/**
+ * Nút CHEAT ở sảnh (anh 05/11 "mở cheat theo rule chỉ mở app test để cộng coin, hoàn thành/reset mission"): CHỈ gói
+ * test. Chuỗi gói lấy từ NativeUtils.getPackageNameJS (nướng cứng trong JS) như BB_CHEAT_PKGS, nên bản app khác dùng
+ * chung phần game trên CDN không bao giờ thấy nút. Khác STK_CHEAT ở trên (cờ dựng trạng thái lúc nạp, đã tắt): bảng
+ * cheat ghi THẲNG vào hồ sơ như người chơi tự kiếm (STKProfile.cheatCoins / cheatMissions).
+ */
+var STK_CHEAT_PKGS = ['com.app.test', 'com.app.test.portrait'];
+var STK_CHEAT_GOLD = [1000, 10000, -1000, -10000];   // anh 05/11 "cheat cho +- 1000 và 10000"
+
+function stkCheatOn() {
+    var pkg = (typeof NativeUtils !== 'undefined' && NativeUtils.getPackageNameJS) ? NativeUtils.getPackageNameJS() : '';
+    return STK_CHEAT_PKGS.indexOf(pkg) >= 0;
+}
+
+/**
+ * Nút back tròn hồng (anh 05/11 "button back cho to hơn và hợp theme hơn"; mockup gen/stk_m_leave.png): tâm (x, mép
+ * trên - y), đường kính d (cũ 41 tâm (40, -39)), vùng chạm hit x hit quanh tâm. Sảnh và ván dùng chung.
+ * Nút CHEAT (gói test) cùng hàng bên phải: tâm (cx, mép trên - y), rộng cw, vùng chạm chw x chh.
+ */
+var STK_BACK = { x: 43, y: 42.5, d: 62.5, hit: 76, cx: 120, cw: 74, chw: 92, chh: 64 };
 
 // ── Hình học ván chơi, đơn vị THẾ GIỚI (world unit của bản gốc) ───────
 //
@@ -263,6 +287,243 @@ function stkBreathe(node) {
     node.runAction(cc.repeatForever(cc.sequence(
         cc.scaleTo(0.75, 1.06).easing(cc.easeSineInOut()),
         cc.scaleTo(0.75, 0.96).easing(cc.easeSineInOut()))));
+}
+
+// ── HOẠT CẢNH "WOW" CỦA SẢNH, POPUP VÀ BẢNG KẾT VÁN (anh 05/11) ───────────
+//
+// Anh 05/11: "khi vào sảnh, hoặc mở popup đều chưa có hiệu ứng, action khiến user wow và thích thú, làm từng game
+// sống động hơn". MỘT bảng hằng thời gian (giây) cho mọi hoạt cảnh mới. Chỉ THÊM chuyển động:
+//  - hoạt cảnh vào kết thúc ĐÚNG toạ độ / scale / độ mờ đã duyệt (các hàm dưới đọc trị gốc TRƯỚC khi dời);
+//  - vùng chạm tính theo vị trí CUỐI và không bao giờ bị chặn: món chưa tới lượt chỉ ẨN hình, ô chạm vẫn sống;
+//  - vòng lặp (thở, nhún, lấp lánh) nhẹ và lệch nhịp; repeatForever luôn là action NGOÀI CÙNG (trễ rồi lặp = sequence
+//    (delayTime, callFunc(runAction(repeatForever)))); không hai action dời chỗ chạy chồng trên một node (moveTo
+//    trên JSB cộng dồn);
+//  - chữ (ccui.Text) chỉ ẨN / HIỆN + scale, không đụng độ mờ (setOpacity trên ccui.Text không tin được trên JSB);
+//  - mảnh hiệu ứng lấy trong atlas: twinkle (hạt 4 cánh), burst (vòng loé sao + tim), lglow (quầng ấm). Không vẽ
+//    bằng code.
+// Các hàm dưới chỉ đụng `cc` / STKAssets lúc ĐƯỢC GỌI (như stkBreathe) — lúc nạp file chỉ có số, nên node vẫn `eval`
+// được file này (xem đầu file).
+var STK_FX = {
+    // bung một món (nút, ô, thẻ): gốc x 0,6 -> x 1,06 (0,13 s) -> gốc (0,10 s)
+    popFrom: 0.6, popOver: 1.06, popT1: 0.13, popT2: 0.10,
+    // POPUP: lớp mờ vào 0,15 s tới 150; khối (khung + chữ + nút) 0,55 -> 1,04 -> 1 (0,13 + 0,10 s); nội dung chính hiện
+    // so le từ 0,12 s, bước 0,07; nút chính bắt đầu thở lúc 0,6 s. Đóng: rút 0,12 s về 0,85 + mờ rồi gỡ (đang rút vẫn
+    // nuốt chạm).
+    dimT: 0.15, dimOp: 150, boxFrom: 0.55, boxOver: 1.04, boxT1: 0.13, boxT2: 0.10,
+    popBody: 0.12, popStep: 0.07, popMain: 0.6, outT: 0.12, outTo: 0.85,
+    // nút chính thở 1 <-> 1,05, chu kỳ 1,4 s
+    breathe: 1.05, breatheT: 1.4,
+    // SẢNH, HOME: logo rơi từ cao 90 trong 0,5 s (nảy nhẹ cuối đường), loé vòng + bung hạt lúc chạm (0,36 s), rồi nhún
+    // 5 đv chu kỳ 3 s; nút back / CHEAT bung lúc 0,10 / 0,17; ví trượt từ phải (+200) lúc 0,08 trong 0,35 s; TAP TO
+    // START bung lúc 0,42 rồi thở như cũ (stkBreathe). Thanh tab trồi từ -100 trong 0,32 s, icon tab bung so le 0,07 từ
+    // 0,16. Cửa sổ 0,9 s: banner về trong cửa sổ này thì dựng lại VẪN chạy hoạt cảnh vào (khỏi cụt giữa chừng).
+    logoDrop: 90, logoT: 0.5, logoFlash: 0.36, logoBob: 5, logoBobT: 3.0,
+    homeBack: 0.10, homeStep: 0.07, homeTap: 0.42,
+    walletIn: 0.08, walletDx: 200, walletT: 0.35,
+    navRise: 100, navT: 0.32, navIcon: 0.16, navStep: 0.07, window: 0.9,
+    // hạt lấp lánh trôi chậm trên trời: [phần bề ngang, phần dải trời (đỉnh bánh +125 .. đáy ví -100), cỡ, trễ];
+    // trôi lên 55 trong 3,4 s rồi nghỉ 1,2 s
+    drift: [[0.12, 0.10, 16, 0.6], [0.88, 0.32, 14, 1.5], [0.20, 0.70, 12, 2.3], [0.82, 0.88, 16, 3.1],
+            [0.52, 0.04, 12, 3.8]],
+    driftRise: 55, driftT: 3.4, driftRest: 1.2,
+    // SẢNH, trang SKINS / MISSIONS: thẻ lớn bung 0,92 -> 1; tiêu đề lúc 0,06; ô lưới gợn chéo 0,12 + (hàng + cột) x 0,06;
+    // hàng nhiệm vụ trượt từ phải 70 lúc 0,14 + i x 0,09 trong 0,30 s; thanh tiến độ + số chạy từ 0 khi hàng tới
+    // (0,55 s). Đổi trang: icon tab đang mở nảy + vạch hồng dài ra (0,2 s).
+    cardFrom: 0.92, pageTitle: 0.06, cell0: 0.12, cellStep: 0.06,
+    row0: 0.14, rowStep: 0.09, rowDx: 70, rowT: 0.30, barT: 0.55, ulT: 0.2,
+    // DAILY: ô ngày bung so le 0,06 từ 0,14; ô hôm nay sáng nhịp (tới 70, chu kỳ 1,2 s), vệt sáng quét 0,7 s rồi nghỉ
+    // 1,9 s, anh đào nảy; số thưởng hôm nay chạy từ 0 trong 0,45 s
+    day0: 0.14, dayStep: 0.06, nowGlow: 70, nowGlowT: 1.2, sheenT: 0.7, sheenRest: 1.9, countT: 0.45,
+    // BẢNG KẾT VÁN: chữ ảnh tiêu đề bung 0,4 -> 1,1 -> 1 + hiện dần; điểm to bung + chạy từ 0 lúc 0,10 trong 0,6 s; dòng
+    // thưởng bung so le 0,08 từ 0,14, số mỗi dòng chạy 0,35 s
+    overFrom: 0.4, overScore: 0.10, overCountT: 0.6, overRow0: 0.14, overRowStep: 0.08, overRowCount: 0.35
+};
+
+/**
+ * BUNG `node` lên đúng cỡ gốc: gốc x from -> x over -> gốc (scale X / Y đọc riêng, cc.scaleTo nhận số tuyệt đối).
+ * delay > 0 thì ẨN tới lượt (chỉ hình — ô chạm vẫn sống). `then` chạy khi xong: chỗ khởi vòng lặp (scale đã về gốc).
+ */
+function stkPopIn(node, delay, from, then, over) {
+    if (!node) return;
+    var F = STK_FX, sx = node.getScaleX(), sy = node.getScaleY();
+    var f = from || F.popFrom, o = over || F.popOver, acts = [];
+    node.setScale(sx * f, sy * f);
+    if (delay > 0) {
+        node.setVisible(false);
+        acts.push(cc.delayTime(delay));
+        acts.push(cc.callFunc(function () { node.setVisible(true); }));
+    }
+    acts.push(cc.scaleTo(F.popT1, sx * o, sy * o).easing(cc.easeOut(2)));
+    acts.push(cc.scaleTo(F.popT2, sx, sy).easing(cc.easeBackOut()));
+    if (then) acts.push(cc.callFunc(then));
+    node.runAction(cc.sequence(acts));
+}
+
+/**
+ * TRƯỢT `node` từ (gốc + dx, dy) về ĐÚNG chỗ gốc trong t s, nảy nhẹ cuối đường (easeBackOut; `ease` thay được, vd
+ * easeBounceOut cho vật rơi); delay > 0 thì ẩn tới lượt.
+ */
+function stkSlideIn(node, delay, dx, dy, t, then, ease) {
+    if (!node) return;
+    var x = node.getPositionX(), y = node.getPositionY(), acts = [];
+    node.setPosition(x + dx, y + dy);
+    if (delay > 0) {
+        node.setVisible(false);
+        acts.push(cc.delayTime(delay));
+        acts.push(cc.callFunc(function () { node.setVisible(true); }));
+    }
+    acts.push(cc.moveTo(t, cc.p(x, y)).easing(ease || cc.easeBackOut()));
+    if (then) acts.push(cc.callFunc(then));
+    node.runAction(cc.sequence(acts));
+}
+
+/** THỞ: gốc <-> amp x gốc, chu kỳ T, khởi sau `delay`. Cỡ gốc đọc lúc KHỞI — gọi khi hoạt cảnh bung đã xong. */
+function stkPulse(node, delay, amp, T) {
+    if (!node) return;
+    var a = amp || STK_FX.breathe, h = (T || STK_FX.breatheT) / 2;
+    function loop() {
+        var sx = node.getScaleX(), sy = node.getScaleY();
+        node.runAction(cc.repeatForever(cc.sequence(
+            cc.scaleTo(h, sx * a, sy * a).easing(cc.easeSineInOut()),
+            cc.scaleTo(h, sx, sy).easing(cc.easeSineInOut()))));
+    }
+    if (delay > 0) node.runAction(cc.sequence(cc.delayTime(delay), cc.callFunc(loop)));
+    else loop();
+}
+
+/**
+ * Hạt lấp lánh nháy lệch nhịp (dời từ StackLobby.js để bảng kết ván dùng chung): SP = [[x, y, rộng, trễ, nghỉ], ...]
+ * trong `box`; nghỉ mặc định 0,4 s giữa hai lần nháy (nghỉ dài = "thỉnh thoảng"). z mặc định 3.
+ */
+function _stkTwinkles(box, SP, z) {
+    for (var i = 0; i < SP.length; i++) {
+        (function (s) {
+            var sp = STKAssets.makeSparkle(s[2]);
+            var k = sp.getScale();
+            sp.setPosition(s[0], s[1]);
+            sp.setScale(k * 0.3);
+            sp.setOpacity(0);
+            box.addChild(sp, (z === undefined) ? 3 : z);
+            sp.runAction(cc.sequence(cc.delayTime(s[3]), cc.callFunc(function () {
+                var seq = [cc.spawn(cc.scaleTo(0.35, k * 1.1), cc.fadeTo(0.35, 255), cc.rotateBy(0.35, 20)),
+                           cc.spawn(cc.scaleTo(0.45, k * 0.35), cc.fadeTo(0.45, 40), cc.rotateBy(0.45, 25))];
+                // nghỉ dài thì tắt hẳn trong lúc nghỉ (không để một chấm mờ đứng im); bản cũ (LEAVE / BUY) giữ nguyên
+                if (s[4] !== undefined) seq.push(cc.fadeTo(0.05, 0));
+                seq.push(cc.delayTime((s[4] === undefined) ? 0.4 : s[4]));
+                sp.runAction(cc.repeatForever(cc.sequence(seq)));
+            })));
+        })(SP[i]);
+    }
+}
+
+/** LOÉ MỘT LẦN: n hạt lấp lánh bung ra quanh (x, y) tới bán kính r lúc `delay`, rồi tan và tự gỡ. */
+function stkSparkBurst(parent, x, y, n, r, size, delay, z) {
+    for (var i = 0; i < n; i++) {
+        (function (i) {
+            var sp = STKAssets.makeSparkle(size * ((i % 2) ? 0.7 : 1));
+            var k = sp.getScale(), a = (i / n) * Math.PI * 2 + 0.4;
+            sp.setPosition(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55);
+            sp.setScale(k * 0.3);
+            sp.setOpacity(0);
+            parent.addChild(sp, (z === undefined) ? 5 : z);
+            sp.runAction(cc.sequence(
+                cc.delayTime(delay + i * 0.04),
+                cc.spawn(cc.fadeTo(0.12, 255),
+                         cc.scaleTo(0.12, k * 1.3).easing(cc.easeOut(2)),
+                         cc.moveTo(0.3, cc.p(x + Math.cos(a) * r, y + Math.sin(a) * r)).easing(cc.easeOut(2))),
+                cc.spawn(cc.fadeOut(0.4), cc.scaleTo(0.4, k * 0.4), cc.rotateBy(0.4, 40)),
+                cc.removeSelf()));
+        })(i);
+    }
+}
+
+/** VÒNG LOÉ (burst: vòng sáng + sao + tim hồng) nở 0,6 -> 1,5 lần bề ngang w quanh (x, y) lúc `delay`, tan, tự gỡ. */
+function stkRingFlash(parent, x, y, w, delay, z) {
+    var ring = STKAssets.makeRing(w), k = ring.getScale();
+    ring.setPosition(x, y);
+    ring.setScale(k * 0.6);
+    ring.setOpacity(0);
+    parent.addChild(ring, z || 0);
+    ring.runAction(cc.sequence(
+        cc.delayTime(delay),
+        cc.spawn(cc.fadeTo(0.08, 230),
+                 cc.scaleTo(0.6, k * 1.5).easing(cc.easeOut(2)),
+                 cc.sequence(cc.delayTime(0.2), cc.fadeTo(0.4, 0))),
+        cc.removeSelf()));
+}
+
+/** HẠT TRÔI: hạt lấp lánh hiện dần ở (x, y), trôi lên driftRise trong driftT s, tan, nghỉ rồi lặp (khởi sau delay). */
+function stkDrift(parent, x, y, size, delay, z) {
+    var F = STK_FX, T = F.driftT, sp = STKAssets.makeSparkle(size), k = sp.getScale();
+    sp.setPosition(x, y);
+    sp.setOpacity(0);
+    parent.addChild(sp, z || 1);
+    sp.runAction(cc.sequence(cc.delayTime(delay), cc.callFunc(function () {
+        sp.runAction(cc.repeatForever(cc.sequence(
+            cc.callFunc(function () { sp.setPosition(x, y); sp.setOpacity(0); sp.setScale(k * 0.6); }),
+            cc.spawn(cc.moveBy(T, cc.p(0, F.driftRise)),
+                     cc.scaleTo(T * 0.5, k),
+                     cc.rotateBy(T, 90),
+                     cc.sequence(cc.fadeTo(T * 0.3, 220), cc.delayTime(T * 0.35), cc.fadeTo(T * 0.35, 0))),
+            cc.delayTime(F.driftRest))));
+    })));
+}
+
+/**
+ * SỐ CHẠY từ 0 lên `to` (easeOut bậc hai, cùng đường cong ví) trong t s sau `delay`: lbl.setString(pre + n + post).
+ * `list` là mảng của lớp sở hữu nhãn — update của lớp gọi stkTickCounts; dựng lại / gỡ nhãn thì PHẢI làm rỗng mảng.
+ */
+function stkCount(list, lbl, to, delay, t, pre, post) {
+    if (!list || !lbl) return;
+    var a = pre || '', b = post || '';
+    lbl.setString(a + '0' + b);
+    list.push({ l: lbl, to: to, t: -(delay || 0), d: t, pre: a, post: b });
+}
+
+function stkTickCounts(list, dt) {
+    if (!list) return;
+    for (var i = list.length - 1; i >= 0; i--) {
+        var c = list[i];
+        c.t += dt;
+        if (c.t < 0) continue;
+        var k = Math.min(1, c.t / c.d), e = 1 - (1 - k) * (1 - k);
+        c.l.setString(c.pre + Math.round(c.to * e) + c.post);
+        if (k >= 1) list.splice(i, 1);
+    }
+}
+
+/** POPUP MỞ: lớp mờ hiện dần tới dimOp, khối (khung + chữ + nút, MỘT node ở tâm) bung 0,55 -> 1,04 -> 1. */
+function stkBoxIn(box, dim) {
+    var F = STK_FX;
+    if (dim) {
+        dim.setOpacity(0);
+        dim.runAction(cc.fadeTo(F.dimT, F.dimOp));
+    }
+    box.setScale(F.boxFrom);
+    box.runAction(cc.sequence(
+        cc.scaleTo(F.boxT1, F.boxOver).easing(cc.easeOut(2)),
+        cc.scaleTo(F.boxT2, 1.0).easing(cc.easeBackOut())));
+}
+
+/**
+ * POPUP ĐÓNG: khối co về 0,85 + mờ (bật lan độ mờ cho cả cây con NGAY LÚC ĐÓNG — lúc mở không đụng), lớp mờ tan,
+ * xong mới `done` (gỡ). Nơi gọi giữ listener chạm tới lúc gỡ: đang rút vẫn nuốt chạm.
+ */
+function stkBoxOut(box, dim, done) {
+    var F = STK_FX;
+    if (dim) dim.runAction(cc.fadeTo(F.outT, 0));
+    stkCascade(box);
+    box.stopAllActions();
+    box.runAction(cc.sequence(
+        cc.spawn(cc.scaleTo(F.outT, F.outTo).easing(cc.easeIn(2)), cc.fadeTo(F.outT, 0)),
+        cc.callFunc(done)));
+}
+
+function stkCascade(node) {
+    if (!node) return;
+    try { node.setCascadeOpacityEnabled(true); } catch (e) {}
+    var k = node.getChildren() || [];
+    for (var i = 0; i < k.length; i++) stkCascade(k[i]);
 }
 
 /**
@@ -924,64 +1185,47 @@ function stkColorStep(st) {
 var STK_STAR_COIN = 300;
 
 var STK_SKINS = [
-    { id: 'stack',        name: 'STACK',         cost: 0,     rar: 'Common'  },
-    { id: 'sheet',        name: 'SHEET',         cost: 5500,  rar: 'Common'  },
-    { id: 'money',        name: 'MONEY',         cost: 8000,  rar: 'Rare'    },
-    { id: 'picaso',       name: 'ART I',         cost: 11000, rar: 'Epic'    },
-    { id: 'fireworks',    name: 'FIREWORKS',     cost: 14000, rar: 'Epic'    },
-    { id: 'luckygold',    name: 'LUCKY GOLD',    cost: 16500, rar: 'Epic'    },
-    { id: 'firstblossom', name: 'FIRST BLOSSOM', cost: 19000, rar: 'Epic'    },
-    { id: 'ceramic',      name: 'CERAMIC',       cost: 23000, rar: 'Special' },
-    { id: 'chocolate',    name: 'CHOCOLATE',     cost: 27500, rar: 'Special' },
-    { id: 'ice',          name: 'ICE',           cost: 33000, rar: 'Special' },
-    { id: 'hologram',     name: 'HOLOGRAM',      cost: 38500, rar: 'Special' },
-    { id: 'gemstone',     name: 'GEMSTONE',      cost: 45000, rar: 'Special' },
-    { id: 'lego',         name: 'TOY',           cost: 55000, rar: 'Special' }
+    { id: 'stack',        name: 'CLASSIC',       cost: 0,     rar: 'Common'  },
+    { id: 'sheet',        name: 'VANILLA',       cost: 5500,  rar: 'Common'  },
+    { id: 'money',        name: 'CHOCOLATE',     cost: 8000,  rar: 'Rare'    },
+    { id: 'picaso',       name: 'MATCHA',        cost: 11000, rar: 'Epic'    },
+    { id: 'fireworks',    name: 'LEMON',         cost: 14000, rar: 'Epic'    },
+    { id: 'luckygold',    name: 'BLUEBERRY',     cost: 16500, rar: 'Epic'    },
+    { id: 'firstblossom', name: 'RED VELVET',    cost: 19000, rar: 'Epic'    },
+    { id: 'ceramic',      name: 'TIRAMISU',      cost: 23000, rar: 'Special' },
+    { id: 'chocolate',    name: 'MANGO',         cost: 27500, rar: 'Special' },
+    { id: 'ice',          name: 'BLACK FOREST',  cost: 33000, rar: 'Special' },
+    { id: 'hologram',     name: 'RAINBOW',       cost: 38500, rar: 'Special' },
+    { id: 'gemstone',     name: 'GALAXY',        cost: 45000, rar: 'Special' },
+    { id: 'lego',         name: 'GOLDEN HONEY',  cost: 55000, rar: 'Special' }
 ];
 
-// ── Hoa văn mặt gạch theo skin ───────────────────────────────────────
+// ── Vị bánh theo skin (bộ BÁNH NGỌT) ───────────────────────────────
 //
-// VÌ SAO CÓ BẢNG NÀY. Bản gốc là Unity 3D: mỗi skin là một MATERIAL dán lên
-// mesh hộp — xấp đô la có hình tờ tiền, thanh sô-cô-la có rãnh chia ô, viên
-// lego có bốn cái núm. Bên mình khối vẽ bằng DrawNode nên chỉ bê được cái
-// ColorSet sang, và ColorSet của skin có texture thì gần như trắng trơn (xem
-// `money` ở trên: năm bảng màu đều là FFFFFF) — vì màu nằm trong texture chứ
-// không nằm trong bảng. Kết quả: mua skin MONEY về thì được một tháp trắng,
-// đúng cái chủ dự án bắt được ("skin đô la thì các viên gạch hình đô la").
-//
-// Nên hoa văn ở đây là VẼ THÊM bằng đúng mấy hình đã có: vài dải ngang trên
-// hai mặt bên, vài đường kẻ ô trên mặt trên, mấy khối con làm núm. Không có
-// ảnh nào được thêm vào, không đụng vào ColorSet gốc.
-//
-// Ba skin không có mặt trong bảng (stack, fireworks, firstblossom) là ba skin
-// mà bản gốc CŨNG tô trơn theo ColorSet — thêm hoa văn vào là bịa.
-//
-// Ý nghĩa các trường:
-//   bands  số dải ngang trên hai mặt bên (lớp/tầng vật liệu)
-//   grid   mặt trên chia thành grid x grid ô
-//   studs  mặt trên có studs x studs khối con nổi (núm lego)
-//   inset  mặt trên có một khối thoi nhỏ ở giữa (mặt cắt/gờ viền)
-//   lite   nét SÁNG hơn mặt gạch thay vì tối hơn (băng, đá quý, hologram)
-//   col    màu nét tuyệt đối dạng hex; bỏ trống thì suy từ màu mặt gạch
-var STK_SKIN_PATTERN = {
-    // Xấp tiền: mép bên là các tờ chồng lên nhau, mặt trên là 3x3 cọc.
-    // Nét tô XANH BẠC HÀ tuyệt đối vì ColorSet_Money trắng tinh, suy màu từ
-    // mặt gạch thì chỉ ra xám nhạt, không ai đọc ra tờ tiền.
-    money:     { bands: 6, grid: 3, col: '4E8A4E' },
-    sheet:     { bands: 3 },                        // chồng giấy
-    picaso:    { bands: 4 },                        // chồng toan vẽ
-    ceramic:   { bands: 4, lite: true },            // chồng đĩa sứ
-    chocolate: { bands: 4, grid: 3 },               // thanh sô-cô-la chia ô
-    ice:       { bands: 4, lite: true },            // lớp băng
-    hologram:  { bands: 3, inset: true, lite: true },
-    gemstone:  { inset: true, lite: true },         // mặt cắt đá quý
-    luckygold: { bands: 5, inset: true },           // thỏi vàng có gờ
-    lego:      { studs: 2 }                         // bốn cái núm
+// Mỗi skin là một VÒNG vị lặp theo tầng; tên vị là hậu tố khung top_<vị> / side_<vị> trong stk_cake.plist.
+// Id skin giữ nguyên id cũ (hồ sơ người chơi đã lưu skin đã mua theo id), chỉ đổi tên hiển thị ở STK_SKINS.
+// Tầng 0 là vị đầu vòng, đi XUỐNG thì lần lượt vị kế: CLASSIC = hồng / vani / sô-cô-la như mockup sảnh.
+var STK_FLAVOR_CYCLE = {
+    stack:        ['pink', 'van', 'choc'],
+    sheet:        ['van', 'cream'],
+    money:        ['dchoc', 'ganache'],
+    picaso:       ['matcha', 'cream'],
+    fireworks:    ['lemon', 'curd'],
+    luckygold:    ['blue', 'cream'],
+    firstblossom: ['rv', 'cream'],
+    ceramic:      ['coffee', 'masc'],
+    chocolate:    ['mango', 'cream'],
+    ice:          ['dchoc', 'bfcream'],
+    hologram:     ['r_red', 'r_orange', 'r_yellow', 'r_green', 'r_blue', 'r_purple'],
+    gemstone:     ['gal1', 'gal2'],
+    lego:         ['honey', 'hcream']
 };
 
-/** Hoa văn của một skin, hoặc null nếu skin đó tô trơn. */
-function stkSkinPattern(id) {
-    return STK_SKIN_PATTERN[id] || null;
+/** Vị của tầng `level` (âm = tầng nền dưới tầng 0) với skin `id`. */
+function stkFlavorAt(id, level) {
+    var cyc = STK_FLAVOR_CYCLE[id] || STK_FLAVOR_CYCLE.stack;
+    var n = cyc.length;
+    return cyc[((-level % n) + n) % n];
 }
 
 // ── Kinh tế ──────────────────────────────────────────────────────────
@@ -1153,7 +1397,7 @@ if (typeof module !== 'undefined' && module.exports) {
         STK_TOP_FRAC: STK_TOP_FRAC, STK_TAP_FRAC: STK_TAP_FRAC,
         stkTopY: stkTopY, stkTapY: stkTapY,
         STK_PALETTES: STK_PALETTES, STK_SKINS: STK_SKINS,
-        STK_SKIN_PATTERN: STK_SKIN_PATTERN, stkSkinPattern: stkSkinPattern,
+        STK_FLAVOR_CYCLE: STK_FLAVOR_CYCLE, stkFlavorAt: stkFlavorAt,
         STK_DAILY_REWARDS: STK_DAILY_REWARDS, STK_MISSION_POOL: STK_MISSION_POOL,
         STK_MISSION_COUNT: STK_MISSION_COUNT,
         STK_COIN_PER_BLOCK: STK_COIN_PER_BLOCK,

@@ -34,6 +34,9 @@ var SpadesGameScene = cc.Scene.extend({
         // gánh thêm một lần giải nén 2048x1024.
         CardAssets.preload();
         TonkUi.preload();          // vo Tongits Go (14/09)
+        // 04/11: ao FAMILY REUNION (mat bai, lung, 5 ban, avatar, popup, am thanh) chi song trong scene Spades.
+        // Lap SAU preload: anh sdr_* nap luoi khi dung, khong don het vao VRAM luc mo scene.
+        if (typeof SpadesReunion !== 'undefined') SpadesReunion.install();
         this._swap(new SpadesLobby(this));
     },
 
@@ -73,6 +76,7 @@ var SpadesGameScene = cc.Scene.extend({
         // ván cuối — CardProfile.js dặn flush ở onExit của MỌI scene game bài.
         CardProfile.flush();
         TonkUi.unload();
+        if (typeof SpadesReunion !== 'undefined') SpadesReunion.uninstall();
         this._super();
     }
 });

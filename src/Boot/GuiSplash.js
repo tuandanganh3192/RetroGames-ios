@@ -34,6 +34,13 @@ var GuiSplash = BaseGui.extend({
         // để đi hết một vòng mạng trước khi enterApp() hỏi GameUtils.isReview().
         this.bootServices();
 
+        // 06/10 ban doc (anh: "sua splash JS cho hop theme menu moi"): man kieu the dung o
+        // GUIsPortrait.js (RP.initSplash), khop nhanh khung dung cua BootSplash.cpp.
+        if (GameUtils.PORTRAIT_PORTAL && typeof RP !== 'undefined' && RP.initSplash) {
+            RP.initSplash(this);
+            return;
+        }
+
         // 30/09 (anh: "splash don dieu, icon chi mot kieu"): moi lan mo mot bo
         // mau + mot kieu icon vao + mot kieu chu vao + mot cau tagline ngau
         // nhien, them nen gradient, hoa tiet, vong sang sau icon, sao lap lanh
@@ -416,8 +423,12 @@ var GuiSplash = BaseGui.extend({
         if (GameUtils.isUserPlayedOldVersion()) {
             gv.guiMgr.addGui(new GuiStart(), GuiId.START, LayerId.LAYER_GUI);
         } else {
-            if (GameUtils.isReview())
-                gv.guiMgr.addGui(new GuiCasualGames(), GuiId.CASUAL_GAMES, LayerId.LAYER_GUI);
+            // iPhone bản review không có reviewTabs: Thư viện game iOS (IOSLibraryUI.js) thay lưới pixel.
+            if (GameUtils.isReview() && typeof IOSLibraryUI !== "undefined" && IOSLibraryUI.shouldUse())
+                IOSLibraryUI.open();
+            else if (GameUtils.isReview())
+                gv.guiMgr.addGui(GameUtils.PORTRAIT_PORTAL ? new GuiCasualGamesPortrait() : new GuiCasualGames(),
+                                 GuiId.CASUAL_GAMES, LayerId.LAYER_GUI);
             else
                 gv.guiMgr.addGui(new GuiStart(), GuiId.START, LayerId.LAYER_GUI);
         }

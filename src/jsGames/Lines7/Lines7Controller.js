@@ -8,7 +8,17 @@
 var Lines7GameScene = cc.Scene.extend({
     onEnter: function () {
         this._super();
+        Lines7SoundEngine.sceneEnter();   // nhạc nền đếm cảnh: ra portal thì tắt (xem sceneExit)
+        L7Assets.ensure();
         this.addChild(new Lines7Lobby(this));
+    },
+    /** Gỡ atlas (~14 MB RAM texture) khi rời hẳn game về danh sách game của app. Ván -> sảnh
+     *  là runScene sang một Lines7GameScene mới; chỗ đó gọi L7Assets.hold() trước để lần gỡ
+     *  này bỏ qua, khỏi giải mã lại atlas mỗi lần đi lại. */
+    onExit: function () {
+        this._super();
+        L7Assets.unload();
+        Lines7SoundEngine.sceneExit();
     },
     /**
      * `resume` là bàn cờ đã lưu (L7Profile.loadRun()) hoặc null để chơi ván mới.

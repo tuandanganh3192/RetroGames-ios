@@ -31,8 +31,8 @@
  *  3. ĐƯỜNG LƯỢN ĂN MẤT BỀ NGANG. Biên độ sin ±72 nghĩa là hai phần ba bề ngang
  *     màn hình chỉ để cái đĩa đi qua, phần còn lại là ảnh phòng ngai vàng.
  *
- * Nên nay mỗi màn là MỘT Ô trong lưới 4 cột: ô mở thì ghi số màn to, icon mục
- * tiêu và số nước; ô chưa mở thì tấm xám + ổ khoá. Hạt đường nối bỏ hẳn — trong
+ * Nên nay mỗi màn là MỘT Ô trong lưới (từ 02/11 là 3 cột thùng gỗ — xem phần
+ * NGHỆ THUẬT bên dưới). Hạt đường nối bỏ hẳn — trong
  * lưới nó không nối được cái gì mà chỉ thêm mấy trăm sprite.
  *
  * ══ CHỈ DỰNG NODE CHO HÀNG ĐANG NHÌN THẤY ══
@@ -44,48 +44,49 @@
  * không phải mỗi lần kéo (_winLo/_winHi). Kéo trong phạm vi một hàng thì chỉ có
  * setPosition trên chừng bảy node hàng, không tạo gì cả.
  *
- * Bốn ô của một hàng là con của MỘT node hàng, nên cuộn là 7 lần setPosition chứ
+ * Các ô của một hàng là con của MỘT node hàng, nên cuộn là 7 lần setPosition chứ
  * không phải 28.
  *
- * ══ NGHỆ THUẬT: KHÔNG VẼ TAY MỘT NÉT NÀO ══
+ * ══ NGHỆ THUẬT: FARM MATCH KIỂU 2 (anh chọn 02/11) ══
  *
- * Ô vuông bo góc lấy từ chính hai cái nút của bản gốc qua RMAssets.scale9():
- * rm_btn_orange (mọi ô đã mở, nhuộm theo độ khó — xem _tone) và rm_btn_grey (ô
- * khoá).
- * Chúng là ảnh ĐỨNG 156x241 với bán kính bo góc đo được 40, mà scale9() cố ý
- * KHÔNG kéo giãn dọc — nên dải chuyển màu của nút còn nguyên, chỉ thu nhỏ đều.
- * Ô cao hơn rộng một chút (hệ số 1.16) chính là để không phải kéo dọc nhiều.
+ * "Do có tận 200 level nên chọn select table phương án 2 và kéo xuống đc": mockup
+ * km_lv4.png ô 2 — trong kho thóc, lưới 3 cột THÙNG GỖ. Màn đang tới là thùng XANH
+ * viền vàng (số màn + icon mục tiêu + "n MOVES"), màn đã qua là thùng gỗ + huy hiệu
+ * tick, màn khoá là thùng gỗ + ổ khoá; thanh xanh SELECT LEVEL + nút X đỏ bên phải,
+ * thanh dưới "TAP A LEVEL TO PLAY" có hoa cúc. Mọi mảnh do Codex vẽ, cắt bằng
+ * tools/km_levels.py (rm_map_*). Không nhuộm màu theo độ khó nữa: mockup để mọi
+ * thùng cùng màu gỗ, chỉ thùng đang tới là xanh.
  *
- * Không dùng rm_border_fill nhuộm màu làm ô: nó là mặt nạ VUÔNG SẮC CẠNH 17x17,
- * ra bốn góc nhọn giữa một game mà mọi thứ đều bo tròn. Cũng không nhuộm lại
- * Scale9Sprite (setColor/setOpacity trên Scale9Sprite của JSB không đáng tin) —
- * ô khoá dùng đúng file nút XÁM của bản gốc thay vì hạ sáng ô xanh.
+ * ══ MỞ BẢNG = ĐỔI TRANG, CÁC CỤM HIỆN LẦN LƯỢT (anh 05/11 "wow") ══
+ *
+ * Nền kho thóc mờ vào, thanh SELECT LEVEL trượt từ trên, thanh dưới trồi từ đáy,
+ * các thùng bung theo hàng (lệch cột) — trọn ~0,7 s; thùng đang tới bung xong thì
+ * phập phồng + quầng vàng sáng nhịp phía sau. Nhịp ở RM_WOW (Defs). Hai thanh trượt
+ * bằng NODE NHÓM (_topGrp / _botGrp) mà _placeBars không đặt chỗ (moveTo cộng dồn);
+ * thùng chỉ đổi CỠ, hàng không dời — _tapAt đo theo chỗ cuối nên bấm được ngay.
+ * Chỉ các hàng có mặt lúc mở mới bung; hàng lọt vào khi cuộn thì hiện thẳng.
  *
  * Bẫy đã tránh: không removeAllChildren() trên scene (đây là Layer con, gỡ chính
  * nó thôi); cả file không có DrawNode nào; phím back bắt ở onKeyReleased.
  */
 
-/* global RM_FONT, RM_G, RMLevels, RMAssets, RMProfile, RMSound */
+/* global RM_FONT, RM_G, RMLevels, RMAssets, RMProfile, RMSound, RM_WOW, rmPopIn */
 
 // Hai dải che trên/dưới. Hàng ô cuộn CHUI XUỐNG dưới chúng chứ không biến mất
 // giữa màn, nên chúng phải đục và phải chặn chạm (xem _tapAt).
-var RM_MAP_TOPBAR = 62;
-var RM_MAP_BOTBAR = 46;
+var RM_MAP_TOPBAR = 64;      // rm_map_bar_top rộng 520 -> cao 64
+var RM_MAP_BOTBAR = 58;      // rm_map_bar_bot rộng 520 -> cao 60, chừa 2 cho mép gỗ
 
 /**
- * Số cột. Bốn là con số duy nhất chịu được cả hai đầu:
- *
- * Khung dọc của dự án là 500x800 FIXED_WIDTH (GUIs.runJSGameScene), tức bề ngang
- * LUÔN là 500 điểm dù máy nào. Ba cột ra ô rộng 155 — to quá, một khung nhìn chỉ
- * còn 15 màn và số 200 nằm giữa một tấm mênh mông. Năm cột ra ô rộng 91, mà số
- * màn ba chữ số cỡ 26 đã chiếm 45 điểm và hàng icon mục tiêu cần 3 x 23 + 2 khe:
- * hết chỗ. Bốn cột ra ô 109x126 — vừa đủ ba tầng chữ/icon mà vẫn thấy 6-7 hàng.
+ * Số cột: BA, như mockup kiểu 2 anh chọn — thùng to 110 điểm (0,22 bề ngang), lề
+ * hai bên rộng để thấy đèn bão + hướng dương của kho thóc. 200 màn thành 67 hàng;
+ * cuộn có quán tính (GAIN/DECAY bên dưới) và chỉ dựng node cho hàng đang thấy nên
+ * thêm hàng không tốn gì.
  */
-var RM_MAP_COLS = 4;
+var RM_MAP_COLS = 3;
 
-// Ô cao hơn rộng bằng ấy lần. Ba tầng nội dung (số màn / icon mục tiêu / số nước)
-// cần chiều cao, mà kéo cao thêm cũng không méo art vì scale9() không giãn dọc.
-var RM_MAP_TILE_AR = 1.16;
+// Thùng (cả bóng đổ) vuông: tools/km_levels.py đã kéo ảnh cho vuông như mockup.
+var RM_MAP_TILE_AR = 1.0;
 
 // Khoảng hở giữa mép nội dung và hai dải che. Nhỏ hơn khe giữa hai hàng một chút
 // nên hàng đầu/hàng cuối trông như vừa chui ra từ dưới dải chứ không dính vào nó.
@@ -206,14 +207,21 @@ var RoyalMatchMap = cc.Layer.extend({
         this._buildBg();
         this._buildMap();
         this._buildBars();
+        // Hàng dựng trong lúc _entering bật thì thùng bung lần lượt (_makeTile).
+        this._entering = true;
         this._scrollToLevel(this._pick);
         this._initInput();
+        this._enterFx();
 
         // Dựng lại một nhát ở khung hình sau: lúc ctor chạy, cc.view có thể chưa
         // chốt xong khung nhìn thật trên JSB. Rẻ vì cửa sổ chỉ chừng bảy hàng.
+        // Hàng dựng lại ở đây vẫn bung (cú bung chạy lại từ đầu, trễ một khung —
+        // khung trước thùng còn ở cỡ 0 nên không thấy giật); xong thì tắt cờ: hàng lọt
+        // vào khi cuộn hiện thẳng.
         var self = this;
         this.scheduleOnce(function () {
             if (!self._closing) self._layoutMap(true);
+            self._entering = false;
         }, 0);
 
         cc.log('RM map: luoi ' + RM_MAP_COLS + ' cot, o ' + this._tw + 'x' + this._th +
@@ -244,6 +252,17 @@ var RoyalMatchMap = cc.Layer.extend({
         // thay đổi mà mắt không thấy.
     },
 
+    /** Mở bảng: nền mờ vào, hai thanh trượt vào từ hai mép (nhóm node, xem đầu file). */
+    _enterFx: function () {
+        var F = RM_WOW;
+        this._bg.setOpacity(0);
+        this._bg.runAction(cc.fadeIn(F.mapFade));
+        this._topGrp.setPosition(0, RM_MAP_TOPBAR + 24);
+        this._topGrp.runAction(cc.moveTo(F.mapBarT, cc.p(0, 0)).easing(cc.easeBackOut()));
+        this._botGrp.setPosition(0, -(RM_MAP_BOTBAR + 24));
+        this._botGrp.runAction(cc.moveTo(F.mapBarT, cc.p(0, 0)).easing(cc.easeBackOut()));
+    },
+
     // ── số đo lưới ──────────────────────────────────────────────────────
 
     /**
@@ -258,12 +277,18 @@ var RoyalMatchMap = cc.Layer.extend({
         var gap = Math.max(6, Math.round(this._W * 0.022));
 
         var tw = Math.floor((this._W - pad * 2 - gap * (cols - 1)) / cols);
+        // Mockup kiểu 2: thùng 0,22 bề ngang, khe ngang 0,028, bước hàng 0,256 (500 ->
+        // 110 / 14 / 128). Khung ngang 800 thì vẫn theo tỉ lệ đó, chỉ chặn trên ở
+        // phép chia đều để ba thùng không bao giờ tràn màn.
+        gap = Math.round(this._W * 0.028);
+        tw = Math.min(Math.round(this._W * 0.22), Math.floor((this._W - pad * 2 - gap * (cols - 1)) / cols));
         if (tw < 40) tw = 40;         // đường lui cho khung hẹp bất thường
 
         this._tw = tw;
         this._th = Math.round(tw * RM_MAP_TILE_AR);
         this._gap = gap;
-        this._rowStep = this._th + gap;
+        this._gapY = Math.max(gap, Math.round(tw * 128 / 110) - this._th);
+        this._rowStep = this._th + this._gapY;
         this._rows = Math.ceil(RMLevels.max() / cols);
 
         // Phép chia lấy nguyên ở trên bỏ rơi vài điểm; chia đôi phần dư cho hai
@@ -279,38 +304,33 @@ var RoyalMatchMap = cc.Layer.extend({
     // ── nền ─────────────────────────────────────────────────────────────
 
     /**
-     * Nền RIÊNG, đục, chứ không để nhìn xuyên xuống sảnh.
+     * Nền RIÊNG, đục, chứ không để nhìn xuyên xuống sảnh (đây là lớp PHỦ, sảnh vẫn
+     * còn nguyên bên dưới): kho thóc của mockup kiểu 2, Codex vẽ lại không UI
+     * (rm_map_bg) — giữa là vách ván trơn cho lưới thùng chạy lên, đèn bão + hướng
+     * dương + rơm ở hai bên.
      *
-     * Đây là lớp PHỦ: sảnh vẫn còn nguyên bên dưới với chân dung vua, nút PLAY và
-     * dãy booster. Không che thì cả cụm đó nằm lẫn sau lưới ô, đọc ra một mớ.
-     * Dùng lại đúng rm_bg_room của sảnh nên chuyển cảnh không giật màu.
+     * Ảnh 2:3 phủ DẢI GIỮA HAI THANH chứ không phủ cả màn: phủ cả màn 9:16 thì phải
+     * phóng theo chiều cao, cắt mất 46 điểm mỗi mép — đúng chỗ hai ngọn đèn bão của
+     * mockup. Hai thanh đục che phần trên/dưới nên ảnh chỉ cần kín dải giữa; banner
+     * (nếu có) nằm trên thanh trên. Banner đổi cỡ thì _placeBars gọi lại hàm này.
      */
     _buildBg: function () {
-        var bg = RMAssets.loose('rm_bg_room', 0);
-        var s = bg.getContentSize();
+        var bg = RMAssets.loose('rm_map_bg', 0);
+        this.addChild(bg, 0);
+        this._bg = bg;
+        this._fitBg();
+    },
+
+    _fitBg: function () {
+        var bg = this._bg, s = bg.getContentSize();
+        var y0 = RM_MAP_BOTBAR, y1 = this._H - this._bannerH - RM_MAP_TOPBAR;
         // s.width > 0: texture chưa vào thì phép chia ra Infinity, mà
         // setScale(Infinity) không ném lỗi — nó đẩy ma trận biến hình thành NaN và
         // trên JSB một node NaN đủ sức làm hỏng cả lượt vẽ.
         if (s.width > 0 && s.height > 0) {
-            bg.setScale(Math.max(this._W / s.width, this._H / s.height));
+            bg.setScale(Math.max(this._W / s.width, (y1 - y0) / s.height));
         }
-        bg.setPosition(this._W / 2, this._H / 2);
-        this.addChild(bg, 0);
-
-        /**
-         * ══ NỀN PHẢI TỐI HƠN NỮA ══
-         *
-         * rm_bg_room là ảnh phòng ngai vàng, sáng và lắm chi tiết. Lưới ô chạy đè
-         * lên đó thì số màn và tấm nút phải tranh nhau với hoa văn tường — nhìn
-         * rối, chưa kể chân dung vua với dãy booster của sảnh vẫn còn nằm ngay
-         * bên dưới lớp phủ này.
-         *
-         * Hạ sáng bằng setColor chứ không chồng thêm một DrawNode đen: đây là
-         * cùng một hiệu quả nhưng ít hơn một lượt vẽ toàn màn, và không phải lo
-         * chuyện DrawNode nuốt setOpacity trên JSB.
-         */
-        bg.setColor(cc.color(96, 104, 128));
-        this._bg = bg;
+        bg.setPosition(this._W / 2, (y0 + y1) / 2);
     },
 
     // ── lưới ────────────────────────────────────────────────────────────
@@ -338,7 +358,7 @@ var RoyalMatchMap = cc.Layer.extend({
      */
     _contentH: function () {
         if (this._rows <= 0) return 0;
-        return RM_MAP_BASE * 2 + this._rows * this._th + (this._rows - 1) * this._gap;
+        return RM_MAP_BASE * 2 + this._rows * this._th + (this._rows - 1) * this._gapY;
     },
 
     _maxScroll: function () { return Math.max(0, this._contentH() - this._viewH()); },
@@ -459,7 +479,7 @@ var RoyalMatchMap = cc.Layer.extend({
 
         for (var r = lo; r <= hi; r++) {
             if (!this._rowPool[r]) {
-                var row = this._makeRow(r);
+                var row = this._makeRow(r, this._entering ? r - lo : -1);
                 this._mapRoot.addChild(row, 1);
                 this._rowPool[r] = row;
             }
@@ -471,15 +491,16 @@ var RoyalMatchMap = cc.Layer.extend({
 
     /**
      * Một HÀNG: node neo tại x = 0 (nên toạ độ x của ô con là toạ độ màn hình),
-     * y = tâm hàng. Cuộn chỉ dời node này, bốn ô con đứng yên trong lòng nó.
+     * y = tâm hàng. Cuộn chỉ dời node này, các ô con đứng yên trong lòng nó.
      */
-    _makeRow: function (r) {
+    _makeRow: function (r, k) {
         var host = new cc.Node();
-        var tiles = [];
+        var tiles = [], F = RM_WOW;
         for (var c = 0; c < RM_MAP_COLS; c++) {
             var n = r * RM_MAP_COLS + c + 1;
             if (n > RMLevels.max()) break;      // hàng cuối có thể thiếu ô
-            var tile = this._makeTile(n);
+            // k = thứ tự hàng trong khung lúc mở bảng (-1: hiện thẳng, không bung).
+            var tile = this._makeTile(n, k >= 0 ? F.mapTileAt + k * F.mapRowGap + c * F.mapColGap : -1);
             tile.__cx = this._colX(c);          // tâm CỐ ĐỊNH, dùng để dò chạm
             tile.setPosition(tile.__cx, 0);
             host.addChild(tile, 1);
@@ -567,220 +588,167 @@ var RoyalMatchMap = cc.Layer.extend({
     },
 
     /**
-     * ══ MÀU Ô CHẠY DẦN THEO ĐỘ KHÓ ══
-     *
-     * "màu slot level ở map thay đổi dần theo cấp, thể hiện độ khó tăng dần."
-     * Xanh lá (dễ) → cốm → hổ phách → cam → đỏ (khó), kéo dài đủ 200 màn.
-     *
-     * Nhuộm rm_btn_ORANGE chứ không phải rm_btn_green hay rm_btn_grey, và đó là
-     * điểm mấu chốt chứ không phải chuyện tuỳ tiện chọn ảnh:
-     *
-     *   setColor nhân màu ảnh với màu nhuộm rồi chia 255, nên kênh nào ảnh gốc
-     *   đã tối thì nhuộm cách gì cũng không sáng lên được.
-     *     rm_btn_green (108,165,1)  — kênh đỏ chỉ 108, không bao giờ ra cam/đỏ
-     *     rm_btn_grey  (122,132,153)— cả ba kênh đều tối, nhuộm ra màu đục
-     *     rm_btn_orange(255,177,0)  — đỏ CHẠM TRẦN, nên hạ đỏ xuống là ra xanh
-     *                                 lá, để nguyên là cam, hạ lục là ra đỏ
-     *
-     * Vậy chỉ mình rm_btn_orange đi hết được dải màu cần dùng. Nhân tiện nó đúng
-     * bằng cỡ và bán kính bo góc của rm_btn_green (156x241, r 40) nên hình dáng
-     * ô không đổi một điểm ảnh nào.
-     *
-     * Trả về màu NHUỘM (`mul`), màu THẬT SỰ HIỆN RA sau khi nhân (`out`, dùng để
-     * tính viền chữ cho ăn tông), và màu viền chữ sẫm (`edge`).
+     * Số màn trên thùng: chữ kem viền nâu sẫm như mockup. Viền 4 nhãn chéo (+1 nhãn
+     * chữ) chứ không 8 như rmOutlineText: mỗi hàng mới lọt vào khung là 3 thùng
+     * dựng chữ cùng lúc, 5 nhãn/ô vẫn ngang 4 ô x 4 nhãn của lưới cũ.
      */
-    _tone: function (n) {
-        // Mốc nhuộm. Giữa hai mốc thì nội suy thẳng.
-        var K = [[1, 70, 255], [50, 150, 255], [100, 255, 255],
-                 [150, 255, 190], [200, 235, 90]];
-        var i, a = K[0], b = K[K.length - 1], t = 0;
-        if (n <= K[0][0]) { a = b = K[0]; }
-        else if (n >= K[K.length - 1][0]) { a = b = K[K.length - 1]; }
-        else {
-            for (i = 0; i < K.length - 1; i++) {
-                if (n >= K[i][0] && n <= K[i + 1][0]) {
-                    a = K[i]; b = K[i + 1];
-                    t = (n - a[0]) / (b[0] - a[0]);
-                    break;
-                }
-            }
+    _mkNum: function (s, size) {
+        var host = new cc.Node();
+        var offs = [[-2, -1], [2, -1], [-1, -3], [1, 1]];
+        for (var i = 0; i < offs.length; i++) {
+            var e = new cc.LabelTTF(s, RM_FONT, size);
+            e.setColor(cc.color(74, 38, 12));
+            e.setPosition(offs[i][0], offs[i][1]);
+            host.addChild(e, 0);
         }
-        var r = Math.round(a[1] + (b[1] - a[1]) * t);
-        var g = Math.round(a[2] + (b[2] - a[2]) * t);
-
-        // Ảnh gốc là (255,177,0): nhân xong thì đỏ = r, lục = 177·g/255, lam = 0.
-        var or_ = r, og = Math.round(177 * g / 255);
-        return {
-            mul:  cc.color(r, g, 0),
-            out:  cc.color(or_, og, 0),
-            edge: cc.color(Math.round(or_ * 0.34), Math.round(og * 0.34), 8)
-        };
+        var l = new cc.LabelTTF(s, RM_FONT, size);
+        l.setColor(cc.color(255, 244, 222));
+        host.addChild(l, 1);
+        return host;
     },
 
     /**
-     * Một Ô: tấm nút bo góc + nội dung.
+     * Một THÙNG (mockup kiểu 2):
      *
-     *   MỞ RỒI      màu theo độ khó (_tone) — số màn to, icon mục tiêu, số nước
-     *   ĐANG TỚI    cùng màu + viền vàng + nhịp phập phồng
-     *   CÒN KHOÁ    xám      — ổ khoá to giữa ô, số màn mờ dưới chân
+     *   ĐANG TỚI    thùng XANH viền vàng (rm_map_crate_on) — số màn, icon mục tiêu,
+     *               "n MOVES" (màn thưởng: BONUS), phập phồng nhẹ
+     *   ĐÃ QUA      thùng gỗ — số màn + huy hiệu tick xanh
+     *   CÒN KHOÁ    thùng gỗ — số màn + ổ khoá bạc
      *
-     * Ô khoá vẫn ghi SỐ (rất mờ): kéo giữa 200 màn mà chỉ thấy một rừng ổ khoá
-     * giống hệt nhau thì không đọc ra mình đang nhìn đoạn nào.
+     * Ô khoá vẫn ghi SỐ: kéo giữa 200 màn mà chỉ thấy một rừng ổ khoá giống hệt nhau
+     * thì không đọc ra mình đang nhìn đoạn nào. Màn thưởng xu (RMLevels.isBonus) đeo
+     * đồng xu nhỏ ở góc trên phải ở cả ba trạng thái — biết trước đâu là quà.
      *
-     * Không ghi số nước / mục tiêu cho ô khoá: đó là chỗ đáng để người chơi tò mò,
-     * và cũng là 4 label bớt đi cho mỗi hàng chưa mở.
+     * Toạ độ theo mockup, tính theo cạnh thùng TW (gốc = tâm ảnh thùng, ảnh có cả
+     * bóng đổ ở đáy nên mặt thùng lệch lên chừng 0,02).
      */
-    _makeTile: function (n) {
+    _makeTile: function (n, delay) {
         var host = new cc.Node();
         var unlocked = RMProfile.unlocked(n);
-        var isPick = (n === this._pick);
-        var TW = this._tw, TH = this._th;
+        var isPick = unlocked && (n === this._pick);
+        var TW = this._tw;
+        var bonus = RMLevels.isBonus(n);
 
-        var tone = unlocked ? this._tone(n) : null;
+        // Thùng xanh có quầng vàng thò ra ngoài thân: ảnh rộng hơn thân 5,56%.
+        var crate = isPick ? RMAssets.loose('rm_map_crate_on', TW * 1.0556)
+                           : RMAssets.loose('rm_map_crate', TW * 1.0051);
+        host.addChild(crate, 0);
 
-        // Ô đang chơi tới đeo thêm một viền vàng: cả bàn giờ đều có màu nên chỉ
-        // mỗi nhịp phập phồng thì chưa đủ để nó nổi lên. Cùng thủ pháp với nút
-        // SHUFFLE trong ván (RoyalMatchGameLayer.js:2129) — đặt một tấm nút to
-        // hơn 8 điểm nằm dưới, phần thò ra chính là cái viền.
-        // Ô màn thưởng cũng đeo viền, nhưng viền VÀNG KIM đậm hơn viền kem của
-        // ô đang chơi tới — hai thứ khác nghĩa nên không được giống nhau. Ô vừa
-        // là màn thưởng vừa là ô đang tới thì viền kem thắng: cái người chơi
-        // cần biết trước hết là "mình đang ở đâu".
-        var isBonus = unlocked && RMLevels.isBonus(n);
-        if (unlocked && (isPick || isBonus)) {
-            var rim = RMAssets.scale9('rm_btn_orange', TW + 8, TH + 8);
-            if (rim) {
-                rim.setColor(isPick ? cc.color(255, 252, 214)
-                                    : cc.color(255, 214, 64));
-                host.addChild(rim, -1);
-            }
-        }
+        var num = this._mkNum(String(n), Math.round(TW * (n >= 100 ? 0.27 : 0.31)));
+        num.setPosition(0, Math.round(TW * 0.24));
+        host.addChild(num, 2);
 
-        var art = unlocked ? 'rm_btn_orange' : 'rm_btn_grey';
-        var bg = RMAssets.scale9(art, TW, TH);
-        if (bg) {
-            if (tone) bg.setColor(tone.mul);
-            host.addChild(bg, 0);
-        } else {
-            cc.log('RM map: thieu anh o ' + art);
-        }
-
-        if (unlocked) {
+        if (isPick) {
             var info = this._levelInfo(n);
-
-            // Số màn: tầng trên cùng của ô. Cỡ theo chiều cao ô nên đổi số cột là
-            // chữ tự co theo, không phải dò lại bằng tay.
-            // Viền chữ lấy màu SẪM của chính tông ô, không còn hai màu cứng:
-            // ô màn 1 xanh lá mà viền chữ nâu, hay ô màn 200 đỏ mà viền xanh lá,
-            // đều đọc ra là bẩn.
-            var num = this._mkTileText(String(n), Math.round(TH * 0.24),
-                cc.color(255, 255, 255), tone.edge);
-            num.setPosition(0, Math.round(TH * 0.26));
-            host.addChild(num, 2);
-
-            // Hàng icon mục tiêu: tầng giữa. Icon lấy từ ATLAS nên thêm chúng
-            // không sinh texture mới, khác hẳn chữ.
             var g = info.goals, i;
             if (g.length) {
-                var isz = Math.round(TW * (g.length >= 3 ? 0.20 : 0.24));
-                var istep = Math.round(TW * 0.26);
+                var isz = Math.round(TW * (g.length >= 3 ? 0.22 : (g.length === 2 ? 0.27 : 0.32)));
+                var istep = Math.round(TW * (g.length >= 3 ? 0.25 : 0.32));
                 var x0 = -istep * (g.length - 1) / 2;
                 for (i = 0; i < g.length; i++) {
                     var ic = RMAssets.goalIcon(g[i], isz);
                     if (!ic) continue;
-                    ic.setPosition(x0 + istep * i, -Math.round(TH * 0.05));
+                    ic.setPosition(x0 + istep * i, -Math.round(TW * 0.03));
                     host.addChild(ic, 2);
                 }
             }
-
-            // Số nước: tầng dưới. Ghi kèm chữ MOVES vì một con số trơ trọi dưới
-            // chân ô rất dễ đọc thành điểm cao hay số sao.
-            //
-            // Chữ KEM trên ô tối, TRẮNG trên ô sáng: kem nằm trên mặt hổ phách là
-            // hai tông sáng cạnh nhau, đọc phải nhìn kỹ. Trước đây phân theo
-            // isPick, giờ ô nào cũng có màu riêng nên phải xét ĐỘ SÁNG thật của
-            // tông (out) — chỉ mấy màn giữa dải mới đủ sáng để cần chữ trắng.
-            var lum = tone.out.r * 0.3 + tone.out.g * 0.6;
-            // Màn thưởng ghi BONUS thay số nước: số nước ở đó chẳng nói lên gì
-            // (20 nước cho một bàn quét sạch trong một hai cú), còn chữ BONUS
-            // thì trả lời đúng câu người chơi sẽ hỏi khi thắng chớp nhoáng.
-            var mv = this._mkTileText(
-                info.bonus ? 'BONUS' : (String(info.moves) + ' MOVES'),
-                Math.round(TH * (info.bonus ? 0.125 : 0.105)),
-                info.bonus ? cc.color(255, 236, 140)
-                           : ((lum > 190) ? cc.color(255, 255, 255) : cc.color(255, 246, 196)),
-                tone.edge);
-            mv.setPosition(0, -Math.round(TH * 0.32));
+            var mv = this._mkTileText(info.bonus ? 'BONUS' : (String(info.moves) + ' MOVES'),
+                                      Math.round(TW * 0.125), cc.color(255, 255, 255),
+                                      cc.color(20, 70, 12));
+            mv.setPosition(0, -Math.round(TW * 0.30));
             host.addChild(mv, 2);
-        } else {
-            var lk = RMAssets.lock(Math.round(TW * 0.34));
-            if (lk) {
-                lk.setPosition(0, Math.round(TH * 0.06));
-                host.addChild(lk, 2);
+            // Quầng vàng sau thùng đang tới, sáng nhịp (05/11): mảnh 'glow' của tờ
+            // rm_b2_fx, cộng sáng lên vách ván. Sprite có sẵn + cc.Action, không vẽ gì.
+            var gl = RMAssets.fx2('glow', TW * 1.7);
+            if (gl) {
+                gl.setColor(cc.color(255, 214, 110));
+                gl.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+                gl.setOpacity(110);
+                host.addChild(gl, -1);
+                gl.runAction(cc.repeatForever(cc.sequence(
+                    cc.fadeTo(0.55, 200).easing(cc.easeSineInOut()),
+                    cc.fadeTo(0.55, 90).easing(cc.easeSineInOut()))));
             }
-            // Số màn của ô khoá: đặt ở -0,31 TH thì mép dưới chữ rơi đúng vào
-            // đường viền bo của `rm_btn_grey` — đọc ra là chữ bị đè. Kéo lên
-            // -0,23 TH: chân chữ nằm gọn trong lòng ô, mà vẫn còn khoảng cách
-            // với ổ khoá ở trên nên không dính thành một khối.
-            var dim = new cc.LabelTTF(String(n), RM_FONT, Math.round(TH * 0.13));
-            dim.setColor(cc.color(228, 234, 246));
-            dim.setOpacity(130);
-            dim.setPosition(0, -Math.round(TH * 0.23));
-            host.addChild(dim, 2);
+        } else {
+            var mark = unlocked ? RMAssets.loose('rm_map_tick', TW * 0.36)
+                                : RMAssets.loose('rm_map_lock', TW * 0.33);
+            mark.setPosition(0, -Math.round(TW * (unlocked ? 0.15 : 0.13)));
+            host.addChild(mark, 2);
         }
 
-        // Ô đang chơi tới phập phồng nhẹ. cc.Action lặp, KHÔNG phải vẽ lại mỗi
-        // khung — vẽ lại mỗi khung là con bug SIGSEGV đã trả giá ở game khác.
-        if (isPick && unlocked) {
-            host.runAction(cc.repeatForever(cc.sequence(
-                cc.scaleTo(0.55, 1.05), cc.scaleTo(0.55, 1.0))));
+        if (bonus) {
+            // Đè hẳn lên góc thùng (che con ốc góc) cho đọc ra là huy hiệu, không lẫn
+            // vào vân gỗ như khi nằm gọn trong lòng thùng.
+            var coin = RMAssets.coin(Math.round(TW * 0.30));
+            if (coin) { coin.setPosition(Math.round(TW * 0.42), Math.round(TW * 0.40)); host.addChild(coin, 3); }
         }
 
         host.__level = n;
         host.__unlocked = unlocked;
+
+        // Ô đang tới phập phồng nhẹ (cc.Action lặp, KHÔNG vẽ lại mỗi khung — vẽ lại
+        // mỗi khung là con bug SIGSEGV đã trả giá ở game khác). Lúc mở bảng thì bung
+        // trước (rmPopIn), bung xong mới phập phồng: hai nhịp cùng đổi cỡ một node.
+        var pulse = isPick ? function () {
+            host.runAction(cc.repeatForever(cc.sequence(
+                cc.scaleTo(0.55, 1.05), cc.scaleTo(0.55, 1.0))));
+        } : null;
+        if (delay >= 0) rmPopIn(host, delay, 1, pulse);
+        else if (pulse) pulse();
         return host;
     },
 
     // ── hai dải che ─────────────────────────────────────────────────────
 
+    /**
+     * Thanh trên SELECT LEVEL + nút X đỏ bên PHẢI, thanh dưới "TAP A LEVEL TO PLAY"
+     * (mockup kiểu 2). Hai thanh rộng hơn màn 20 điểm: đầu bo của ảnh thò ra ngoài,
+     * không để lại góc trong suốt mà hàng thùng trôi phía sau lọt qua.
+     */
     _buildBars: function () {
-        this._topStrip = RMAssets.bar(this._W, RM_MAP_TOPBAR, false);
-        this.addChild(this._topStrip, 5);
+        var BW = this._W + 20;
+        // Hai NHÓM (z 5, trên lưới z 1) đứng ở (0, 0): _placeBars đặt chỗ con trong
+        // nhóm, _enterFx trượt cả nhóm. _tapAt đọc chỗ nút X trong nhóm = chỗ cuối.
+        this._topGrp = new cc.Node();
+        this.addChild(this._topGrp, 5);
+        this._botGrp = new cc.Node();
+        this.addChild(this._botGrp, 5);
 
-        this._botStrip = RMAssets.bar(this._W, RM_MAP_BOTBAR, true);
-        this.addChild(this._botStrip, 5);
+        this._topStrip = RMAssets.loose('rm_map_bar_top', BW);
+        this._topStrip.setAnchorPoint(cc.p(0.5, 0));
+        this._topGrp.addChild(this._topStrip, 0);
 
-        this._title = rmOutlineText('SELECT LEVEL', 22,
-            cc.color(255, 255, 255), cc.color(20, 52, 104));
-        this.addChild(this._title, 6);
+        this._botStrip = RMAssets.loose('rm_map_bar_bot', BW);
+        this._botStrip.setAnchorPoint(cc.p(0.5, 0));
+        this._botGrp.addChild(this._botStrip, 0);
 
-        // Nút đóng: đĩa đỏ gốc + chữ X. Bộ art không có ảnh dấu nhân nào, mà vẽ
-        // tay hai gạch chéo bằng DrawNode thì lại là hình tự chế — chữ X của đúng
-        // font game đọc rõ hơn và không phá luật "chỉ dùng resource gốc".
-        this._closeBtn = new cc.Node();
-        var disc = RMAssets.loose('rm_btn_red', 44);
-        if (disc) this._closeBtn.addChild(disc, 0);
-        var x = rmOutlineText('X', 20, cc.color(255, 255, 255), cc.color(112, 20, 20));
-        x.setPosition(0, 1);
-        this._closeBtn.addChild(x, 1);
-        this.addChild(this._closeBtn, 6);
+        this._title = rmOutlineText('SELECT LEVEL', 24,
+            cc.color(255, 255, 255), cc.color(24, 74, 16));
+        this._topGrp.addChild(this._title, 1);
 
-        this._hint = new cc.LabelTTF('TAP A LEVEL TO PLAY', RM_FONT, 15);
-        this._hint.setColor(cc.color(255, 238, 170));
-        this.addChild(this._hint, 6);
+        this._closeBtn = RMAssets.loose('rm_map_close', 46);
+        this._topGrp.addChild(this._closeBtn, 1);
+
+        this._hint = new cc.LabelTTF('TAP A LEVEL TO PLAY', RM_FONT, 17);
+        this._hint.setColor(cc.color(255, 255, 255));
+        this._botGrp.addChild(this._hint, 1);
 
         this._placeBars();
     },
 
     _placeBars: function () {
         var W = this._W, top = this._H - this._bannerH;
-        // Gốc toạ độ của bar() là MÉP DƯỚI thanh; bản lật (flip) thì là mép TRÊN.
-        this._topStrip.setPosition(W / 2, top - RM_MAP_TOPBAR);
-        this._botStrip.setPosition(W / 2, RM_MAP_BOTBAR);
+        if (this._bg) this._fitBg();
+        var th = this._topStrip.getContentSize().height * this._topStrip.getScale();
+        // Thanh trên: mép dưới (nẹp gỗ) nằm đúng ở top - TOPBAR; phần dư nhô lên
+        // sát banner.
+        this._topStrip.setPosition(W / 2, top - th);
+        this._botStrip.setPosition(W / 2, 0);
 
-        this._title.setPosition(W / 2, top - RM_MAP_TOPBAR / 2);
-        this._closeBtn.setPosition(38, top - RM_MAP_TOPBAR / 2);
-        this._hint.setPosition(W / 2, RM_MAP_BOTBAR / 2);
+        // Chữ ở giữa phần XANH (nẹp gỗ ăn 22% đáy thanh trên, 16% đỉnh thanh dưới).
+        this._title.setPosition(W / 2, top - th * 0.44);
+        this._closeBtn.setPosition(W - 32, top - th * 0.44);
+        this._hint.setPosition(W / 2, RM_MAP_BOTBAR * 0.44);
     },
 
     // ── chạm ────────────────────────────────────────────────────────────
@@ -924,6 +892,7 @@ var RoyalMatchMap = cc.Layer.extend({
      */
     _denyTile: function (nd) {
         nd.stopAllActions();
+        nd.setScale(1);                 // thùng đang bung dở (rmPopIn để cỡ 0 lúc chờ)
         nd.setPosition(nd.__cx, 0);
         nd.runAction(cc.sequence(
             cc.moveBy(0.05, cc.p(7, 0)),  cc.moveBy(0.05, cc.p(-14, 0)),

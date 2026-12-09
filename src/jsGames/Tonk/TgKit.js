@@ -3279,7 +3279,9 @@ TgKit.SPEC_T_CARD  = 0.90;
 TgKit.SPEC_T_GAP   = 0.075;   // moi la cach nhau ngan nay khi lat
 TgKit.DEAL_LEAD = 0.55;   // noc no ra roi dung ngan nay moi chia
 TgKit.DEAL_MAX  = 3.0;    // 28/09: tran ca vong chia (bot nay bay DU la -> Hearts/Spades 52 la)
-TgKit.SUPPORT_COINS    = 300;     // tien ho tro (x2 qua video)
+// 05/11/2026 (anh chot 300 -> 100 khi von khoi diem con 100): = von khoi diem, du vao lai ban RE NHAT moi game (Tonk /
+// Tongits / Pusoy Dos / Gin 25 ... Spades 1 diem 100); econ-sim: ngay het tien TB 1,8 % -> 4,1 % (nang nhat Poker / Spades)
+TgKit.SUPPORT_COINS    = 100;     // tien ho tro (x2 qua video)
 TgKit.AD_EVERY_HANDS   = 2;       // interstitial moi 2 van...
 TgKit.AD_HAND_FLOOR_MS = 60000;   // ...va cach nhau it nhat 60 s
 TgKit.MM_MIN = 2.2;               // ghep tran gia: quay 2,2-4 s (14/09: lau hon cho kip thay)
@@ -4831,6 +4833,91 @@ TgLobby.prototype._supportPopup = function () {
 };
 
 /**
+ * 10/11 (anh hoi "ko du tien an PLAY chi bao ko du hoac tu hien daily", chon phuong an 1): PLAY thieu xu -> popup NOT ENOUGH
+ * COINS do SKIN ve (TgLobby._noCoinPopup(o)); thanh muc cuoc o sanh GIU NGUYEN (anh bo khoa "MIN n"). Ham nay chi TINH,
+ * muc dang chon lay tu cfg.stake.get() (chi so trong `choices`, giong 8 game):
+ *   o.need  = cur x per (xu toi thieu cua ban dang chon), o.have = vi, o.short = need - have, o.cur / o.per
+ *   o.cheaper = muc cuoc LON NHAT re hon cur ma vi vua (null: khong co), o.cheaperNeed
+ *   o.way   = TgKit.coinWay() ('daily' | 'support' | 'video' | null); o.wait() = gio toi nua dem { s, txt '05:12:33' }
+ *   o.line  = dong goi y 'YOU NEED 80 MORE COINS' (null khi het duong: skin goi o.waitLine() moi giay - dem nguoc)
+ *   o.acts  = nut theo thu tu uu tien (acts[0] = nut chinh): { id: 'cheaper' | 'daily' | 'support' | 'video' | 'wait',
+ *             label, ad, run(x, y) } - skin DONG popup truoc roi goi run (video: x, y = tam nut, xu bay tu do). Popup daily /
+ *             ho tro CHI mo qua nut, khong tu bat nua (anh che "tu hien popup daily bonus").
+ */
+TgKit.noCoin = function (lobby, choices, per) {
+    var st = lobby.cfg.stake, ci = st ? st.get() : 0, cur = choices[ci], have = CardProfile.coins(), need = cur * per;
+    var cheaper = -1, i;
+    for (i = 0; i < choices.length; i++) {
+        if (choices[i] < cur && choices[i] * per <= have && (cheaper < 0 || choices[i] > choices[cheaper])) cheaper = i;
+    }
+    var way = TgKit.coinWay(), acts = [];
+    if (cheaper >= 0 && st) {
+        acts.push({ id: 'cheaper', label: 'PLAY ' + TgKit.commas(choices[cheaper] * per) + ' TABLE', run: function () {
+            st.set(cheaper);
+            lobby._syncStake();
+            lobby._sync();
+            lobby._play(false);
+        } });
+    }
+    // nut doi (co nut ban re hon) -> nhan gon 'DAILY BONUS' (dai ngang 'PLAY 100 TABLE'): 'CLAIM DAILY BONUS' trong nut nua
+    // khung bi ha co li ti (test 10/11); nut don van du chu
+    if (way === 'daily') acts.push({ id: 'daily', label: acts.length ? 'DAILY BONUS' : 'CLAIM DAILY BONUS', run: function () { lobby._dailyPopup(); } });
+    else if (way === 'support') acts.push({ id: 'support', label: 'GET FREE COINS', run: function () { lobby._supportPopup(); } });
+    else if (way === 'video') {
+        acts.push({ id: 'video', label: '+' + CardLobby.AD_REWARD + ' COINS', ad: true,
+                    run: function (x, y) { TgKit.noCoinVideo(lobby, x, y); } });
+    }
+    if (!acts.length) acts.push({ id: 'wait', label: 'CLOSE', run: function () {} });
+    var short = Math.max(0, need - have);
+    return {
+        cur: cur, per: per, need: need, have: have, short: short,
+        cheaper: cheaper < 0 ? null : choices[cheaper], cheaperNeed: cheaper < 0 ? 0 : choices[cheaper] * per,
+        way: way, acts: acts, wait: TgKit.untilMidnight,
+        // dong goi y duoi hai dong so (chu chung 8 skin): con duong lay xu -> thieu bao nhieu; het duong -> line = null,
+        // skin goi waitLine() moi giay (dem nguoc toi qua moi luc nua dem)
+        line: way ? 'YOU NEED ' + TgKit.commas(short) + (short === 1 ? ' MORE COIN' : ' MORE COINS') : null,
+        waitLine: function () { return 'NEW FREE COINS IN ' + TgKit.untilMidnight().txt; }
+    };
+};
+
+/**
+ * Nut video cua popup NOT ENOUGH COINS: nhu _tapVideo (+AD_REWARD, tinh vao AD_MAX_DAY luot sanh) nhung xu TO bay tu nut
+ * (x, y) vao vi, ha canh xong PLAY lai luon - du xu thi vao ban, chua du thi popup hien lai voi so moi.
+ */
+TgKit.noCoinVideo = function (lobby, x, y) {
+    var max = lobby._adMaxDay ? lobby._adMaxDay() : CardLobby.AD_MAX_DAY;
+    if (lobby._adUsedToday() >= max) { lobby.toast('BACK TOMORROW'); return; }
+    CardAds.reward('card_lobby', function (ok) {
+        if (!ok) { if (!TonkUi.gone(lobby)) lobby.toast('NO VIDEO RIGHT NOW'); return; }
+        CardProfile.addCoins(CardLobby.AD_REWARD);
+        lobby._noteAdUsed();
+        CardProfile.flush();
+        if (TonkUi.gone(lobby)) return;
+        lobby._flyCoins(x === undefined ? lobby.W / 2 : x, y === undefined ? lobby.H / 2 : y, 6, function () {
+            lobby._sync();
+            if (!TonkUi.gone(lobby)) lobby._play(false);
+        });
+    });
+};
+
+/** Gio con lai toi nua dem gio may (CardProfile.today doi ngay luc do): { s, txt: '05:12:33' }. */
+TgKit.untilMidnight = function () {
+    var d = new Date(), n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0);
+    var s = Math.max(0, Math.ceil((n.getTime() - d.getTime()) / 1000));
+    var two = function (v) { return (v < 10 ? '0' : '') + v; };
+    return { s: s, txt: two(Math.floor(s / 3600)) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60) };
+};
+
+/** 1234567 -> '1,234,567'. */
+TgKit.commas = function (n) {
+    var s = '' + Math.round(n), neg = s.charAt(0) === '-';
+    if (neg) s = s.substring(1);
+    var out = '';
+    while (s.length > 3) { out = ',' + s.substring(s.length - 3) + out; s = s.substring(0, s.length - 3); }
+    return (neg ? '-' : '') + s + out;
+};
+
+/**
  * 02/10 (play test vong 2 #B): PLAY ma vi khong du muc ban dang chon (sanh Gin
  * / Hearts / Spades chan ngay o sanh). Ban RE NHAT con vua thi moi khuyen doi
  * ban; khong thi mo thang duong ra con lai (diem danh / ho tro pha san) hoac
@@ -4839,6 +4926,8 @@ TgLobby.prototype._supportPopup = function () {
  * `choices` = cac muc cuoc cua sanh, `per` = so lan muc cuoc phai co trong vi.
  */
 TgLobby.prototype._notEnough = function (choices, per) {
+    // 10/11: skin co popup NOT ENOUGH COINS (so can / so co + nut hanh dong) thi dua het cho skin ve
+    if (this._noCoinPopup && this.cfg.stake) { this._noCoinPopup(TgKit.noCoin(this, choices, per)); return; }
     var cheapest = Math.min.apply(null, choices) * per;
     if (CardProfile.coins() >= cheapest) { this.toast('NOT ENOUGH COINS - PICK A CHEAPER TABLE'); return; }
     var way = TgKit.coinWay();

@@ -27,7 +27,13 @@ var res = {
     // File này KHÔNG có trong APK cũ, nên nó phải được khai trong `portal.extra`
     // của cdn-parts.json thì máy đã cài mới nhận được — thiếu bước đó là nhãn tên
     // game trắng trơn trên máy thật.
-    FONT_MENU_NAME: "res/fonts/font_menu.ttf"
+    FONT_MENU_NAME: "res/fonts/font_menu.ttf",
+
+    // Menu DỌC (GUIsPortrait.js, chỉ bản GameUtils.PORTRAIT_PORTAL): Rubik Bold, giấy
+    // phép OFL (res/fonts/OFL-Rubik.txt), cắt còn Latin ~39 KB. Chữ hoa 0,70 em, tâm
+    // hộp gần trùng tâm chữ - không cần bù kiểu setOpticalCenter. Khai trong
+    // portal.extra của cdn-parts.json như font_menu.ttf.
+    FONT_PORTRAIT: "res/fonts/font_rubik.ttf"
 };
 
 /**
@@ -73,6 +79,10 @@ UIUtils.FONT_OPTICAL_RATIO = 0.2;
 // đây là có thể gọi trúng lúc lớp kia chưa tồn tại. Nay cả ba cùng nằm trong
 // jsList, nạp một lượt trước khi splash chạy — hết khoảng trống để canh.
 UIUtils.showForceUpdate = function(forceUpdateContent, forceUpdateUrl){
+    // iOS (P2 08/12): link App Store riêng (forceUpdateUrlIOS / appStoreIdIOS) thay link
+    // Google Play. Android không vào dòng này.
+    if (cc.sys.os === cc.sys.OS_IOS && typeof JsonRemoteConfig !== "undefined")
+        forceUpdateUrl = JsonRemoteConfig.getInstance().getForceUpdateUrlForIOS(forceUpdateUrl);
     var isRemovedAds = MyGameAds.getInstance().isRemovedAds();
     if ((!isRemovedAds) && (!gv.guiMgr.getGuiById(GuiId.POPUP_FORCE_UPDATE)))
         gv.guiMgr.addGui(new PopupForceUpdate(forceUpdateContent, forceUpdateUrl), GuiId.POPUP_FORCE_UPDATE, LayerId.LAYER_POPUP);

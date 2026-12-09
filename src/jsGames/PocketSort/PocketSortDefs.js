@@ -2073,18 +2073,41 @@ var PS2_BAR_H_MIN  = 66;
 // GỖ quanh nó — vách dọc mỏng một nửa, vách ngang mỏng bốn lần, viền bàn mỏng gần một
 // nửa. Ô chen sát nhau thì mắt đọc coin ra to, y như chữ dày lên khi bóp giãn dòng.
 // Chữa bằng cách thu coin lại là chữa sai chỗ; phải nới gỗ ra.
-var PS2_CELL_K   = 0.1192;      // lòng ô / bề ngang màn  (148 / 1242)
-var PS2_GAP_K    = 0.35;        // vách gỗ DỌC / lòng ô   (52 / 148)
-var PS2_GAPY_K   = 0.61;        // vách gỗ NGANG / lòng ô (91 / 148)
-var PS2_INSETX_K = 0.56;        // viền gỗ trái/phải / lòng ô (83 / 148)
-var PS2_INSETY_K = 0.45;        // viền gỗ trên/dưới / lòng ô
+//
+// ══ RESKIN BABY DRAGON BANQUET (03/11/2026) — BỘ SỐ ĐO LẠI TRÊN MOCKUP ĐÃ DUYỆT ═════════
+//
+// Anh chốt chủ đề 30 và duyệt bộ mockup ("Ok hết nhé"). Bàn giờ là khung bàn tính đỏ-vàng
+// (ảnh bd/board), không còn tấm gỗ, nên bộ số trên (đo vân gỗ bản gốc) thôi áp dụng. Đo
+// trên mockup t30 (màn 864 px ngang = 500 đv, 1 đv = 1,728 px mockup):
+//     lòng ô rộng      108 px = 62,5 đv  -> CELL_K 0,125
+//     vách dọc          25 px = 0,23 lòng ô
+//     vách ngang        ~26 px = 0,24 lòng ô
+//     khung trái/phải   68 px (mép ngoài vàng -> mép ô) = 0,63 lòng ô
+//     khung trên/dưới  ~55 px = 0,50 lòng ô
+// "Bàn" (boardX..boardW) giờ là HÌNH CHỮ NHẬT VÀNH VÀNG NGOÀI CÙNG của khung, không phải
+// tấm gỗ. Với bộ số này khung ra 444 x 533 đv ở màn 500x889 — mockup 446 x 537.
+// Ba hàng ô CAO BẰNG NHAU (mỗi ô đúng 10 đồng); Codex vẽ ba hàng cao khác nhau trong
+// mockup, chỗ đó là luật chơi thắng hình vẽ.
+// 04/11 (khung bd/board vẽ lại theo mockup t30, vành mảnh): đo thẳng mockup — vành vàng ngoài
+// x 34,5..466 / y 195..727 (431 x 532 đv), ô 62,5 đv, vách dọc 14, khung trái/phải 31,
+// trên 30 / dưới 27. Ra bàn 431 x 533 ở màn 500x889.
+var PS2_CELL_K   = 0.125;       // lòng ô / bề ngang màn
+var PS2_GAP_K    = 0.225;       // vách DỌC / lòng ô
+var PS2_GAPY_K   = 0.224;       // vách NGANG / lòng ô
+var PS2_INSETX_K = 0.47;        // khung trái/phải / lòng ô
+var PS2_INSETY_K = 0.46;        // khung trên/dưới / lòng ô
 var PS2_COIN_K   = 0.96;        // đường kính coin / lòng ô — coin lấp gần kín rãnh
 // 2,55 = 378 / 148 đo thẳng trên ảnh gốc. Bản cũ kéo lên 2,70 để nhét trọn mười viên vào
 // TRONG rãnh; ảnh gốc cho thấy giả thiết đó sai — chồng mười viên CỐ Ý thò lên khỏi
 // miệng rãnh, và vách ngang dày 0,61 lòng ô chính là chỗ chừa cho nó thò. Cứ ép nhét vừa
 // thì bước chồng bị kẹp xuống 0,17 đường kính, chồng coin dồn lại thành cái bánh dày —
 // đúng thứ chủ dự án chê "xếp chưa đẹp".
-var PS2_CELL_AR  = 2.55;
+// Reskin: 2,37 — lòng ô cao trung bình 148 đv trên mockup / 62,5 đv rộng.
+var PS2_CELL_AR  = 2.37;
+// Màn dài hơn 9:16 (20:9 -> 500x1111): lòng ô CAO THÊM tới tỉ lệ này cho bàn lấp dải trống
+// thay vì để hai vệt trống ~110 đv trên/dưới bàn (anh: bàn phải to theo màn). Ba hàng vẫn
+// cao bằng nhau; bước chồng vẫn do trần hình học (viên thứ PS_CAP nằm gọn trong ô) quyết.
+var PS2_CELL_AR_MAX = 3.2;
 // ps_coin3d_*.png là đồng NGHIÊNG 122 x 104 (rộng hơn cao), trích từ SmallCoin*.png của
 // bản gốc. Bộ cũ 74 x 78 là đồng nhìn thẳng, cao hơn rộng — đảo tỉ lệ ở đây mà quên thì
 // đồng bị kéo dẹt theo chiều đứng và vành khía biến thành một vệt.
@@ -2092,13 +2115,19 @@ var PS2_CELL_AR  = 2.55;
 // Bản gốc dày 0,767 đường kính, ảnh của mình 0,852. Giữ nguyên tỉ lệ ẢNH chứ không ép
 // về 0,767: bản gốc dựng coin bằng mesh 3D nên góc nhìn dốc hơn, ép ảnh 2D theo là bóp
 // dẹt vành khía — mất đúng cái chi tiết làm chồng coin đếm được.
-var PS2_COIN_AR  = 104 / 122;
+//
+// Reskin: đồng ngọc rồng nhìn gần như chính diện (bd/coin_N), tỉ lệ đo trên ảnh cắt.
+var PS2_COIN_AR  = 132 / 128;    // bd/coin_N 128 x 130..133
 var PS2_STEP_K   = 0.25;        // bước chồng / đường kính — số đo (36/143) trùng CoinsStep
 // TÂM viên đỉnh nằm dưới miệng rãnh 5% chiều cao ô. Vì coin cao 0,82 lòng ô mà 5% của
 // 2,55 chỉ là 0,13, nên nửa trên của viên đỉnh THÒ RA NGOÀI miệng rãnh — đúng ảnh gốc,
 // nơi chồng nào cũng nhô lên khỏi đầu rãnh. Hệ quả: `lip` tính ra là số ÂM, đừng "sửa"
 // nó về dương.
-var PS2_LIP_K    = 0.05;
+//
+// Reskin: ĐẢO LẠI. Mockup đã duyệt cho chồng ngọc treo TRONG lòng ô, mép trên viên đỉnh
+// thấp hơn miệng ô ~16 đv (thấy rõ đầu thanh vàng phía trên), cả mười viên nằm gọn trong
+// ô. 0,235 cho `lip` ≈ +9 đv; bước chồng tự kẹp xuống ~0,15 đường kính (mockup ~0,17).
+var PS2_LIP_K    = 0.235;
 
 // ─── Cảm giác: chép thẳng LookAndFeel của bản gốc ────────────────────────────
 //
@@ -2295,7 +2324,19 @@ function psLayout2(W, H, rows, botY) {
     var coinD = Math.round(cellW * PS2_COIN_K);
     var coinH = Math.round(coinD * PS2_COIN_AR);
     // ÂM là đúng — xem chú thích PS2_LIP_K. Viên đỉnh nhô lên khỏi miệng rãnh.
+    // Tính theo lòng ô GỐC (trước khi nới cao ở màn dài) để viên đỉnh luôn cách miệng ô
+    // đúng như mockup; phần ô cao thêm chỉ là chỗ trống dưới đáy chồng.
     var lip   = Math.round(cellH * PS2_LIP_K - coinH / 2);
+
+    // Màn dài: nới chiều cao ô cho bàn ăn bớt dải trống (xem PS2_CELL_AR_MAX). Chừa lại
+    // 24 đv — đúng phần thừa ở màn 9:16 (500x889), nơi nút DROP nở + bàn nhích lên như
+    // mockup t30 — nên màn 9:16 và ngắn hơn không đổi gì.
+    var spare0 = bandH - (cellH * rows + gapY * (rows - 1) + insetY * 2) - 24;
+    if (spare0 > rows) {
+        var grow = Math.min(Math.round(cellW * (PS2_CELL_AR_MAX - PS2_CELL_AR)),
+                            Math.floor(spare0 / rows));
+        if (grow > 0) cellH += grow;
+    }
 
     // Bước xếp chồng bám thẳng số của bản gốc (0,25 đường kính) chứ không chia đều ô.
     // Trần dưới đây nới hẳn so với bản cũ: bản cũ bắt CẢ mười viên nằm gọn trong rãnh
@@ -2395,7 +2436,8 @@ function psLayout2(W, H, rows, botY) {
 // Tâm vùng vàng trong ảnh ở (82; 60) trong khi tâm ảnh ở (82,5; 64,5) — lệch lên 4,5 px
 // ảnh, tức ~3,6 px màn ở khổ 176. Nên tâm ẢNH phải đặt thấp hơn tâm vùng vàng chừng
 // 0,02·h: 0,6023 - 0,020 = 0,582.
-var PS2_DROP_AR      = 2.341;   // 412/176 — tỉ lệ nút gốc, HỘP NÚT bị khoá theo số này
+// Reskin: nút DROP là ảnh bd/drop 460x182 (đã gồm chữ + cụm đồng) -> khoá theo tỉ lệ ảnh này.
+var PS2_DROP_AR      = 2.527;   // 460/182 — HỘP NÚT bị khoá theo số này
 var PS2_DROP_CAP     = 68;      // 9-slice: bề rộng MỘT đầu trên ảnh 142 px (dải phẳng 62..78)
 var PS2_DROP_COIN_H  = 0.585;   // chiều cao ẢNH cụm hai đồng / chiều cao nút
 var PS2_DROP_COIN_AR = 1.279;   // 165/129 — tỉ lệ ps_coins_dbl.png
@@ -2517,7 +2559,7 @@ if (typeof module !== 'undefined' && module.exports) {
         PS2_BOUND_LOW: PS2_BOUND_LOW, PS2_BOUND_HIGH: PS2_BOUND_HIGH,
         ps2NewGame: ps2NewGame, ps2Drop: ps2Drop, ps2CanDrop: ps2CanDrop,
         ps2TutorialSeed: ps2TutorialSeed,
-        ps2Move: ps2Move, PS_MAX_TIER: PS_MAX_TIER, PS_CAP: PS_CAP,
+        ps2Move: ps2Move, PS_MAX_TIER: PS_MAX_TIER,
         ps2Merges: ps2Merges, ps2LevelUp: ps2LevelUp,
         ps2BuySlot: ps2BuySlot, ps2RentSlot: ps2RentSlot,
         ps2RentLeft: ps2RentLeft, ps2ExpireRent: ps2ExpireRent,

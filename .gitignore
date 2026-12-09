@@ -5,6 +5,9 @@ dist/
 bin/
 gen/
 obj/
+# res/**/obj/ là ẢNH GAME (Pandoku: biểu tượng mạng et_fish_full), không phải build output: mẫu obj/ ở trên từng nuốt
+# nó -> bản đẩy từ checkout không có file -> live v33 thiếu ảnh (17/11/2026).
+!res/**/obj/
 captures/
 # KHÔNG dùng mẫu trần "classes/": git trên Windows không phân biệt hoa thường nên nó
 # nuốt luôn thư mục mã nguồn frameworks/runtime-src/Classes/, khiến AppDelegate.cpp

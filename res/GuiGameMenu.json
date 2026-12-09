@@ -684,16 +684,6 @@
               "G": 65,
               "B": 70
             },
-            "PressedFileData": {
-              "Type": "Normal",
-              "Path": "start/btnSearch.png",
-              "Plist": ""
-            },
-            "NormalFileData": {
-              "Type": "Normal",
-              "Path": "start/btnSearch.png",
-              "Plist": ""
-            },
             "Scale9OriginX": 15,
             "Scale9OriginY": 11,
             "Scale9Width": 220,
@@ -1236,7 +1226,6 @@
       },
       "UsedResources": [
         "fonts/font_ui.ttf",
-        "start/btnSearch.png",
         "start/icon_no_ads.png"
       ],
       "ctype": "GameFileData"

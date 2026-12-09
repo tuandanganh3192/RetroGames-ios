@@ -12,7 +12,14 @@
 var GalaxyWingGameScene = cc.Scene.extend({
     onEnter: function () {
         this._super();
+        GalaxyWingSoundEngine.sceneEnter();
         this.addChild(new GalaxyWingLobby(this));
+    },
+
+    // ra danh sách game (không còn cảnh Galaxy Wing nào) thì engine tắt nhạc, xem sceneExit
+    onExit: function () {
+        GalaxyWingSoundEngine.sceneExit();
+        this._super();
     },
 
     /**

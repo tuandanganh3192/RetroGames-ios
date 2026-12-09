@@ -116,6 +116,27 @@ function gwStartStage(picked) {
 var GW_FONT_TITLE = 'res/GalaxyWing/gw_font_title.ttf';
 var GW_FONT       = 'res/GalaxyWing/gw_font.ttf';
 
+// Reskin 03/11 (sảnh mockup 6 + HUD mockup hud_1): hai font OFL, giấy phép đi kèm
+// res/GalaxyWing/OFL-*.txt, chọn bằng cách so chữ số / chữ hoa với mockup:
+//   GL_FONT_NUM  Russo One — số, chữ trên nút / chip, HUD
+//   GL_FONT_TXT  Saira Bold độ rộng 87,5 — nhãn, dòng chú thích
+// Cỡ chữ tính từ CHIỀU CAO CHỮ HOA đo trên mockup chia tỉ lệ chữ hoa của font (GL_CAP).
+var GL_FONT_NUM = 'res/GalaxyWing/gw_font_num.ttf';
+var GL_FONT_TXT = 'res/GalaxyWing/gw_font_txt.ttf';
+var GL_CAP = {};                     // cao chữ HOA / cỡ font của từng font
+GL_CAP[GL_FONT_NUM] = 0.700;
+GL_CAP[GL_FONT_TXT] = 0.688;
+
+/** 48920 -> "48,920" (ví, BEST, điểm trong trận như mockup). */
+function gwFmtNum(n) {
+    var s = '' + Math.max(0, Math.floor(n || 0)), out = '';
+    while (s.length > 3) {
+        out = ',' + s.slice(-3) + out;
+        s = s.slice(0, -3);
+    }
+    return s + out;
+}
+
 // ── Phóng to MỌI object thêm 20% (#515) ─────────────────────────────
 //
 // Chủ dự án yêu cầu "tất cả object trong ván" to thêm 20%: tàu mình, tàu địch,
@@ -926,8 +947,78 @@ var GW_BOSS_DEFS = [
     { name: 'SCYTHE WARDEN',  role: 'boss_7', w: 185, color: [160, 210, 90], sig: 'clawThrow',
       speed: 58, phases: [['claws'], ['claws', 'laser'], ['claws', 'laser', 'aimed']] },
     { name: 'TITAN WING',     role: 'boss_8', w: 215, color: [70, 190, 130], sig: 'homingOrbs',
-      speed: 50, phases: [['ring', 'minions'], ['ring', 'minions', 'laser'], ['ring', 'spiral', 'laser', 'aimed']] }
+      speed: 50, phases: [['ring', 'minions'], ['ring', 'minions', 'laser'], ['ring', 'spiral', 'laser', 'aimed']] },
+
+    // ── 22 boss vẽ mới (Codex, 03/11) — chủ dự án: "vẽ thêm boss ... để tránh trùng" ──
+    // Ảnh MỘT KHUNG mặt quay xuống (không cần down), nhịp sống bằng _breathe như boss
+    // khổng lồ (GWBoss._still). w tăng đều 160 -> 225 theo thứ tự gặp; bộ chiêu chọn theo
+    // DÁNG đọc từ ảnh như bảng khổng lồ: con có càng / tay / lưỡi hái mới được 'claws' +
+    // 'clawThrow', con có cánh được 'petalRain', con có nòng hai bên được 'spread'.
+    { name: 'CORAL HYDRA',       role: 'boss_9', w: 160, color: [70, 220, 200], sig: 'homingOrbs', still: true,
+      speed: 60, phases: [['spread'], ['spread', 'aimed'], ['spread', 'aimed', 'wave']] },
+    { name: 'HIVE QUEEN',        role: 'boss_10', w: 163, color: [235, 160, 50], sig: 'petalRain', still: true,
+      speed: 64, phases: [['minions'], ['minions', 'aimed'], ['minions', 'aimed', 'spread']] },
+    { name: 'NEBULA JELLY',      role: 'boss_11', w: 166, color: [190, 80, 235], sig: 'homingOrbs', still: true,
+      speed: 48, phases: [['ring'], ['ring', 'wave'], ['ring', 'wave', 'aimed']] },
+    { name: 'THORN BLOOM',       role: 'boss_12', w: 169, color: [235, 70, 110], sig: 'petalRain', still: true,
+      speed: 44, phases: [['spiral'], ['spiral', 'aimed'], ['spiral', 'aimed', 'ring']] },
+    { name: 'STORM MANTA',       role: 'boss_13', w: 172, color: [70, 180, 240], sig: 'beamCross', still: true,
+      speed: 70, phases: [['wave'], ['wave', 'laser'], ['wave', 'laser', 'aimed']] },
+    { name: 'CLOCKWORK OWL',     role: 'boss_14', w: 175, color: [235, 160, 80], sig: 'spiralBurst', still: true,
+      speed: 58, phases: [['aimed'], ['aimed', 'spiral'], ['aimed', 'spiral', 'ring']] },
+    { name: 'ABYSS ANGLER',      role: 'boss_15', w: 179, color: [60, 170, 240], sig: 'beamCross', still: true,
+      speed: 52, phases: [['aimed'], ['aimed', 'laser'], ['aimed', 'laser', 'wave']] },
+    { name: 'VENOM COBRA',       role: 'boss_16', w: 182, color: [190, 235, 40], sig: 'spiralBurst', still: true,
+      speed: 66, phases: [['wave'], ['wave', 'aimed'], ['wave', 'aimed', 'spread']] },
+    { name: 'OBSIDIAN SCORPION', role: 'boss_17', w: 185, color: [195, 80, 235], sig: 'clawThrow', still: true,
+      speed: 56, phases: [['claws'], ['claws', 'aimed'], ['claws', 'aimed', 'spread']] },
+    { name: 'AMETHYST GOLEM',    role: 'boss_18', w: 188, color: [220, 70, 235], sig: 'clawThrow', still: true,
+      speed: 46, phases: [['claws'], ['claws', 'ring'], ['claws', 'ring', 'spiral']] },
+    { name: 'BONE REAPER',       role: 'boss_19', w: 191, color: [200, 235, 90], sig: 'clawThrow', still: true,
+      speed: 62, phases: [['claws'], ['claws', 'laser'], ['claws', 'laser', 'aimed']] },
+    { name: 'PHANTOM LANTERN',   role: 'boss_20', w: 194, color: [70, 235, 170], sig: 'homingOrbs', still: true,
+      speed: 50, phases: [['wave'], ['wave', 'aimed'], ['wave', 'aimed', 'minions']] },
+    { name: 'SHARK DREADNOUGHT', role: 'boss_21', w: 197, color: [130, 175, 240], sig: 'homingOrbs', still: true,
+      speed: 58, phases: [['spread'], ['spread', 'minions'], ['spread', 'minions', 'laser', 'aimed']] },
+    { name: 'THUNDER RAM',       role: 'boss_22', w: 200, color: [240, 200, 60], sig: 'beamCross', still: true,
+      speed: 54, phases: [['aimed', 'laser'], ['aimed', 'laser', 'spread'], ['aimed', 'laser', 'spread', 'ring']] },
+    { name: 'QUASAR STAR',       role: 'boss_23', w: 203, color: [255, 150, 60], sig: 'spiralBurst', still: true,
+      speed: 48, phases: [['spiral'], ['spiral', 'ring'], ['spiral', 'ring', 'aimed', 'wave']] },
+    { name: 'PRISM CUBE',        role: 'boss_24', w: 206, color: [200, 170, 255], sig: 'spiralBurst', still: true,
+      speed: 42, phases: [['laser'], ['laser', 'ring'], ['laser', 'ring', 'spiral', 'aimed']] },
+    { name: 'JADE TORTOISE',     role: 'boss_25', w: 210, color: [90, 220, 140], sig: 'homingOrbs', still: true,
+      speed: 38, phases: [['spread', 'ring'], ['spread', 'ring', 'minions'], ['spread', 'ring', 'minions', 'aimed', 'laser']] },
+    { name: 'FROST MAMMOTH',     role: 'boss_26', w: 213, color: [110, 180, 240], sig: 'beamCross', still: true,
+      speed: 44, phases: [['ring', 'spread'], ['ring', 'spread', 'aimed'], ['ring', 'spread', 'aimed', 'laser', 'wave']] },
+    { name: 'GRAVITY WARDEN',    role: 'boss_27', w: 216, color: [215, 90, 235], sig: 'homingOrbs', still: true,
+      speed: 40, phases: [['ring', 'spiral'], ['ring', 'spiral', 'aimed'], ['ring', 'spiral', 'aimed', 'laser', 'minions']] },
+    { name: 'SANDSTORM SPHINX',  role: 'boss_28', w: 219, color: [235, 180, 95], sig: 'petalRain', still: true,
+      speed: 50, phases: [['spread', 'laser'], ['spread', 'laser', 'wave'], ['spread', 'laser', 'wave', 'aimed', 'ring']] },
+    { name: 'RONIN CARRIER',     role: 'boss_29', w: 222, color: [235, 90, 80], sig: 'beamCross', still: true,
+      speed: 46, phases: [['minions', 'laser'], ['minions', 'laser', 'spread'], ['minions', 'laser', 'spread', 'aimed', 'spiral']] },
+    { name: 'SOLAR PHOENIX',     role: 'boss_30', w: 225, color: [255, 110, 30], sig: 'petalRain', still: true,
+      speed: 56, phases: [['spread', 'wave'], ['spread', 'wave', 'spiral'], ['spread', 'wave', 'spiral', 'aimed', 'ring', 'laser']] }
 ];
+
+// Thứ tự boss thường theo MÀN BOSS THƯỜNG (5, 10, 15, 25, 30, 35, 45, ... 195 — 30 màn,
+// bỏ các màn chia hết 20 của boss khổng lồ): mỗi màn một con, không con nào lặp.
+//
+// Bản trước tra GW_BOSS_DEFS[gwCycle(stage)] nên tám con quay vòng suốt 30 màn boss,
+// và VOID EYE (4) với TITAN WING (8) KHÔNG BAO GIỜ ra: màn 4 mod 8 / 0 mod 8 mà chia
+// hết 5 thì chia hết 20, tức toàn là màn khổng lồ. Giữ nguyên sáu con đầu đúng như người
+// chơi vẫn gặp (màn 5 FROST ARBITER, 10 CRIMSON MAW, 15 SCYTHE WARDEN, 25 EMERALD MOTH,
+// 30 REACTOR HAWK, 35 SOLAR CORE), hai con bị bỏ sót vào màn 45 và 50, rồi 22 con mới.
+var GW_BOSS_SEQ = [5, 2, 7, 1, 6, 3, 4, 8,
+                   9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+                   20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+
+/** Màn boss thường thứ mấy (0 = màn 5). Màn không phải màn boss thì quy về màn boss liền trước. */
+function gwBossSlot(stage) {
+    stage = Math.max(1, Math.round(stage));
+    var n = Math.floor(stage / 20) * 3 + Math.floor((stage % 20) / 5) - 1;
+    var L = GW_BOSS_SEQ.length;
+    return ((Math.max(0, n) % L) + L) % L;
+}
 
 // ── Boss KHỔNG LỒ ───────────────────────────────────────────────────
 //
@@ -1030,7 +1121,7 @@ function gwIsGiantStage(stage) {
 function gwBossOf(stage) {
     stage = Math.max(1, Math.round(stage));
     if (gwIsGiantStage(stage)) return gwGiantOf(stage);
-    var a = GW_BOSS_DEFS[gwCycle(stage)];
+    var a = GW_BOSS_DEFS[GW_BOSS_SEQ[gwBossSlot(stage)]];
     return {
         name: a.name, role: a.role, w: a.w, color: a.color,
         speed: a.speed, phases: a.phases, sig: a.sig, giant: false,
@@ -1339,6 +1430,14 @@ var GW_ULT = {
     dmg:      5
 };
 
+// Hình chiêu ULT = khung sáng gốc (05/11 anh: "làm giống bản ban đầu"): 3 lớp dải ôm 4 mép (dày t điểm, alpha a lúc
+// nhịp đập đỉnh), màu col; chớp màu flashCol alpha flashA tắt dần trong flashT giây lúc bấm. Số y hệt DrawNode cũ.
+var GW_ULT_FX = {
+    col: [110, 225, 255],
+    layers: [{ t: 34, a: 46 }, { t: 18, a: 92 }, { t: 6, a: 210 }],
+    flashCol: [180, 245, 255], flashA: 120, flashT: 0.16
+};
+
 // ── Đạn ─────────────────────────────────────────────────────────────
 // TỐC ĐỘ giữ nguyên qua #515: phóng to là chuyện KÍCH THƯỚC, đụng vào tốc độ là
 // đổi luôn nhịp game và mọi con số cân bằng khác (khoảng cách né, thời gian
@@ -1603,6 +1702,19 @@ function gwRowStep(type) {
  *   diamond  - hàng chẵn chúc xuống, hàng lẻ vồng lên -> nhìn ra hình thoi
  */
 var GW_FORM_SHAPES = ['grid', 'chevron', 'arc', 'wave', 'stagger', 'split', 'diamond'];
+
+// Tên hiển thị của từng kiểu xếp, cho dòng phụ băng báo đợt (GameLayer._waveSub).
+// 'wave' KHÔNG gọi là "WAVE FORMATION": đứng ngay dưới chữ "WAVE 3/7" thì đọc ra
+// lặp chữ, nên lấy theo dáng uốn của nó.
+var GW_SHAPE_NAMES = {
+    grid:    'GRID FORMATION',
+    chevron: 'CHEVRON FORMATION',
+    arc:     'ARC FORMATION',
+    wave:    'SERPENT FORMATION',
+    stagger: 'STAGGERED RANKS',
+    split:   'SPLIT FORMATION',
+    diamond: 'DIAMOND FORMATION'
+};
 
 /**
  * Kiểu xếp cho (màn, đợt). Chốt theo công thức chứ không bốc thăm: cùng một

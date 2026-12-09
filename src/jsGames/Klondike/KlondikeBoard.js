@@ -34,7 +34,20 @@
  *     gần một thân lá vẫn ăn.
  */
 
-var KlondikeBoard = CardTable.extend({
+/*
+ * 06/11 (reskin KLONDIKE GOLD RUSH 1898): `KlondikeGold.board` (KlondikeGoldBoard.js) GHI DE ham cung ten o day VA ham
+ * cung ten cua CardTable (_buildFelt, _buildHud, confirmBox...); ban goc cua file nay giu lai duoi ten `_kg<ten>`
+ * (vd `_kg_winFlight`), ban goc CardTable goi qua `CardTable.prototype.<ten>.call(this)`. Khong co theme (ban live)
+ * thi game y nhu cu.
+ */
+var KlondikeBoard = CardTable.extend((function (o) {
+    var mix = (typeof KlondikeGold !== 'undefined' && KlondikeGold.board) ? KlondikeGold.board : {};
+    for (var k in mix) {
+        if (o[k] !== undefined) o['_kg' + k] = o[k];
+        o[k] = mix[k];
+    }
+    return o;
+})({
 
     /**
      * @param scene KlondikeGameScene — cần `backToLobby()`.
@@ -216,6 +229,7 @@ var KlondikeBoard = CardTable.extend({
         // Banner CHỈ trong ván, không ở sảnh (#333, #334). Neo DƯỚI vì mép trên
         // của khung dọc là nơi đặt bốn ô nền — xem ghi chú attachBanner ở CardAds.
         this.attachBanner('Klondike');
+        this.schedule(this._bannerKick, 2);
         // Đồng hồ đếm giây. Một nhịp/giây là đủ: nhãn chỉ hiện mm:ss, mà thưởng
         // thời gian tính bằng giây nguyên (§1.5).
         this.schedule(this._tick, 1);
@@ -225,6 +239,43 @@ var KlondikeBoard = CardTable.extend({
         this.unschedule(this._tick);
         this.detachBanner();
         this._super();
+    },
+
+    /**
+     * 09/11 (anh: "Trepeaks: chua update UI khi banner xuat hien trong ban choi ... check 1 loat cac game"). Cung loi TriPeaks:
+     * NEW DEAL di qua `KlondikeGameScene._swap` - gan ban MOI truoc (onEnter -> attachBanner -> showBanner) roi moi go ban CU
+     * (onExit -> CardAds.detachBanner -> hideBanner). hideBanner cua ban cu den SAU nen ca van moi MAT banner; con Java vua
+     * phat loadAd() trong showBanner da bi GONE ngay - luot nap ve trung luc view GONE do getHeight() = 0 -> mBannerHeightPx
+     * ket 0 -> lan sau banner hien (sanh -> PLAY) Java bao 0 du banner nam tren man -> de 4 nut duoi (harness shots_bnk0911.js
+     * bnk_new / bnk_stale; onBannerHeight / _relayout 0 loi ke ca node chet JSB). Ban -> ban chi go listener + nhip 1 s cua
+     * ban cu (CasualAds.detachBanner), KHONG hideBanner; ban -> sanh van ha banner nhu cu.
+     */
+    detachBanner: function () {
+        this.unschedule(this._bannerKick);
+        var sc = this.scene, nx = sc ? sc._content : null;
+        if (nx && nx !== this && (nx instanceof KlondikeBoard) &&
+            typeof CasualAds !== 'undefined' && CasualAds.detachBanner) {
+            CasualAds.detachBanner(this);
+            return;
+        }
+        CardTable.prototype.detachBanner.call(this);
+    },
+
+    /**
+     * 09/11 (anh: "sua luon di nhe" - lo hong con lai cua loi banner de day nut): Java co the NHO chieu cao banner = 0 trong
+     * khi banner dang nam tren man - luot nap QC trung dung luc view dang GONE (roi ban ve sanh dung luc dang nap):
+     * onAdLoaded do getHeight() = 0 nen khong ghi, va getBannerHeightPx() tra 0 toi luot nap trung ke tiep. Nhip 1 s cua
+     * CasualAds chi HOI Java (van 0) nen ban khong chua cho.
+     * Cu 2 s: man dang xin banner (`_bannerWanted`) ma JS van nhan 0 thi nho Java DO LAI view (MyGameAds.relayoutBanner -
+     * ham Java co tu c8343a4e cung luc getBannerHeightPx, dang dung sau xoay may): banner dang hien that -> do ra > 0 ->
+     * bao len JS -> onBannerHeight don ban; chua co QC thi view cao 0, khong doi gi. Da co chieu cao thi khong goi gi.
+     */
+    _bannerKick: function () {
+        if (typeof MyGameAds === 'undefined' || !MyGameAds.getInstance) return;
+        var ads = MyGameAds.getInstance();
+        if (!ads || !ads._bannerWanted || !ads._callBannerJava) return;
+        if (ads.getBannerHeight() > 0) return;
+        ads._callBannerJava('relayoutBanner', '()V');
     },
 
     /* ══ bố cục ═══════════════════════════════════════════════════════════ */
@@ -346,7 +397,7 @@ var KlondikeBoard = CardTable.extend({
         // 18/09 dot 2 (anh chot): "neu choi flip 3 thi o mo de rong hon, phu
         // hop 3 la". O bai o che do chia 3 xoe ba la sang phai, nen cai o ve
         // san phai dai bang ca ba - ve o mot than la thi hai la sau nam TRAN
-        // ra ngoai o, doc nhu bai bi roi. Khe cot so 2 de trong vua du 2 x 18.
+        // ra ngoai o, doc nhu bai bi roi. Khe cot so 2 de trong (09/11: 2 x 26, con 22 diem toi o nen).
         if (this.state.drawCount === 3) {
             var wx0 = this._slotX(D.LOC_WASTE) - D.CARD_W / 2;
             KlondikeBoard.roundRect(dn, wx0, this.topY - D.CARD_H / 2,
@@ -2066,7 +2117,7 @@ var KlondikeBoard = CardTable.extend({
             self._checkEnd();
         }, CardSprite.MOVE_DUR + 0.25);
     }
-});
+}));
 
 /* ── hằng số riêng của tầng hiển thị ─────────────────────────────────────── */
 
@@ -2157,7 +2208,10 @@ KlondikeBoard.btnIcon = function (dn, key, cx, cy, col) {
 // 18/09 dot 2: nhip giua HAI LA luc ban bai (truoc la nhip giua hai HANG).
 // 28 la x 0,04 = 1,1 giay cho ca thi ban - nhanh nhu may chia bai that.
 KlondikeBoard.DEAL_STEP = 0.04;
-KlondikeBoard.WASTE_FAN = 18;
+// 09/11 (anh thu may that: "o mode flip 3, slot dat 3 la de rong ra them 1 chut de 3 la do de sat vao nhau"): 18 -> 26.
+// Ba la xoe dai 66 + 2 x 26 = 118 diem: mep phai la tren cung o x 195, o nen dau tien bat dau o x 217 -> con khe 22
+// (cot so 2 hang tren de trong). Moi la duoi ho 26 diem = du ca chu so lan chat o goc, khong con dinh sat.
+KlondikeBoard.WASTE_FAN = 26;
 
 // Vượt ngần này điểm (tổng |dx|+|dy|) thì tính là KÉO, không tính là CHẠM. 10 là
 // độ rung tay bình thường khi gõ trên màn cảm ứng; để 4 thì mỗi cú chạm đều bị

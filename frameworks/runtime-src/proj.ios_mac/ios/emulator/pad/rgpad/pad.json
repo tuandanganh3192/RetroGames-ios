@@ -1,0 +1,9 @@
+{
+  "_comment": "Tay cam cam ung iOS (RGPadView) theo khuon chung Android/iOS (pad-redesign/demo_layout.py: phone() ngang, phone_portrait() doc). Doi hinh: thay kit_*.png / glyph_*.png cung ten (nen trong suot; glyph chu cai/tu phai cung mot ti le voi glyph_A vi co chu tinh theo chieu cao glyph_A). Doi do mo / do sang o day, khong sua code. kitInsetPx = le trong suot quanh bbox (px cua anh) de phan hinh dung co khuon.",
+  "pressedBrighten": 0.35,
+  "overGameAlpha": 0.7,
+  "pauseAlpha": 0.9,
+  "selectStartAlpha": 0.50,
+  "selectStartLabelAlpha": 0.80,
+  "kitInsetPx": { "dpad": 1.895, "round": 1.166, "pill": 1.418, "small": 1.0 }
+}

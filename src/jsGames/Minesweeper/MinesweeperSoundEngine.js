@@ -1,300 +1,232 @@
 /**
- * MinesweeperSoundEngine.js
- * Âm thanh tổng hợp cho Minesweeper — JSB (cc.audioEngine + WAV) + Web Audio fallback.
+ * MinesweeperSoundEngine.js — âm thanh Minesweeper (Hầm mỏ đào vàng): 10 tiếng + 1 bài nhạc ZPS Media (ElevenLabs,
+ * anh 01/11/2026), OGG trong res/Minesweeper/sound/ do tools/ms_sound.py dựng. Thay bộ tiếng 8-bit tự tổng hợp cũ (ghi
+ * WAV ra thư mục ghi được).
  *
- * Bổ sung so với phiên bản gốc:
- *  - chord     : tiếng "click đôi" khi mở chord, khác biệt với reveal thường
- *  - newbest   : fanfare kỷ lục mới, to hơn win thường
- *  - reveal0/1/2 : 3 biến thể reveal ở cao độ khác nhau xoay vòng.
- *    LÝ DO: reveal kêu vài lần mỗi giây trong suốt ván chơi. Nếu mọi lần
- *    đều y hệt nhau thì sau 30 giây tai bắt đầu khó chịu. Biến thể xoay
- *    vòng phá vỡ sự đơn điệu mà không làm mất nhận diện âm thanh.
- *    BẪY VAR SCOPE: sinh biến thể trong vòng lặp bằng var thì tất cả hàm
- *    sẽ đọc giá trị i cuối cùng → dùng hàm tạo _makeReveal(freq).
+ * Giữ từ bản cũ:
+ *  - reveal0/1/2 : MỘT tiếng đào nắn 3 cao độ, xoay vòng. LÝ DO: đào kêu vài lần mỗi giây suốt ván; mọi lần y hệt
+ *    nhau thì sau 30 giây tai bắt đầu khó chịu. Xoay vòng phá sự đơn điệu mà không mất nhận diện.
+ *  - chord : tiếng riêng (hai nhát cuốc gõ đá), khác đào thường — chord chỉ mở vài ô kề.
+ *  - newbest : to hơn win thường để người chơi nhận ra kỷ lục.
+ *
+ * Nhạc: một bài (m_cave, hang mỏ vàng — anh 05/11 chê bài banjo m_mine "không hợp theme mine") chạy suốt từ sảnh
+ * sang bàn chơi — vào cảnh thì phát, rời hẳn cảnh (MinesweeperGameScene.onExit) thì stopAll tắt nhạc + tiếng, nhả
+ * tiếng đã nạp. Lặp liền bằng hai bản hoà nhau ở chỗ nối (mục NHẠC NỀN LẶP LIỀN, chép bộ lặp Game2048SoundEngine).
  */
 var MinesweeperSound = (function () {
 
-    // ── CONFIG ────────────────────────────────────────────────
-    var SR       = 22050;
+    var DIR = 'res/Minesweeper/sound/';
+    var NAMES = ['reveal0', 'reveal1', 'reveal2', 'reveal_multi', 'chord', 'flag', 'unflag', 'explode', 'win',
+                 'newbest', 'gameover', 'click'];
+    var REVEALS = 3;
+    var MUSIC_VOL = 0.45;         // nhạc ElevenLabs to sát trần; game đố cần tập trung nên để thấp
     var isNative = !!(typeof cc !== 'undefined' && cc.sys && cc.sys.isNative);
+    var _inited = false, _revTurn = 0;
 
-    // ── WAV BUILDER ───────────────────────────────────────────
-    function _writeStr(view, offset, str) {
-        for (var i = 0; i < str.length; i++)
-            view.setUint8(offset + i, str.charCodeAt(i));
-    }
+    function _file(n) { return DIR + n + '.ogg'; }
 
-    function _toWAV(samples) {
-        var n   = samples.length;
-        var buf = new ArrayBuffer(44 + n * 2);
-        var v   = new DataView(buf);
-        _writeStr(v, 0,  'RIFF');
-        v.setUint32( 4,  36 + n * 2, true);
-        _writeStr(v, 8,  'WAVE');
-        _writeStr(v, 12, 'fmt ');
-        v.setUint32(16, 16,    true);
-        v.setUint16(20,  1,    true);   // PCM
-        v.setUint16(22,  1,    true);   // mono
-        v.setUint32(24, SR,    true);
-        v.setUint32(28, SR*2,  true);
-        v.setUint16(32,  2,    true);
-        v.setUint16(34, 16,    true);
-        _writeStr(v, 36, 'data');
-        v.setUint32(40, n * 2, true);
-        for (var i = 0; i < n; i++) {
-            var s = Math.max(-1, Math.min(1, samples[i]));
-            v.setInt16(44 + i * 2, Math.round(s * 32767), true);
-        }
-        return new Uint8Array(buf);
-    }
-
-    // ── SAMPLE PRIMITIVES ─────────────────────────────────────
-    function _sine(freq, dur, vol, env) {
-        var n  = Math.floor(SR * dur);
-        var s  = new Float32Array(n);
-        var dt = (2 * Math.PI * freq) / SR;
-        for (var i = 0; i < n; i++) {
-            s[i] = Math.sin(dt * i) * vol * (env ? (1 - i / n) : 1);
-        }
-        return s;
-    }
-
-    function _square(freq, dur, vol, env) {
-        var n      = Math.floor(SR * dur);
-        var s      = new Float32Array(n);
-        var period = SR / freq;
-        for (var i = 0; i < n; i++) {
-            var wave = (i % period < period * 0.5) ? vol : -vol;
-            s[i]     = wave * (env ? (1 - i / n) : 1);
-        }
-        return s;
-    }
-
-    function _sweep(f0, f1, dur, vol) {
-        var n = Math.floor(SR * dur);
-        var s = new Float32Array(n);
-        for (var i = 0; i < n; i++) {
-            var t      = i / n;
-            var freq   = f0 + (f1 - f0) * t;
-            var period = SR / freq;
-            s[i]       = ((i % period < period * 0.5) ? vol : -vol) * (1 - t * 0.5);
-        }
-        return s;
-    }
-
-    function _noise(dur, vol) {
-        var n = Math.floor(SR * dur);
-        var s = new Float32Array(n);
-        for (var i = 0; i < n; i++)
-            s[i] = (Math.random() * 2 - 1) * vol * (1 - i / n);
-        return s;
-    }
-
-    function _mix(a, b) {
-        var len = Math.max(a.length, b.length);
-        var out = new Float32Array(len);
-        for (var i = 0; i < len; i++) {
-            var va = (i < a.length) ? a[i] : 0;
-            var vb = (i < b.length) ? b[i] : 0;
-            out[i] = Math.max(-1, Math.min(1, va + vb));
-        }
-        return out;
-    }
-
-    function _concat(arrays) {
-        var total = 0;
-        for (var i = 0; i < arrays.length; i++) total += arrays[i].length;
-        var out = new Float32Array(total);
-        var off = 0;
-        for (var i = 0; i < arrays.length; i++) {
-            out.set(arrays[i], off);
-            off += arrays[i].length;
-        }
-        return out;
-    }
-
-    function _silence(dur) {
-        return new Float32Array(Math.floor(SR * dur));
-    }
-
-    // ── SOUND DEFINITIONS ─────────────────────────────────────
-    var _defs = {
-
-        // Cascade reveal: sweep 300→600 Hz
-        reveal_multi: function () {
-            return _sweep(300, 600, 0.20, 0.30);
-        },
-
-        // Cắm cờ: square 200 Hz thunk
-        flag: function () {
-            return _square(200, 0.10, 0.32, true);
-        },
-
-        // Bỏ cờ: square 150 Hz thấp hơn
-        unflag: function () {
-            return _square(150, 0.08, 0.28, true);
-        },
-
-        // Nổ mìn: noise burst + sine giảm
-        explode: function () {
-            return _mix(_noise(0.30, 0.55), _sweep(260, 60, 0.30, 0.30));
-        },
-
-        // Chord: click đôi nhanh, hai tone khác nhau để phân biệt với reveal đơn.
-        // Không dùng sweep vì sweep gợi ý "nhiều ô"; chord chỉ mở vài ô kề.
-        chord: function () {
-            return _concat([
-                _sine(600, 0.045, 0.26, true),
-                _silence(0.012),
-                _sine(760, 0.055, 0.26, true)
-            ]);
-        },
-
-        // Win thường: arpeggio 6 nốt lên
-        win: function () {
-            var notes = [523, 659, 784, 1047, 784, 1047];
-            var parts = [];
-            for (var i = 0; i < notes.length; i++) {
-                parts.push(_square(notes[i], 0.09, 0.28, true));
-                parts.push(_silence(0.015));
-            }
-            parts.push(_square(1047, 0.20, 0.25, true));
-            return _concat(parts);
-        },
-
-        // Kỷ lục mới: fanfare 8 nốt, to hơn win thường để người chơi nhận ra
-        newbest: function () {
-            var notes = [523, 659, 784, 988, 1047, 1175, 1319, 1568];
-            var parts = [];
-            for (var i = 0; i < notes.length; i++) {
-                parts.push(_square(notes[i], 0.07, 0.28, true));
-                parts.push(_silence(0.012));
-            }
-            parts.push(_square(1568, 0.28, 0.28, true));
-            return _concat(parts);
-        },
-
-        // Game over: nốt giảm
-        gameover: function () {
-            var notes = [494, 466, 440, 392, 370, 330];
-            var parts = [];
-            for (var i = 0; i < notes.length; i++) {
-                parts.push(_square(notes[i], 0.07, 0.28, true));
-                parts.push(_silence(0.015));
-            }
-            parts.push(_square(294, 0.25, 0.28, true));
-            return _concat(parts);
-        }
-    };
-
-    // 3 biến thể reveal ở tần số khác nhau (400/440/480 Hz).
-    // Dùng hàm tạo vì var không có block scope: nếu dùng vòng lặp trực tiếp
-    // thì tất cả ba hàm đóng bao sẽ đọc giá trị i cuối cùng (= 3) → ra tiếng y hệt.
-    function _makeReveal(freq) {
-        return function () {
-            return _sine(freq, 0.08, 0.28, true);
-        };
-    }
-    var REVEAL_FREQS = [400, 440, 480];
-    for (var ri = 0; ri < REVEAL_FREQS.length; ri++) {
-        _defs['reveal' + ri] = _makeReveal(REVEAL_FREQS[ri]);
-    }
-
-    // ── NATIVE (JSB) PATH ─────────────────────────────────────
-    var _paths = {};
-    var _ready = false;
-
-    function _initNative() {
-        var dir = jsb.fileUtils.getWritablePath() + 'minesweeper_sounds/';
-        try { jsb.fileUtils.createDirectory(dir); } catch (e) {}
-
-        var names = Object.keys(_defs);
-        for (var i = 0; i < names.length; i++) {
-            var name = names[i];
-            var path = dir + 'ms_' + name + '.wav';
-            if (!jsb.fileUtils.isFileExist(path)) {
-                try {
-                    var wavData = _toWAV(_defs[name]());
-                    jsb.fileUtils.writeDataToFile(wavData, path);
-                } catch (e) {
-                    cc.log('MinesweeperSound: failed to write ' + name + ': ' + e);
-                }
-            }
-            _paths[name] = path;
-            try { cc.audioEngine.preloadEffect(path); } catch (e) {}
-        }
-        _ready = true;
-        cc.log('MinesweeperSound: native ready, dir=' + dir);
-    }
-
-    function _playNative(name) {
-        if (!_ready || !_paths[name]) return;
-        try { cc.audioEngine.playEffect(_paths[name], false); } catch (e) {}
-    }
-
-    // ── BROWSER (Web Audio) FALLBACK ──────────────────────────
-    var _webCtx = null;
-
-    function _ensureWebCtx() {
-        if (_webCtx) return _webCtx;
+    function init() {
+        if (_inited) return;
+        _inited = true;
         try {
-            var AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) _webCtx = new AC();
-        } catch (e) {}
-        return _webCtx;
+            for (var i = 0; i < NAMES.length; i++) cc.audioEngine.preloadEffect(_file(NAMES[i]));
+        } catch (e) { cc.log('MinesweeperSound.init: ' + e); }
     }
 
-    function _playWeb(name) {
-        var ctx = _ensureWebCtx();
-        if (!ctx || !_defs[name]) return;
-        try {
-            var samples = _defs[name]();
-            var buf     = ctx.createBuffer(1, samples.length, SR);
-            buf.getChannelData(0).set(samples);
-            var src = ctx.createBufferSource();
-            var g   = ctx.createGain();
-            g.gain.value = 0.7;
-            src.buffer = buf;
-            src.connect(g);
-            g.connect(ctx.destination);
-            src.start(0);
-        } catch (e) {}
+    function _play(n) {
+        try { cc.audioEngine.playEffect(_file(n), false); } catch (e) { /* thiếu tiếng thì thôi */ }
     }
 
-    function _play(name) {
-        if (isNative) _playNative(name);
-        else          _playWeb(name);
-    }
+    // ── NHẠC NỀN LẶP LIỀN ───────────────────────────────────
+    /**
+     * Anh 02/11: "80s và phải loop mượt mà, không khựng ở đoạn loop". Chép bộ lặp Game2048SoundEngine (gốc
+     * RoyalMatchSound) + chốt resumeAll của GalaxyWingSoundEngine.
+     *
+     * m_cave.ogg = vòng M_LOOP giây (32 ô nhịp ở 96 BPM) + 1,5 s nhạc thật nối sau B (tools/ms_sound.py). Không dùng
+     * playMusic(.., true): trên Android đó là MediaPlayer.setLooping, hết file mới tua về 0 và giải mã lại, chỗ nối hở
+     * một quãng. Tự lặp bằng HAI bản cùng file:
+     *  1. bản đang phát `cur` còn M_PREP giây tới mốc M_LOOP: mở bản `nxt` âm lượng 0, cho chạy tới vị trí M_WARM
+     *     trong nhạc rồi dừng, nhớ vị trí p của nó;
+     *  2. cur tới M_LOOP + p - lat: resume nxt — hai bản phát cùng một chỗ trong nhạc (đuôi sau B giống đầu vòng A);
+     *     trong M_XF giây hạ cur, nâng nxt, xong thì stop cur, đổi vai;
+     *  3. lat = độ trễ resume, học dần + lưu theo máy (chung key mọi game casual: cùng đường âm thanh).
+     * ĐỪNG canh lại bằng pause / resume lần hai (trễ thêm 40-60 ms mỗi lần, Pie64 02/11).
+     * Không có jsb.AudioEngine (web / test): cc.audioEngine.playMusic(.., true).
+     */
+    var AE = typeof jsb !== 'undefined' && jsb.AudioEngine ? jsb.AudioEngine : null;
+    var M_PATH = DIR + 'm_cave.ogg';
+    var M_LOOP = 2559949 / 32000;         // ms_sound.py in "vòng ... (mẫu 2559949)"
+    // M_WARM: bản sau dừng ở p ~ M_WARM giây trong nhạc nên chỗ hoà [p, p + M_XF] rơi vào quãng lặng 0,36-0,48 s
+    // (nốt kế vào ở 0,48 s) — lệch resume vài chục ms giữa hai nốt khó nghe hơn hẳn trên phách
+    var M_PREP = 3.0, M_WARM = 0.36, M_XF = 0.12;
+    var _m = { want: 0, lv: 0, dk: 1, duckTo: 0, cur: -1, nxt: -1, st: 0, p: 0, lat: -0.03, t: 0, rt: 0,
+               ds: [], meas: false, last: 0, tc: 0, dt: 1 / 60, iv: null, fb: false, held: false };
 
-    // Auto-init: poll sampai cc.audioEngine tersedia
-    if (isNative) {
-        var _initTimer = setInterval(function () {
-            if (typeof cc !== 'undefined' && cc.audioEngine) {
-                clearInterval(_initTimer);
-                _initNative();
+    var LAT_KEY = 'casual_music_lat2';
+    try {
+        var _ls = cc.sys.localStorage.getItem(LAT_KEY);
+        if (_ls !== null && _ls !== '' && !isNaN(+_ls)) _m.lat = Math.max(-0.25, Math.min(0.25, +_ls));
+    } catch (e) {}
+
+    function _mSetVol(id, v) { if (id >= 0) { try { AE.setVolume(id, v); } catch (e) {} } }
+    function _mKill(id) { if (id >= 0) { try { AE.stop(id); } catch (e) {} } }
+    function _mAlive(id) { try { return id >= 0 && AE.getState(id) > 0; } catch (e) { return false; } }
+
+    function _mTick() {
+        if (_m.held) return;
+        var now = Date.now();
+        var dt = _m.last ? Math.min(0.1, (now - _m.last) / 1000) : 1 / 60;
+        _m.last = now;
+        _m.dt += (dt - _m.dt) * 0.2;
+        // âm lượng: lv tiến về want (vào / ra ~0,4 s), dk = hạ nhạc lúc tiếng nổ / thắng / thua / kỷ lục kêu
+        var dk = now < _m.duckTo ? 0.3 : 1;
+        _m.lv += Math.max(-dt * 1.25, Math.min(dt * 1.25, _m.want - _m.lv));
+        _m.dk += Math.max(-dt * 4, Math.min(dt * 1.5, dk - _m.dk));
+        var v = _m.lv * _m.dk;
+        if (_m.want <= 0 && _m.lv <= 0.001) { _mStop(); return; }
+
+        if (!_mAlive(_m.cur)) {                     // cur hết vai trước khi kịp nối (khựng khung rất dài)
+            cc.log('MinesweeperSound nhac: ban dang phat tat o ' + Math.round(_m.tc * 1000) + ' ms, st ' + _m.st);
+            if (_m.st >= 2 && _mAlive(_m.nxt)) {
+                try { AE.resume(_m.nxt); } catch (e) {}
+                _m.cur = _m.nxt;
+            } else {
+                _mKill(_m.nxt);
+                _m.cur = AE.play2d(M_PATH, false, v);
             }
-        }, 100);
+            _m.nxt = -1; _m.st = 0;
+            return;
+        }
+        var tc = AE.getCurrentTime(_m.cur);
+        _m.tc = tc;
+        if (_m.st === 0) {
+            _mSetVol(_m.cur, v);
+            if (tc >= M_LOOP - M_PREP) {
+                // hết kênh AudioEngine thì play2d trả -1: thử lại khung sau, đừng nối với bản không có
+                var id = AE.play2d(M_PATH, false, 0);
+                if (id >= 0) { _m.nxt = id; _m.st = 1; _m.t = now; }
+            }
+        } else if (_m.st === 1) {
+            _mSetVol(_m.cur, v);
+            // dừng bản sau khi nó ĐÃ CHẠY tới M_WARM trong nhạc, không đếm bằng đồng hồ (máy mở bản mới lúc nhanh lúc
+            // chậm); quá M_PREP - 0,5 s vẫn chưa tới (máy kẹt) thì dừng luôn cho kịp mốc
+            var tn = 0;
+            try { tn = AE.getCurrentTime(_m.nxt); } catch (e) {}
+            if (tn >= M_WARM || now - _m.t >= (M_PREP - 0.5) * 1000) {
+                try { AE.pause(_m.nxt); _m.p = AE.getCurrentTime(_m.nxt); } catch (e) { _m.p = 0; }
+                _m.st = 2;
+            }
+        } else if (_m.st === 2) {
+            _mSetVol(_m.cur, v);
+            // app ra nền rồi vào lại: AudioEngine::resumeAll() mở luôn cả bản đang chờ -> dừng lại nó
+            try { if (AE.getState(_m.nxt) === 1) AE.pause(_m.nxt); } catch (e) {}
+            // đọc lại vị trí bản chờ mỗi khung: ngay sau pause() số đọc còn cũ
+            try { _m.p = AE.getCurrentTime(_m.nxt); } catch (e) {}
+            // mốc rơi vào nửa khung tới thì resume ngay khung này (lệch tối đa nửa khung)
+            if (tc + _m.dt * 0.5 >= M_LOOP + _m.p - _m.lat) {
+                try { AE.resume(_m.nxt); } catch (e) {}
+                _m.st = 3; _m.rt = now; _m.ds = []; _m.meas = false;
+            }
+        } else {
+            var el = now - _m.rt, f = Math.min(1, el / (M_XF * 1000));
+            _mSetVol(_m.nxt, v * f);
+            _mSetVol(_m.cur, v * (1 - f));
+            if (!_m.meas && el >= 60) _m.ds.push((tc - M_LOOP) - AE.getCurrentTime(_m.nxt));
+            if (!_m.meas && el >= 180 && _m.ds.length) {
+                _m.ds.sort(function (x, y) { return x - y; });
+                var d = _m.ds[_m.ds.length >> 1];
+                // lat âm = resume muộn hơn; mỗi vòng học tối đa 30 ms (lệch lớn thường là sự cố một lần)
+                _m.lat = Math.max(-0.25, Math.min(0.25, _m.lat + 0.4 * Math.max(-0.03, Math.min(0.03, d))));
+                _m.meas = true;
+                try { cc.sys.localStorage.setItem(LAT_KEY, String(Math.round(_m.lat * 1000) / 1000)); } catch (e) {}
+                cc.log('MinesweeperSound nhac noi vong: lech ' + Math.round(d * 1000) + ' ms, lat -> ' +
+                       Math.round(_m.lat * 1000) + ' ms, p ' + Math.round(_m.p * 1000) + ' ms');
+            }
+            if (f >= 1 && _m.meas) {
+                _mKill(_m.cur);
+                _m.cur = _m.nxt; _m.nxt = -1; _m.st = 0;
+            }
+        }
     }
 
-    // Bộ đếm lượt của tiếng mở ô, xoay vòng qua 3 biến thể
-    var _revTurn = 0;
+    function _mStop() {
+        if (_m.iv !== null) { clearInterval(_m.iv); _m.iv = null; }
+        if (AE) { _mKill(_m.cur); _mKill(_m.nxt); }
+        _m.cur = _m.nxt = -1; _m.st = 0; _m.lv = 0; _m.last = 0; _m.tc = 0; _m.held = false;
+        if (_m.fb) { try { cc.audioEngine.stopMusic(true); cc.audioEngine.setMusicVolume(1); } catch (e) {} _m.fb = false; }
+    }
+
+    /** Bật nhạc nền (đang phát thì để yên, không phát lại từ đầu). */
+    function music() {
+        _m.want = MUSIC_VOL;
+        if (!isNative) return;
+        if (!AE) {
+            if (_m.fb) return;
+            try {
+                cc.audioEngine.setMusicVolume(MUSIC_VOL);
+                cc.audioEngine.playMusic(M_PATH, true);
+                _m.fb = true;
+            } catch (e) { cc.log('MinesweeperSound.music: ' + e); }
+            return;
+        }
+        if (_m.cur < 0) {
+            _m.cur = AE.play2d(M_PATH, false, 0);
+            _m.st = 0; _m.lv = 0; _m.last = 0;
+        }
+        if (_m.cur >= 0 && _m.iv === null) _m.iv = setInterval(_mTick, 0);
+    }
+
+    /**
+     * cc.director.pause() dừng luôn scheduler, tức _mTick đứng mà nhạc vẫn chạy — để lâu thì bản đang phát chạy hết
+     * file mà không ai nối. Dừng hẳn cả hai bản theo, mở lại thì phát tiếp đúng chỗ. Popup nào pause director thì PHẢI
+     * gọi cặp hold(true) / hold(false) theo. Từ 05/11 không còn đường nào gọi: msLeavePopup (chỉ mở ở sảnh) bỏ pause
+     * để hộp nảy + lấp lánh được, nhạc chạy tiếp dưới hộp; hàm giữ lại cho popup sau này buộc phải pause.
+     */
+    function hold(on) {
+        if (!AE || _m.cur < 0 || _m.held === !!on) return;
+        _m.held = !!on;
+        var ids = [_m.cur];
+        if (_m.st === 1 || _m.st === 3) ids.push(_m.nxt);   // st 2: nxt đang dừng sẵn, để nguyên
+        for (var i = 0; i < ids.length; i++) {
+            if (ids[i] < 0) continue;
+            try { if (on) AE.pause(ids[i]); else AE.resume(ids[i]); } catch (e) {}
+        }
+        _m.last = 0;
+    }
+
+    /** Tiếng kết (nổ / thắng / thua / kỷ lục): hạ nhạc ~3 s cho tiếng nổi lên. */
+    function _duck() { _m.duckTo = Date.now() + 3000; }
+
+    function stopAll() {
+        _m.want = 0;
+        _mStop();
+        try {
+            cc.audioEngine.stopAllEffects();
+            for (var i = 0; i < NAMES.length; i++) cc.audioEngine.unloadEffect(_file(NAMES[i]));
+        } catch (e) { cc.log('MinesweeperSound.stopAll: ' + e); }
+        _inited = false;
+    }
 
     return {
-        init:         function () { if (isNative && !_ready) _initNative(); },
+        init: init,
+        music: music,
+        hold: hold,
+        stopAll: stopAll,
 
-        // Xoay vòng 3 biến thể để tránh tiếng lặp lại 30 giây
-        reveal:       function () {
+        // Xoay vòng 3 cao độ để tránh tiếng lặp lại 30 giây
+        reveal: function () {
             _play('reveal' + _revTurn);
-            _revTurn = (_revTurn + 1) % REVEAL_FREQS.length;
+            _revTurn = (_revTurn + 1) % REVEALS;
         },
 
         reveal_multi: function () { _play('reveal_multi'); },
         chord:        function () { _play('chord');        },
         flag:         function () { _play('flag');         },
         unflag:       function () { _play('unflag');       },
-        explode:      function () { _play('explode');      },
-        win:          function () { _play('win');          },
-        newbest:      function () { _play('newbest');      },
-        gameover:     function () { _play('gameover');     }
+        explode:      function () { _duck(); _play('explode');  },
+        win:          function () { _duck(); _play('win');      },
+        newbest:      function () { _duck(); _play('newbest');  },
+        gameover:     function () { _duck(); _play('gameover'); },
+        click:        function () { _play('click');        }
     };
 })();

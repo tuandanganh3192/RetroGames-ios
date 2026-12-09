@@ -1,131 +1,127 @@
 /**
- * StackAssets.js — nơi DUY NHẤT biết vai trò nào ứng với file ảnh nào.
+ * StackAssets.js — nơi DUY NHẤT biết vai trò nào ứng với ảnh nào.
  *
- * Cùng lý do tồn tại như BBAssets/PSAssets: 44 file PNG + 1 TTF trong
- * res/Stack là hàng trích từ bundle Stack (Ketchapp). Từng file lấy từ đâu
- * ghi trong tools/extract_stack_art.py; `python tools/extract_stack_art.py
- * --verify` đối chiếu lại được. Nếu lớp game gọi thẳng
- * 'res/Stack/stk_diamond.png' thì hôm thay bộ art là phải đục lại cả game —
- * đúng như lần đổi đồng xu thành viên kim cương vừa rồi, sửa mỗi bảng ICONS.
+ * Bộ BÁNH NGỌT (Stack_dev, anh duyệt mockup 02/11). Ảnh vẽ bằng Codex, cắt bằng tools/stk_art.py thành:
  *
- * BA điều về game này đáng ghi lại, vì chúng quyết định file này ngắn hơn
- * hẳn BBAssets:
+ *   stk_ui1/2.webp + .plist   mảnh giao diện (logo, thẻ ví, thanh tab, nút, popup, 13 ảnh skin, đế bánh)
+ *   stk_cake.webp + .plist    vân bánh: 25 vị, mỗi vị một mặt trên 256x256 (= 3x3 đơn vị thế giới) và một
+ *                             dải cạnh 512x76 (= 3 đơn vị dài, cao đúng một tầng)
+ *   stk_bg.webp               nền tiệm bánh, một ảnh tĩnh cho cả sảnh lẫn ván
  *
- *  1. KHỐI KHÔNG CÓ ẢNH. Stack dựng khối bằng mesh hộp + material tô màu;
- *     lục hết 7.172 Sprite và 2.925 Texture2D trong bundle không ra một ảnh
- *     khối nào. Nên khối vẽ bằng DrawNode, còn MÀU thì lấy nguyên bảng gốc
- *     (STK_PALETTES trong StackDefs.js). Đây là sai khác lớn nhất so với bản
- *     gốc và nó được khai báo trong báo cáo, không giấu sau một hàm helper.
+ * Mảnh UI ra 2 px / đơn vị thiết kế -> sprite setScale(0,5) (sp / spW / spH lo hộ).
+ * Tên khung mang tiền tố stc_: SpriteFrameCache dùng chung cả app và addSpriteFrames BỎ QUA tên đã có.
  *
- *  2. NỀN là ảnh gốc thật: 'GradientBG' của bản gốc là một ô gradient 64x64,
- *     bản gốc kéo nó full màn rồi tô màu bằng CSColorManager.SetBackgroundColor.
- *     Ở đây làm y hệt — setColor lên cc.Sprite chạy thật trên JSB.
+ * ── TẦNG BÁNH = BA SPRITE NGHIÊNG (makeSlab / setSlab) ─────────────────────
  *
- *  3. Tuyệt đối không dùng ccui.Scale9Sprite cho khung. stk_panel.png là khối
- *     bo góc ĐẶC (kch_RoundButton), kéo giãn bằng setScaleX/Y thì góc bị méo
- *     nhẹ nhưng không rách; còn Scale9Sprite thì setOpacity không tin được
- *     trên JSB. Cùng bài học với PocketSort.
+ * Mặt khối đẳng cự là hình bình hành, nên mỗi mặt là MỘT cc.Sprite đặt anchor (0,0) rồi kéo bằng
+ * scale + skew. Trong Node::getNodeToParentTransform (rotation 0) ma trận là T * S * K: một đơn vị trục x
+ * địa phương ra (scaleX, scaleY*tanY), một đơn vị trục y ra (scaleX*tanX, scaleY). Mặt có hai cạnh e1
+ * (ứng với bề ngang w của ô texture) và e2 (ứng với bề cao h) thì:
  *
- *     "Méo nhẹ" chỉ đúng với khung gần vuông. Bảng tổng kết cuối ván rộng gấp
- *     rưỡi chiều cao, ở đó cái méo thành nhìn thấy được (#429) — nên có
- *     makeFrame: tự ghép 9-slice bằng texture rect, cung bo giữ tròn ở mọi khổ
- *     mà vẫn không phải nhờ tới Scale9Sprite.
+ *     scaleX = e1.x / w     scaleY = e2.y / h     tanY = e1.y / (w*scaleY)     tanX = e2.x / (h*scaleX)
+ *
+ * Khối bị xén thì phần còn lại GIỮ đúng mảng vân nó đang mang: mỗi khối có ux/uz = toạ độ vân (0..3) của
+ * góc nhỏ nhất, ô texture cắt bằng setTextureRect theo đó — nên chỗ xén không làm vân nhảy.
  */
+
+var STK_ART_S = 2;              // px atlas / đơn vị thiết kế
+var STK_TEX_TOP = 256;          // cạnh ảnh mặt trên (3 đơn vị thế giới)
+var STK_TEX_SIDE_W = 512;       // dài dải cạnh (3 đơn vị thế giới)
+var STK_TEX_SIDE_H = 76;        // cao dải cạnh (một tầng)
 
 var STKAssets = (function () {
 
     var DIR = 'res/Stack/';
+    var PAGES = ['stk_ui1', 'stk_ui2', 'stk_cake'];
+    var BG = DIR + 'stk_bg.webp';
+    // PNG lẻ còn dùng: ô trắng đặc (quad) cho lớp mờ. Vòng loé + hạt lấp lánh đã vào atlas (burst, twinkle).
+    var PLATES = ['quad'];
 
-    // Icon một tầng: tên file là 'stk_' + tên ở đây.
-    //
-    // 'diamond' thay chỗ 'coin' cũ: tiền của Stack bản gốc là VIÊN KIM CƯƠNG
-    // (bộ icon gốc đặt tên `cs_gem*`), không phải đồng xu vàng. Đồng xu là art
-    // của chế độ StackCity, mình lấy nhầm. Xem chú thích ở
-    // tools/extract_stack_art.py chỗ 'stk_diamond.png'.
-    var ICONS = ['diamond', 'crown', 'star', 'gem', 'heart', 'check', 'lock',
-                 'equipped', 'new', 'close', 'back', 'ok', 'finger', 'arrow',
-                 'floor', 'mission', 'skin', 'store', 'home', 'rank',
-                 'settings', 'alert', 'xp',
-                 // 'ad' (cuộn phim + tam giác PLAY) mượn từ Galaxy Wing chứ
-                 // không có trong bundle Stack gốc: bản gốc không có chỗ nào
-                 // đổi quảng cáo lấy thưởng nên không cần icon này, còn mình
-                 // thì có. Mỗi phần CDN là hộp kín tự chứa blob nên chép hẳn
-                 // một bản vào res/Stack chứ không trỏ sang res/GalaxyWing.
-                 'ad'];
-
-    // Ảnh nền / khung / hiệu ứng — tách khỏi ICONS vì chúng dùng qua helper
-    // riêng chứ không qua makeIcon.
-    var PLATES = ['gradient', 'panel', 'ring', 'quad', 'shadow', 'logo',
-                  'sparkle', 'spark_s'];
+    // Tên vai trò cũ -> khung mới, để lớp game/sảnh không phải biết tên khung.
+    var ICON = {
+        diamond: 'cherry', cherry: 'cherry', crown: 'crown_o', check: 'ok', ok: 'ok', lock: 'lock',
+        ad: 'video', video: 'video', store: 'i_slice', home: 'i_home', mission: 'i_clip',
+        star: 'i_gift', heart: 'heart', close: 'close', back: 'back'
+    };
 
     var _ready = false;
 
-    /**
-     * BẢN VẼ MÀN SAO — bốc MỘT LẦN cho cả phiên chơi (#248).
-     *
-     * Sảnh và bàn chơi là hai lớp khác nhau nhưng phải trông là MỘT màn hình:
-     * chạm vào khối ở sảnh là vào ván ngay tại chỗ, không được thấy cú chuyển.
-     * Nền (dải màu) và cột gạch đã khớp tuyệt đối từ trước; chỉ còn bầu trời là
-     * lệch, vì mỗi lần gọi makeStarField lại bốc `Math.random()` mới — hai chục
-     * đốm sáng nhảy sang chỗ khác đúng khung hình người chơi chạm xuống, và đó
-     * là thứ DUY NHẤT còn tố cáo rằng vừa có một lớp bị thay.
-     *
-     * Nên toạ độ/cỡ/độ mờ/nhịp thở của từng ngôi bốc một lần rồi ghim vào đây;
-     * mọi lượt gọi sau dựng lại ĐÚNG bầu trời ấy. Vẫn ngẫu nhiên (mỗi lần mở
-     * game một bầu trời khác), chỉ là ngẫu nhiên một lần thay vì mỗi lần vẽ.
-     *
-     * Toạ độ lưu dạng PHÂN SỐ của bề ngang/cao: sảnh và bàn chơi cùng cc.winSize
-     * nên thực tế luôn nhân với cùng một cặp số, nhưng lưu phân số thì đổi cỡ
-     * màn (xoay, chia đôi màn) cũng không sinh ra một bầu trời thứ hai.
-     */
-    var _starPlan = null;
-
-    function _starPlanFor(count) {
-        if (_starPlan && _starPlan.length === count) return _starPlan;
-        var plan = [];
-        for (var i = 0; i < count; i++) {
-            var t1 = 3 + Math.random() * 4;     // nhịp phồng xẹp
-            var t2 = 2.2 + Math.random() * 2.8; // nhịp sáng tối
-            var t3 = 9 + Math.random() * 6;     // nhịp trôi dọc
-            plan.push({
-                fx: Math.random(), fy: Math.random(),
-                tw: 7 + Math.random() * 10,
-                op: Math.round(95 + Math.random() * 120),
-                t1: t1, p1: Math.random() * t1,
-                t2: t2, p2: Math.random() * t2,
-                t3: t3, p3: Math.random() * t3
-            });
-        }
-        _starPlan = plan;
-        return plan;
-    }
-
     function _path(name) { return DIR + 'stk_' + name + '.png'; }
 
-    function _skinPath(id) { return DIR + 'stk_skin_' + id + '.png'; }
-
-    function _allPaths() {
-        var out = [], i;
-        for (i = 0; i < ICONS.length; i++) out.push(_path(ICONS[i]));
-        for (i = 0; i < PLATES.length; i++) out.push(_path(PLATES[i]));
-        for (i = 0; i < STK_SKINS.length; i++) out.push(_skinPath(STK_SKINS[i].id));
-        return out;
+    /** Nạp đồng bộ 3 atlas + nền. Gỡ texture CÙNG KHOÁ trước: bản CDN mới đè file cũ thì textureCache vẫn
+     *  giữ ảnh cũ trong phiên (bài học Onet / Minesweeper). */
+    function _loadAtlas() {
+        for (var i = 0; i < PAGES.length; i++) {
+            var tex = DIR + PAGES[i] + '.webp', pl = DIR + PAGES[i] + '.plist';
+            try {
+                cc.spriteFrameCache.removeSpriteFramesFromFile(pl);
+                if (cc.textureCache.getTextureForKey(tex)) cc.textureCache.removeTextureForKey(tex);
+                cc.textureCache.addImage(tex);
+                cc.spriteFrameCache.addSpriteFrames(pl, tex);
+            } catch (e) { cc.log('STKAssets: nap ' + PAGES[i] + ' loi ' + e); }
+        }
+        try {
+            if (cc.textureCache.getTextureForKey(BG)) cc.textureCache.removeTextureForKey(BG);
+            cc.textureCache.addImage(BG);
+        } catch (e2) { cc.log('STKAssets: nap nen loi ' + e2); }
     }
 
-    /** Dựng sprite rồi co về bề ngang tw. tw <= 0 giữ nguyên cỡ gốc. */
-    function _make(path, tw) {
-        var sp = new cc.Sprite(path);
-        var w = sp.getContentSize().width;
-        if (tw > 0 && w > 0) sp.setScale(tw / w);
-        sp.stopAllActions();   // helper dựng sprite có thể tự gắn action lặp
+    function _frame(name) {
+        var f = cc.spriteFrameCache.getSpriteFrame('stc_' + name);
+        if (!f) cc.log('STKAssets: thieu khung ' + name);
+        return f;
+    }
+
+    /** Sprite atlas ở cỡ thiết kế (đã nhân 1 / STK_ART_S). */
+    function _sp(name) {
+        var f = _frame(name);
+        var sp = f ? new cc.Sprite(f) : new cc.Sprite();
+        sp.setScale(1 / STK_ART_S);
         return sp;
+    }
+
+    function _shade(sp, k) {
+        var v = Math.round(255 * k);
+        sp.setColor(cc.color(v, v, v));
+    }
+
+    /** Đặt một mặt bình hành: gốc O, cạnh e1 theo bề ngang ô texture, e2 theo bề cao. */
+    function _face(sp, ox, oy, e1x, e1y, e2x, e2y) {
+        var cs = sp.getContentSize();
+        var w = cs.width || 1, h = cs.height || 1;
+        var sx = e1x / w, sy = e2y / h;
+        if (!(sx > 0.0001)) sx = 0.0001;
+        if (!(sy > 0.0001)) sy = 0.0001;
+        sp.setScaleX(sx);
+        sp.setScaleY(sy);
+        sp.setSkewY(Math.atan(e1y / (w * sy)) * 180 / Math.PI);
+        sp.setSkewX(Math.atan(e2x / (h * sx)) * 180 / Math.PI);
+        sp.setPosition(ox, oy);
+    }
+
+    /** Ô texture con (toạ độ atlas) của khung `name`, cắt theo u0..u0+uw, v0..v0+vh tính bằng px khung. */
+    function _crop(sp, name, u0, v0, uw, vh) {
+        var f = _frame(name);
+        if (!f) return;
+        var r = f.getRect();
+        if (uw < 1) uw = 1;
+        if (vh < 1) vh = 1;
+        if (u0 < 0) u0 = 0;
+        if (v0 < 0) v0 = 0;
+        if (u0 + uw > r.width) u0 = r.width - uw;
+        if (v0 + vh > r.height) v0 = r.height - vh;
+        sp.setTexture(f.getTexture());
+        sp.setTextureRect(cc.rect(r.x + u0, r.y + v0, uw, vh), false, cc.size(uw, vh));
     }
 
     return {
 
         preload: function (cb) {
             if (_ready) { if (cb) cb(); return; }
-            cc.loader.load(_allPaths(), function () {
+            var paths = [];
+            for (var i = 0; i < PLATES.length; i++) paths.push(_path(PLATES[i]));
+            cc.loader.load(paths, function () {
+                _loadAtlas();
                 _ready = true;
                 if (cb) cb();
             });
@@ -133,40 +129,124 @@ var STKAssets = (function () {
 
         ready: function () { return _ready; },
 
-        /**
-         * DẢI NỀN DỌC hai màu — nền thật của cả game lẫn sảnh.
-         *
-         * Vì sao KHÔNG dùng stk_gradient.png: ảnh gốc ấy là dải NGANG (trong mờ
-         * ở mép trái, đục ở giữa, mờ dần sang phải — đo bằng PIL: alpha 9 ở
-         * x=0, 255 ở giữa, 56 ở x=63) chứ không phải dải dọc. Bản gốc dùng nó
-         * làm quầng sáng rồi tô một màu phẳng lên; kéo full màn thì nó chỉ là
-         * một vệt sáng dọc giữa màn. Cái người chơi thấy trong ảnh bản gốc là
-         * chuyển sắc TRÊN xuống DƯỚI, thứ đó phải dựng bằng gradient thật.
-         *
-         * cc.LayerGradient nội suy tới từng dòng pixel nên không có vạch bậc,
-         * và đổi màu bằng setStartColor/setEndColor mỗi khung là RẺ — không cấp
-         * lại buffer đỉnh như clear/redraw một DrawNode. Đúng cách Galaxy Wing
-         * dựng bầu trời, đã chạy thật trên JSB.
-         *
-         * Véc-tơ (0, -1): startColor ở TRÊN, endColor ở DƯỚI.
-         */
-        makeGradient: function (W, H, top, bot) {
-            var lg = new cc.LayerGradient(top, bot, cc.p(0, -1));
-            lg.setContentSize(cc.size(W, H));
-            return lg;
+        /** Gỡ atlas khi rời game (StackGameScene.onExit): 3 trang ~34 MB RAM texture. */
+        unload: function () {
+            if (!_ready) return;
+            for (var i = 0; i < PAGES.length; i++) {
+                try {
+                    cc.spriteFrameCache.removeSpriteFramesFromFile(DIR + PAGES[i] + '.plist');
+                    cc.textureCache.removeTextureForKey(DIR + PAGES[i] + '.webp');
+                } catch (e) {}
+            }
+            try { cc.textureCache.removeTextureForKey(BG); } catch (e2) {}
+            _ready = false;
+        },
+
+        frame: _frame,
+        sp: _sp,
+
+        /** Sprite co đều cho bề ngang w (đơn vị thiết kế). */
+        spW: function (name, w) {
+            var sp = _sp(name), cs = sp.getContentSize();
+            if (cs.width > 0) sp.setScale(w / cs.width);
+            return sp;
+        },
+
+        /** Sprite co đều cho bề cao h. */
+        spH: function (name, h) {
+            var sp = _sp(name), cs = sp.getContentSize();
+            if (cs.height > 0) sp.setScale(h / cs.height);
+            return sp;
+        },
+
+        /** Sprite co đều cho LỌT khung w x h. */
+        spFit: function (name, w, h) {
+            var sp = _sp(name), cs = sp.getContentSize();
+            if (cs.width > 0 && cs.height > 0) sp.setScale(Math.min(w / cs.width, h / cs.height));
+            return sp;
         },
 
         /**
-         * Một NÉT THẲNG trắng dài `len`, dày `th`, tâm ở giữa nét.
-         *
-         * Bốn nét ghép thành một vòng sóng hình thoi. Phải là cc.Sprite chứ
-         * không phải cc.DrawNode: vòng sóng mờ dần bằng cc.fadeOut, mà
-         * setOpacity trên DrawNode thì không tin được trên JSB. stk_quad.png là
-         * ô trắng đặc 8x8 của chính bản gốc nên kéo giãn ra sao cũng không rách.
-         *
-         * Trả về sprite ĐÃ đặt scale; hàm gọi muốn phóng nét dài ra thì nhân
-         * vào getScaleX() chứ đừng truyền số tuyệt đối cho cc.scaleTo — cùng
-         * cái bẫy đã làm đàn xu của sảnh phình to bằng ảnh gốc.
+         * Khung 3 lát DỌC (<name>_t / _m / _b): nắp trên + dải giữa kéo + nắp dưới, co đều theo bề ngang w.
+         * Gốc node ở TÂM khung. Dải giữa lấn 1 px vào hai nắp để không hở sợi tóc khi làm tròn.
+         */
+        slice3V: function (name, w, h) {
+            var node = new cc.Node();
+            var t = _sp(name + '_t'), m = _sp(name + '_m'), b = _sp(name + '_b');
+            var k = w / (t.getContentSize().width || 1);
+            var th = t.getContentSize().height * k, bh = b.getContentSize().height * k;
+            if (th + bh > h) { var f = h / (th + bh); th *= f; bh *= f; }
+            t.setScale(k, th / (t.getContentSize().height || 1));
+            b.setScale(k, bh / (b.getContentSize().height || 1));
+            t.setAnchorPoint(cc.p(0.5, 1)); t.setPosition(0, h / 2);
+            b.setAnchorPoint(cc.p(0.5, 0)); b.setPosition(0, -h / 2);
+            var mh = h - th - bh + 2;
+            if (mh > 0) {
+                m.setScale(k, mh / (m.getContentSize().height || 1));
+                m.setAnchorPoint(cc.p(0.5, 0.5));
+                m.setPosition(0, (bh - th) / 2);
+                node.addChild(m, 0);
+            }
+            node.addChild(t, 1);
+            node.addChild(b, 1);
+            return node;
+        },
+
+        /** Khung 3 lát NGANG (<name>_l / _m / _r), co đều theo bề cao h. Gốc node ở tâm. */
+        slice3H: function (name, w, h) {
+            var node = new cc.Node();
+            var l = _sp(name + '_l'), m = _sp(name + '_m'), r = _sp(name + '_r');
+            var k = h / (l.getContentSize().height || 1);
+            var lw = l.getContentSize().width * k, rw = r.getContentSize().width * k;
+            if (lw + rw > w) { var f = w / (lw + rw); lw *= f; rw *= f; }
+            l.setScale(lw / (l.getContentSize().width || 1), k);
+            r.setScale(rw / (r.getContentSize().width || 1), k);
+            l.setAnchorPoint(cc.p(0, 0.5)); l.setPosition(-w / 2, 0);
+            r.setAnchorPoint(cc.p(1, 0.5)); r.setPosition(w / 2, 0);
+            var mw = w - lw - rw + 2;
+            if (mw > 0) {
+                m.setScale(mw / (m.getContentSize().width || 1), k);
+                m.setAnchorPoint(cc.p(0.5, 0.5));
+                m.setPosition((lw - rw) / 2, 0);
+                node.addChild(m, 0);
+            }
+            node.addChild(l, 1);
+            node.addChild(r, 1);
+            return node;
+        },
+
+        /**
+         * Chữ Fredoka đậm, tâm (0,5; 0,5). `col` mảng [r,g,b] (mặc định nâu STK_INK), `out` bề dày viền
+         * (0 = không), `outCol` màu viền (mặc định nâu). Có viền thì màu chữ đặt bằng setTextColor để
+         * setColor không nhuộm luôn cả viền; JSB thiếu hàm nào thì rơi về setColor / chữ trơn.
+         */
+        txt: function (str, size, col, out, outCol) {
+            var l = new ccui.Text('' + str, STK_FONT, size);
+            l.setAnchorPoint(cc.p(0.5, 0.5));
+            var c = col || STK_INK;
+            var cc4 = cc.color(c[0], c[1], c[2], 255);
+            if (out) {
+                var o = outCol || STK_INK;
+                try { l.enableOutline(cc.color(o[0], o[1], o[2], 255), out); } catch (e) {}
+                try { l.setTextColor(cc4); } catch (e2) { l.setColor(cc4); }
+            } else {
+                l.setColor(cc4);
+            }
+            return l;
+        },
+
+        /** Nền tiệm bánh phủ kín màn (co theo cạnh thiếu, cắt đều hai bên), tâm giữa màn. */
+        makeBg: function (W, H) {
+            var sp = new cc.Sprite(BG);
+            var cs = sp.getContentSize();
+            if (cs.width > 0 && cs.height > 0) sp.setScale(Math.max(W / cs.width, H / cs.height));
+            sp.setPosition(W / 2, H / 2);
+            return sp;
+        },
+
+        /**
+         * Một NÉT THẲNG trắng dài `len`, dày `th`, tâm ở giữa nét — nét của vòng sóng lúc đặt khít.
+         * cc.Sprite từ stk_quad.png (ô trắng đặc 8x8) để fadeOut chạy thật trên JSB.
          */
         makeBar: function (len, th) {
             var sp = new cc.Sprite(_path('quad'));
@@ -176,100 +256,10 @@ var STKAssets = (function () {
                 sp.setScaleY(th / s.height);
             }
             sp.setAnchorPoint(cc.p(0.5, 0.5));
-            sp.stopAllActions();
             return sp;
         },
 
-        /**
-         * Khung bo góc đặc, kéo về đúng w x h.
-         * Trả cc.Sprite thường nên setColor/setOpacity chạy thật trên JSB.
-         *
-         * CHỈ DÙNG CHO KHUNG GẦN VUÔNG. Hai hệ số scale khác nhau thì cung bo ở
-         * góc biến thành cung elip — với khung dài như bảng tổng kết cuối ván thì
-         * cái méo ấy nhìn ra ngay. Chỗ đó dùng makeFrame.
-         */
-        makePanel: function (w, h) {
-            var sp = new cc.Sprite(_path('panel'));
-            var s = sp.getContentSize();
-            if (s.width > 0 && s.height > 0) { sp.setScaleX(w / s.width); sp.setScaleY(h / s.height); }
-            return sp;
-        },
-
-        /**
-         * KHUNG BO GÓC KHÔNG MÉO Ở MỌI KHỔ — bản thay makePanel cho khung dài.
-         *
-         * stk_panel.png (kch_RoundButton của bản gốc) là ô vuông 128 px bo góc
-         * bán kính 36 px. Kéo nó thành 330x220 là hai hệ số 2,58 và 1,72, cung
-         * tròn ở bốn góc thành cung ELIP dẹt — đúng cái "nền vừa méo" của #429.
-         *
-         * Ở đây CẮT LẤY BỐN GÓC của chính ảnh ấy (cc.Sprite nhận texture rect,
-         * lối PocketSortAssets.makeWood và GalaxyWing đang dùng, nên chắc chắn
-         * chạy trên JSB này) rồi phóng CÙNG MỘT hệ số cho cả bốn: cung bo giữ
-         * nguyên hình tròn dù khung dài ngắn thế nào.
-         *
-         * Phần ruột KHÔNG lấy từ ảnh panel mà đắp bằng HAI ô stk_quad.png bắt
-         * chéo nhau:
-         *
-         *      ô dọc   (w - 2r) x h          ô ngang   w x (h - 2r)
-         *
-         * hợp của hai ô đó cộng bốn lát góc ra đúng hình chữ nhật bo góc. Quad là
-         * ô trắng ĐẶC 8x8 nên kéo bao nhiêu cũng không có gì méo được, còn cạnh
-         * thẳng thì không cần khử răng cưa — chỉ góc mới cần, mà góc là ảnh thật.
-         * Ba lớp cùng một màu nên chỗ chúng trùm nhau không thấy được.
-         *
-         * Hai ô đắp NỚI THÊM 1 px mỗi bên để mép của chúng chui xuống dưới lát
-         * góc: khít đúng bằng 0 thì chỉ cần làm tròn toạ độ lệch nửa pixel là hở
-         * ra một sợi tóc chạy dọc mép khung.
-         *
-         * Màu và độ mờ truyền vào chứ không để bên gọi setColor lên node cha:
-         * cascade color/opacity trên JSB không đáng tin, mà đây là SÁU sprite rời.
-         */
-        makeFrame: function (w, h, r, col, op) {
-            var S = 128;          // cạnh ảnh gốc
-            var C = 46;           // lát góc cắt 46 px: ôm trọn cung bo 36 px và
-                                  // còn 10 px mép thẳng để ghép vào ô đắp
-            var node = new cc.Node();
-            var rr = Math.round(r > 0 ? r : 18);
-            // Góc không bao giờ được to hơn nửa cạnh ngắn, không thì hai lát góc
-            // đối diện chồm qua nhau và ô đắp mang bề rộng âm.
-            var lim = Math.floor(Math.min(w, h) / 2);
-            if (rr > lim) rr = lim;
-            var k = rr / C;
-
-            // rect đo theo hệ toạ độ ẢNH (gốc ở góc TRÊN-TRÁI, y đi xuống), khác
-            // hệ toạ độ node (gốc dưới-trái, y đi lên) — nên hàng rect đầu là
-            // hai góc TRÊN của khung.
-            var rects = [cc.rect(0, 0, C, C),         cc.rect(S - C, 0, C, C),
-                         cc.rect(0, S - C, C, C),     cc.rect(S - C, S - C, C, C)];
-            var xL = -w / 2 + rr / 2, xR = w / 2 - rr / 2;
-            var yT =  h / 2 - rr / 2, yB = -h / 2 + rr / 2;
-            var pos = [cc.p(xL, yT), cc.p(xR, yT), cc.p(xL, yB), cc.p(xR, yB)];
-
-            var i, sp;
-            for (i = 0; i < 4; i++) {
-                sp = new cc.Sprite(_path('panel'), rects[i]);
-                sp.setScale(k);
-                sp.setPosition(pos[i]);
-                if (col) sp.setColor(col);
-                if (typeof op === 'number') sp.setOpacity(op);
-                node.addChild(sp, 1);
-            }
-
-            var fills = [[w - rr * 2 + 2, h], [w, h - rr * 2 + 2]];
-            for (i = 0; i < 2; i++) {
-                if (!(fills[i][0] > 0) || !(fills[i][1] > 0)) continue;
-                sp = this.makeQuad(fills[i][0], fills[i][1]);
-                if (col) sp.setColor(col);
-                if (typeof op === 'number') sp.setOpacity(op);
-                node.addChild(sp, 0);
-            }
-            return node;
-        },
-
-        /** Vòng tròn viền — hiệu ứng lan ra lúc đặt khít. */
-        makeRing: function (tw) { return _make(_path('ring'), tw); },
-
-        /** Ô vuông trắng đặc 8x8 của bản gốc: chỗ nào cần mảng màu đổi được thì dùng nó. */
+        /** Ô vuông trắng đặc kéo về w x h: lớp mờ, mảng màu. */
         makeQuad: function (w, h) {
             var sp = new cc.Sprite(_path('quad'));
             var s = sp.getContentSize();
@@ -277,255 +267,101 @@ var STKAssets = (function () {
             return sp;
         },
 
-        makeLogo: function (tw) { return _make(_path('logo'), tw); },
-        makeShadow: function (tw) { return _make(_path('shadow'), tw); },
-
-        /** Hạt lấp lánh gốc (Twingkle2 / twingkle) — hiệu ứng đặt khít. */
-        makeSparkle: function (tw, small) {
-            return _make(_path(small ? 'spark_s' : 'sparkle'), tw);
+        /** Vòng loé REVIVED (vòng sáng vàng kem + sao + tim hồng, Codex vẽ) co về bề ngang tw. */
+        makeRing: function (tw) {
+            var sp = _sp('burst'), w = sp.getContentSize().width;
+            if (tw > 0 && w > 0) sp.setScale(tw / w);
+            return sp;
         },
 
-        /**
-         * MÀN SAO NỀN — mảng đốm sáng trôi rất chậm, đặt sau cả tháp.
-         *
-         * Dùng lại chính stk_spark_s.png (twingkle của bản gốc, 32x32) chứ
-         * không vẽ chấm bằng DrawNode: một là không bịa thêm art, hai là
-         * setOpacity trên DrawNode không tin được trên JSB còn trên cc.Sprite
-         * thì chạy thật — mà cả hiệu ứng này sống bằng chuyện mỗi đốm một độ
-         * mờ khác nhau.
-         *
-         * BA CON SỐ, VÀ VÌ SAO BỘ SỐ CŨ RA MÀN HÌNH TRỐNG (#271).
-         *
-         * Bộ cũ là 34 đốm, bề ngang 3..7 px, độ mờ 40..130. Ba con số ấy đều
-         * chọn theo lý lẽ "sao phải chìm sau khối", và cộng lại thì chúng chìm
-         * đến mức KHÔNG CÒN Ở ĐÓ: một đốm 4 px với alpha 60 nằm trên dải xanh
-         * ngọc sáng chênh chưa tới 5/255 so với nền, mà màn thiết kế lại đang bị
-         * phóng 1,8 lần nên đốm ấy vẽ ra 7 px mờ tịt trên một máy 6 inch. Chụp
-         * màn hình so từng pixel cũng khó tìm ra, nói gì mắt thường.
-         *
-         *  - bề ngang 7..17 px: hạt gốc 32 px nên scale 0,22..0,53 — vẫn dưới 1
-         *    nên không có chuyện phóng ảnh gốc lên cho nhoè. Ở cỡ này nhìn ra
-         *    ĐỐM SÁNG có quầng, chưa tới mức đọc được bốn cánh của ảnh gốc.
-         *  - độ mờ đỉnh 95..215 / 255: đủ nổi trên cả nền sáng lẫn nền tối, mà
-         *    trần 215 vẫn dưới 255 của khối và của chữ điểm nên tầng lớp không
-         *    đảo.
-         *
-         * ── THƯA ĐI VÀ THỞ THẬT (#307) ───────────────────────────────
-         *
-         * Số đốm mặc định hạ 46 -> 20. 46 đốm trên màn thiết kế 500 x 889 là
-         * mỗi đốm gánh 9,7k px2 (ô 98x98), nghĩa là chỗ nào cũng có sao, mà chỗ
-         * nào cũng có sao thì mắt đọc ra một lớp nhiễu chứ không ra bầu trời.
-         * 20 đốm cho ô ~149x149, đủ thưa để từng ngôi tách ra thành một điểm
-         * sáng riêng — và chỉ khi tách riêng thì cái nhấp nháy mới có nghĩa.
-         *
-         * Nhấp nháy nay là HAI thứ cùng lúc: co giãn scale VÀ đổi độ mờ. Bản cũ
-         * chỉ co giãn với lý do "opacity đang gánh việc phân tầng xa/gần", và
-         * đúng là thế — nên độ mờ không chạy tự do mà dao động quanh mức riêng
-         * của từng ngôi (0,42..1,00 lần mức ấy). Ngôi mờ vẫn luôn mờ hơn ngôi
-         * tỏ, chiều sâu còn nguyên, mà cả hai đều thở.
-         *
-         * LỆCH PHA THẬT, KHÔNG PHẢI "CHU KỲ KHÁC NHAU". Bản cũ chỉ bốc mỗi đốm
-         * một chu kỳ khác nhau; ở giây thứ 0 thì cả màn cùng bắt đầu phồng lên
-         * từ đáy, tức là đúng cái nháy đồng loạt cần tránh, chỉ tan dần sau vài
-         * giây. Nay mỗi nhịp bắt đầu bằng một cc.delayTime dài ngẫu nhiên trong
-         * cả một chu kỳ, nên ngay khung hình đầu đã mỗi ngôi một pha.
-         *
-         * BẪY JSB, VÀ ĐƯỜNG VÒNG: cc.repeatForever nhét TRONG cc.sequence bị
-         * nuốt im — không lỗi, chỉ là chạy một lần rồi thôi. Nhưng cc.repeat thì
-         * KHÁC: nó là ActionInterval (có thời lượng hữu hạn) nên lồng trong
-         * sequence chạy bình thường. Nhờ vậy mới có chỗ nhét cc.delayTime lấy
-         * pha. 999 vòng * 3..7 s = trên một giờ liên tục, dài hơn mọi phiên chơi.
-         */
-        makeStarField: function (W, H, n) {
+        /** Hạt lấp lánh 4 cánh vàng kem co về bề ngang tw. */
+        makeSparkle: function (tw) {
+            var sp = _sp('twinkle'), w = sp.getContentSize().width;
+            if (tw > 0 && w > 0) sp.setScale(tw / w);
+            return sp;
+        },
+
+        /** Icon theo vai trò cũ (diamond = quả anh đào...), co về bề ngang tw. */
+        makeIcon: function (name, tw) {
+            var key = ICON[name] || name;
+            return tw > 0 ? this.spW(key, tw) : _sp(key);
+        },
+
+        /** Ảnh skin (khối bánh đẳng cự) co về bề ngang tw. */
+        makeSkin: function (id, tw) { return this.spW('th_' + id, tw); },
+
+        // ── TẦNG BÁNH ──────────────────────────────────────────────────
+
+        /** Node một tầng bánh: mặt phải, mặt trái, mặt trên (vẽ theo thứ tự này). Hình đặt bằng setSlab. */
+        makeSlab: function () {
             var node = new cc.Node();
-            var count = (n > 0) ? n : 20;
-            var plan = _starPlanFor(count);
-            for (var i = 0; i < count; i++) {
-                var st = plan[i];
-                var sp = new cc.Sprite(_path('spark_s'));
-                var s = sp.getContentSize();
-                var tw = st.tw;
-                if (s.width > 0) sp.setScale(tw / s.width);
-                sp.setPosition(st.fx * W, st.fy * H);
-
-                var op = st.op;                                  // mức sáng riêng
-                var opLow = Math.round(op * 0.42);
-                sp.setOpacity(op);
-
-                // Nhịp 1 — phồng xẹp. easeSineInOut để không có cú giật ở hai đầu.
-                var sc = sp.getScale();
-                var t1 = st.t1;
-                sp.runAction(cc.sequence(
-                    cc.delayTime(st.p1),
-                    cc.repeat(cc.sequence(
-                        cc.scaleTo(t1 * 0.5, sc * 1.55).easing(cc.easeSineInOut()),
-                        cc.scaleTo(t1 * 0.5, sc).easing(cc.easeSineInOut())
-                    ), 999)
-                ));
-
-                // Nhịp 2 — sáng tối. Chu kỳ CỐ Ý lệch khỏi nhịp 1 (2,2..5,0 s so
-                // với 3..7 s) để trong cùng một ngôi sao, lúc to nhất không
-                // trùng lúc sáng nhất — trùng thì hai nhịp cộng lại thành một
-                // cái chớp đèn, tách ra mới ra lấp lánh.
-                var t2 = st.t2;
-                sp.runAction(cc.sequence(
-                    cc.delayTime(st.p2),
-                    cc.repeat(cc.sequence(
-                        cc.fadeTo(t2 * 0.5, opLow).easing(cc.easeSineInOut()),
-                        cc.fadeTo(t2 * 0.5, op).easing(cc.easeSineInOut())
-                    ), 999)
-                ));
-
-                // Nhịp 3 — trôi dọc +-9 px trong 9..15 s: đủ để bầu trời không
-                // chết cứng, mà chậm tới mức không ai bắt được nó đang chuyển
-                // động.
-                var t3 = st.t3;
-                var dy = 9;
-                sp.runAction(cc.sequence(
-                    cc.delayTime(st.p3),
-                    cc.repeat(cc.sequence(
-                        cc.moveBy(t3 * 0.5, cc.p(0, dy)).easing(cc.easeSineInOut()),
-                        cc.moveBy(t3 * 0.5, cc.p(0, -dy)).easing(cc.easeSineInOut())
-                    ), 999)
-                ));
-
-                node.addChild(sp);
-            }
+            var r = _sp('side_pink'), l = _sp('side_pink'), t = _sp('top_pink');
+            r.setAnchorPoint(cc.p(0, 0)); l.setAnchorPoint(cc.p(0, 0)); t.setAnchorPoint(cc.p(0, 0));
+            l.setFlippedX(true);
+            // Mặt phải tối hơn mặt trái (mockup: hồng trái (253,128,146), phải (225,88,109) ~ 0,85).
+            _shade(r, 0.85);
+            node.addChild(r, 0);
+            node.addChild(l, 1);
+            node.addChild(t, 2);
+            node.stkR = r; node.stkL = l; node.stkT = t;
             return node;
         },
 
-        makeIcon: function (name, tw) {
-            for (var i = 0; i < ICONS.length; i++) {
-                if (ICONS[i] === name) return _make(_path(name), tw);
-            }
-            cc.log('STKAssets: khong co icon ' + name);
-            return _make(_path('alert'), tw);
+        /**
+         * Dựng hình cho node tầng bánh. Toạ độ tuyệt đối trong _world (tâm màn ngang W/2, mặt trên tầng
+         * `level` ở tung độ level * STK_LEVEL_H) — y hệt _drawBlock cũ, nên khối sống vẫn dựng ở cx=cz=0 rồi
+         * dời bằng setPosition của node.
+         *
+         * b = { cx, cz, sx, sz, ux, uz, fl }, `h` cao mặt bên (px thiết kế).
+         */
+        setSlab: function (node, b, level, h, W) {
+            var IX = STK_ISO_X, IY = STK_ISO_Y;
+            var cxs = W / 2, y0 = level * STK_LEVEL_H;
+            var hx = b.sx / 2, hz = b.sz / 2;
+            var Ax = cxs + ((b.cx - hx) - (b.cz - hz)) * IX, Ay = y0 + ((b.cx - hx) + (b.cz - hz)) * IY;
+            var e1x = b.sx * IX, e1y = b.sx * IY;          // A -> B (trục x)
+            var e2x = -b.sz * IX, e2y = b.sz * IY;         // A -> D (trục z)
+            var Dx = Ax + e2x, Dy = Ay + e2y;
+            var fl = b.fl || 'pink';
+            var ux = b.ux || 0, uz = b.uz || 0;
+            var kS = STK_TEX_SIDE_W / 3, kT = STK_TEX_TOP / 3;
+
+            // Mặt bên lấn 1 px LÊN dưới mặt trên: hai sprite chung cạnh tính qua hai phép biến đổi khác nhau
+            // có thể hở một sợi tóc; mặt trên vẽ sau nên phần lấn bị che.
+            var hh = h + 1;
+            _crop(node.stkR, 'side_' + fl, ux * kS, 0, b.sx * kS, STK_TEX_SIDE_H);
+            _face(node.stkR, Ax, Ay - h, e1x, e1y, 0, hh);
+            // Mặt trái chạy D -> A, tức z GIẢM khi đi sang phải: lật ngang ô texture (setFlippedX ở makeSlab).
+            _crop(node.stkL, 'side_' + fl, uz * kS, 0, b.sz * kS, STK_TEX_SIDE_H);
+            _face(node.stkL, Dx, Dy - h, -e2x, -e2y, 0, hh);
+            // Mặt trên: hàng dưới của ô = z nhỏ nhất (ảnh y đi xuống, node y đi lên).
+            _crop(node.stkT, 'top_' + fl, ux * kT, (3 - uz - b.sz) * kT, b.sx * kT, b.sz * kT);
+            _face(node.stkT, Ax, Ay, e1x, e1y, e2x, e2y);
         },
 
-        /** Ảnh xem trước của một skin (đúng ảnh cửa hàng của bản gốc). */
-        makeSkin: function (id, tw) { return _make(_skinPath(id), tw); },
-
         /**
-         * HOA VĂN MẶT GẠCH — vẽ đè lên một viên vừa tô xong.
-         *
-         * Hàm này ở đây, không ở StackGameLayer, vì CẢ HAI nơi dựng gạch đều
-         * cần: ván chơi (_drawBlock) và cột nền của sảnh (_cube). Chép đôi thì
-         * hôm sửa hoa văn là sảnh và ván lệch nhau — đúng cái bẫy mà cột nền
-         * của sảnh đã phải gánh một lần rồi (xem _baseCube).
-         *
-         * Bốn đỉnh MẶT TRÊN truyền vào theo đúng thứ tự _drawBlock dựng:
-         *   A trước (thấp nhất) — B phải — C sau (cao nhất) — D trái
-         * `h` là chiều cao mặt bên, `col` là màu mặt trên dạng [r,g,b],
-         * `pat` là bản ghi lấy từ stkSkinPattern().
-         *
-         * VẼ ĐÚNG MỘT LẦN, đúng luật của cả file game: hàm chỉ nạp thêm đa giác
-         * vào DrawNode mà bên gọi đang dựng, không giữ tham chiếu, không hẹn
-         * vẽ lại. Và chỉ dùng drawPoly — JSB không có drawSolidPoly.
+         * ĐẾ BÁNH + 3 TẦNG NỀN (0, -1, -2) — dựng CHUNG cho sảnh và ván để chạm vào chơi không xê một pixel.
+         * Thêm vào `parent` (toạ độ thế giới: mặt trên tầng 0 ở y = 0). Trả về mảng { node, level } của 3 tầng.
          */
-        drawSkinPattern: function (dn, A, B, C, D, h, col, pat) {
-            if (!pat) return;
-
-            var none = cc.color(0, 0, 0, 0);
-            // u chạy theo cạnh A→B (trục x), w chạy theo cạnh A→D (trục z).
-            var ux = B.x - A.x, uy = B.y - A.y;
-            var wx = D.x - A.x, wy = D.y - A.y;
-
-            // Màu nét. Tuyệt đối nếu skin khai `col`, không thì suy từ mặt gạch:
-            // sáng lên cho vật liệu trong (băng, đá quý), tối đi cho vật liệu đục.
-            var ac;
-            if (pat.col) {
-                ac = [parseInt(pat.col.substr(0, 2), 16),
-                      parseInt(pat.col.substr(2, 2), 16),
-                      parseInt(pat.col.substr(4, 2), 16)];
-            } else if (pat.lite) {
-                ac = [col[0] + (255 - col[0]) * 0.55,
-                      col[1] + (255 - col[1]) * 0.55,
-                      col[2] + (255 - col[2]) * 0.55];
-            } else {
-                ac = [col[0] * 0.62, col[1] * 0.62, col[2] * 0.62];
+        buildBase: function (parent, W, skin) {
+            var out = [];
+            // Đĩa đế rộng 500 đv. Mặt đĩa là elip tâm cách mép trên ảnh 93 đv (đo trên stand.png: nửa trục
+            // 250 x 91). Đáy bánh là hình thoi tâm y = -3 tầng, nửa cao 112,5 -> hạ tâm elip thêm 20 để góc
+            // trước của bánh chạm đúng mép trước đĩa.
+            try {
+                var st = this.spW('stand', 500);
+                st.setAnchorPoint(cc.p(0.5, 1));
+                st.setPosition(W / 2, -3 * STK_LEVEL_H - 20 + 93);
+                parent.addChild(st, -1);
+            } catch (e) {}
+            for (var L = -2; L <= 0; L++) {
+                var n = this.makeSlab();
+                this.setSlab(n, { cx: 0, cz: 0, sx: STK_BASE, sz: STK_BASE, ux: 0, uz: 0,
+                                  fl: stkFlavorAt(skin, L) }, L, STK_LEVEL_H, W);
+                parent.addChild(n, 0);
+                out.push({ node: n, level: L });
             }
-            // Ba mặt tối dần 1 / 0,72 / 0,50 — nét cũng phải theo, không thì nét
-            // trên mặt bên trái sáng hơn chính cái mặt nó nằm lên.
-            var shade = function (f) {
-                return cc.color(Math.round(ac[0] * f),
-                                Math.round(ac[1] * f),
-                                Math.round(ac[2] * f));
-            };
-            var cTop = shade(1), cRight = shade(0.72), cLeft = shade(0.50);
-
-            var i, k, d, th, e;
-
-            // ── Dải ngang trên hai mặt bên ─────────────────────────────
-            //
-            // Đo từ MẶT TRÊN xuống và giới hạn trong một tầng gạch: viên nền của
-            // cả sảnh lẫn ván cao hơn 400 px (cái bệ chạy hết màn), rải đều dải
-            // trên đó thì ra một cái thang chứ không phải chồng vật liệu.
-            if (pat.bands > 0) {
-                var hb = Math.min(h, STK_LEVEL_H);
-                var gap = hb / pat.bands;
-                th = Math.max(1.5, gap * 0.22);
-                for (k = 1; k < pat.bands; k++) {
-                    d = k * gap;
-                    dn.drawPoly([cc.p(A.x, A.y - d), cc.p(B.x, B.y - d),
-                                 cc.p(B.x, B.y - d - th), cc.p(A.x, A.y - d - th)],
-                                cRight, 0, none);
-                    dn.drawPoly([cc.p(D.x, D.y - d), cc.p(A.x, A.y - d),
-                                 cc.p(A.x, A.y - d - th), cc.p(D.x, D.y - d - th)],
-                                cLeft, 0, none);
-                }
-            }
-
-            // ── Kẻ ô trên mặt trên ─────────────────────────────────────
-            //
-            // Nét chạy song song cạnh, dày e phần của cạnh kia. Không kẻ ở mép
-            // (k chạy từ 1) — mép đã là đường viền giữa mặt trên và mặt bên rồi.
-            if (pat.grid > 1) {
-                e = 0.045;
-                for (k = 1; k < pat.grid; k++) {
-                    var t = k / pat.grid;
-                    // Nét dọc theo u, đặt tại độ sâu t trên trục w.
-                    dn.drawPoly([
-                        cc.p(A.x + wx * t,            A.y + wy * t),
-                        cc.p(A.x + ux + wx * t,       A.y + uy + wy * t),
-                        cc.p(A.x + ux + wx * (t + e), A.y + uy + wy * (t + e)),
-                        cc.p(A.x + wx * (t + e),      A.y + wy * (t + e))
-                    ], cTop, 0, none);
-                    // Nét dọc theo w, đặt tại vị trí t trên trục u.
-                    dn.drawPoly([
-                        cc.p(A.x + ux * t,            A.y + uy * t),
-                        cc.p(A.x + ux * (t + e),      A.y + uy * (t + e)),
-                        cc.p(A.x + ux * (t + e) + wx, A.y + uy * (t + e) + wy),
-                        cc.p(A.x + ux * t + wx,       A.y + uy * t + wy)
-                    ], cTop, 0, none);
-                }
-            }
-
-            // Một hình thoi con tâm (s, t) trên mặt trên, bán kính r theo cả hai
-            // trục — vì mặt trên là hình bình hành nên hình con cũng là hình bình
-            // hành đồng dạng, trông đúng như một khối nhỏ nằm trên.
-            var quadAt = function (s, t, r, color) {
-                var cx = A.x + ux * s + wx * t;
-                var cy = A.y + uy * s + wy * t;
-                dn.drawPoly([
-                    cc.p(cx - ux * r - wx * r, cy - uy * r - wy * r),
-                    cc.p(cx + ux * r - wx * r, cy + uy * r - wy * r),
-                    cc.p(cx + ux * r + wx * r, cy + uy * r + wy * r),
-                    cc.p(cx - ux * r + wx * r, cy - uy * r + wy * r)
-                ], color, 0, none);
-            };
-
-            // ── Núm (lego) ─────────────────────────────────────────────
-            if (pat.studs > 0) {
-                var n = pat.studs, r = 0.5 / n * 0.52;
-                for (i = 0; i < n; i++) {
-                    for (k = 0; k < n; k++) {
-                        quadAt((i + 0.5) / n, (k + 0.5) / n, r, cTop);
-                    }
-                }
-            }
-
-            // ── Gờ / mặt cắt giữa mặt trên ─────────────────────────────
-            if (pat.inset) quadAt(0.5, 0.5, 0.30, cTop);
+            return out;
         }
     };
 })();

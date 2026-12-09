@@ -162,6 +162,16 @@ var Analytics = {
      * báo — những đường không đi qua splash, tức không có ai chạy hàm này.
      */
     _syncNative: function () {
+        // iOS (P2 08/12): NativeUtils.syncAnalytics có nhánh iOS (NativeAnalyticsIOS).
+        // Android đi thẳng dòng gác cũ bên dưới, không đổi.
+        if (cc.sys.os === cc.sys.OS_IOS && cc.sys.isNative) {
+            try {
+                NativeUtils.syncAnalytics(this._key(), this._host(), this._distinctId, JSON.stringify(this._base));
+            } catch (e) {
+                cc.error("Analytics._syncNative(iOS): " + e);
+            }
+            return;
+        }
         if (cc.sys.os !== cc.sys.OS_ANDROID) return;
         try {
             NativeUtils.syncAnalytics(

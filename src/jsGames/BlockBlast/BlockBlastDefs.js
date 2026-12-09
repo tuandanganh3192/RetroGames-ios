@@ -35,7 +35,8 @@ var BB_COLORS = 8;
 // Chữ của bản gốc: Spartan Bold, giấy phép SIL OFL 1.1 nên chép lại được.
 // CHỈ MỘT weight — bản gốc cũng chỉ nhúng đúng một file; đẻ thêm bản "title"
 // là bắt người chơi tải thừa 38 KB cho cùng một bộ glyph.
-var BB_FONT = 'res/BlockBlast/bb_font.ttf';
+// Pixelify Sans Bold (OFL, bản tĩnh wght 700 cắt bớt ký tự — tools/bb_art.py). Chữ pixel của mockup Pixel arcade.
+var BB_FONT = 'res/BlockBlast/bb_pixel.ttf';
 
 // Lý do hết ván in trên bảng kết thúc. Trò này chỉ có ĐÚNG MỘT đường thua (hết
 // chỗ đặt mảnh — xem _checkStuck), nhưng câu chữ vẫn để một chỗ riêng: bảng kết
@@ -154,7 +155,19 @@ var BB_PALETTE = {
     overCard:   [ 28,  44,  84, 240],
     overCoin:   [ 58,  46,  18, 240],
     overPlay:   [ 46,  76, 140, 245],
-    overEdge:   [110, 150, 225, 230]
+    overEdge:   [110, 150, 225, 230],
+
+    // ── Màu chữ của mockup Pixel arcade (lấy mẫu pixel trên bb_mockup, 01/11/2026) ──
+    cream:      [251, 239, 198],        // số điểm, chữ trên nút, tên skin
+    ink:        [ 13,  19,  37],        // viền chữ chung
+    pGold:      [250, 210,  60],        // BEST, tiêu đề BLOCK SKINS, nhãn thẻ đang mở
+    pBlue:      [118, 203, 242],        // nhãn + icon thẻ chưa mở
+    icoBlue:    [124, 205, 255],        // tint icon thẻ chưa mở: icon gốc màu kem (253,252,225) nhân ra ~ mockup (123,203,248)
+    outGreen:   [  7,  70,  13],        // viền chữ trên nút xanh lá
+    outBlue:    [  5,  40, 105],        // viền chữ trên nút xanh dương
+    outRed:     [110,   8,   8],        // viền chữ trên biển / nút đỏ
+    outGold:    [110,  70,   5],        // viền chữ trên nút vàng
+    scrim:      [  6,  10,  24, 170]    // phủ tối sau popup (mockup GAME OVER: bàn còn thấy mờ)
 };
 
 /**
@@ -185,8 +198,6 @@ var BB_RAINBOW_TONE = [
 // (884/8 = 110,5 chứ không phải 106). Co tấm nền về đúng 8*cell rồi vẽ khối
 // theo cell là lưới vẽ lệch dần khỏi lưới in trên ảnh, tới cột thứ 8 lệch hẳn
 // nửa ô. Nên tấm nền phải to hơn lưới: plate = cell * 884/106.
-var BB_PLATE_R = 884 / 106;              // bề rộng tấm nền tính theo cỡ ô
-var BB_PLATE_INSET_R = (71 / 106) - 0.5; // từ mép tấm tới mép lưới, theo cỡ ô
 
 // ── Bảng mảnh ────────────────────────────────────────────────────────
 //
@@ -816,6 +827,20 @@ var BB_CHEAT_SETUP = false;
  */
 var BB_CHEAT_JAM = false;
 
+/**
+ * Nút CHEAT ở sảnh (anh 01/11 "block blast thêm cheat gold (tăng, giảm)"): CHỈ gói test. Chuỗi gói lấy từ
+ * NativeUtils.getPackageNameJS (nướng cứng trong JS) như SS_CHEAT_PKGS / AL_CHEAT_PKGS, nên bản app khác dùng chung
+ * phần game trên CDN không bao giờ thấy nút. Bảng cheat: mỗi nút cộng / trừ BB_CHEAT_GOLD xu ngay vào ví (không âm);
+ * ALL MISSIONS (anh 01/11) đưa mọi nhiệm vụ hôm nay chưa nhận lên đủ mục tiêu.
+ */
+var BB_CHEAT_PKGS = ['com.app.test', 'com.app.test.portrait'];
+var BB_CHEAT_GOLD = [100, 1000, -100, -1000];
+
+function bbCheatOn() {
+    var pkg = (typeof NativeUtils !== 'undefined' && NativeUtils.getPackageNameJS) ? NativeUtils.getPackageNameJS() : '';
+    return BB_CHEAT_PKGS.indexOf(pkg) >= 0;
+}
+
 var BB_BOOSTERS = [
     { id: 'swap',   name: 'SWAP',   cost: 30, ico: 'swap' },
     { id: 'hammer', name: 'HAMMER', cost: 45, ico: 'hammer' },
@@ -827,124 +852,224 @@ function bbBoosterDef(id) {
     return null;
 }
 
-// ── Bố cục ───────────────────────────────────────────────────────────
+// ── Bố cục: ĐO TRÊN MOCKUP anh duyệt (bb_mockup.png 01/11/2026) ─────────────────────
 //
-// Chiều cao thiết kế THAY ĐỔI theo tỉ lệ máy: 4:3 -> 667, 16:9 -> 889,
-// 20:9 -> 1111, trong khi bề ngang luôn 500 (FIXED_WIDTH). Bàn cờ 8x8 + khay
-// ba mảnh + HUD phải sống được ở CẢ 667 lẫn 1111, nên cỡ ô là kết quả của một
-// phép min hai chiều, không phải một hằng số.
+// Mockup vẽ màn dọc 374 px rộng = 500 đv (FIXED_WIDTH), cao 1024 px = 1369 đv. Mọi số dưới đây là số đo trên mockup
+// theo đv, toạ độ y tính TỪ ĐỈNH màn xuống (đọc như mockup); hàm bố cục đổi sang trục y cocos (đi lên).
+//
+// Máy thật thấp hơn mockup (20:9 -> 1111, trừ banner còn ~1056; 16:9 -> 889). Thứ tự nhường chỗ:
+//   1. các KHE co từ số mockup về sàn,
+//   2. phần tử ngoài bàn (HUD, nút trợ giúp, khay) thu đều tới 0,78,
+//   3. cuối cùng mới thu bàn cờ.
+// Bàn giữ ô VUÔNG: mockup vẽ ô hơi cao (42,5 x 44,5 px) — giữ vuông, bàn 481 x 481 đặt giữa dải bàn của mockup.
+var BB_MOCK_H = 1369;
 
-var BB_SIDE_PAD  = 15;   // lề trái/phải tối thiểu
-var BB_HUD_H     = 62;   // dải điểm + kỷ lục + coin
-var BB_TOP_PAD   = 14;
-var BB_GAP_HUD   = 12;   // HUD -> bàn cờ
-var BB_GAP_BOARD = 14;   // bàn cờ -> hàng booster
-// 52 chứ không phải 44: ba nút booster phải chứa được icon 30 px + TÊN nút bên
-// dưới. Ở 44 px chỉ vừa icon và con số, và người chơi không đoán ra cái búa với
-// mũi tên vòng là để làm gì — anh phản ánh đúng chỗ này ("item cho nổi và rõ
-// ràng hơn"). Đổi số ở đây làm ô lưới nhỏ đi ~1 px, đổi lại nút đọc được.
-var BB_BOOST_H   = 52;   // hàng ba nút booster
-var BB_GAP_BOOST = 10;   // hàng booster -> khay mảnh
-var BB_BOT_PAD   = 16;
+var BB_M = {
+    back:   { cx: 49, cy: 83, h: 65 },
+    // Biển xu: mockup 120 đv thì chữ chỉ còn 56 đv -> ví 5 chữ số (25361) co còn ~55% (anh chê 01/11). 170: 5 chữ số
+    // gần đủ cỡ, 6 chữ số còn ~85%. Mép trái 314 vẫn cách nút CHEAT (hết 214) và nằm trên hàng BEST (y 113..163).
+    coin:   { r: 484, cy: 80, w: 170, h: 56, ico: 36, txt: 35 },
+    best:   { cy: 138, w: 174, h: 49, crown: 32, txt: 36 },
+    score:  { cy: 212, w: 222, h: 84, txt: 89 },
+    hudH:   254,                       // đỉnh màn -> đáy hộp điểm
+    board:  481,                       // khung bàn (bề ngang mockup 360 px)
+    inset:  14.7,                      // mép khung -> mép lưới
+    gapA:   68.5, gapAMin: 14,         // hộp điểm -> khung bàn
+    gapB:   66.5, gapBMin: 14,         // khung bàn -> nút trợ giúp
+    boost:  { cx: [98, 249, 401], d: 117, priceDy: 87, priceW: 90, priceH: 40, coin: 31, txt: 30 },
+    boostH: 165,                       // đỉnh vòng nút -> đáy biển giá
+    gapC:   18, gapCMin: 10,           // biển giá -> khay
+    tray:   { w: 473, h: 207, cell: 40, pad: 16 },
+    bot:    108, botMin: 16,           // đáy khay -> đáy màn
+    fMin:   0.78
+};
 
 /**
- * Chiều cao khay tính theo bội của cỡ ô bàn cờ.
- *
- * Mảnh cao nhất là que 5 ô. Vẽ khay theo cùng cỡ ô với bàn cờ thì khay chiếm
- * 5 ô = quá nửa bàn cờ, không còn chỗ. Nên ô trong khay nhỏ hơn: 0,62 lần ô
- * bàn cờ. 5 * 0,62 = 3,1 -> lấy 3,3 cho có lề trên dưới.
+ * Độ dày viền khung bàn so với cỡ gốc của mảnh board (Scale9), theo skin. Mockup: viền 14,7 đv trên bàn 481; mảnh
+ * gen vẽ viền ~38 đv ở cỡ gốc -> 0,4. Khung pixel (tờ bb_extra, 01/11): hạt kim cương góc ~42 đv ở cỡ gốc, mockup
+ * ~21 đv -> 0,5. Bàn co trên màn thấp thì viền co theo (xem _layoutStatic).
  */
-var BB_TRAY_CELL_R = 0.62;
-var BB_TRAY_UNITS  = 3.3;
+var BB_BOARD_EDGE = { pixel: 0.5, paper: 0.4, felt: 0.4, glass: 0.4 };
+
+/** Ô khay mảnh: mockup 40 đv (0,70 ô bàn; màn thấp bàn co thì cho tới 0,81 ô bàn) — mảnh dài tự co, xem bbTrayCell. */
+var BB_TRAY_CELL_R = 40 / 56.8;
 
 /**
- * Ô khay còn bị chặn theo CHIỀU NGANG nữa, và đây là chỗ suýt sai.
- *
- * Ba ô khay chia đôi bề ngang màn: mỗi ô rộng (W - 2*lề)/3 = 156 px ở W = 500.
- * Mảnh rộng nhất là que ngang 5 ô. Nếu chỉ lấy 0,62 * cell thì ở màn 16:9
- * (cell = 58) ra ô khay 35 px, tức que 5 ô rộng 175 px — TRÀN ra khỏi ô khay
- * 156 px và đè lên mảnh bên cạnh. Nên phải kẹp thêm theo bề ngang: chia 5,4
- * chứ không phải 5 để chừa lề hai bên trong mỗi ô khay.
- */
-var BB_TRAY_SLOT_UNITS = 5.4;
-
-/**
- * Phần chỗ thừa (trên màn dài) đẩy cả cụm LÊN khỏi đáy.
- *
- * 0,45 chứ không phải 0,5: khay mảnh nằm dưới cùng và là thứ ngón cái phải
- * với tới liên tục, nên thà chừa hở trên đỉnh nhiều hơn một chút. Quan trọng
- * hơn: chỗ thừa KHÔNG được nhét vào khe giữa bàn cờ và khay — bản trước làm
- * vậy và ở 20:9 nó đẻ ra một lỗ trống 142 px giữa màn, nhìn như bố cục hỏng.
- */
-var BB_SLACK_LIFT_R = 0.45;
-
-/**
- * Cỡ một ô bàn cờ, tính từ bề rộng và bề cao THẬT của màn.
- * Trả về đủ số đo để lớp game và script kiểm tra bố cục dùng chung một công
- * thức — đây chính là chỗ Brick Quest từng chết vì hardcode 800.
+ * Bố cục bàn chơi theo chiều cao CÒN LẠI (đã trừ banner). Trả toạ độ cocos (gốc dưới-trái), đv.
+ * `f` = hệ số thu phần tử ngoài bàn (1 ở khổ mockup).
  */
 function bbLayout(W, H) {
     W = Math.round(W); H = Math.round(H);
-    var fixed = BB_TOP_PAD + BB_HUD_H + BB_GAP_HUD + BB_GAP_BOARD +
-                BB_BOOST_H + BB_GAP_BOOST + BB_BOT_PAD;
-    // Cả hai vế đều tính theo TẤM NỀN (rộng BB_PLATE_R * cell) chứ không theo
-    // lưới (8 * cell): tấm nền mới là thứ chiếm chỗ trên màn.
-    var byW = (W - 2 * BB_SIDE_PAD) / BB_PLATE_R;
-    var byH = (H - fixed) / (BB_PLATE_R + BB_TRAY_UNITS);
-    var cell = Math.floor(Math.min(byW, byH));
-    if (cell < 1) cell = 1;
+    var M = BB_M, sx = W / 500;
+    var E = M.hudH + M.boostH + M.tray.h;                    // phần tử ngoài bàn ở f = 1
+    var G = M.gapA + M.gapB + M.gapC + M.bot;
+    var Gmin = M.gapAMin + M.gapBMin + M.gapCMin + M.botMin;
+    var B = Math.min(M.board * sx, W - 8);
+    var f = 1, t = 1, extra = 0;
+    if (H >= E + G + B) {
+        extra = H - (E + G + B);                             // màn còn cao hơn mockup: dồn xuống đáy
+    } else if (H >= E + Gmin + B) {
+        t = (H - E - B - Gmin) / (G - Gmin);
+    } else {
+        t = 0;
+        f = (H - Gmin - B) / E;
+        if (f < M.fMin) { f = M.fMin; B = H - Gmin - E * f; }
+    }
+    var gap = function (full, min) { return min + (full - min) * t; };
+    var gA = gap(M.gapA, M.gapAMin), gB = gap(M.gapB, M.gapBMin), gC = gap(M.gapC, M.gapCMin);
 
-    var plate = Math.round(cell * BB_PLATE_R);
-    var trayH = Math.round(cell * BB_TRAY_UNITS);
-    var slack = H - (fixed + plate + trayH);
-    if (slack < 0) slack = 0;
+    // y TỪ ĐỈNH xuống
+    var hudBot = M.hudH * f;
+    var boardTop = hudBot + gA;
+    var boostTop = boardTop + B + gB;
+    var trayTop = boostTop + M.boostH * f + gC;
 
-    // Cả cụm giữ nguyên khoảng cách trong, chỉ trượt lên theo chỗ thừa.
-    var lift   = Math.floor(slack * BB_SLACK_LIFT_R);
-    var trayY  = BB_BOT_PAD + lift;
-    var boostY = trayY + trayH + BB_GAP_BOOST;
-    var plateY = boostY + BB_BOOST_H + BB_GAP_BOARD;
-    var plateX = Math.round((W - plate) / 2);
-    // HUD GHIM VÀO ĐỈNH màn, không bám theo bàn cờ.
-    //
-    // Bám theo bàn cờ thì trên máy 20:9 cả cụm HUD-bàn-khay nằm dồn ở nửa dưới
-    // và để trống 170 px trên đỉnh — mắt đọc ngay ra "app này không biết màn
-    // hình dài". Ghim đỉnh thì khoảng thừa rơi vào khe HUD-bàn cờ, chỗ mà mắt
-    // đọc thành khoảng thở chứ không đọc thành lỗi. Đây cũng đúng bố cục bản
-    // gốc: điểm ở sát mép trên, bàn cờ giữa, khay dưới cùng.
-    var hudY = H - BB_TOP_PAD - BB_HUD_H;
+    var inset = M.inset * B / M.board;
+    var cell = (B - 2 * inset) / BB_COLS;
+    var boardX = (W - B) / 2;
+    var trayW = M.tray.w * sx, trayH = M.tray.h * f;
 
-    var slotW = Math.floor((W - 2 * BB_SIDE_PAD) / BB_WAVE);
-    var trayCell = Math.min(Math.floor(cell * BB_TRAY_CELL_R),
-                            Math.floor(slotW / BB_TRAY_SLOT_UNITS));
-
-    var inset = cell * BB_PLATE_INSET_R;
-
-    return {
-        W: W, H: H,
+    var L = {
+        W: W, H: H, f: f, sx: sx,
         cell: cell,
-        plate: plate, plateX: plateX, plateY: plateY,
-        // Góc dưới-trái của LƯỚI 8x8 bên trong tấm nền.
-        gridX: plateX + inset, gridY: plateY + inset, grid: cell * BB_COLS,
-        trayH: trayH, trayY: trayY, trayCell: trayCell, slotW: slotW,
-        boostY: boostY, boostH: BB_BOOST_H,
-        hudY: hudY, hudH: BB_HUD_H,
-        slack: slack,
-        // "Vừa" nghĩa là: đủ chỗ dọc, tấm nền không tràn ngang, HUD không đè
-        // lên tấm nền, và que 5 ô không tràn ô khay theo cả hai chiều.
-        fits: (H - (fixed + plate + trayH) >= 0) &&
-              (plate <= W - 2 * BB_SIDE_PAD) &&
-              (hudY >= plateY + plate + BB_GAP_HUD) &&
-              (trayCell * 5 <= trayH) &&
-              (trayCell * 5 <= slotW)
+        // khung bàn
+        plate: B, plateX: boardX, plateY: H - boardTop - B,
+        // góc dưới-trái LƯỚI 8x8
+        gridX: boardX + inset, gridY: H - boardTop - B + inset, grid: cell * BB_COLS,
+        // HUD (tâm), toạ độ cocos
+        back:  { x: M.back.cx * sx, y: H - M.back.cy * f, h: M.back.h * f },
+        coin:  { x: (M.coin.r - M.coin.w / 2) * sx, y: H - M.coin.cy * f, w: M.coin.w * f, h: M.coin.h * f },
+        best:  { x: W / 2, y: H - M.best.cy * f, w: M.best.w * f, h: M.best.h * f },
+        score: { x: W / 2, y: H - M.score.cy * f, w: M.score.w * f, h: M.score.h * f },
+        // nút trợ giúp: tâm vòng + tâm biển giá
+        boost: { y: H - boostTop - M.boost.d * f / 2, d: M.boost.d * f,
+                 py: H - boostTop - (M.boost.d / 2 + M.boost.priceDy) * f,
+                 pw: M.boost.priceW * f, ph: M.boost.priceH * f,
+                 xs: [M.boost.cx[0] * sx, M.boost.cx[1] * sx, M.boost.cx[2] * sx] },
+        // khay: góc dưới-trái + cỡ; 3 ô khay chia đều bề ngang trong
+        trayX: (W - trayW) / 2, trayY: H - trayTop - trayH, trayW: trayW, trayH: trayH,
+        slotW: (trayW - 2 * M.tray.pad) / BB_WAVE,
+        trayCell: Math.min(M.tray.cell * f, cell * BB_TRAY_CELL_R * 1.15),
+        extra: extra,
+        fits: f >= M.fMin && B >= 280
     };
+    return L;
 }
 
 /**
- * Khoảng cách nhấc mảnh lên KHỎI ngón tay khi kéo, tính theo cỡ ô.
- * 1,4 ô: dưới 1 ô thì ngón tay vẫn che mất hàng dưới cùng của mảnh; trên 2 ô
- * thì mảnh bay quá xa tay, mắt phải nhảy qua nhảy lại giữa ngón và mảnh.
+ * Ô khay của MỘT mảnh: cỡ mockup (L.trayCell), co thêm khi mảnh quá dài cho ô khay (que 5 ô ngang trong ô khay 147 đv,
+ * que 5 ô dọc trong khay cao 207). Dồn hết vào một chỗ để khay và cú nhấc lên bàn (scale theo __bbCell) cùng một số.
  */
+function bbTrayCell(L, p) {
+    var pad = 10 * L.f;
+    return Math.min(L.trayCell, (L.slotW - pad) / p.w, (L.trayH - 2 * BB_M.tray.pad * L.f) / p.h);
+}
+
+// ── Bố cục SẢNH (mockup màn 1 + 3), y từ đỉnh, đv ──────────────────────────────────────────
+var BB_LM = {
+    // màn HOME
+    logo:   { cy: 266, w: 401 },
+    crown:  { cy: 407, h: 48 },
+    best:   { cy: 459, w: 204, h: 48, txt: 33 },
+    stack:  { top: 483, bot: 949 },     // dải tranh chồng khối (giữa đáy biển BEST và đỉnh PLAY)
+    play:   { cy: 1009, w: 414, h: 120, txt: 80 },
+    resume: { cy: 1128, w: 349, h: 85, txt: 45 },
+    groupTop: 154,                      // đỉnh logo
+    // thanh thẻ (đáy màn)
+    tabs:   { cx: [87.6, 251, 412], w: 168, h: 127, bot: 36, icoDy: 19, ico: 56, lblDy: -30, txt: 26, lblW: 100 },
+    // màn SKINS
+    title:  { cy: 186, w: 386, h: 70, txt: 57 },
+    // chồng khối 3D (bb_stack_<skin>.webp 470 px, khối chiếm 414 px ngang, đáy khối ở 78% cao ảnh): rộng 503 đv để
+    // hàng khối rộng 443 đv và đáy hàng khối ở 902 đv như mockup màn 1 -> đáy bệ 1002 đv, thụt sau nút PLAY (đỉnh 949)
+    stackImg: { w: 503, bot: 1002 },
+    // cụm xem trước thẻ skin (frame prev_<skin>): [bề ngang, tâm cách đỉnh thẻ], đo trên mockup màn 3; tâm lệch phải 2
+    prevs:  { pixel: [178, 137], paper: [181, 146], felt: [185, 141], glass: [181, 145], dx: 2 },
+    // ô cảnh lót sau cụm xem trước (anh 01/11 "skin thêm nền bên dưới cho sinh động"): lề trái / phải / trên `edge` px
+    // atlas (khung card tờ Codex bb_card_frame: viền 23 / 24 / 24 px, ảnh cảnh thò vào dưới viền 1-2 px cho kín, viền
+    // card_rim đục vẽ đè lên), xuống tới
+    // `bot` đv dưới đỉnh thẻ, `fade` đv cuối tan vào lòng thẻ màu `col`; `crop` = [x, y, rộng] vùng cắt trên ảnh
+    // nền 720x1080 của skin (cao tự tính theo tỉ lệ ô): pixel mặt trời + phố + cầu, paper đồi + nhà, felt cuộn len,
+    // glass ô kính màu
+    cardScene: { edge: 22, bot: 232, fade: 56, col: [2, 24, 58],
+                 crop: { pixel: [231, 110, 420], paper: [300, 30, 420], felt: [0, 0, 420], glass: [150, 60, 420] } },
+    // nút CHEAT (gói test): ngay sau nút BACK
+    cheat:  { gap: 14, w: 118, h: 54, txt: 27 },
+    cards:  { cx: [127, 371], cy: [533, 930], w: 225, h: 370, nameDy: 259, nameTxt: 30,
+              plateDy: 319, plateW: 183, priceW: 164, plateH: 54, plateTxt: 33, coin: 36 }
+};
+
+/** Đỉnh nhóm nút dưới (PLAY) tới đáy màn ở mockup = 1369 - 949. */
+var BB_LM_BOT = BB_MOCK_H - 949;
+
+// ── Popup GAME OVER (mockup màn 4), dy tính từ ĐỈNH khung xuống, đv ───────────────────────────
+var BB_PM = {
+    w: 452, h: 594, cy: 665,
+    title:  { dy: 88, w: 363, h: 90, txt: 55 },
+    label:  { dy: 177, txt: 38 },
+    score:  { dy: 238, txt: 96 },
+    best:   { dy: 323, txt: 41, crown: 40 },
+    coin:   { dy: 385, txt: 53, ico: 45 },
+    btn:    { dy: 496, w: 192, h: 119, cx: [-103, 104], txt: 40, txt2: 42 }
+};
+
+// ── Chuyển động popup / sảnh (anh 01/11: "làm action popup, lobby cho sinh động") ─────────────────
+// Popup (bbDialog, điểm danh, GAME OVER): lớp phủ tối dần trong scrimT, khung bung từ popK0 lên đủ cỡ quá đà chút ít
+// (easeBackOut, popT); đóng thì rút về outK + phủ nhạt dần rồi gỡ (outT). GAME OVER: điểm đếm từ 0 sau countAt,
+// dài 0.3 + điểm x countStep, không quá countMax.
+// Sảnh (anh 01/11 lần 2: "effect xuất hiện ở lobby ... khối hình lâu lâu nhún, mission hiện từng cell ... nhẹ nhàng mà
+// tinh tế"): vào trang (lần đầu mở sảnh / đổi thẻ) thì từng CỤM hiện lần lượt cách nhau grpGap giây, mỗi cụm grpT giây
+// easeBackOut từ dạng grp[kiểu] = [cỡ đầu, dx, dy đv]: drop = logo rơi xuống, pop = bật ra (biển, nút, thẻ skin), rise =
+// chồng khối nhô lên, row = hàng nhiệm vụ trượt vào từ phía thẻ vừa bấm. Thanh tiến độ nhiệm vụ chạy từ 0 trong barT.
+// Chồng khối HOME cứ squashGap giây nhún một lần (neo đáy bệ): nén squash[0..1] -> vươn squash[2..3] -> về; cụm khối
+// xem trước thẻ skin nhún nhẹ hơn (prevSquash), lệch nhịp theo thẻ. Dựng lại vì bấm (nhận thưởng, mua) thì đứng yên.
+// Nút mời bấm (PLAY, CLAIM, PLAY AGAIN) "thở" breathK; logo / tháp khối trôi, vương miện lắc, xu lật.
+//
+// Lần 3 (anh 05/11 "vào sảnh, mở popup chưa có hiệu ứng khiến user wow"), popup theo brief chung: phủ scrimT ~0,15 s,
+// khung popK0 -> ~1,04 -> 1 trong popT. Thêm:
+//   lead    — MỞ sảnh thì khung màn vào cùng nhịp đầu: BACK bật ra, ví trượt từ phải (grp.wallet), thanh thẻ trồi từ đáy
+//             (grp.navUp); các cụm của trang nối sau. Đổi thẻ thì khung màn đứng yên. Ví đếm từ 0 sau walletAt giây.
+//   land    — logo chạm chỗ: nhún theo bậc landSq (ngang, dọc), loé (bản cộng màu của chính logo lên flashOp trong flashIn
+//             rồi tắt trong flashOut) + burstN hạt lấp lánh toả ra burstR đv; sau đó cứ logoFlashGap giây loé lại.
+//   twk     — hạt lấp lánh pixel (chữ thập cắt từ ô trắng của skin, cộng màu) đổi cỡ theo BẬC twkSteps, mỗi bậc giữ twkHold
+//             giây (giật nấc kiểu arcade); vùng lấp lánh nảy một hạt cỡ ~twkSize đv mỗi twkGap giây, bắt đầu sau twkAt.
+//   float   — khối nhỏ của skin trôi lên sau chồng khối HOME: mỗi floatGap giây một khối ~floatSize đv, lên floatDy đv
+//             trong ~floatT giây, đục tối đa floatOp.
+//   shine   — vệt sáng (hai vạch nghiêng shineRot độ) quét qua nút mời bấm mỗi shineGap giây, mỗi lượt shineT giây.
+//   item    — nội dung popup hiện SO LE: món đầu sau itemAt giây, cách nhau itemGap, mỗi món itemT giây từ cỡ itemK0
+//             (easeBackOut); tiêu đề đóng dấu theo bậc stampSteps (mỗi bậc stampHold giây).
+//   count   — con số (thưởng, tiến độ, xu ván) đếm lên giật nấc tối đa countSteps bậc trong countT giây.
+//   today   — ô hôm nay của điểm danh: xu của ô sáng nhịp (bản cộng màu của chính xu, đục todayOp[0] <-> [1], mỗi
+//             nhịp todayT giây) + cả ô thở + vệt sáng + lấp lánh + số thưởng đếm lên.
+//   best    — NEW BEST đóng dấu theo bestSteps (giữ bestHold mỗi bậc) khi điểm đếm xong, kèm chùm lấp lánh.
+//   dailyAt — popup điểm danh tự bật SAU khi sảnh hiện xong (bật cùng lúc thì lớp phủ che mất cả cú vào sảnh).
+var BB_FX_UI = {
+    popT: 0.25, popK0: 0.55, outT: 0.12, outK: 0.85, scrimT: 0.15,
+    grpT: 0.34, grpGap: 0.075, barT: 0.5,
+    grp: { drop: [0.9, 0, 120], pop: [0.55, 0, 0], rise: [0.94, 0, -45], row: [0.96, 80, 0],
+           wallet: [0.9, 130, 0], navUp: [1, 0, -120] },
+    squashGap: 3.4, squash: [1.035, 0.94, 0.985, 1.04], prevSquash: [1.04, 0.93, 0.98, 1.05],
+    breathK: 1.05, breathT: 0.75,
+    bobT: 1.6, logoBob: 7, stackBob: 5, crownRot: 5,
+    coinSpinGap: 2.6, coinSpinT: 0.12,
+    countAt: 0.25, countStep: 0.004, countMax: 0.9,
+    armK: 1.14, armBeat: 1.1, armT: 0.32, armHalo: 1.34, armHaloOp: [150, 255], armHintOp: 90,
+    walletAt: 0.3,
+    landSq: [[1.07, 0.9], [0.97, 1.05], [1, 1]], landHold: 0.05,
+    flashIn: 0.08, flashOut: 0.32, flashOp: 170, logoFlashGap: 4.2, burstN: 8, burstR: 120,
+    twkSteps: [0.35, 0.75, 1, 0.7, 1, 0.4], twkHold: 0.06, twkGap: 0.3, twkSize: 28, twkAt: 0.8,
+    floatGap: 1.1, floatSize: 22, floatDy: 170, floatT: 5, floatOp: 160,
+    shineGap: 2.6, shineT: 0.42, shineOp: 140, shineRot: 18,
+    itemAt: 0.14, itemGap: 0.07, itemT: 0.24, itemK0: 0.55,
+    stampSteps: [1.3, 1.12, 0.96, 1.02, 1], stampHold: 0.045,
+    countT: 0.45, countSteps: 10,
+    todayT: 0.55, todayOp: [0, 200],
+    bestSteps: [1.65, 1.35, 1.1, 0.95, 1.03, 1], bestHold: 0.055,
+    dailyAt: 0.75
+};
+// Búa lên nòng (anh 01/11: "item nên đậm để báo đang dùng" — đầu ván bấm nhầm búa, kéo mảnh không được, tưởng treo):
+// nút phóng armK + phập phồng armBeat mỗi armT giây, sau nút là quầng = chính mặt nút phóng armHalo cộng màu (opacity
+// armHaloOp), dòng TAP A BLOCK nhấp nháy giữa bàn (armHintOp..255) tới khi hạ búa.
+
 var BB_DRAG_LIFT_R = 1.4;
 
 /**
@@ -986,7 +1111,7 @@ if (typeof module !== 'undefined' && module.exports) {
         bbFits: bbFits, bbAnyFits: bbAnyFits, bbFindClears: bbFindClears,
         bbApplyClears: bbApplyClears, bbFilled: bbFilled, bbMakeWave: bbMakeWave,
         bbPreviewClears: bbPreviewClears, bbBandOutline: bbBandOutline,
-        bbClearScore: bbClearScore, bbRunCoins: bbRunCoins, bbLayout: bbLayout,
+        bbClearScore: bbClearScore, bbRunCoins: bbRunCoins, bbLayout: bbLayout, bbTrayCell: bbTrayCell,
         BB_PALETTE: BB_PALETTE, BB_BLOCK_TONE: BB_BLOCK_TONE,
         BB_RAINBOW_TONE: BB_RAINBOW_TONE, BB_FX_SHARD_CAP: BB_FX_SHARD_CAP,
         BB_CLEAR_BOARD_PT: BB_CLEAR_BOARD_PT, BB_PT_PER_CELL: BB_PT_PER_CELL,

@@ -83,6 +83,10 @@ var GWBoss = cc.Class.extend({
         this.maxHp = this._def.hp;
         this.phase = 0;
         this.giant = !!this._def.giant;
+        // Ảnh MỘT KHUNG (boss khổng lồ + 22 boss thường vẽ mới 03/11) thì không có chuỗi
+        // hoạt ảnh nào chạy, nên mượn nhịp sống của boss khổng lồ (_breathe). Chủ dự
+        // án: "con ko có [anim] thì dùng action nhé".
+        this._still = this.giant || GWAssets.isStill(this._def.role);
 
         this._sp = GWAssets.bossSprite(this._def);
         var sz = GWAssets.sizeOf(this._sp);
@@ -153,7 +157,7 @@ var GWBoss = cc.Class.extend({
         this._offX = 0;
         this._offY = 0;
         this._glow = null;
-        if (this.giant) {
+        if (this._still) {
             // Cỡ nền để _breathe nhân vào. Phải chụp lại ở đây chứ không gọi
             // getScale() mỗi khung: khung trước _breathe đã đổi scale rồi, đọc
             // lại là nhân dồn và con boss phình vô hạn sau vài giây.
@@ -342,7 +346,7 @@ var GWBoss = cc.Class.extend({
         // Quạt cánh chạy TRƯỚC cả đoạn vào sân, không đợi boss đậu xong: khoảnh
         // khắc con boss trôi từ mép trên xuống là lúc người chơi nhìn nó kỹ nhất
         // trong cả trận, mà đó cũng đúng là lúc bản cũ để nó bất động.
-        if (this.giant) this._breathe(dt);
+        if (this._still) this._breathe(dt);
 
         // Vào sân: trôi xuống tới chỗ đứng rồi mới được bắn.
         if (this._entering) {
@@ -352,7 +356,10 @@ var GWBoss = cc.Class.extend({
             // tâm ở H-63, nên boss đi ngang sang phải là đè lên chữ (thấy ở boss
             // màn 3). Đo theo GW_HUD_ROW2 thay vì hằng số rời để sau này dời HUD
             // thì boss tự dời theo.
-            var hudBottom = (typeof GW_HUD_ROW2 !== 'undefined' ? GW_HUD_ROW2 : 63) + 16;
+            // Từ reskin HUD 03/11 thanh máu boss nằm DƯỚI hàng LOBBY / điểm, nên mốc là
+            // mép dưới khung thanh máu (GW_HUD_BOTTOM), không còn là hàng STAGE.
+            var hudBottom = (typeof GW_HUD_BOTTOM !== 'undefined') ? GW_HUD_BOTTOM
+                : (typeof GW_HUD_ROW2 !== 'undefined' ? GW_HUD_ROW2 : 63) + 16;
             var target = L._H - this._vh * 0.5 - hudBottom;
             // Tốc độ vào sân tính theo QUÃNG ĐƯỜNG chứ không phải 90 px/giây cứng.
             // Boss thường cao ~130 nên 90 px/giây là vừa hai giây; boss khổng lồ

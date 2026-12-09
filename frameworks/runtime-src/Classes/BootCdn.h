@@ -44,4 +44,10 @@ void begin(const ReadyCallback& onReady);
  */
 std::string sha256Hex(const std::string& s);
 
+/**
+ * Như trên nhưng cho một vùng byte, không chép. An toàn gọi từ luồng bất kỳ
+ * (không đụng trạng thái chung) — CdnNative.cpp băm trên luồng nền bằng hàm này.
+ */
+std::string sha256HexBuf(const unsigned char* data, size_t len);
+
 }   // namespace BootCdn

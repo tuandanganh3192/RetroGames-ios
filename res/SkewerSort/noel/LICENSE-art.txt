@@ -1,0 +1,5 @@
+Christmas theme of Skewer Sort: skewers, characters (Holly, customers), trays, oven, ice, icons, both
+backgrounds and the shop strip were generated for this game with ZPS Media (media.zingplay.dev,
+GPT Image / Nano Banana 2) in October 2026 and assembled by tools/ss_art_noel.py. Light effects,
+the order bubble and the small Noto Emoji 3D icons are shared with the Halloween theme (see
+../LICENSE-art.txt). Title font: Mountains of Christmas (Apache License 2.0, ../fonts).

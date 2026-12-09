@@ -1,0 +1,7 @@
+//
+// Prefix header cho target ClientJS-mobile (file goc cua template cocos bi thieu trong repo).
+//
+#ifdef __OBJC__
+    #import <UIKit/UIKit.h>
+    #import <Foundation/Foundation.h>
+#endif

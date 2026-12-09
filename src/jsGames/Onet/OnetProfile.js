@@ -53,14 +53,14 @@ var ONProfile = (function () {
     //  - "chuỗi 4-7" là ăn liên tiếp không bấm trượt; màn nhỏ nhất có 4 cặp nên
     //    trần 7 vẫn cần một màn cỡ vừa — cố ý, chuỗi là thứ duy nhất trong game
     //    thưởng cho việc nhìn bàn trước khi bấm.
-    //  - "5 sao một màn" = còn hơn nửa thời gian lúc xong (xem onStars).
+    //  - "2-3 sao một màn" = còn >= 1/3 (2 sao) / >= 1/2 (3 sao) thời gian lúc xong (xem onStars).
     // Nguyên tắc chung: nhiệm vụ ngày phải xong được trong một buổi chơi bình
     // thường, ở BẤT KỲ màn nào người chơi đang đứng, nếu không thì nó chỉ là một
     // dòng chữ xám nằm đó.
     var ON_MISSION_POOL = [
         { type: 'pairs', label: 'MATCH %T PAIRS',        target: [40, 90],  reward: 50, mode: 'add' },
         { type: 'level', label: 'CLEAR %T LEVELS',       target: [2, 4],    reward: 60, mode: 'add' },
-        { type: 'stars', label: 'EARN %T STARS IN A LEVEL', target: [4, 5], reward: 65, mode: 'max' },
+        { type: 'stars', label: 'EARN %T STARS IN A LEVEL', target: [2, 3], reward: 65, mode: 'max' },
         { type: 'chain', label: 'REACH A %T MATCH CHAIN', target: [4, 7],   reward: 60, mode: 'max' },
         { type: 'fast',  label: 'CLEAR A LEVEL WITH %T SEC LEFT', target: [20, 60], reward: 70, mode: 'max' },
         { type: 'play',  label: 'PLAY %T LEVELS',        target: [3, 6],    reward: 40, mode: 'add' }
@@ -79,12 +79,23 @@ var ONProfile = (function () {
         // Màn cao nhất ĐÃ MỞ, theo từng độ khó. Khoá là số hiệu độ khó 1..4 để
         // khớp thẳng với tham số mode của onLevelTime() — đừng đổi sang chỉ số
         // mảng 0..3, đó là chỗ dễ lệch một đơn vị nhất.
+        //
+        // 60 -> 100 màn (01/11): GIỮ NGUYÊN số đã lưu, không quy đổi. Hồ sơ cũ
+        // có lv 1..61 (61 = đã phá màn 60) đều hợp lệ trong bản 100 màn; ai phá
+        // đảo bản cũ đứng ở màn 61, 40 màn mới mở ra trước mặt. Số lạ (không
+        // phải số, < 1, NaN) về 1 như cũ; số lớn hơn 101 (không thể có, trừ khi
+        // sửa tay) để nguyên — sảnh kẹp hiển thị ở ON_LEVEL_COUNT, màn chơi
+        // nhận màn > 100 như "chơi tiếp sau đích" (onLevelDef).
         if (!p.lv || typeof p.lv !== 'object') p.lv = {};
         for (i = 0; i < ON_MODES.length; i++) {
             var id = ON_MODES[i].id;
-            if (typeof p.lv[id] !== 'number' || p.lv[id] < 1) p.lv[id] = 1;
+            if (typeof p.lv[id] !== 'number' || !(p.lv[id] >= 1)) p.lv[id] = 1;
+            else p.lv[id] = Math.floor(p.lv[id]);
         }
         if (typeof p.mode !== 'number') p.mode = 1;
+        // Màn sảnh hiện khi mở ra, theo từng độ khó (khoá như p.lv) - anh 05/11: màn đang chơi dở, hoặc màn KẾ nếu vừa
+        // thắng. Chưa có = chưa chơi màn nào ở độ khó đó -> sảnh hiện màn mới mở nhất như cũ.
+        if (!p.last || typeof p.last !== 'object') p.last = {};
 
         // Bộ ảnh con vật đang chọn (1 = Pokémon, 2 = Animals).
         //
@@ -112,6 +123,14 @@ var ONProfile = (function () {
 
         if (!p.daily || typeof p.daily !== 'object') p.daily = { last: '', streak: 0 };
         if (!p.missions || typeof p.missions !== 'object') p.missions = { date: '', items: [] };
+        // Thang sao 5 -> 3 (01/11): nhiệm vụ "EARN 4/5 STARS" bốc trước đó không còn đạt được -> kẹp về trần mới.
+        var its = p.missions.items || [];
+        for (i = 0; i < its.length; i++) {
+            if (!its[i] || its[i].type !== 'stars' || !(its[i].target > ON_STAR_MAX)) continue;
+            its[i].target = ON_STAR_MAX;
+            its[i].label = 'EARN ' + ON_STAR_MAX + ' STARS IN A LEVEL';
+            if (its[i].prog > ON_STAR_MAX) its[i].prog = ON_STAR_MAX;
+        }
 
         // ── Gợi ý miễn phí: VỐN CHUNG, KHÔNG HỒI THEO MÀN ───────────────
         //
@@ -165,6 +184,8 @@ var ONProfile = (function () {
         // ── ví ───────────────────────────────────────────────────────────
         coins: function () { return _load().coins; },
         addCoins: function (n) { if (n > 0) { _load().coins += Math.round(n); _save(); } },
+        /** Đặt thẳng ví (chỉ bảng CHEAT của gói test), không âm. */
+        setCoins: function (n) { _load().coins = Math.max(0, Math.round(n) || 0); _save(); },
         spend: function (n) {
             var p = _load();
             if (p.coins < n) return false;
@@ -233,6 +254,26 @@ var ONProfile = (function () {
             }
             return false;
         },
+        /** CHEAT (gói test): mở hết ON_LEVEL_COUNT màn ở cả bốn độ khó. */
+        unlockAll: function () {
+            var p = _load();
+            for (var i = 0; i < ON_MODES.length; i++) {
+                var m = ON_MODES[i].id;
+                if ((p.lv[m] || 1) < ON_LEVEL_COUNT) p.lv[m] = ON_LEVEL_COUNT;
+            }
+            _save();
+        },
+        /** Màn sảnh hiện khi mở ra ở độ khó `mode`; 0 = chưa có (xem _norm). */
+        lastLevel: function (mode) {
+            var v = _load().last[mode || _load().mode];
+            return (typeof v === 'number' && v >= 1) ? Math.floor(v) : 0;
+        },
+        /** Vào màn n -> n; thắng màn n -> n + 1. Kẹp 1..ON_LEVEL_COUNT: thắng màn 100 về sảnh vẫn hiện 100. */
+        setLastLevel: function (mode, n) {
+            var p = _load(), m = mode || p.mode;
+            n = Math.max(1, Math.min(ON_LEVEL_COUNT, Math.floor(n) || 1));
+            if (p.last[m] !== n) { p.last[m] = n; _save(); }
+        },
         /** Màn cao nhất đã mở ở một độ khó (mặc định độ khó đang chọn). */
         level: function (mode) {
             var p = _load();
@@ -251,6 +292,21 @@ var ONProfile = (function () {
             var next = level + 1;
             if (next > (p.lv[m] || 1)) { p.lv[m] = next; _save(); }
             return p.lv[m];
+        },
+        /**
+         * Thưởng phá màn TRÙM (25/50/75/100) — ON_COIN_BOSS, chỉ lần ĐẦU: màn trùm
+         * phải đang là màn cao nhất đã mở của độ khó đó. Gọi TRƯỚC advance() (advance
+         * mở màn kế là điều kiện này hết đúng). Chơi lại trùm cũ / màn quá 100 -> 0,
+         * nên không thành chỗ cày coin.
+         *
+         * Hồ sơ của bản 60 màn: lv tối đa 61 nên trùm 75 / 100 vẫn còn nguyên; trùm
+         * 25 / 50 ai đã vượt qua rồi thì không được trả bù (không có cách biết họ đã
+         * "phá" màn đó theo luật mới hay chưa) — cố ý, khoản này nhỏ.
+         */
+        bossBonus: function (mode, level) {
+            var p = _load(), m = mode || p.mode;
+            if (!onLevelIsBoss(level)) return 0;
+            return ((p.lv[m] || 1) === level) ? ON_COIN_BOSS : 0;
         },
         stars: function () { return _load().stars; },
         bestStars: function () { return _load().best; },

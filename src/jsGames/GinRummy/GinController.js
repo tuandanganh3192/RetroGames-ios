@@ -36,6 +36,8 @@ var GinRummyGameScene = cc.Scene.extend({
         // trang trí nên nó cần atlas, và nạp ở đây thì cú chạm PLAY không phải
         // gánh thêm một lần giải nén 2048x1024.
         CardAssets.preload();
+        // 02/11: ao Vegas (mat bai, lung, 5 ban, avatar) chi song trong scene Gin.
+        GinVegas.install();
         this._swap(new GinLobby(this));
     },
 
@@ -71,6 +73,7 @@ var GinRummyGameScene = cc.Scene.extend({
         // Hồ sơ chỉ ghi khi bẩn. Rời scene mà chưa flush là mất coin vừa thắng của
         // ván cuối — CardProfile.js dặn flush ở onExit của MỌI scene game bài.
         CardProfile.flush();
+        GinVegas.uninstall();
         this._super();
     }
 });

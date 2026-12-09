@@ -10,7 +10,20 @@
  * Tang nay KHONG BIET LUAT: hoi SpadesState (legalMoves / play / lastHand.rows).
  */
 
-var SpadesTable = CardTable.extend(TgKit.mix(TrickTable.mix({
+/**
+ * 04/11 (reskin FAMILY REUNION): `SpadesReunion.table` (SpadesReunionTable.js + SpadesReunionShow.js) GHI DE ham cung
+ * ten o day VA ham cung ten cua TrickTable / TgKit (hai lop do chi tron vao cho con trong); ban goc cua file nay giu
+ * lai duoi ten `_pt<ten>` (vd `_pt_seatInfo`), ban goc TrickTable / TgKit goi qua `TrickTable.table.<ten>.call(this)`
+ * / `TgKit.table.<ten>.call(this)`.
+ */
+var SpadesTable = CardTable.extend(TgKit.mix(TrickTable.mix((function (o) {
+    var mix = (typeof SpadesReunion !== 'undefined' && SpadesReunion.table) ? SpadesReunion.table : {};
+    for (var k in mix) {
+        if (o[k] !== undefined) o['_pt' + k] = o[k];
+        o[k] = mix[k];
+    }
+    return o;
+})({
 
     ctor: function (scene, levelIdx, resume) {
         this._super({
@@ -176,7 +189,8 @@ var SpadesTable = CardTable.extend(TgKit.mix(TrickTable.mix({
         // ai mo giua van - trong khi hai con so US/THEM ngay duoi no vo nghia
         // neu khong biet dich o dau. Mot hang, dat tren cung.
         return [
-            { k: 'FIRST TO', v: st.target },
+            // 09/11 vong 6 (anh: "Cau first to 500 nghe hoi kho hieu, dung tu khac dc ko"): FIRST TO 500 -> WIN AT 500 PTS
+            { k: 'WIN AT', v: st.target + ' PTS' },
             { k: 'HAND',  v: st.handNo },
             { k: 'US',    v: st.teamScore[0], col: TgKit.seatColor(0), rule: true },
             { k: 'BAGS',  v: bag(0), col: bcol(0) },
@@ -261,6 +275,8 @@ var SpadesTable = CardTable.extend(TgKit.mix(TrickTable.mix({
         this.peekLeft = 1;
         this.coinRound = 0;
         this.blindWanted = false;
+        // 06/11 (S8 treo): co bang ket van con bat tu tran truoc thi `_handEnd` van dau tran moi thoat ngay -> ban dung mai
+        this._resultOpen = false;
         // 20/09: xem ghi chu cung cho o Hearts - don ban da thanh hop dong
         // chung trong `TgKit._tgMatchmake` (goi `_tgWipeBoard`).
         this._syncSeats();
@@ -702,7 +718,7 @@ var SpadesTable = CardTable.extend(TgKit.mix(TrickTable.mix({
         catch (e) { cc.log('SPADES: ghi ban luu that bai: ' + e); }
     }
 
-})));
+}))));
 
 SpadesTable.SUIT_NAME = ['CLUBS', 'DIAMONDS', 'HEARTS', 'SPADES'];
 
@@ -737,7 +753,7 @@ SpadesTable.RULES_PAGES = [
         { title: 'TEAMS & TRICKS',
           head: [
             { h: '1. TEAMS AND BIDS' },
-            { t: 'Two teams of two: you and the player across from you against the other two. Each hand every player bids how many of the 13 tricks they will take. First team to ' +
+            { t: 'Two teams of two: you and the player across from you against the other two. Each hand every player bids how many of the 13 tricks they will take. The first team to reach ' +
                  SpadesDefs.MATCH_TARGET + ' points wins the match.' },
             { lab: 'TRUMPS', cards: [C(3, 0), C(3, 12), C(3, 11)],
               note: 'spades beat every other suit, always' }
@@ -782,8 +798,8 @@ SpadesTable.RULES_PAGES = [
         { title: 'COINS & CONTROLS',
           head: [
             { h: '4. COINS' },
-            { t: 'After every hand you win or lose (your team points - their points) x your stake per point. First to ' +
-                 SpadesDefs.MATCH_TARGET + ' wins the match and ' + TgKit.MATCH_REWARD.win + ' coins.' },
+            { t: 'After every hand you win or lose (your team points - their points) x your stake per point. The first team to reach ' +
+                 SpadesDefs.MATCH_TARGET + ' points wins the match and ' + TgKit.MATCH_REWARD.win + ' coins.' },
             { gap: 6 },
             { h: '5. CONTROLS' },
             { t: 'Tap a card to lift it, then tap PLAY, drag it to the middle or double-tap it to play. HINT picks a card. PEEK (video) shows your partner hand once per hand while bidding.' }
@@ -795,6 +811,6 @@ SpadesTable.RULES = [
     'Teams of two. Bid how many tricks you will take; spades are trumps. Make',
     'your bid for ' + SpadesState.TRICK_PTS + ' points a trick, fall short and lose them. Extra tricks',
     'are bags (' + SpadesState.BAG_LIMIT + ' bags = -' + SpadesState.BAG_PENALTY + '). Nil = 0 tricks for +-' +
-        SpadesState.NIL_BONUS + '. First to ' + SpadesDefs.MATCH_TARGET + ' wins.',
+        SpadesState.NIL_BONUS + '. The first team to reach ' + SpadesDefs.MATCH_TARGET + ' points wins the match.',
     'COINS: each hand (our points - their points) x stake; match winner +' + TgKit.MATCH_REWARD.win + '.'
 ];

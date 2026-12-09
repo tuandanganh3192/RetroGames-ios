@@ -33,6 +33,8 @@
 #import "math/CCGeometry.h"
 #import "platform/ios/CCDirectorCaller-ios.h"
 #import "base/ccUtils.h"
+#import "base/CCDirector.h"
+#import "platform/CCGLView.h"
 
 NS_CC_BEGIN
 
@@ -139,11 +141,35 @@ bool Application::openURL(const std::string &url)
 {
     NSString* msg = [NSString stringWithCString:url.c_str() encoding:NSUTF8StringEncoding];
     NSURL* nsUrl = [NSURL URLWithString:msg];
-    return [[UIApplication sharedApplication] openURL:nsUrl];
+    // Nhánh ios (07/12/2026): `openURL:` đồng bộ bị khai tử — từ iOS 18 UIKit ép trả NO
+    // và KHÔNG mở gì (log "BUG IN CLIENT OF UIKIT ... needs to migrate"). cc.sys.openURL
+    // (chính sách riêng tư, nút cập nhật bắt buộc) đi qua đây nên phải dùng bản bất đồng
+    // bộ (iOS 10+). Trả true = đã gửi yêu cầu mở, không chờ kết quả. CHƯA build (chưa có Mac).
+    if (nsUrl == nil)
+        return false;
+    [[UIApplication sharedApplication] openURL:nsUrl options:@{} completionHandler:nil];
+    return true;
 }
 
 void Application::applicationScreenSizeChanged(int newWidth, int newHeight) {
+    // Nhánh ios (07/12/2026): bản gốc bỏ trống — y lỗi đã vá bên Android
+    // (CCApplication-android.cpp): đổi chiều lúc chạy mà cocos không biết thì
+    // cc.view.getFrameSize() giữ chiều CŨ, game dọc dựng bằng khung ngang. Chép đúng
+    // cách vá Android: đặt lại frame size rồi áp lại design + policy đang dùng.
+    // RootViewController gọi hàm này sau khi xoay xong, số đo là pixel
+    // ([CCEAGLView getWidth/getHeight]). CHƯA build/test (chưa có Mac).
+    auto director = Director::getInstance();
+    if (!director) return;
+    auto glview = director->getOpenGLView();
+    if (!glview) return;
 
+    const Size design = glview->getDesignResolutionSize();
+    const ResolutionPolicy policy = glview->getResolutionPolicy();
+
+    glview->setFrameSize((float)newWidth, (float)newHeight);
+
+    if (design.width > 0 && design.height > 0 && policy != ResolutionPolicy::UNKNOWN)
+        glview->setDesignResolutionSize(design.width, design.height, policy);
 }
 
 NS_CC_END

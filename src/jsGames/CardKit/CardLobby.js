@@ -1555,5 +1555,7 @@ CardLobby.CHEAT = (function () {
 })();
 CardLobby.CHEAT_COINS = 100000;
 
-CardLobby.AD_REWARD  = 60;
+// 05/11/2026 (anh: "free coin cung giam nhu de xuat"): 60 -> 30 cung dot von khoi diem 100 + cuu tro 100 - 4 luot/ngay
+// = 120 coin, khong con lon hon ca von ban dau
+CardLobby.AD_REWARD  = 30;
 CardLobby.AD_MAX_DAY = 4;

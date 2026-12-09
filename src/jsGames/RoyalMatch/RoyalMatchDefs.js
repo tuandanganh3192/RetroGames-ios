@@ -305,13 +305,13 @@ var RM_AD_LIMIT = 2;
  */
 var RM_BOOSTERS = [
     { id: 'hammer', cost: 250, art: 'rm_hammer', pick: true,
-      name: 'Royal Hammer!', tip: 'Tap any object to smash it!' },
+      name: 'Mallet!',       tip: 'Tap any object to smash it!' },
     { id: 'arrow',  cost: 250, art: 'rm_arrow',  pick: true,
-      name: 'Arrow!',        tip: 'Tap any object to clear its row!' },
+      name: 'Slingshot!',    tip: 'Tap any object to clear its row!' },
     { id: 'cannon', cost: 250, art: 'rm_cannon', pick: true,
-      name: 'Cannon!',       tip: 'Tap any object to clear its column!' },
+      name: 'Seed Cart!',    tip: 'Tap any object to clear its column!' },
     { id: 'jester', cost: 250, art: 'rm_jester', pick: false,
-      name: 'Jester Hat!',   tip: 'Shuffle all the objects on the board!' }
+      name: 'Straw Hat!',    tip: 'Shuffle all the objects on the board!' }
 ];
 
 // Phông chữ. Mỗi game casual một phông OFL riêng; Popups.js dùng chung đọc
@@ -716,9 +716,17 @@ var RMLevels = (function () {
  * ăn vào khoảng trống, không ăn vào ô.
  *
  * Thanh dưới: 5 nút tròn đường kính 78, tâm cách đáy 48 -> cần 96.
+ *
+ * ══ FARM MATCH KIỂU 2 (anh chọn 02/11): 150 / 150 ══
+ *
+ * Trên: không còn dải xanh + nẹp ribbon; tấm HUD mới (rm_b2_panel) cao 112 có dải
+ * xanh nằm TRONG tấm, chân dung 116 + viên LEVEL đè chân -> 150 là đủ.
+ * Dưới: KỆ ITEM gỗ của mockup (rm_b2_shelf rộng W+8 -> cao 147): nút booster to 74 +
+ * nhãn tên dưới chân + ngăn EXIT riêng. Bàn 11 hàng trên màn 16:9 nhỏ đi chút
+ * (8x11: ô 56 -> 52), mọi bàn 9 cột không đổi (bề ngang vẫn chặn trước).
  */
-var RM_TOP_H = 158;
-var RM_BOT_H = 96;
+var RM_TOP_H = 150;
+var RM_BOT_H = 150;
 
 /**
  * Thẻ "LEVEL X — CLEAR ALL IN n MOVES" đứng yên bao lâu trước khi tan.
@@ -745,6 +753,49 @@ var RM_BOT_H = 96;
  */
 var RM_INTRO_HOLD = 2.2;
 var RM_INTRO_NET = RM_INTRO_HOLD + 1.15;
+
+/**
+ * ══ NHỊP "WOW" CỦA SẢNH / BẢNG CHỌN MÀN / POPUP (anh 05/11) ══
+ *
+ * Anh: "khi vào sảnh, hoặc mở popup đều chưa có hiệu ứng, action khiến user wow và
+ * thích thú, làm từng game sống động hơn". Chỉ THÊM chuyển động: toạ độ / cỡ CUỐI
+ * của mọi thứ giữ đúng bố cục đã duyệt. Vùng chạm đo theo chỗ đứng CUỐI (hoạt cảnh
+ * chạy trên node con hoặc chỉ đổi cỡ), nên bấm được ngay từ khung đầu — không cụm
+ * nào bị chặn chạm trong lúc đang bung.
+ *
+ * Mọi số là GIÂY trừ khi ghi khác. Đổi nhịp thì đổi ở đây, đừng gõ số rời trong
+ * Lobby / Map / RMPop / GameLayer.
+ */
+var RM_WOW = {
+    // ── sảnh: các cụm hiện LẦN LƯỢT (mốc tính từ lúc vào sảnh) ──
+    barAt: 0.00, barT: 0.28,          // thanh trên (MENU + ví) trượt từ trên xuống
+    menuAt: 0.14,                     // nút MENU bung
+    pillAt: 0.10, pillT: 0.34,        // ví xu trượt vào từ mép phải
+    countAt: 0.30, countT: 0.55,      // số xu đếm lên từ 0
+    countN: 12,                       //   ... qua ngần này nấc (mỗi nấc đổi chữ 9 nhãn viền)
+    signAt: 0.06, signT: 0.62,        // biển FARM MATCH thả dây xuống rồi nảy (easeBackOut)
+    signUp: 0.55,                     //   ... xuất phát cao hơn chỗ cuối ngần này x chiều cao ảnh biển
+    playAt: 0.26,                     // nút PLAY bung
+    trayAt: 0.18, trayT: 0.34,        // khay BOOSTERS trồi lên từ đáy
+    cellAt: 0.36, cellGap: 0.075,     // bốn ô booster bung so le
+    pop: [0.6, 1.06, 0.13, 0.09],     // nút bung: cỡ đầu, cỡ quá đà, giây lên, giây về
+    // ── sảnh: vòng lặp nhẹ sau khi vào ──
+    breathe: 0.7, breatheK: 1.05,     // PLAY thở 1 <-> 1,05 (nửa chu kỳ 0,7 -> chu kỳ 1,4 s)
+    glintAt: 1.4, glintEvery: 3.6,    // PLAY nảy + loé sao: lần đầu, rồi cứ ngần này giây
+    signEvery: 4.6,                   // biển tên loé một ngôi sao
+    badgeEvery: 2.6,                  // huy hiệu số / dấu cộng trên ô booster đập nhịp
+    leaves: 4,                        // cánh hướng dương / lá trôi chậm qua hiên (số mảnh)
+    // ── bảng chọn màn ──
+    mapFade: 0.15, mapBarT: 0.26,     // nền kho thóc mờ vào, hai thanh trượt vào
+    mapTileAt: 0.10, mapRowGap: 0.055, mapColGap: 0.03,   // thùng bung theo hàng, lệch cột
+    // ── popup ──
+    dimT: 0.15,                       // tấm tối mờ dần vào
+    boxPop: [0.55, 1.04, 0.15, 0.08], // cả khối bung: cỡ đầu, quá đà, giây lên, giây về (~0,23 s)
+    inAt: 0.12, inGap: 0.07,          // nội dung bung so le sau khi khối đã mở
+    coinT: 0.5, coinN: 10,            // "+N COINS" đếm lên (giây, số nấc)
+    btnBreathe: 0.65,                 // nút chính thở 1 <-> 1,05 (nửa chu kỳ)
+    closeT: 0.12                      // đóng: rút về 0,85 + mờ rồi mới gỡ; đang rút không nhận chạm
+};
 
 /**
  * Tính bố cục cho khung 500x800 (dọc, FIXED_WIDTH).

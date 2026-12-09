@@ -31,8 +31,10 @@
  *    không có số lượt, bấm bao nhiêu lần cũng được — nên chúng ở lại.
  *    Cửa cứu ván vẫn còn nguyên: _checkOver mở popup hồi sinh -> _revive.
  *
- * 4. TẤT CẢ VẼ LẠI THEO ẢNH MINH HOẠ. Khối bo góc thay cho chữ nhật vuông góc; nền
- *    kem ấm có vân mờ; khung bàn nâu xám; nút là khối nâu đặc có gờ dưới.
+ * 4. RESKIN KHỐI GỖ ĐỒ CHƠI (anh duyệt mockup 01/11/2026). Mọi mặt phẳng là mảnh ảnh
+ *    res/Game2048 (xem phần ART của Game2048Defs.js): nền phòng đồ chơi, khay gỗ + ô trống,
+ *    khối số gỗ màu (số viết bằng chữ Lilita), hộp SCORE/BEST gỗ sẫm, nút tròn, popup gỗ.
+ *    DrawNode chỉ còn vẽ hạt nổ.
  *
  * ═══ GIỮ NGUYÊN (ba thứ bản trước làm đúng, đừng phá) ═══════════════════════
  *
@@ -91,10 +93,8 @@ var Game2048GameLayer = cc.Layer.extend({
         this._H = ws.height;
         this._m = g2Metrics(this._N, this._W, this._H);
 
-        // Popups.js dùng chung đọc hai field này: popup hồi sinh của CasualAds bật ra
-        // giữa màn chơi nên nó phải mang đúng font và đúng tông màu của game.
+        // Popups.js dùng chung đọc field này (font của mọi popup chung còn sót bật lên trên màn này).
         this._uiFont     = G2_FONT;
-        this._popupTheme = g2PopupTheme();
 
         this._tiles     = [];     // mỗi ô một node vẽ sẵn — xem _syncTiles
         this._popups    = [];
@@ -107,8 +107,7 @@ var Game2048GameLayer = cc.Layer.extend({
         this._board     = [];
 
         this._hud       = [];     // vùng chạm của HUD
-        this._modal     = null;   // node bảng tạm dừng / kết ván
-        this._modalHit  = [];
+        this._modal     = null;   // hộp thoại gỗ đang mở (g2Dialog) — bảng tạm dừng / kết ván
 
         this._state      = 'playing';
         this._score      = 0;
@@ -165,6 +164,7 @@ var Game2048GameLayer = cc.Layer.extend({
         CasualAds.attachBanner(this, 'Game2048', function (h) {
             self._onBannerHeight(h);
         }, MyGameAds.BannerAnchor.Bottom);
+        G2048Sound.music(0.5);
     },
 
     onExit: function () {
@@ -176,178 +176,145 @@ var Game2048GameLayer = cc.Layer.extend({
         if (this._bannerH === h) return;
         this._bannerH = h;
         this._m = g2Metrics(this._N, this._W, this._H, h);
-        // Không phải vẽ lại ô nào: hình ô được vẽ sẵn theo _baseCell, còn chênh lệch
-        // cỡ ô sau khi banner về thì _syncTiles nuốt vào hệ số setScale.
+        // Không phải vẽ lại ô nào: khối dựng sẵn theo _baseCell, còn chênh lệch cỡ ô sau khi banner
+        // về thì _syncTiles nuốt vào hệ số setScale. Khay + ô trống dựng lại trong _layoutFloating.
         this._layoutFloating();
     },
 
     // ══ DỰNG GIAO DIỆN ═════════════════════════════════════════════════
 
     /**
-     * Nền + vân, vẽ ĐÚNG MỘT LẦN vào một DrawNode riêng.
+     * Nền phòng đồ chơi + chỗ treo khay bàn cờ + DrawNode hạt nổ.
      *
-     * Vân nền là hơn ba mươi đường chéo. Nhét chúng vào _dn (thứ bị clear() rồi vẽ lại
-     * mỗi khung hình) là mỗi khung tốn thêm ngần ấy lệnh vẽ cho một cái nền không bao
-     * giờ đổi — trên bàn 8x8 thì _dn đã phải đẩy 64 khối bo góc mỗi khung rồi.
+     * Khay và ô trống là sprite trong _boardNode, dựng lại bởi _layoutBoard — chỉ khi bố cục đổi (banner về), không
+     * bao giờ theo khung hình.
      */
     _buildStatic: function () {
-        var bg = new cc.DrawNode();
-        g2FillRect(bg, 0, 0, this._W, this._H, G2_C.bg);
-        g2DrawGrain(bg, this._W, this._H, G2_C.grain);
-        this.addChild(bg, 0);
+        this.addChild(g2BgSprite(this._W, this._H), 0);
 
-        // _dnFix giữ mọi thứ KHÔNG đổi trong lúc chơi: hai hộp điểm, hai nút, nhãn cỡ
-        // bàn, khung bàn và 64 ô trống. Chúng chỉ đổi khi bố cục đổi (banner về), nên
-        // vẽ lại chúng mỗi khung hình là vô ích — mà cái vô ích ấy chiếm tới ba phần tư
-        // số hình của mỗi khung. Xem chú thích dài ở _syncTiles.
-        this._dnFix = new cc.DrawNode();
-        this.addChild(this._dnFix, 1);
+        this._boardNode = null;
 
-        // _dn giờ CHỈ còn hạt nổ. Các ô có số đã dọn sang node riêng của từng ô
-        // (xem _buildHUD / _syncTiles), nên node này thường rỗng và cả clear() lẫn
-        // drawDot chỉ chạy ở những khung hình thật sự có hạt.
+        // _dn CHỈ còn hạt nổ. Các ô có số là node riêng của từng ô (xem _buildHUD / _syncTiles),
+        // nên node này thường rỗng và cả clear() lẫn drawDot chỉ chạy ở những khung hình thật sự có hạt.
         this._dn = new cc.DrawNode();
         this.addChild(this._dn, 12);
         this._fxOn = false;    // khung trước có vẽ hạt không — để biết lúc nào cần xoá
     },
 
     /**
-     * Vẽ phần khung cố định. Gọi lại đúng lúc bố cục đổi, không gọi trong vòng lặp.
+     * Khay gỗ + n*n ô trống theo this._m. Gọi lại đúng lúc bố cục đổi, không gọi trong vòng lặp.
+     *
+     * Khay giãn theo hai trục riêng (m.tray.sx / sy) cho ruột vuông khít bàn — xem g2Metrics.
      */
-    _drawFixed: function () {
-        if (!this._chipScore) return;      // _buildHUD chưa chạy xong
-        var dn = this._dnFix, m = this._m, N = this._N, r, c, pos;
+    _layoutBoard: function () {
+        var m = this._m, N = this._N, r, c, pos;
+        if (this._boardNode) this._boardNode.removeFromParent(true);
+        var bn = new cc.Node();
+        this.addChild(bn, 2);
+        this._boardNode = bn;
 
-        dn.clear();
-        g2FillRound(dn, this._chipScore.x, this._chipScore.y,
-                    this._chipScore.w, this._chipScore.h, 12, G2_C.chip);
-        g2FillRound(dn, this._chipBest.x, this._chipBest.y,
-                    this._chipBest.w, this._chipBest.h, 12, G2_C.chip);
+        var tray = g2Sp('tray');
+        tray.setAnchorPoint(cc.p(0, 0));
+        tray.setPosition(m.tray.x, m.tray.y);
+        tray.setScale(m.tray.sx, m.tray.sy);
+        bn.addChild(tray, 0);
 
-        this._drawSquareBtn(this._btnPause, G2_C.btn, dn);
-        this._drawSquareBtn(this._btnRestart, G2_C.btn, dn);
-        this._drawPauseIcon(this._btnPause.x + this._btnPause.w / 2,
-                            this._btnPause.y + this._btnPause.h / 2, 18, G2_C.onDark, dn);
-        this._drawRestartIcon(this._btnRestart.x + this._btnRestart.w / 2,
-                              this._btnRestart.y + this._btnRestart.h / 2, 10, G2_C.onDark, dn);
-        g2FillRound(dn, this._pill.x, this._pill.y, this._pill.w, this._pill.h, 17, G2_C.hole);
-
-        g2FillRound(dn, m.x, m.y, m.w, m.w, m.rFrame, G2_C.board);
         for (r = 0; r < N; r++) {
             for (c = 0; c < N; c++) {
                 pos = this._cellPos(r, c);
-                g2FillRound(dn, pos.x, pos.y, m.cell, m.cell, m.rCell, G2_C.hole);
+                var sl = g2SpW('slot', m.cell);
+                sl.setPosition(pos.x + m.cell / 2, pos.y + m.cell / 2);
+                bn.addChild(sl, 1);
             }
-        }
-
-        // Hộp TOP / MOVES dưới bàn. _layoutFloating để null khi dải dưới quá hẹp.
-        if (this._statPill) {
-            var sp = this._statPill;
-            g2FillRound(dn, sp.x, sp.y, sp.w, sp.h, 16, G2_C.hole);
-            g2FillRect(dn, sp.x + sp.w / 2 - 1, sp.y + 10, 2, sp.h - 20, G2_C.board);
         }
     },
 
-    /** ccui.Text tiện tay. anchor mặc định giữa. */
-    _text: function (str, size, col, x, y, z, ax, ay) {
-        var t = new ccui.Text(str, G2_FONT, size);
-        t.setAnchorPoint(cc.p(ax === undefined ? 0.5 : ax, ay === undefined ? 0.5 : ay));
+    /** Chữ Lilita gắn thẳng vào layer. anchor giữa. */
+    _text: function (str, size, col, x, y, z, out, outCol) {
+        var t = g2Txt(str, size, col, out, outCol);
         t.setPosition(x, y);
-        t.setColor(g2c(col));
         this.addChild(t, z === undefined ? 10 : z);
         return t;
     },
 
     /**
-     * Dải đầu màn + hai nút, đúng bố cục ảnh minh hoạ:
+     * Hàng đầu trang đúng mockup:
      *
-     *   [2048]                              [SCORE][BEST]
-     *   [⏸][↻]                                      [4x4]
+     *   [<]  [ SCORE ]  [ BEST ]  [↻]
      *
-     * Bên phải hàng nút, ảnh gốc có ba nút item — đã BỎ HẲN theo yêu cầu. Chỗ trống ấy
-     * không để trơ: nó nhận một cái nhãn nhỏ ghi cỡ bàn đang chơi. Không phải item
-     * (không bấm được, không có số lượt), nhưng cần thiết vì từ bản này người chơi có
-     * bốn cỡ bàn để chọn và hai ván 5x5/6x6 nhìn từ xa rất giống nhau — không có nhãn
-     * thì mở app lên giữa chừng không biết mình đang ở bàn nào.
+     * [<] mở bảng PAUSED (RESUME / RESTART / BOARD SIZE) — nút back cứng của Android vẫn về thẳng sảnh. [↻] chơi lại
+     * (qua cửa quảng cáo xen kẽ, xem _requestRestart). Tiêu đề "2048" và nhãn cỡ bàn của bản phẳng bỏ: mockup không có,
+     * và cỡ bàn đọc được ngay trên chính bàn (khay gỗ chia ô thật). Bảng PAUSED vẫn ghi BOARD NxN.
      */
     _buildHUD: function () {
-        var W = this._W, H = this._H, m = this._m;
+        var W = this._W, H = this._H, cy = g2HudCy(H), bs = G2_HUD_BTN, ch = G2_HUD_H;
 
-        this._text('2048', 42, G2_C.ink, G2_MARGIN, H - 52, 10, 0, 0.5);
-
-        // Hai hộp điểm. Toạ độ nhớ lại để _drawFixed vẽ khối nền một lần.
-        var cw = 116, ch = 64, cy = H - 84;
-        this._chipBest  = { x: W - G2_MARGIN - cw, y: cy, w: cw, h: ch };
-        this._chipScore = { x: this._chipBest.x - 10 - cw, y: cy, w: cw, h: ch };
-
-        this._text('SCORE', 12, G2_C.onDarkDim,
-                   this._chipScore.x + cw / 2, cy + ch - 17, 10);
-        this._text('BEST', 12, G2_C.onDarkDim,
-                   this._chipBest.x + cw / 2, cy + ch - 17, 10);
-        this._lblScore = this._text('0', 26, G2_C.onDark, this._chipScore.x + cw / 2, cy + 21, 10);
-        this._lblBest  = this._text('0', 26, G2_C.onDark, this._chipBest.x + cw / 2, cy + 21, 10);
-
-        // Hàng nút. 46 là mốc dưới của vùng chạm dễ bấm trên máy thật; 54 thì ngón cái
-        // đặt xuống là trúng ngay, không phải nhắm.
-        var bs = 54, by = H - 156;
-        this._btnPause   = { x: G2_MARGIN,           y: by, w: bs, h: bs, act: 'pause' };
-        this._btnRestart = { x: G2_MARGIN + bs + 12, y: by, w: bs, h: bs, act: 'restart' };
+        // Toạ độ đo trên mockup (lưới 25 đv): nút tròn tâm 48 / 452, hộp SCORE 92 -> 240, BEST 250 -> 400.
+        this._btnPause   = { x: 48 - bs / 2,  y: cy - bs / 2, w: bs, h: bs, act: 'pause' };
+        this._btnRestart = { x: 452 - bs / 2, y: cy - bs / 2, w: bs, h: bs, act: 'restart' };
+        this._chipScore  = { x: 92,  y: cy - ch / 2, w: 148, h: ch };
+        this._chipBest   = { x: 250, y: cy - ch / 2, w: 150, h: ch };
         this._hud = [this._btnPause, this._btnRestart];
 
-        this._pill = { x: W - G2_MARGIN - 90, y: by + 8, w: 90, h: 38 };
-        this._text(this._N + 'x' + this._N, 18, G2_C.ink,
-                   this._pill.x + this._pill.w / 2, this._pill.y + this._pill.h / 2, 10);
+        var b = g2SpH('back', bs);
+        b.setPosition(48, cy);
+        this.addChild(b, 9);
+        this._btnPause.node = b;
+        b = g2SpH('restart', bs);
+        b.setPosition(452, cy);
+        this.addChild(b, 9);
+        this._btnRestart.node = b;
 
-        // ── Nhãn "trôi" theo bố cục ────────────────────────────────────
-        //
-        // Hộp thống kê và dòng gợi ý nằm DƯỚI bàn, băng-rôn mốc nằm TRÊN bàn. Tất cả
-        // đều được đặt-một-lần nên khi banner quảng cáo về muộn và bàn cờ dời chỗ thì
-        // phải dời theo — việc của _layoutFloating, gọi cả ở đây lẫn lúc banner đổi.
-        //
-        // TOP và MOVES tách thành nhãn-nhỏ + số-to thay vì một dòng
-        // "TOP 128    MOVES 42" cỡ 13: dòng đó có hai con số trộn lẫn với hai chữ cùng
-        // cỡ cùng màu, mắt phải ĐỌC mới tách ra được. Số cỡ 24 dưới một nhãn cỡ 12 thì
-        // liếc một cái là thấy.
-        this._lblTopCap = this._text('TOP',   12, G2_C.inkSoft, W / 2, 0, 10);
-        this._lblTopVal = this._text('0',     24, G2_C.ink,     W / 2, 0, 10);
-        this._lblMovCap = this._text('MOVES', 12, G2_C.inkSoft, W / 2, 0, 10);
-        this._lblMovVal = this._text('0',     24, G2_C.ink,     W / 2, 0, 10);
-        this._statPill  = null;
+        var boxes = [this._chipScore, this._chipBest], caps = ['SCORE', 'BEST'], i;
+        for (i = 0; i < 2; i++) {
+            var bx = boxes[i];
+            var nine = g2Nine('scorebox', bx.w, bx.h);
+            nine.setPosition(bx.x + bx.w / 2, cy);
+            this.addChild(nine, 9);
+            this._text(caps[i], 18, G2_C.capt, bx.x + bx.w / 2, cy + 17, 10, 2);
+        }
+        this._lblScore = this._text('0', 32, G2_C.cream, this._chipScore.x + this._chipScore.w / 2, cy - 10, 10, 2);
+        this._lblBest  = this._text('0', 32, G2_C.cream, this._chipBest.x + this._chipBest.w / 2, cy - 10, 10, 2);
 
-        this._lblHint   = this._text('Swipe to move', 16, G2_C.inkSoft, W / 2, 0, 10);
-        this._lblBanner = this._text('', 34, G2_C.play, W / 2, 0, 25);
+        // ── Băng-rôn mốc ('2048! KEEP GOING', 'NEW BEST!', 'REVIVED', '128!') ──
+        //
+        // Dải dưới khay của mockup để TRỐNG (thảm + đồ chơi của nền) — không hộp TOP / MOVES, không dòng gợi ý (anh
+        // 01/11: ghép chuẩn mockup). Hai con số đó vẫn có ở bảng PAUSED / GAME OVER; tutorial dạy vuốt. Băng-rôn hiện
+        // vài giây ở giữa dải trống ấy, đặt lại mỗi lần bàn dời chỗ (_layoutFloating).
+        this._lblBanner = this._text('', 46, G2_C.gold, W / 2, 0, 25, 3);
         this._layoutFloating();
 
-        // ── Rổ ô: mỗi ô một node vẽ sẵn, nhãn số là CON của nó ─────────
+        // ── Rổ ô: mỗi ô một node (khối sprite + nhãn số là CON) ────────
         //
         // Một node cho mỗi ô của bàn; pha trượt đẩy tối đa n*n ô nên ngần này đủ cho cả
-        // hai trạng thái. Nhãn làm con để một lời setPosition/setScale lên node cha là
-        // cả khối lẫn con số cùng chạy — đúng bằng số lệnh của bản cũ mà không phải
-        // đồng bộ hai chỗ.
+        // hai trạng thái. Khối và nhãn làm con để một lời setPosition/setScale lên node cha là
+        // cả khối lẫn con số cùng chạy.
         //
         // _baseCell là cỡ ô lúc CHƯA có banner, tức cỡ TO NHẤT (banner về là bàn co
-        // lại). Hình ô và cỡ chữ đều dựng theo nó, rồi mọi thay đổi về sau chỉ còn là
+        // lại). Cỡ khối và cỡ chữ đều dựng theo nó, rồi mọi thay đổi về sau chỉ còn là
         // setScale co xuống — không lần nào phải phóng to, vì phóng to một nhãn là kéo
         // giãn ảnh trong atlas và chữ sẽ nhoè.
-        var i, total = this._N * this._N;
+        var total = this._N * this._N;
         this._baseCell = this._m.cell;              // cỡ ô lúc CHƯA có banner
         this._lblBase  = g2FontSize(this._baseCell, 2);
+        var outW = Math.max(2, Math.round(this._lblBase * 0.06));
         for (i = 0; i < total; i++) {
-            var node = new cc.DrawNode();
+            var node = new cc.Node();
             this.addChild(node, 11);
             node.setVisible(false);
 
-            var lbl = new ccui.Text('', G2_FONT, this._lblBase);
-            lbl.setAnchorPoint(cc.p(0.5, 0.5));
+            var sp = g2SpW('t2', this._baseCell);
+            node.addChild(sp, 0);
+
+            var lbl = g2Txt('', this._lblBase, G2_C.cream, outW, G2_C.out);
             lbl.setPosition(0, 0);
             node.addChild(lbl, 1);
 
-            this._tiles.push({ node: node, lbl: lbl, val: -1, ratio: 1 });
+            this._tiles.push({ node: node, sp: sp, lbl: lbl, val: -1, ratio: 1 });
         }
 
         for (i = 0; i < 6; i++) {
-            var p = new ccui.Text('', G2_FONT, 26);
-            p.setAnchorPoint(cc.p(0.5, 0.5));
+            var p = g2Txt('', 30, G2_C.gold, 2, G2_C.out);
             p.setVisible(false);
             this.addChild(p, 15);
             this._popups.push({ node: p, life: 0, x: 0, y: 0 });
@@ -355,70 +322,21 @@ var Game2048GameLayer = cc.Layer.extend({
     },
 
     /**
-     * Đặt lại ba nhãn trôi theo this._m. Gọi lúc dựng và mỗi lần banner đổi cao.
+     * Đặt lại phần trôi theo this._m. Gọi lúc dựng và mỗi lần banner đổi cao.
      *
-     * DẢI DƯỚI = từ mép trên banner (m.bot) tới đáy bàn (m.y), chỗ của hai dòng
-     * thống kê. Cần chừng 56 điểm; hẹp hơn thì ẨN HẲN chứ không nhồi — đè lên bàn
-     * hay đè lên quảng cáo đều tệ hơn là không có. Đây cũng là lý do phải tính
-     * theo m.bot chứ không theo 0: dải trống thật sự bắt đầu từ mép banner.
-     *
-     * DẢI TRÊN = từ đỉnh bàn tới đáy HUD (m.headBot), chỗ của băng-rôn mốc
-     * ('2048! KEEP GOING', 'NEW BEST!', 'REVIVED'). Trước đây băng-rôn nằm GIỮA
-     * BÀN: chữ 30 điểm đè lên đúng những con số người chơi đang đọc, vừa không đọc
-     * nổi chữ vừa mất luôn thế cờ trong hai giây. Dải này thì trống hoàn toàn và
-     * nằm ngay dưới hộp SCORE — mắt vốn đã ở đó sau mỗi nước ghép.
+     * DẢI DƯỚI = từ mép trên banner quảng cáo (m.bot) tới đáy khay (m.tray.y): băng-rôn mốc nằm giữa dải đó. Phải
+     * tính theo m.bot chứ không theo 0: dải trống thật sự bắt đầu từ mép banner. Dải hết chỗ (khung ngang fallback)
+     * thì băng-rôn nằm giữa bàn — chữ viền dày vẫn đọc được, và nó chỉ hiện hai, ba giây.
      */
     _layoutFloating: function () {
         var m = this._m, W = this._W;
+        var lowTop = m.tray.y - 6;
+        // Băng-rôn có pha bung ra tới 1.15 lần (xem update) nên cần ~64 đv chiều cao.
+        if (lowTop - m.bot >= 64) this._lblBanner.setPosition(W / 2, m.bot + (lowTop - m.bot) * 0.62);
+        else this._lblBanner.setPosition(W / 2, m.y + m.w / 2);
 
-        // Hộp thống kê cao 52 và cần lề trên dưới; dòng gợi ý cần thêm chừng 30 nữa.
-        // Hai ngưỡng riêng chứ không một cái: dải dưới hẹp thì thà bỏ dòng gợi ý (nó
-        // chỉ cần cho ván đầu đời) và giữ lại hai con số, còn hơn giấu cả hai.
-        var pillH = 52;
-        var lowH  = m.y - m.bot;
-        var showPill = (lowH >= pillH + 12);
-        var showHint = (lowH >= pillH + 42);
-
-        this._lblTopCap.setVisible(showPill);
-        this._lblTopVal.setVisible(showPill);
-        this._lblMovCap.setVisible(showPill);
-        this._lblMovVal.setVisible(showPill);
-        this._lblHint.setVisible(showHint);
-
-        if (showPill) {
-            var pw = Math.min(W - G2_MARGIN * 2, 330);
-            // Có dòng gợi ý thì hộp dán sát đáy bàn và nhường phần dưới cho nó; không
-            // có thì hộp đứng giữa dải trống.
-            var py = showHint ? (m.y - 10 - pillH) : (m.bot + (lowH - pillH) / 2);
-            this._statPill = { x: Math.round((W - pw) / 2), y: Math.round(py),
-                               w: pw, h: pillH };
-
-            var lcx = this._statPill.x + pw * 0.25;
-            var rcx = this._statPill.x + pw * 0.75;
-            this._lblTopCap.setPosition(lcx, this._statPill.y + 38);
-            this._lblTopVal.setPosition(lcx, this._statPill.y + 18);
-            this._lblMovCap.setPosition(rcx, this._statPill.y + 38);
-            this._lblMovVal.setPosition(rcx, this._statPill.y + 18);
-
-            if (showHint) {
-                this._lblHint.setPosition(W / 2, m.bot + (this._statPill.y - m.bot) / 2);
-            }
-        } else {
-            this._statPill = null;
-        }
-
-        // Cỡ chữ băng-rôn co theo dải trống phía trên bàn: 34 là mốc đẹp ở khung
-        // dọc, nhưng nhánh khung ngang fallback của runJSGameScene chỉ chừa lại
-        // vài chục điểm ở đây.
-        //
-        // Băng-rôn có pha bung ra tới 1.15 lần (xem update), nên cỡ chữ tính ở đây
-        // phải chừa chỗ cho pha đó: lấy 0.54 chứ không phải 0.62 của bản trước.
-        var topH = m.headBot - (m.y + m.w);
-        this._lblBanner.setPosition(W / 2, m.y + m.w + topH / 2);
-        this._lblBanner.setFontSize(Math.max(16, Math.min(34, Math.round(topH * 0.54))));
-
-        // Bố cục vừa đổi: khung cố định phải vẽ lại một lần, và phần động cũng vậy.
-        this._drawFixed();
+        // Bố cục vừa đổi: khay + ô trống dựng lại một lần, phần động cũng vậy.
+        this._layoutBoard();
         this._dnDirty = true;
     },
 
@@ -510,15 +428,14 @@ var Game2048GameLayer = cc.Layer.extend({
 
         if (a.gained > 0) {
             this._score += a.gained;
-            // Bay lên NGAY DƯỚI hộp SCORE chứ không lơ lửng trên đỉnh bàn: mắt người
-            // chơi phải tìm số điểm ở đâu thì cho điểm cộng đi về đúng đó.
+            // Bay lên NGAY DƯỚI hộp SCORE chứ không lơ lửng giữa bàn: mắt người chơi phải
+            // tìm số điểm ở đâu thì cho điểm cộng đi về đúng đó.
             //
-            // 40 điểm dưới đáy hộp, và tầm bay của popup (18/s trong 1,33s) chỉ hơn 24
-            // — cố tình để nó TẮT TRƯỚC KHI chạm hộp. Bay vào trong hộp thì chữ '+32'
-            // che đúng con số tổng mà nó vừa cộng vào, hỏng cả hai. Cột này không có gì
-            // khác: hai nút nằm hẳn bên trái, nhãn cỡ bàn lệch phải hơn trăm điểm.
+            // 20 điểm dưới đáy hộp (trong khe 48 giữa hộp và khay), tầm bay 10/s trong 1,33s
+            // chỉ ~13 — cố tình để nó TẮT TRƯỚC KHI chạm con số tổng: bay vào trong hộp thì chữ
+            // '+32' che đúng con số mà nó vừa cộng vào, hỏng cả hai.
             this._popup(this._chipScore.x + this._chipScore.w / 2,
-                        this._chipScore.y - 40, '+' + a.gained, G2_C.play);
+                        this._chipScore.y - 20, '+' + a.gained, G2_C.gold);
 
             // Ghi kỷ lục NGAY mỗi nước, không đợi kết ván: Android giết app lúc nào
             // cũng được. noteScore trả true đúng lần VỪA vượt kỷ lục cũ (và chỉ khi
@@ -613,7 +530,7 @@ var Game2048GameLayer = cc.Layer.extend({
         if (!CasualAds.canRevive()) { g2t('HET NUOC -> het suat hoi sinh'); toEnd(); return; }
 
         g2t('HET NUOC -> moi hoi sinh');
-        _showRevivePopup(this,
+        g2RevivePopup(this,
             function () { CasualAds._playRevive(function () { self._revive(); }, toEnd); },
             toEnd);
     },
@@ -653,7 +570,7 @@ var Game2048GameLayer = cc.Layer.extend({
         this._state   = 'playing';
         this._dnDirty = true;   // bàn vừa đổi mà không có hoạt hoạ nào bật lên hộ
         for (i = 0; i < spots.length; i++) {
-            this._burst(spots[i].x, spots[i].y, G2_C.play, 10, this._m.cell * 2.2);
+            this._burst(spots[i].x, spots[i].y, g2c(G2_C.gold), 10, this._m.cell * 2.2);
         }
         G2048Sound.playMilestone();
         g2t('REVIVE -> banner');
@@ -687,10 +604,15 @@ var Game2048GameLayer = cc.Layer.extend({
     // ══ HUD ════════════════════════════════════════════════════════════
 
     _updateHUD: function () {
-        this._lblScore.setString('' + this._score);
-        this._lblBest.setString('' + G2Profile.best(this._N));
-        this._lblTopVal.setString('' + (this._maxTile || 0));
-        this._lblMovVal.setString('' + this._moves);
+        this._setFit(this._lblScore, '' + this._score, this._chipScore.w - 18);
+        this._setFit(this._lblBest, '' + G2Profile.best(this._N), this._chipBest.w - 18);
+    },
+
+    /** Đổi chữ rồi co (setScale, KHÔNG setFontSize — xem chú thích nhãn số) cho lọt bề ngang hộp. */
+    _setFit: function (lbl, str, maxW) {
+        lbl.setString(str);
+        var w = lbl.getContentSize().width;
+        lbl.setScale(w > maxW ? maxW / w : 1);
     },
 
     // ══ HIỆU ỨNG ═══════════════════════════════════════════════════════
@@ -710,7 +632,8 @@ var Game2048GameLayer = cc.Layer.extend({
     /**
      * Số điểm cộng bay lên. Chậm hơn bản trước (1.5 -> 0.75, tức là hơn một giây rưỡi
      * thay vì hai phần ba giây) vì nó là thứ duy nhất nói cho người chơi biết nước vừa
-     * rồi ăn được bao nhiêu — bay vụt qua thì coi như không có.
+     * rồi ăn được bao nhiêu — bay vụt qua thì coi như không có. Bay chậm (10/s) vì nó xuất
+     * phát sát đáy hộp SCORE, xem _commitMove.
      */
     _updatePopups: function (dt) {
         for (var i = 0; i < this._popups.length; i++) {
@@ -718,7 +641,7 @@ var Game2048GameLayer = cc.Layer.extend({
             if (p.life <= 0) continue;
             p.life -= dt * 0.75;
             if (p.life <= 0) { p.node.setVisible(false); continue; }
-            p.y += dt * 18;
+            p.y += dt * 10;
             p.node.setPosition(p.x, p.y);
             p.node.setOpacity(Math.round(255 * Math.min(1, p.life * 2.6)));
 
@@ -787,78 +710,24 @@ var Game2048GameLayer = cc.Layer.extend({
     // ══ VẼ ═════════════════════════════════════════════════════════════
 
     /**
-     * Vẽ HÌNH của một ô vào node riêng của nó: khối bo góc + dải sáng mỏng ở mép trên.
+     * Đổi một ô sang giá trị khác: khối gỗ đúng màu bậc (mảnh t<v> của g2_tiles) + con số kem viền nâu.
      *
-     * Dải sáng ấy là thứ duy nhất cho ô một chút bề dày trong giao diện phẳng; thiếu nó
-     * thì bàn cờ là một mảng ô dẹt dán lên nhau. Chỉ ô CÓ SỐ mới có — ô trống phải lún
-     * xuống chứ không nổi lên.
-     *
-     * Vẽ quanh GỐC TOẠ ĐỘ của node và ở cỡ _baseCell, chứ không phải ở vị trí và cỡ
-     * thật trên bàn. Nhờ vậy hình này không phụ thuộc vào chỗ đứng, cỡ ô hiện tại hay
-     * pha phình/nảy — cả ba thứ ấy đã nằm gọn trong setPosition/setScale của node.
-     * Hàm chỉ chạy khi ô ĐỔI GIÁ TRỊ (vài lần mỗi nước đi), không chạy theo khung hình.
+     * Khối vẽ quanh GỐC TOẠ ĐỘ của node và ở cỡ _baseCell, chứ không phải ở vị trí và cỡ thật trên bàn. Nhờ vậy hình
+     * này không phụ thuộc vào chỗ đứng, cỡ ô hiện tại hay pha phình/nảy — cả ba thứ ấy nằm gọn trong setPosition/
+     * setScale của node. Hàm chỉ chạy khi ô ĐỔI GIÁ TRỊ (vài lần mỗi nước đi), không chạy theo khung hình. Mọi khối
+     * cùng một atlas nên setSpriteFrame không đổi texture (không mất blend).
      */
     _paintTile: function (t, value) {
-        var dn = t.node, size = this._baseCell, half = size / 2;
-        var col = g2TileColor(value), r = Math.max(5, Math.round(size * 0.15));
-        dn.clear();
-        g2FillRound(dn, -half, -half, size, size, r, col.bg);
-        g2FillRound(dn, -half + size * 0.06, half - size * 0.10,
-                    size * 0.88, size * 0.07, size * 0.035,
-                    [Math.min(255, col.bg[0] + 26),
-                     Math.min(255, col.bg[1] + 26),
-                     Math.min(255, col.bg[2] + 26)]);
-
+        var f = g2Frame(g2TileFrame(value));
+        if (f) {
+            t.sp.setSpriteFrame(f);
+            var cs = t.sp.getContentSize();
+            if (cs.width > 0) t.sp.setScale(this._baseCell / cs.width);
+        }
         t.val   = value;
         t.ratio = g2FontSize(this._baseCell, value) / this._lblBase;
         t.lbl.setString('' + value);
-        t.lbl.setColor(g2c(col.fg));
         t.lbl.setScale(t.ratio);
-    },
-
-    /** Nút vuông nâu có gờ dưới. Gờ là thứ duy nhất nói "chỗ này bấm được". */
-    _drawSquareBtn: function (b, col, into) {
-        var dn = into || this._dn, r = 12;
-        g2FillRound(dn, b.x, b.y - 3, b.w, b.h, r,
-                    [Math.round(col[0] * 0.72), Math.round(col[1] * 0.72), Math.round(col[2] * 0.72)]);
-        g2FillRound(dn, b.x, b.y, b.w, b.h, r, col);
-    },
-
-    /** Icon tạm dừng: hai vạch dọc bo góc. */
-    _drawPauseIcon: function (cx, cy, s, col, into) {
-        var dn = into || this._dn;
-        var w = s * 0.22, h = s * 0.96, gap = s * 0.20;
-        g2FillRound(dn, cx - gap / 2 - w, cy - h / 2, w, h, w * 0.35, col);
-        g2FillRound(dn, cx + gap / 2,     cy - h / 2, w, h, w * 0.35, col);
-    },
-
-    /**
-     * Icon chơi lại: mũi tên xoay tròn.
-     *
-     * Vẽ bằng chuỗi drawSegment chứ không phải một đa giác vành khuyên: vành khuyên là
-     * hình LÕM (có lỗ ở giữa), mà drawPoly tô đa giác lõm bằng quạt tam giác nên nó sẽ
-     * trám luôn cái lỗ và ta được một đĩa đặc. Chuỗi đoạn thẳng dày thì đúng là một
-     * cung, và cũng rẻ hơn.
-     */
-    _drawRestartIcon: function (cx, cy, r, col, into) {
-        var dn = into || this._dn, i;
-        var a0 = Math.PI * 0.35, a1 = Math.PI * 2.15;
-        var steps = 18, th = Math.max(1.4, r * 0.17);
-        var C = g2c(col), prev = null, p;
-        for (i = 0; i <= steps; i++) {
-            var a = a0 + (a1 - a0) * (i / steps);
-            p = cc.p(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-            if (prev) dn.drawSegment(prev, p, th, C);
-            prev = p;
-        }
-        // Đầu mũi tên ở cuối cung, chỉ theo phương TIẾP TUYẾN (-sin, cos).
-        var ca = Math.cos(a1), sa = Math.sin(a1);
-        var ex = cx + ca * r, ey = cy + sa * r;
-        var tx = -sa, ty = ca;
-        dn.drawPoly([cc.p(ex + tx * r * 0.62, ey + ty * r * 0.62),
-                     cc.p(ex - ca * r * 0.52, ey - sa * r * 0.52),
-                     cc.p(ex + ca * r * 0.52, ey + sa * r * 0.52)],
-                    C, 0, g2Clear());
     },
 
     /**
@@ -884,8 +753,8 @@ var Game2048GameLayer = cc.Layer.extend({
      * được phía JS; chỉ còn cách đừng dí máy JS vào chỗ ấy.
      *
      * Nên bây giờ KHÔNG CÒN LƯỢT VẼ NÀO chạy theo khung hình:
-     *   - khung cố định nằm ở _dnFix, vẽ một lần (xem _drawFixed);
-     *   - mỗi ô có node vẽ sẵn riêng, chỉ vẽ lại khi ô ĐỔI GIÁ TRỊ (xem _paintTile);
+     *   - khay + ô trống là sprite trong _boardNode, dựng một lần (xem _layoutBoard);
+     *   - mỗi ô có node riêng (khối sprite + nhãn), chỉ đổi mảnh khi ô ĐỔI GIÁ TRỊ (xem _paintTile);
      *   - mỗi khung hình chỉ còn setPosition/setScale — không sinh đối tượng nào;
      *   - hạt nổ ở _dn, và chỉ dựng lại ở khung nào thật sự có hạt (xem _drawFx).
      *
@@ -1040,7 +909,7 @@ var Game2048GameLayer = cc.Layer.extend({
                 sc = 1.15 - 0.15 * v + 0.045 * Math.sin((el - 0.24) * 5.2) * (1 - v * 0.5);
             }
             this._lblBanner.setScale(sc);
-            this._lblBanner.setOpacity(Math.round(255 * Math.min(1, this._bannerTime * 2.2)));
+            this._lblBanner.setOpacity(Math.round(255 * Math.max(0, Math.min(1, this._bannerTime * 2.2))));
             if (this._bannerTime <= 0) this._lblBanner.setString('');
         }
 
@@ -1069,97 +938,72 @@ var Game2048GameLayer = cc.Layer.extend({
 
     // ══ BẢNG TẠM DỪNG / KẾT VÁN ════════════════════════════════════════
     //
-    // Hai bảng dùng chung một hàm dựng. Chúng khác nhau đúng ba thứ (tiêu đề, mấy dòng
-    // số, danh sách nút) nên viết hai lần là hai bố cục sẽ trôi khỏi nhau sau vài lần
-    // sửa — mà chúng lại là hai bảng người chơi thấy liên tiếp nhau.
+    // Hai bảng dùng chung hộp thoại gỗ g2Dialog (Defs) với popup hồi sinh: khung gỗ sáng, biển tên cầu vồng, dòng số
+    // nâu, hàng nút cùng cỡ — đúng mockup GAME OVER / CONTINUE? anh duyệt.
     //
     // KHÔNG gọi cc.director.pause(). Popup hồi sinh của CasualAds có thể đang chờ đếm
-    // giờ, và pause director là dừng luôn scheduler của nó; bản dùng chung trong
-    // Popups.js đã ghi rõ cái bẫy này. Ở đây chỉ cần _state/_modal chặn nước đi là đủ,
-    // vì 2048 không có gì tự chạy khi người chơi không vuốt.
+    // giờ, và pause director là dừng luôn scheduler của nó. Ở đây chỉ cần _state/_modal
+    // chặn nước đi là đủ, vì 2048 không có gì tự chạy khi người chơi không vuốt.
+    //
+    // Bảng mở / đóng có hoạt cảnh (anh 05/11, G2_FX): _closeModal bỏ _modal NGAY (bàn nhận vuốt lại liền), hộp cũ tự
+    // rút ~0,12 s rồi gỡ — trong lúc rút listener của nó vẫn nuốt chạm. Bảng mới mở đè lên hộp đang rút (cùng z 200, dựng
+    // sau nằm trên).
 
     _closeModal: function () {
-        if (this._modal) { this._modal.removeFromParent(true); this._modal = null; }
-        this._modalHit = [];
+        if (this._modal) { this._modal.close(); this._modal = null; }
     },
 
     /**
-     * @param title   chuỗi tiêu đề
-     * @param lines   mảng chuỗi, mỗi phần tử một dòng số liệu (có thể rỗng)
-     * @param btns    [{label, act, col, ink}] xếp DỌC, nút đầu là nút chính
+     * Mở hộp thoại gỗ làm bảng của màn chơi. Nút gọi _doAct(act) — trừ khi hộp đã bị thay (bấm chồng hai nhát).
+     *
+     * @param title  chuỗi tiêu đề
+     * @param body   các dòng thân, đúng dạng opt.body của g2Dialog
+     * @param rows   [[{text, act, kind}]] mỗi mảng con một hàng nút
+     * @param close  act của nút ✕ góc trên-phải (bỏ trống = không có nút ✕)
      */
-    _openModal: function (title, lines, btns) {
+    _openModal: function (title, body, rows, close) {
         this._closeModal();
-        var W = this._W, H = this._H, i;
-
-        var node = new cc.Node();
-        this.addChild(node, 60);
-        this._modal = node;
-
-        var pw = Math.min(360, W - 44);
-        var bw = pw - 56, bh = 50, bgap = 12;
-        var ph = 84 + lines.length * 24 + 14 + btns.length * (bh + bgap);
-        var px = (W - pw) / 2, py = (H - ph) / 2;
-
-        var dn = new cc.DrawNode();
-        node.addChild(dn, 0);
-        g2FillRect(dn, 0, 0, W, H, G2_C.scrim, 165);
-        g2FillRound(dn, px, py, pw, ph, 20, [250, 244, 236]);
-
-        var mk = function (str, size, col, x, y) {
-            var t = new ccui.Text(str, G2_FONT, size);
-            t.setAnchorPoint(cc.p(0.5, 0.5));
-            t.setPosition(x, y);
-            t.setColor(g2c(col));
-            node.addChild(t, 2);
-            return t;
+        var self = this, i, j, btns = [];
+        var mk = function (act) {
+            return function (d) { if (self._modal === d) self._doAct(act); };
         };
-
-        var cy = py + ph - 40;
-        mk(title, 26, G2_C.ink, W / 2, cy);
-        cy -= 34;
-        for (i = 0; i < lines.length; i++) {
-            mk(lines[i], 14, G2_C.inkSoft, W / 2, cy);
-            cy -= 24;
+        for (i = 0; i < rows.length; i++) {
+            var r = [];
+            for (j = 0; j < rows[i].length; j++) {
+                r.push({ text: rows[i][j].text, kind: rows[i][j].kind, cb: mk(rows[i][j].act) });
+            }
+            btns.push(r);
         }
-
-        cy -= 10;
-        for (i = 0; i < btns.length; i++) {
-            var b = btns[i];
-            var bx = px + 28, by = cy - bh;
-            g2FillRound(dn, bx, by - 4, bw, bh, 14,
-                        [Math.round(b.col[0] * 0.72), Math.round(b.col[1] * 0.72),
-                         Math.round(b.col[2] * 0.72)]);
-            g2FillRound(dn, bx, by, bw, bh, 14, b.col);
-            mk(b.label, 18, b.ink || G2_C.onDark, bx + bw / 2, by + bh / 2);
-            // Vùng chạm tính cả cái gờ dưới: ngón tay bấm trúng gờ mà không ăn thì
-            // người chơi tưởng nút hỏng và bấm mạnh hơn.
-            this._modalHit.push({ x: bx, y: by - 4, w: bw, h: bh + 4, act: b.act });
-            cy -= bh + bgap;
-        }
+        // Điếc 0,35 s: bảng kết ván bật ra ngay dưới ngón tay đang vuốt dở — nhấc tay ra là bấm luôn "PLAY AGAIN".
+        this._modal = g2Dialog(this, { title: title, body: body, buttons: btns, deaf: 0.35,
+                                       close: close ? mk(close) : null });
     },
 
     _openPause: function () {
         if (this._modal || this._state === 'waitad') return;
         this._openModal('PAUSED', [
-            'SCORE ' + this._score,
-            'TOP TILE ' + (this._maxTile || 0) + '    MOVES ' + this._moves,
-            'TIME ' + Math.floor(this._elapsed) + 's'
+            { pairs: [['SCORE', '' + this._score]], size: 46 },
+            { pairs: [['TOP TILE', '' + (this._maxTile || 0), 'pow2'], ['MOVES', '' + this._moves]], size: 34 },
+            { divider: true },
+            { pairs: [['BOARD', this._N + 'x' + this._N], ['TIME', Math.floor(this._elapsed) + 's']], size: 34 }
         ], [
-            { label: 'RESUME',    act: 'resume',  col: G2_C.play },
-            { label: 'RESTART',   act: 'restart', col: G2_C.btn  },
-            { label: 'BOARD SIZE', act: 'lobby',  col: G2_C.hole, ink: G2_C.ink }
-        ]);
+            [{ text: 'RESUME', act: 'resume', kind: 'green' }],
+            [{ text: 'RESTART', act: 'restart', kind: 'restart' },
+             { text: 'BOARD\nSIZE', act: 'lobby', kind: 'grid' }]
+        ], 'resume');
     },
 
     _showGameOver: function () {
+        // Cỡ chữ đo trên mockup: SCORE 8192 cao ~46, hai hàng dưới ~36 (nhãn nhỏ hơn số một bậc, xem g2Dialog).
+        // Số nguyên tự đếm lên khi bảng mở (g2Dialog, anh 05/11); 'pow2' = ô cao nhất đếm theo bậc khối 2, 4, 8 ...
         this._openModal('GAME OVER', [
-            'SCORE ' + this._score,
-            'BEST ' + G2Profile.best(this._N) + '    TOP TILE ' + (this._maxTile || 0),
-            'MOVES ' + this._moves + '    MERGES ' + this._merges
+            { pairs: [['SCORE', '' + this._score]], size: 46 },
+            { pairs: [['BEST', '' + G2Profile.best(this._N)], ['TOP TILE', '' + (this._maxTile || 0), 'pow2']], size: 36 },
+            { divider: true },
+            { pairs: [['MOVES', '' + this._moves], ['MERGES', '' + this._merges]], size: 36 }
         ], [
-            { label: 'PLAY AGAIN', act: 'restart', col: G2_C.play },
-            { label: 'BOARD SIZE', act: 'lobby',   col: G2_C.hole, ink: G2_C.ink }
+            [{ text: 'PLAY\nAGAIN', act: 'restart', kind: 'green' },
+             { text: 'BOARD\nSIZE', act: 'lobby', kind: 'grid' }]
         ]);
     },
 
@@ -1274,15 +1118,8 @@ var Game2048GameLayer = cc.Layer.extend({
                 var loc = touches[0].getLocation(), i;
 
                 if (self._modal) {
-                    // Nút của bảng ăn ở lúc NHẤC TAY chứ không phải lúc chạm: bảng kết
-                    // ván bật ra ngay dưới ngón tay đang vuốt dở, ăn ở lúc chạm thì cú
-                    // vuốt cuối cùng của ván trước bấm luôn "PLAY AGAIN".
-                    for (i = 0; i < self._modalHit.length; i++) {
-                        if (self._hit(self._modalHit[i], loc.x, loc.y)) {
-                            self._doAct(self._modalHit[i].act);
-                            break;
-                        }
-                    }
+                    // Nút của hộp thoại gỗ do chính nó bắt (listener nuốt chạm, ăn lúc NHẤC TAY,
+                    // điếc 0,35 s đầu — g2Dialog); ở đây chỉ chặn cú vuốt lọt xuống bàn.
                     self._swipeBlocked = false;
                     return;
                 }

@@ -17,49 +17,22 @@
 
 var BBProfile = (function () {
 
-    // ── Skin: đổi CẢ CĂN PHÒNG, không chỉ đổi viên đá ───────────────────
+    // ── Skin: đổi CẢ BỘ KHỐI + BÀN + NỀN (reskin Pixel arcade, anh duyệt mockup 01/11/2026) ─────────
     //
-    // Bộ cũ (CLASSIC/GEMS/DIAMOND/STAR) chỉ khác nhau ở viên đá ~20 px dán giữa
-    // khối. Đứng trong sảnh xem trước thì bốn ô gần như y hệt nhau, mà bỏ 480
-    // coin ra rồi vào ván chơi cũng không thấy đổi gì — tiền tiêu mà màn hình
-    // không đổi thì lần sau không ai tiêu nữa. Nên mỗi skin bây giờ mang theo
-    // tông NỀN TRANG, tông TẤM BÀN CỜ và viên đá; đổi skin là đổi hẳn không khí.
-    // Tên đặt theo thứ NHÌN THẤY (AURORA, SUNSET…) chứ không phải "color 1,
-    // color 2" — anh đã phản ánh đúng lỗi đặt tên đó bên Brick Quest.
+    // Bốn skin là bốn bộ art riêng (res/BlockBlast/bb_blk_<id>.webp + bb_bg_<id>.webp, cắt bằng tools/bb_art.py):
+    // 8 khối màu + ô trống + khung bàn + nền trang. Khung giao diện (nút, thanh tab, popup) dùng chung, giữ kiểu Pixel
+    // arcade của mockup. PIXEL miễn phí; ba skin mua là ba phong cách anh chọn ở tờ concept 2.
     //
-    // Skin vẫn KHÔNG đụng vào màu khối: màu là thông tin thị giác duy nhất tách
-    // các mảnh đã đặt ra khỏi nhau, bôi hết thành một tông là làm bàn cờ khó
-    // đọc. Sáu viên đá lấy từ art gốc 'textures/skin/block/skinGems10x'.
+    // Skin KHÔNG đổi MÃ màu khối: màu là thông tin thị giác duy nhất tách các mảnh đã đặt ra khỏi nhau; mỗi skin vẽ lại
+    // đúng 8 màu ấy theo chất liệu của nó.
     //
-    //   gem = 0      -> không gắn gì
-    //   gem = -1     -> mỗi màu khối một viên khác nhau (viên = (màu-1) % 6)
-    //   gem = 1..6   -> ghim đúng một viên cho mọi khối
-    //
-    // bg/deep là hai đầu dải nền trang. plate là màu TÔ tấm bàn cờ, mà tô trong
-    // JSB là phép NHÂN nên chỉ tối đi được chứ không sáng lên: tấm gốc vốn xanh
-    // đen (24,30,59), mọi giá trị ở đây là kéo nó lệch hệ màu, [255,255,255] là
-    // để nguyên. Để mảng số chứ không cc.color vì file này cũng phải chạy được
-    // dưới node (bộ mô phỏng cân bằng) — node không có cc.
-    //
-    // Giá: một ván "người chơi thường" ra ~76 coin (xem BB_COIN_PER_POINT), ván
-    // ĐẦU luôn là kỷ lục nên còn +40. Bậc đầu 90 vừa tầm ngay sau ván đầu — vào
-    // sảnh mà cả bảng đều xám thì sảnh trông như chỗ chưa dùng được. Bậc cuối
-    // 700 là đích của người chơi vài buổi, không phải bức tường.
+    // Giá giữ đúng ba bậc đầu của thang cũ (90 / 220 / 400): ván "người chơi thường" ra ~76 coin, bậc đầu vừa tầm ngay
+    // sau ván đầu. Bậc 700 cũ bỏ cùng skin MIDNIGHT.
     var BB_SKINS = [
-        // CLASSIC không gõ lại con số nào: nó LÀ tông mặc định của game, và tông
-        // đó ở BB_PALETTE (Defs nạp trước file này — xem thứ tự trong
-        // cdn-parts.json). Chép lại ở đây là dựng sẵn chỗ để hai bên lệch nhau
-        // sau lần chỉnh tông tiếp theo.
-        { id: 'classic',  name: 'CLASSIC',  cost: 0,   gem: 0,
-          bg: BB_PALETTE.bg, deep: BB_PALETTE.deep, plate: BB_PALETTE.plate },
-        { id: 'aurora',   name: 'AURORA',   cost: 90,  gem: -1,
-          bg: [ 28, 116, 130], deep: [ 16,  72,  88], plate: [140, 235, 230] },
-        { id: 'sunset',   name: 'SUNSET',   cost: 220, gem: 3,
-          bg: [148,  70, 118], deep: [ 88,  38,  86], plate: [255, 175, 185] },
-        { id: 'forest',   name: 'FOREST',   cost: 400, gem: 2,
-          bg: [ 44, 116,  76], deep: [ 26,  74,  52], plate: [165, 235, 175] },
-        { id: 'midnight', name: 'MIDNIGHT', cost: 700, gem: 5,
-          bg: [ 38,  40,  74], deep: [ 16,  18,  38], plate: [125, 135, 195] }
+        { id: 'pixel', name: 'PIXEL', cost: 0 },
+        { id: 'paper', name: 'PAPER', cost: 90 },
+        { id: 'felt',  name: 'FELT',  cost: 220 },
+        { id: 'glass', name: 'GLASS', cost: 400 }
     ];
 
     // ── Điểm danh (chu kỳ 7 ngày) ───────────────────────────────────────
@@ -112,14 +85,15 @@ var BBProfile = (function () {
         if (typeof BB_CHEAT_COINS === 'number' && BB_CHEAT_COINS > 0) {
             p.coins = BB_CHEAT_COINS;
         }
-        if (!p.skins || typeof p.skins !== 'object') p.skins = { owned: ['classic'], sel: 'classic' };
-        if (!p.skins.owned || !p.skins.owned.length) p.skins.owned = ['classic'];
-        if (!p.skins.sel) p.skins.sel = 'classic';
-        // Di trú bộ skin cũ (gems/diamond/star) sang bộ theme mới. Thiếu bước
-        // này thì máy đang cài bản cũ vào sảnh là kẹt ở một id đã chết:
-        // skinDef() rơi về 'classic' còn owns() vẫn báo chưa mua, nên ô nào
-        // cũng xám mà bấm SELECT không ăn.
-        var MOVED = { gems: 'aurora', diamond: 'sunset', star: 'forest' };
+        if (!p.skins || typeof p.skins !== 'object') p.skins = { owned: ['pixel'], sel: 'pixel' };
+        if (!p.skins.owned || !p.skins.owned.length) p.skins.owned = ['pixel'];
+        if (!p.skins.sel) p.skins.sel = 'pixel';
+        // Di trú hai đời skin cũ sang bộ reskin: đời gems/diamond/star (viên đá) và đời classic/aurora/sunset/forest/
+        // midnight (tông phòng). Skin đã mua đổi sang skin mới CÙNG BẬC GIÁ (90 -> PAPER, 220 -> FELT, 400 và 700 ->
+        // GLASS): người chơi không mất đồ đã trả tiền. Thiếu bước này thì máy đang cài bản cũ vào sảnh là kẹt ở một id
+        // đã chết: skinDef() rơi về 'pixel' còn owns() vẫn báo chưa mua.
+        var MOVED = { classic: 'pixel', gems: 'paper', diamond: 'felt', star: 'glass',
+                      aurora: 'paper', sunset: 'felt', forest: 'glass', midnight: 'glass' };
         var owned = [], seen = {};
         for (var s = 0; s < p.skins.owned.length; s++) {
             var oid = MOVED[p.skins.owned[s]] || p.skins.owned[s];
@@ -127,10 +101,10 @@ var BBProfile = (function () {
             for (var k = 0; k < BB_SKINS.length; k++) if (BB_SKINS[k].id === oid) known = true;
             if (known && !seen[oid]) { seen[oid] = 1; owned.push(oid); }
         }
-        if (owned.indexOf('classic') < 0) owned.unshift('classic');
+        if (owned.indexOf('pixel') < 0) owned.unshift('pixel');
         p.skins.owned = owned;
         p.skins.sel = MOVED[p.skins.sel] || p.skins.sel;
-        if (owned.indexOf(p.skins.sel) < 0) p.skins.sel = 'classic';
+        if (owned.indexOf(p.skins.sel) < 0) p.skins.sel = 'pixel';
         if (!p.daily || typeof p.daily !== 'object') p.daily = { last: '', streak: 0 };
         // Cheat test: mở lại điểm danh để soi lượt xu bay bao nhiêu lần cũng được.
         // Đi theo BB_CHEAT_SETUP chứ không theo ví: xoá dấu điểm danh mỗi lần nạp
@@ -174,6 +148,8 @@ var BBProfile = (function () {
         // ── ví ───────────────────────────────────────────────────────────
         coins: function () { return _load().coins; },
         addCoins: function (n) { if (n > 0) { _load().coins += Math.round(n); _save(); } },
+        /** Đặt thẳng ví (chỉ bảng CHEAT của gói test dùng), không âm. */
+        setCoins: function (n) { _load().coins = Math.max(0, Math.round(n)); _save(); },
         spend: function (n) {
             var p = _load();
             if (p.coins < n) return false;
@@ -203,7 +179,6 @@ var BBProfile = (function () {
             _load().skins.sel = id; _save(); return true;
         },
         /** 0 = không gắn đá, -1 = đá theo màu khối, 1..6 = ghim một viên. */
-        selectedGem: function () { return this.skinDef(this.selected()).gem; },
 
         // ── booster ──────────────────────────────────────────────────────
         propCount: function (id) { return _load().props[id] || 0; },

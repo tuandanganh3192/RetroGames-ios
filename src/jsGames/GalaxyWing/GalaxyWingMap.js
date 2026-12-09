@@ -1,7 +1,7 @@
 /**
  * GalaxyWingMap.js
- * BẢN ĐỒ HÀNH TRÌNH: 200 màn nối nhau bằng một đường zigzag CUỘN ĐƯỢC, mỗi màn
- * một nút tròn có số, có ba ngôi sao chấm điểm, màn chưa mở thì xám và mang ổ khoá.
+ * BẢN ĐỒ HÀNH TRÌNH: 200 màn nối nhau bằng một đường uốn lượn CUỘN ĐƯỢC, mỗi màn
+ * một nút tròn có số, màn đã qua mang sao chấm điểm, màn chưa mở mang ổ khoá.
  *
  * Vì sao phải có màn này. Trước đây bấm PLAY là vào thẳng màn 1, người chơi
  * không hề biết game có mấy màn, đang ở đâu, còn bao xa nữa. Bản gốc (Galaxiga)
@@ -11,18 +11,15 @@
  *
  * VÌ SAO PHẢI CUỘN. Bản đầu nhét cả bảng màn vào đúng một màn hình: chia đều
  * khoảng cách rồi xếp. Cách đó chỉ sống được khi có tám màn. Từ lúc lên 200 màn
- * thì bước nhảy giữa hai nút còn ~3 đơn vị thiết kế — 200 cái vòng tròn rộng 62
- * chồng lên nhau thành một cục, không đọc ra nút nào. Nên bản đồ giờ là một
- * DẢI DÀI cuộn dọc bằng ngón tay, khoảng cách giữa hai nút cố định (GW_MAP_STEP),
- * và có thanh cuộn bên phải để biết mình đang ở đoạn nào của hành trình — đúng
- * cái thanh cuộn ngắn tí ở mép phải ảnh bản gốc.
+ * thì bước nhảy giữa hai nút còn ~3 đơn vị thiết kế — 200 cái vòng tròn chồng
+ * lên nhau thành một cục, không đọc ra nút nào. Nên bản đồ giờ là một DẢI DÀI
+ * cuộn dọc bằng ngón tay, khoảng cách giữa hai nút cố định (GW_MAP_STEP), và có
+ * thanh cuộn bên phải để biết mình đang ở đoạn nào của hành trình.
  *
- * CHỈ DỰNG NÚT ĐANG NHÌN THẤY. 200 nút × (ảnh nút + số + 3 sao) cộng với các đốt
- * nét nối là ngót 1600 sprite, mà mỗi ảnh ở đây là một texture riêng nên đó cũng
- * là ngót 1600 draw call — máy yếu tụt khung hình ngay ở màn CHỌN MÀN, chỗ khó
- * ăn nói nhất. Nên toạ độ thì tính sẵn cả 200 (chỉ là số, rẻ), còn node thật chỉ
- * dựng cho quãng đang lọt vào khung nhìn; cuộn tới đâu dựng tới đó, đi qua rồi
- * thì gỡ. Xem _refreshWindow().
+ * CHỈ DỰNG NÚT ĐANG NHÌN THẤY. 200 nút × (nút + số + sao) cộng với các khúc
+ * đường nối là vài nghìn sprite. Nên toạ độ thì tính sẵn cả 200 (chỉ là số, rẻ),
+ * còn node thật chỉ dựng cho quãng đang lọt vào khung nhìn; cuộn tới đâu dựng
+ * tới đó, đi qua rồi thì gỡ. Xem _refreshWindow().
  *
  * Là cc.Layer phủ lên Sảnh, không phải scene riêng — giống GalaxyWingEquip:
  * mở/đóng chỉ là addChild/removeFromParent, không đổi scene, không lo xoay màn.
@@ -30,61 +27,107 @@
  *   onPick(stage)  người chơi chọn một màn -> sảnh gọi scene.startGame(stage)
  *   onClose()      bấm back -> sảnh vẽ lại chính nó
  *
- * TOÀN BỘ ẢNH LÀ ĐỒ GỐC (bundle datapack của Galaxiga: icon_level_*, level_star*,
- * "level line", level_ring_par), không có nét nào vẽ tay. DrawNode chỉ còn dùng
- * cho tấm nền mờ, hai dải che trên/dưới và thanh cuộn — đều là hình chữ nhật đặc,
- * không phải hình vẽ.
+ * HÌNH: vẽ lại theo mockup map_1 "hành trình qua 4 vùng" (03/11). Mọi mảnh gm_*
+ * cắt từ bộ kit Codex (gw-reskin-art/map/cut.py), cỡ và chỗ đứng đo trên mockup
+ * 1024x1536 (bảng GM, K = 500/1024 như sảnh). Nền: xem _buildBackground. Không còn
+ * DrawNode nào.
  *
  * Chấm sao nằm ở GWProfile (starsOf/setStars/unlockedStage), file này chỉ ĐỌC.
  * Luật chấm nằm ở GameLayer._clearStage: qua màn 1 sao, không chết 2 sao, không
  * dính đòn nào 3 sao.
  */
 
-// Độ lệch ngang của tám nút LIÊN TIẾP so với trục giữa, tính theo GW_MAP_AMP.
-// Viết TAY chứ không sin(i): sin cho ra một đường lượn đều tăm tắp, nhìn ra
-// đồ hoạ sinh bằng công thức. Bộ số dưới đây nhấp nhô không đều nên đọc ra một
-// con đường.
+// Độ lệch ngang của tám nút LIÊN TIẾP so với trục giữa, px mockup — chính là chỗ
+// đứng của màn 9..16 trên mockup (màn 9 = (9-1)%8 = phần tử 0), nên mỗi vòng 8 màn
+// đi đúng con đường zigzag từng cặp đã duyệt.
 //
-// Tám số cho 200 màn thì phải lặp, mà lặp trần là hỏng: một khung nhìn chứa
-// khoảng bảy tám nút, nên chu kỳ 8 nghĩa là màn hình nào cuộn tới cũng y hệt
-// màn hình trước — cuộn mà không có cảm giác đang đi. Vì thế mỗi nút còn được
-// xê dịch thêm một chút theo gwStageRand (xem _layoutNodes): vẫn tất định, vẫn
-// giữ nhịp zigzag, nhưng không đoạn nào trùng đoạn nào.
-var GW_MAP_X = [-0.86, 0.18, 0.95, 0.06, -0.95, -0.12, 0.82, 0.30];
-var GW_MAP_AMP = 104;
+// Lặp trần thì vòng nào cũng y hệt vòng trước — cuộn mà không có cảm giác đang
+// đi. Vì thế mỗi nút còn được xê dịch thêm một chút theo gwStageRand (xem
+// _layoutNodes): vẫn tất định, vẫn giữ nhịp zigzag, nhưng không đoạn nào trùng.
+var GW_MAP_X = [-212, 80, 162, -192, -176, 185, 90, -204];
 
-// Khoảng cách dọc giữa hai nút, cố định. 96 là mức mà hai nút rộng 62 còn hở
-// nhau một khoảng rõ ràng để nhét được đốt nối, mà một khung nhìn vẫn thấy
-// khoảng bảy tám màn — đủ để thấy con đường chứ không phải nhìn qua ống hút.
-var GW_MAP_STEP = 96;
+// Khoảng cách dọc giữa hai nút, cố định. 8 màn = 750 = ĐÚNG một tấm nền gm_bg
+// phủ bề ngang 500 (1536 x 500/1024), nên vùng nền luôn khớp cảnh trong trận: màn
+// 1-2 nằm trên đại dương, 7-8 cạnh hố đen. Đổi số này là nền trôi lệch khỏi màn.
+var GW_MAP_STEP = 93.75;
 var GW_MAP_Y0   = 150;      // chỗ đứng của nút màn 1 trong hệ toạ độ DẢI
-
-// Bề ngang nút trên màn. Ảnh gốc 89 (nút thường) và 111 (nút boss); màn thiết
-// kế rộng 500 mà máy thật 900, tức mọi thứ đã bị nhân 1.8 — để 62/78 là ảnh
-// phóng khoảng 1.25 lần, mức mà mấy vòng kim loại bo tròn này không lộ nhoè.
-var GW_MAP_NODE_W = 62;
-var GW_MAP_BOSS_W = 78;
-
-// Tâm VÒNG TRÒN không trùng tâm ẢNH: cả hai ảnh đều có một cái "chân đế" hình
-// cánh nhô xuống dưới, nên vòng để đặt số nằm cao hơn giữa ảnh. Hai số này đo
-// trên ảnh gốc (vòng thường tâm ở 0.615 chiều cao tính từ đáy, vòng boss 0.554).
-var GW_MAP_RING_OFF = 0.115;   // nhân với chiều cao nút
-var GW_MAP_BOSS_OFF = 0.054;
-
-// Dải che trên (tiêu đề + ví sao) và dải che dưới (nút chơi nhanh). Nút cuộn
-// chui xuống dưới hai dải này chứ không biến mất đột ngột giữa màn.
-var GW_MAP_TOP_BAR = 70;
-var GW_MAP_BOT_BAR = 118;
 
 // Ngón tay xê dịch quá ngần này thì coi là CUỘN, không phải chạm chọn màn. Để
 // thấp quá thì cuộn xong nhả tay là vào ván; để cao quá thì bấm nút mà máy im.
 var GW_MAP_DRAG_SLOP = 11;
 
-// Thanh cuộn: đường ray mảnh, nhưng VÙNG CHẠM rộng hơn nhiều. Vẽ dày bằng vùng
-// chạm thì cái thanh biến thành một cột chắn ngang bản đồ; để vùng chạm bằng nét
-// vẽ (5 đơn vị) thì không ngón tay nào bắt trúng. Hai số tách nhau.
-var GW_MAP_BAR_X   = 15;    // cách mép phải
+// Thanh cuộn: ray mảnh, nhưng VÙNG CHẠM rộng hơn nhiều — để vùng chạm bằng nét
+// vẽ thì không ngón tay nào bắt trúng.
 var GW_MAP_BAR_HIT = 40;    // bề ngang vùng chạm tính từ mép phải vào
+
+var GM_K   = 500 / 1024;
+var GM_DIR = 'res/GalaxyWing/';
+
+// Số đo trên mockup map_1, px, gốc trên-trái. [x, y, w, h] = hộp mảnh; [x, y, cap]
+// = tâm chữ + cao chữ HOA. Nhóm nút: dy dương = xuống dưới tâm nút; [dy, cap] cho số.
+// QUICK PLAY đo được cao 36 nhưng Russo hẹp hơn chữ mockup ~8%: lấy 38 cho khớp bề ngang
+// (không ép giãn ngang chữ).
+// 04/11 (anh: "mở rộng phần Topbar và bottom bar để trông đỡ bé"): hai thanh vẽ lại to + cao
+// hơn (Codex sửa mockup map_1 -> gw-reskin-art/v8/map_v2.png, tách mk_gm_top / mk_gm_bot):
+// thanh trên 118 -> 181 px, thanh dưới 222 -> 280 px, nút back / tiêu đề / ví / QUICK PLAY to ~30%.
+var GM = {
+    header: [0, 0, 1024, 181], headerBot: 172, back: [20, 15, 136, 136],
+    wallet: [852, 78.5, 31], walletW: 196,   // ô số khoang ví nối liền ô tiêu đề (gm_header v15, v11/cut_hdr.py hdr5.png)
+    footer: [0, 1256, 1024, 280], footerTop: 1266, quickBox: [75, 1370, 875, 135],
+    quickPlate: [511.8, 1440.5, 872.5],     // gm_quick.webp: tâm + bề ngang (v11/cut_ft.py)
+    hint: [513, 1315, 24], hintW: 640, quick: [518, 1440, 47], quickW: 760,
+    trackX: 991, trackTop: 196, trackBot: 1190, trackIn: 17, thumb: [19.7, 53],
+    nowAt: 0.583,                           // màn đang mở đứng ở 58% khung nhìn tính từ dưới
+    node: 141.6, nodeD: 136, nodeNum: [-13.5, 37], lockNum: [-12.5, 36],
+    star: 26, starDy: 27, starPitch: 27,
+    now: 176, nowD: 120, nowNum: [-4.5, 40], nowTag: [97.4, 44],
+    // số màn boss nằm GIỮA vòng như nút thường (anh 04/11), đè lên mặt boss nên có viền tối
+    boss: 232, bossD: 223, bossNum: [0, 40], bossTag: [112.8, 75.5], bossFace: [0.76, -14],
+    // màn 1 đứng cách mép trên thanh dưới firstPad px mockup khi kéo hết xuống (vòng NOW + nhãn + sao lọt hết)
+    firstPad: 150,
+    ship: [120, 112, 8, 50],                // bề ngang, lệch ngang, lệch xuống, nghiêng (độ)
+    route: 33, routeSeg: 12                 // bề ngang nét nối (cả quầng), số khúc mỗi đoạn
+};
+
+// Viền sáng quanh mặt boss (anh 04/11: "Boss để đen như hiện tại nhưng các boss để ảnh tĩnh, và có viền sáng bọc bên
+// ngoài (giờ nhìn đen khó nhìn quá)"). Dưới mặt boss: 8 bản BÓNG tô màu col lệch 8 hướng r điểm = nét viền liền, thêm
+// 8 bản lệch r2 trộn cộng mờ op2 = quầng mềm. Bóng = shader (màu node, alpha ảnh cắt mềm 0,25..0,55 — cách
+// MHArt.white), không thêm ảnh.
+var GM_RIM = { r: 2.2, r2: 4.8, op2: 45, col: [140, 228, 255] };
+
+// Vệt sáng lướt qua nút QUICK PLAY (cùng tấm gl_shine của nút PLAY ở sảnh): mờ op, cao h lần nút, lướt t giây, nghỉ wait.
+var GM_SHINE = { op: 110, h: 1.3, t: 1.0, wait: 3.2 };
+
+var GMSil = (function () {
+    var VSH = 'attribute vec4 a_position;\nattribute vec2 a_texCoord;\nattribute vec4 a_color;\n' +
+              '#ifdef GL_ES\nvarying lowp vec4 v_fragmentColor;\nvarying mediump vec2 v_texCoord;\n' +
+              '#else\nvarying vec4 v_fragmentColor;\nvarying vec2 v_texCoord;\n#endif\n' +
+              'void main() {\n    gl_Position = CC_PMatrix * a_position;\n    v_fragmentColor = a_color;\n' +
+              '    v_texCoord = a_texCoord;\n}\n';
+    function fsh(pma) {
+        return '#ifdef GL_ES\nprecision mediump float;\n#endif\nvarying vec4 v_fragmentColor;\nvarying vec2 v_texCoord;\n' +
+               'void main() {\n    float a = smoothstep(0.25, 0.55, texture2D(CC_Texture0, v_texCoord).a);\n' +
+               (pma ? '    gl_FragColor = v_fragmentColor * a;\n'
+                    : '    gl_FragColor = vec4(v_fragmentColor.rgb, v_fragmentColor.a * a);\n') + '}\n';
+    }
+    var prog = {};
+    return {
+        ok: function () {
+            return typeof cc !== 'undefined' && !!(cc.GLProgram && cc.GLProgram.createWithByteArrays && cc.GLProgramState);
+        },
+        /** Đổi sprite sang shader bóng tô màu (màu = setColor). Trả về pma để chọn blend cộng cho quầng. */
+        apply: function (sp) {
+            var tex = sp.getTexture && sp.getTexture();
+            var pma = !(tex && tex.hasPremultipliedAlpha && !tex.hasPremultipliedAlpha());
+            var key = pma ? 'p' : 's';
+            if (!prog[key]) { prog[key] = cc.GLProgram.createWithByteArrays(VSH, fsh(pma)); prog[key].retain(); }
+            sp.setGLProgramState(cc.GLProgramState.getOrCreateWithGLProgram(prog[key]));
+            return pma;
+        },
+        /** Mất context GL (Android dựng lại renderer): program cũ chết, dựng lại khi apply lần sau. */
+        reset: function () { prog = {}; }
+    };
+})();
 
 var GalaxyWingMap = cc.Layer.extend({
 
@@ -102,15 +145,32 @@ var GalaxyWingMap = cc.Layer.extend({
         // Popup/back dùng chung (Popups.js) đọc font này để khớp Galaxy Wing.
         this._uiFont = GW_FONT;
 
+        // Khung trên/dưới neo hai mép màn, co theo màn thấp hơn mockup (máy tính
+        // bảng) giống sảnh. Nút cuộn chui xuống dưới hai khung này.
+        this._su = Math.min(1, this._H / 750);
+        this._topBar = GM.headerBot * GM_K * this._su;
+        this._botBar = (1536 - GM.footerTop) * GM_K * this._su;
+
         this._nodes = [];        // {stage, x, y, r, holder, locked} — y là toạ độ DẢI
-        this._segs  = [];        // node chứa các đốt nối, một phần tử cho mỗi khoảng
+        this._segs  = [];        // node chứa các khúc nối, một phần tử cho mỗi khoảng
         this._backRect  = null;
         this._quickRect = null;
         this._busy = false;      // đã chọn màn rồi thì nuốt mọi chạm sau đó
 
+        // Mất context GL lúc bản đồ đang mở: viền boss (shader riêng) phải gán lại program mới. Listener gắn vào
+        // CHÍNH lớp này nên tự gỡ khi đóng bản đồ (không đóng trên closure của bản JS nạp trước).
+        if (GMSil.ok() && cc.EventListener.CUSTOM !== undefined) {
+            var me = this;
+            cc.eventManager.addListener(cc.EventListener.create({
+                event: cc.EventListener.CUSTOM, eventName: 'event_renderer_recreated',
+                callback: function () { GMSil.reset(); me._reRim(); }
+            }), this);
+        }
+
         // Trạng thái cuộn. _scrollY là chỗ đứng của cả dải: 0 = đang ở màn 1.
         this._scrollY = 0;
         this._minY = 0;
+        this._maxY = 0;
         this._vel = 0;
         this._moved = 0;
         this._lastY = 0;
@@ -118,31 +178,26 @@ var GalaxyWingMap = cc.Layer.extend({
         this._dragging = false;
         this._barDrag = false;   // ngón tay đang tóm con trượt thanh cuộn
         this._barThumb = null;
+        this._track = null;
         this._winLo = 0;         // quãng nút đang dựng thật, [lo, hi] theo chỉ số
         this._winHi = -1;        // rỗng: hi < lo
         this._intro = true;      // lượt dựng đầu mới cho nút bung vào
 
         this._unlocked = GWProfile.unlockedStage();
 
-        this._dim = new cc.DrawNode();
-        this.addChild(this._dim, -40);
-
-        // Dải cuộn: nét nối + nút nằm TRONG nó, cuộn = đổi y của một node này
-        // thôi. Đặt lại toạ độ cho từng nút mỗi khung hình thì vừa tốn vừa dễ
-        // để nút và đốt nối lệch nhau một khung.
+        // Dải cuộn: nền + nét nối + nút nằm TRONG nó, cuộn = đổi y của một node
+        // này thôi. Đặt lại toạ độ cho từng nút mỗi khung hình thì vừa tốn vừa dễ
+        // để nút và khúc nối lệch nhau một khung.
         this._scrollNode = new cc.Node();
         this.addChild(this._scrollNode, 1);
-        this._pathNode = new cc.Node();     // các đốt nét nối
+        this._bgNode = new cc.Node();       // các tấm nền gm_bg
+        this._scrollNode.addChild(this._bgNode, -1);
+        this._pathNode = new cc.Node();     // các khúc đường nối
         this._scrollNode.addChild(this._pathNode, 0);
         this._nodeNode = new cc.Node();     // nút màn
         this._scrollNode.addChild(this._nodeNode, 2);
 
-        this._mask = new cc.DrawNode();     // hai dải che trên/dưới
-        this.addChild(this._mask, 3);
-        this._bar = new cc.DrawNode();      // thanh cuộn mép phải
-        this.addChild(this._bar, 3);
-
-        this._uiChrome = new cc.Node();     // back, pill, sao tổng, nút chơi nhanh
+        this._uiChrome = new cc.Node();     // khung trên/dưới, thanh cuộn
         this.addChild(this._uiChrome, 4);
         this._txtNode = new cc.Node();
         this.addChild(this._txtNode, 5);
@@ -161,38 +216,16 @@ var GalaxyWingMap = cc.Layer.extend({
 
     // ── dựng màn ────────────────────────────────────────────────────────
     _build: function () {
-        var W = this._W, H = this._H;
-
-        // Nền: dùng lại chính lớp nền cuộn của màn chơi, đặt đúng cảnh của màn
-        // đang mở khoá. Người chơi thấy trước bầu trời sắp bay vào, và mình
-        // không phải tải thêm tấm ảnh nào cho riêng bản đồ.
-        //
-        // Bọc try: bản đồ mà hỏng vì cái nền thì mất đường vào game, trong khi
-        // thiếu nền chỉ là xấu — dưới đã có _dim màu đặc lót sẵn.
-        try {
-            this._bg = new GWBackground(W, H, this._unlocked);
-            this.addChild(this._bg, -50);
-        } catch (ex) { this._bg = null; }
-
-        // Tấm mờ giữa nền và bản đồ: nền vũ trụ gốc khá sáng, để trần thì nút
-        // xám và nét nối chìm vào tinh vân.
-        this._dim.clear();
-        this._dim.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(6, 10, 26, 150));
-
-        // Hai dải che. Đặc hơn nền một bậc để tiêu đề và nút chơi nhanh không
-        // phải tranh chỗ đọc với mấy cái nút đang trôi qua phía sau.
-        this._mask.clear();
-        this._mask.drawSolidRect(cc.p(0, 0), cc.p(W, GW_MAP_BOT_BAR), cc.color(6, 10, 26, 248));
-        this._mask.drawSolidRect(cc.p(0, H - GW_MAP_TOP_BAR), cc.p(W, H), cc.color(6, 10, 26, 248));
-
         this._layoutNodes();
+        this._buildBackground();
         this._buildHeader();
 
-        // Mở ra là đứng ngay ở màn đang chơi dở, không bắt người ta cuộn đi tìm.
-        // Đặt hơi thấp hơn giữa màn (0.42) để thấy được đoạn đường PHÍA TRƯỚC
-        // nhiều hơn đoạn đã đi — cái đáng nhìn là chỗ sắp tới.
+        // Mở ra là đứng ngay ở màn đang chơi dở, không bắt người ta cuộn đi tìm —
+        // đúng chỗ mockup đặt nó (58% khung nhìn tính từ dưới): thấy bốn màn đã đi
+        // bên dưới và đoạn đường phía trước bên trên.
+        var vb = this._botBar, vt = this._H - this._topBar;
         this._scrollY = 1;                   // ép _setScroll thấy có thay đổi
-        this._setScroll(H * 0.42 - this._nodeY(this._unlocked));
+        this._setScroll(vb + (vt - vb) * GM.nowAt - this._nodeY(this._unlocked));
         this._refreshWindow(true);
         this._intro = false;
     },
@@ -216,44 +249,71 @@ var GalaxyWingMap = cc.Layer.extend({
         this._nodes = [];
         this._segs  = [];
         for (var s = 1; s <= n; s++) {
-            // Màn có boss KHỔNG LỒ mang nút đầu lâu, và bị kéo về gần trục giữa
-            // (nhân 0.4): cột mốc thì đứng giữa đường, không nép vào lề.
-            var isBoss = gwIsGiantStage(s);
-            var w = isBoss ? GW_MAP_BOSS_W : GW_MAP_NODE_W;
+            // Màn có boss (cứ 5 màn một) mang khung boss to có mặt con boss.
+            var isBoss = gwIsBossStage(s);
+            var d = (isBoss ? GM.bossD : GM.nodeD) * GM_K;
 
-            var off = GW_MAP_X[(s - 1) % GW_MAP_X.length] * 0.82
-                    + (gwStageRand(s, 91) - 0.5) * 0.5;
-            if (isBoss) off *= 0.4;
-
-            // Kẹp vào trong màn: nút lệch nhất cộng thêm phần xê dịch có thể
-            // chạm mép, mà nút dính mép thì ngón tay bấm không tới.
-            var x = Math.max(58, Math.min(W - 58, W * 0.5 + off * GW_MAP_AMP));
+            var off = GW_MAP_X[(s - 1) % GW_MAP_X.length] * GM_K
+                    + (gwStageRand(s, 91) - 0.5) * 24;
+            // Kẹp vào trong màn, chừa thanh cuộn bên phải: nút dính mép thì ngón
+            // tay bấm không tới, nút đè lên ray thì kéo ray là bấm nhầm màn.
+            var x = Math.max(d * 0.5 + 8, Math.min(W - GW_MAP_BAR_HIT - d * 0.5,
+                                                   W * 0.5 + off));
 
             this._nodes.push({
                 stage:  s,
                 x:      x,
                 y:      this._nodeY(s),
-                w:      w,
                 boss:   isBoss,
                 locked: s > this._unlocked,
-                // Bán kính vùng chạm nới hơn nửa bề ngang: ngón tay không bấm
-                // trúng tâm bao giờ, và hai nút cạnh nhau đã cách nhau 96 đơn
-                // vị nên nới cỡ này chưa chồng lấn.
-                r:      w * 0.62,
+                // Bán kính vùng chạm nới hơn nửa bề ngang nút một chút: ngón tay
+                // không bấm trúng tâm bao giờ.
+                r:      d * 0.56,
                 holder: null
             });
             this._segs.push(null);
         }
 
-        // Cuộn hết cỡ thì nút cuối đứng dưới dải che trên một quãng, chứ không
+        // Cuộn hết cỡ thì nút cuối đứng dưới khung trên một quãng, chứ không
         // dính vào nó.
-        this._minY = (H - GW_MAP_TOP_BAR - 62) - this._nodeY(n);
-        if (this._minY > 0) this._minY = 0;   // dải ngắn hơn màn hình: khỏi cuộn
+        // Kéo hết xuống: màn 1 đứng trên thanh dưới (thanh dưới cao lên ở v9 làm màn 1 bị che một phần, anh 04/11).
+        this._maxY = Math.max(0, this._botBar + GM.firstPad * GM_K * this._su - GW_MAP_Y0);
+        this._minY = (H - this._topBar - 62) - this._nodeY(n);
+        if (this._minY > this._maxY) this._minY = this._maxY;   // dải ngắn hơn màn hình: khỏi cuộn
+    },
+
+    /**
+     * Nền: SÁU tấm gm_bg_1..6 (Codex 03/11 — đại dương có vành, tinh vân tím + hố đen, hành
+     * tinh khí cam + vành đá, cực quang xanh lục, sao lùn đỏ, sao chổi băng), mỗi tấm gánh
+     * 8 màn, xếp nối nhau dọc dải. Mỗi tấm có 170 px đầu + cuối là trời tối trơn cùng một
+     * màu nên tấm nào nối tấm nào cũng liền.
+     *
+     * Bản trước là MỘT tấm cảnh dày chi tiết (trạm, bờ băng, đại dương) lặp mỗi 8 màn —
+     * chủ dự án: "nhìn dễ nhận thấy lặp". Giờ sáu cảnh đơn giản, hết sáu tấm (48 màn) thì
+     * vòng sau LẬT NGANG cả sáu (hành tinh đổi bên) nên phải tới màn 97 mới gặp lại đúng
+     * một cảnh đã thấy.
+     *
+     * ~27 sprite cho cả 200 màn; tấm nào ngoài khung nhìn thì cocos tự bỏ qua khi vẽ.
+     */
+    _buildBackground: function () {
+        var W = this._W, tileH = 8 * GW_MAP_STEP, N = 6;
+        for (var k = -1; 8 * k <= GW_LAST_STAGE; k++) {
+            var t = ((k % N) + N) % N;
+            var bg = new cc.Sprite(GM_DIR + 'gm_bg_' + (t + 1) + '.webp');
+            var cs = bg.getContentSize();
+            if (!(cs.width > 0)) return;
+            var sx = Math.max(tileH / cs.height, W / cs.width);
+            bg.setScaleY(tileH / cs.height);
+            bg.setScaleX(Math.floor((k + N) / N) % 2 === 0 ? -sx : sx);   // vòng 1 (k 0..5) thẳng, vòng 2 lật...
+            bg.setAnchorPoint(cc.p(0.5, 0));
+            bg.setPosition(W * 0.5, this._nodeY(8 * k + 1) - GW_MAP_STEP);
+            this._bgNode.addChild(bg);
+        }
     },
 
     /** Đặt vị trí cuộn, tự kẹp trong biên. Trả về true nếu có đổi thật. */
     _setScroll: function (y) {
-        if (y > 0) y = 0;
+        if (y > this._maxY) y = this._maxY;
         if (y < this._minY) y = this._minY;
         if (y === this._scrollY) return false;
         this._scrollY = y;
@@ -310,46 +370,67 @@ var GalaxyWingMap = cc.Layer.extend({
         this._segs[i] = null;
     },
 
+    /** Sprite gm_<name>, bề ngang = w px mockup (đã tính cả viền trong của tấm cắt). */
+    _gmSprite: function (name, w) {
+        var sp = new cc.Sprite(GM_DIR + 'gm_' + name + '.png');
+        var cs = sp.getContentSize();
+        if (cs.width > 0) sp.setScale(w * GM_K / cs.width);
+        return sp;
+    },
+
     /**
-     * Nét nối từ nút i sang nút i+1: RẢI NHIỀU ĐỐT ngắn chứ không kéo giãn một ảnh.
-     *
-     * Ảnh gốc "level line" chỉ là một đốt 30x30 — kéo dài nó ra 96 đơn vị là
-     * bilinear bôi thành một vệt mờ. Rải đốt còn ra được đường chấm chấm đúng
-     * kiểu bản đồ, và đoạn đã đi qua đổi sang đốt xanh lá ("level line 2").
+     * Đường nối nút i sang nút i+1: đường cong Bézier bậc ba như mockup — rời nút
+     * dưới theo phương NGANG về phía nút trên, vào nút trên từ phía dưới — rải
+     * thành GM.routeSeg khúc thẳng của một tấm nét sáng gm_route (thân đều theo
+     * chiều dọc nên kéo dài bao nhiêu cũng không nhoè). Hai đầu chui dưới nút.
      */
     _buildSeg: function (i) {
         var a = this._nodes[i], b = this._nodes[i + 1];
         if (!a || !b) return;
 
-        var GAP = 17;        // khoảng cách tâm hai đốt
-        var CLEAR = 34;      // chừa quanh mỗi nút, không để đốt chui vào vòng
-        var dx = b.x - a.x, dy = b.y - a.y;
-        var len = Math.sqrt(dx * dx + dy * dy);
-        if (len < CLEAR * 2 + GAP) return;
-
         var holder = new cc.Node();
         this._pathNode.addChild(holder);
         this._segs[i] = holder;
 
-        var ux = dx / len, uy = dy / len;
-        // Đường đã đi qua = màn ĐẦU BÊN TRÊN đã mở khoá.
-        var role = (b.stage <= this._unlocked) ? 'map_line_on' : 'map_line';
-        var rot = Math.atan2(dx, dy) * 180 / Math.PI;
-        for (var d = CLEAR; d <= len - CLEAR; d += GAP) {
-            var sp;
-            try { sp = GWAssets.make(role, { tw: 11 }); } catch (ex) { continue; }
-            sp.setPosition(a.x + ux * d, a.y + uy * d);
-            sp.setRotation(rot);
-            sp.setOpacity(role === 'map_line_on' ? 235 : 150);
-            holder.addChild(sp);
+        var dx = b.x - a.x, dy = b.y - a.y;
+        var p1x = a.x + dx * 0.55, p1y = a.y;
+        var p2x = b.x - dx * 0.15, p2y = b.y - dy * 0.45;
+        var N = GM.routeSeg, wU = GM.route * GM_K;
+        var px = a.x, py = a.y;
+        for (var j = 1; j <= N; j++) {
+            var t = j / N, u = 1 - t;
+            var qx = u * u * u * a.x + 3 * u * u * t * p1x + 3 * u * t * t * p2x + t * t * t * b.x;
+            var qy = u * u * u * a.y + 3 * u * u * t * p1y + 3 * u * t * t * p2y + t * t * t * b.y;
+            var sx = qx - px, sy = qy - py;
+            var len = Math.sqrt(sx * sx + sy * sy);
+            if (len > 0.5) {
+                var sp = new cc.Sprite(GM_DIR + 'gm_route.png');
+                var cs = sp.getContentSize();
+                if (cs.width > 0) {
+                    sp.setScaleX(wU / cs.width);
+                    // dôi 1 đơn vị cho hai khúc liền gối lên nhau, khỏi hở khe ở chỗ gãy
+                    sp.setScaleY((len + 1) / cs.height);
+                }
+                sp.setAnchorPoint(cc.p(0.5, 0));
+                sp.setPosition(px, py);
+                sp.setRotation(Math.atan2(sx, sy) * 180 / Math.PI);
+                holder.addChild(sp);
+            }
+            px = qx;
+            py = qy;
         }
     },
 
     /**
      * Một nút màn. Mọi thứ nhét trong một cc.Node bọc ngoài (holder) chứ không
      * addChild thẳng: hiệu ứng bung vào và cú rung lúc bấm nút khoá đều là
-     * scaleTo/moveBy, mà scaleTo đặt tỉ lệ TUYỆT ĐỐI — chạy thẳng lên sprite do
-     * GWAssets.make() dựng là xoá mất tỉ lệ co ảnh, nút phình về cỡ gốc.
+     * scaleTo/moveBy, mà scaleTo đặt tỉ lệ TUYỆT ĐỐI — chạy thẳng lên sprite đã
+     * co theo mockup là xoá mất tỉ lệ co ảnh, nút phình về cỡ tấm cắt.
+     *
+     * Bốn kiểu, đúng mockup: màn đã qua (số + sao vàng đã đạt), màn khoá (số + ổ
+     * khoá vẽ sẵn trong tấm), màn đang mở (vòng sáng + NOW + con tàu đậu bên
+     * cạnh), màn boss (khung to có mặt con boss + số + BOSS, khoá hay không cũng
+     * cho thấy mặt boss — mockup để lộ boss phía trước làm mồi).
      *
      * @param {number} ord thứ tự trong lượt dựng, chỉ dùng để rải nhịp bung vào
      */
@@ -359,77 +440,38 @@ var GalaxyWingMap = cc.Layer.extend({
         this._nodeNode.addChild(holder, nd.boss ? 2 : 1);
         nd.holder = holder;
 
-        var role = nd.boss ? (nd.locked ? 'map_boss_lock' : 'map_boss')
-                           : (nd.locked ? 'map_node_lock' : 'map_node');
-        var sp;
-        try { sp = GWAssets.make(role, { tw: nd.w }); } catch (ex) { sp = null; }
-        if (!sp) return;
-        holder.addChild(sp, 1);
+        var now = nd.stage === this._unlocked;
+        var label = String(nd.stage);
+        var tag;
 
-        var sz = sp.getContentSize();
-        var h = sz.height * sp.getScale();
-        var ringY = h * (nd.boss ? GW_MAP_BOSS_OFF : GW_MAP_RING_OFF);
-
-        if (nd.locked) {
-            // Ổ khoá đặt vào giữa vòng thay cho con số. Nút xám không thôi vẫn
-            // đọc được là khoá, nhưng có ổ khoá thì không phải đoán.
-            try {
-                var lk = GWAssets.make('map_lock', { tw: nd.w * 0.34 });
-                lk.setPosition(0, ringY);
-                holder.addChild(lk, 3);
-            } catch (ex2) { /* thiếu ảnh thì thôi, nút xám vẫn nói đủ ý */ }
+        if (nd.boss) {
+            var fr = this._gmSprite('boss', GM.boss);
+            if (now) fr = this._pulse(fr);
+            holder.addChild(fr, 1);
+            this._bossFace(holder, nd.stage, nd.locked);
+            this._nodeText(holder, label, GM.bossNum, GM.bossD * 0.5, true);
+            tag = now ? this._gmSprite('tag_now', GM.nowTag[0]) : this._gmSprite('tag_boss', GM.bossTag[0]);
+            tag.setPosition(0, -GM.bossTag[1] * GM_K);
+            holder.addChild(tag, 4);
+            // Boss đã hạ: sao xếp vắt ngang mép trên khung — trong lòng khung đã
+            // kín mặt boss, số và nhãn BOSS.
+            if (!nd.locked && !now) this._buildStars(holder, GWProfile.starsOf(nd.stage), -GM.bossD * 0.5);
+        } else if (now) {
+            holder.addChild(this._pulse(this._gmSprite('node_now', GM.now)), 1);
+            this._nodeText(holder, label, GM.nowNum, GM.nowD * 0.72);
+            tag = this._gmSprite('tag_now', GM.nowTag[0]);
+            tag.setPosition(0, -GM.nowTag[1] * GM_K);
+            holder.addChild(tag, 4);
+        } else if (nd.locked) {
+            holder.addChild(this._gmSprite('node_lock', GM.node), 1);
+            this._nodeText(holder, label, GM.lockNum, GM.nodeD * 0.62);
         } else {
-            // Số màn nằm trong vòng. Nút boss KHÔNG đánh số: cái đầu lâu đã là
-            // nhãn của nó, chèn thêm số vào giữa mặt là rối — số của nó vẫn suy
-            // ra được từ hai nút liền kề.
-            if (!nd.boss) {
-                // Cỡ chữ co lại khi số dài ra: 0.42 lần bề ngang nút vừa vặn cho
-                // "7", nhưng "148" ở cỡ đó thì tràn ra ngoài vòng.
-                var digits = String(nd.stage).length;
-                var fs = Math.round(nd.w * (digits >= 3 ? 0.30 : digits === 2 ? 0.37 : 0.42));
-                var t = new ccui.Text(String(nd.stage), GW_FONT_TITLE, fs);
-                t.setAnchorPoint(cc.p(0.5, 0.5));
-                t.setPosition(0, ringY);
-                t.setColor(cc.color(255, 240, 200));
-                holder.addChild(t, 3);
-            }
-            this._buildStars(holder, nd, h);
+            holder.addChild(this._gmSprite('node', GM.node), 1);
+            this._nodeText(holder, label, GM.nodeNum, GM.nodeD * 0.62);
+            this._buildStars(holder, GWProfile.starsOf(nd.stage), GM.starDy);
         }
 
-        // Vòng sáng nhấp nháy ở màn ĐANG mở dở — chỗ duy nhất trên bản đồ nói
-        // "đi tiếp ở đây". Cho nó vòng riêng một holder để scaleTo không đụng
-        // tỉ lệ ảnh (lý do như trên).
-        if (nd.stage === this._unlocked) {
-            try {
-                var ringHolder = new cc.Node();
-                ringHolder.setPosition(0, ringY);
-                var ring = GWAssets.make('map_ring', { tw: nd.w * 1.32 });
-                ringHolder.addChild(ring);
-                holder.addChild(ringHolder, 0);
-                ringHolder.runAction(cc.repeatForever(cc.sequence(
-                    cc.scaleTo(0.75, 1.14), cc.scaleTo(0.75, 0.96))));
-                ring.runAction(cc.repeatForever(cc.sequence(
-                    cc.fadeTo(0.75, 120), cc.fadeTo(0.75, 255))));
-            } catch (ex3) { /* thiếu ảnh vòng sáng: nút vẫn bấm được */ }
-
-            // Và ĐẬU CON TÀU ngay trên nút đó. Vòng sáng một mình chưa đủ: nó
-            // nằm SAU nút (z=0) nên chỉ ló ra một viền mảnh, mà cuộn nhanh qua
-            // thì cái viền nhấp nháy đó lẫn với mấy vòng cam của nút thường.
-            // Con tàu nổi lên trên, lù lù, và nói đúng một câu không cần chú
-            // thích: mình đang đứng ở đây. Bản gốc cũng để tàu trên bản đồ.
-            try {
-                var me = GWAssets.make(GWAssets.shipRole(GWProfile.startTier()),
-                                       { tw: nd.w * 0.62 });
-                me.setPosition(0, h * 0.5 + nd.w * 0.52);
-                holder.addChild(me, 5);
-                // Bồng bềnh: quãng nhỏ (4 đơn vị) và chậm, đủ để mắt bắt được
-                // chuyển động mà không thành cái nhún nhảy tranh sự chú ý với
-                // vòng sáng đang đập ngay dưới.
-                me.runAction(cc.repeatForever(cc.sequence(
-                    cc.moveBy(0.9, cc.p(0, 4)).easing(cc.easeSineInOut()),
-                    cc.moveBy(0.9, cc.p(0, -4)).easing(cc.easeSineInOut()))));
-            } catch (ex4) { /* thiếu ảnh tàu: còn vòng sáng */ }
-        }
+        if (now) this._buildShip(holder, nd);
 
         // Bung vào lần lượt từ dưới lên — mắt đi theo đúng chiều của con đường.
         // CHỈ ở lượt dựng đầu: nút dựng lúc đang cuộn mà cũng bung thì mỗi lần
@@ -443,171 +485,318 @@ var GalaxyWingMap = cc.Layer.extend({
         }
     },
 
-    /** Ba ngôi sao nằm vắt ngang mép trên nút. */
-    _buildStars: function (holder, nd, nodeH) {
-        var got = GWProfile.starsOf(nd.stage);
-        var sw = Math.round(nd.w * 0.34);
-        var gap = sw * 0.86;
-        var y = nodeH * 0.5 + sw * 0.28;
-        for (var i = 0; i < 3; i++) {
-            var role = (i < got) ? 'map_star' : 'map_star_off';
-            var sp;
-            try { sp = GWAssets.make(role, { tw: sw }); } catch (ex) { continue; }
-            // Ngôi sao giữa nhích lên một chút cho ra hình vòng cung, đúng kiểu
-            // ba sao xếp trên đầu nút của thể loại này.
-            sp.setPosition((i - 1) * gap, y + (i === 1 ? sw * 0.16 : 0));
+    /** Bọc sprite vào node riêng cho nó đập nhẹ — chỗ duy nhất nói "đi tiếp ở đây". */
+    _pulse: function (sp) {
+        var ph = new cc.Node();
+        ph.addChild(sp);
+        ph.runAction(cc.repeatForever(cc.sequence(
+            cc.scaleTo(0.75, 1.05).easing(cc.easeSineInOut()),
+            cc.scaleTo(0.75, 1.0).easing(cc.easeSineInOut()))));
+        return ph;
+    },
+
+    /** Số màn trong nút: Russo như sảnh, cỡ theo cao chữ hoa mockup, co lại nếu số dài tràn vòng. */
+    _nodeText: function (holder, str, spec, maxW, outline) {
+        var size = Math.round(spec[1] * GM_K / GL_CAP[GL_FONT_NUM] * 10) / 10;
+        var t = new ccui.Text(str, GL_FONT_NUM, size);
+        t.setAnchorPoint(cc.p(0.5, 0.5));
+        t.setPosition(0, -spec[0] * GM_K);
+        t.setColor(cc.color(238, 240, 246));
+        if (outline && t.enableOutline) t.enableOutline(cc.color(10, 12, 22, 255), 2);
+        if (t.enableShadow) t.enableShadow(cc.color(0, 0, 0, 200), cc.size(0, -1));
+        holder.addChild(t, 3);
+        var w = t.getContentSize().width, mw = maxW * GM_K;
+        if (w > mw) t.setScale(mw / w);
+        return t;
+    },
+
+    /**
+     * Mặt con boss của chính màn đó trong lòng khung: cùng tấm ảnh trong trận
+     * (GWAssets), co cho lọt GM.bossFace[0] bề ngang khung.
+     *
+     * Màn CHƯA MỞ: boss hiện thành BÓNG ĐEN (chủ dự án 03/11: "boss khi chưa mở stage
+     * thì hiện đen gây tò mò") — thấy dáng mà chưa biết mặt, phải đánh tới mới lộ.
+     * 04/11: ảnh TĨNH (khung đầu, không chạy chuỗi hoạt ảnh, không thở) + viền sáng
+     * GM_RIM bọc ngoài — bóng đen trên khung tối trước đó gần như không nhìn ra dáng.
+     */
+    _bossFace: function (holder, stage, locked) {
+        try {
+            var box = GM.bossD * GM.bossFace[0] * GM_K;
+            var role = gwBossOf(stage).role;
+            var face = function () {
+                var s = GWAssets.make(role, { tw: box });
+                s.stopAllActions();
+                var cs = s.getContentSize();
+                if (cs.height * s.getScale() > box) s.setScale(box / cs.height);
+                return s;
+            };
+            var hold = new cc.Node();
+            hold.setPosition(0, -GM.bossFace[1] * GM_K);
+            holder.addChild(hold, 2);
+            if (GMSil.ok()) holder._rims = this._bossRim(hold, face);
+            var sp = face();
+            if (locked) {
+                sp.setColor(cc.color(0, 0, 0));
+                // bóng đen cũng qua shader (alpha cắt mềm như viền): quầng mờ của ảnh boss không còn là màn đen
+                // trong suốt để viền xanh lọt qua thành mảng loang bên trong dáng
+                if (holder._rims) { GMSil.apply(sp); holder._rims.push(sp); }
+            }
+            hold.addChild(sp, 2);
+        } catch (ex) { /* thiếu ảnh boss: khung + số + BOSS vẫn nói đủ ý */ }
+    },
+
+    /** 16 bản bóng dưới mặt boss: 8 nét viền (z 1) + 8 quầng cộng (z 0). Trả về danh sách để gán lại shader. */
+    _bossRim: function (hold, face) {
+        var R = GM_RIM, col = cc.color(R.col[0], R.col[1], R.col[2]), out = [];
+        for (var pass = 0; pass < 2; pass++) {
+            var r = pass ? R.r2 : R.r;
+            for (var i = 0; i < 8; i++) {
+                var a = i * Math.PI / 4, s = face();
+                s.setPosition(Math.cos(a) * r, Math.sin(a) * r);
+                s.setColor(col);
+                var pma = GMSil.apply(s);
+                if (pass) {
+                    s.setOpacity(R.op2);
+                    s.setBlendFunc(pma ? cc.ONE : cc.SRC_ALPHA, cc.ONE);
+                }
+                hold.addChild(s, pass ? 0 : 1);
+                out.push(s);
+            }
+        }
+        return out;
+    },
+
+    /** Sau khi mất context GL: gán program mới cho viền của các nút boss đang dựng. */
+    _reRim: function () {
+        for (var i = 0; i < this._nodes.length; i++) {
+            var h = this._nodes[i].holder;
+            if (!h || !h._rims) continue;
+            for (var j = 0; j < h._rims.length; j++) {
+                try { GMSil.apply(h._rims[j]); } catch (e) { }
+            }
+        }
+    },
+
+    /** Sao vàng đã đạt, xếp một hàng canh giữa (mockup chỉ vẽ sao đã đạt). */
+    _buildStars: function (holder, got, dy) {
+        var pitch = GM.starPitch * GM_K;
+        for (var i = 0; i < got; i++) {
+            var sp = this._gmSprite('star', GM.star);
+            sp.setPosition((i - (got - 1) / 2) * pitch, -dy * GM_K);
             holder.addChild(sp, 4);
         }
     },
 
-    /** Tiêu đề, nút back, ví sao tổng, nút chơi nhanh, dòng gợi ý. */
-    _buildHeader: function () {
-        var W = this._W, H = this._H;
-
-        // Dựng trước _setScroll đầu tiên: _drawBar chỉ ĐẶT vị trí con trượt chứ
-        // không tạo nó, nên thiếu dòng này là thanh cuộn có ray mà không có tàu.
-        this._buildThumb();
-
-        // Tiêu đề KHÔNG đặt giữa màn: hàng trên còn nút back bên trái và ví sao
-        // bên phải, mà 'SELECT STAGE' cỡ 22 rộng ~200 đơn vị nên đặt ở W*0.5 là
-        // đuôi chữ chui xuống dưới ngôi sao của ví (đã thấy trên máy). Căn giữa
-        // KHOẢNG TRỐNG giữa hai thứ đó thay vì giữa màn.
-        this._text('SELECT STAGE', W * 0.44, H - 44, 22,
-                   cc.color(255, 220, 120), 0.5, GW_FONT_TITLE);
-
-        // Ví SAO góc trên phải, cùng bố cục với ví coin ở sảnh/trang bị.
-        var pill = GWUi.pill(124, 38);
-        pill.setAnchorPoint(cc.p(0, 0));
-        pill.setPosition(W - 134, H - 52);
-        this._uiChrome.addChild(pill);
+    /**
+     * Con tàu của người chơi đậu cạnh nút đang mở, nghiêng mũi về phía trước như
+     * mockup. Đặt về phía GIỮA màn (nút bên trái thì tàu bên phải) cho khỏi chìa
+     * ra mép. Dùng tấm hero của sảnh (gw_hero_<role>) — tấm trong trận nhỏ, phóng
+     * tới cỡ này là nhoè.
+     */
+    _buildShip: function (holder, nd) {
+        var tier = GWProfile.startTier();
+        var tw = GM.ship[0] * GM_K, sp = null;
         try {
-            var st = GWAssets.make('map_star', { tw: 24 });
-            st.setPosition(W - 116, H - 33);
-            this._uiChrome.addChild(st);
-        } catch (ex) { /* thiếu ảnh sao: còn con số bên cạnh */ }
-        this._text(GWProfile.totalStars() + '/' + (GW_LAST_STAGE * 3),
-                   W - 100, H - 33, 17, cc.color(255, 230, 150), 0);
-
-        // Nút back góc trên trái, khớp sảnh và màn trang bị.
-        var bs = 44;
-        var back = GWUi.back(bs);
-        back.setPosition(30, H - 34);
-        this._uiChrome.addChild(back);
-        this._backRect = { x: 30 - bs / 2, y: H - 34 - bs / 2, w: bs, h: bs };
-
-        // CHƠI NGAY. Với tám màn thì cuộn tới màn của mình là chuyện một cái
-        // liếc; với 200 màn, người quay lại sau một tuần không nhớ mình đang ở
-        // đâu và phải vuốt mò. Nút này là đường tắt vào đúng màn đang dở — bản
-        // gốc cũng để đúng một nút như vậy ở đáy bản đồ.
-        var qw = 244, qh = 46;
-        var qx = W * 0.5, qy = 56;
-        var qbtn = GWUi.btnGreen(qw, qh);
-        qbtn.setPosition(qx, qy);
-        this._uiChrome.addChild(qbtn);
-        this._quickRect = { x: qx - qw / 2, y: qy - qh / 2, w: qw, h: qh };
-        this._text('QUICK PLAY   STAGE ' + this._unlocked, qx, qy, 17,
-                   cc.color(255, 255, 255), 0.5, GW_FONT_TITLE);
-
-        // VỀ CHỖ ĐANG CHƠI. Thanh cuộn kéo được nghĩa là hai đầu dải giờ cách
-        // nhau đúng một cú kéo — rất dễ vẩy tay quá đà sang màn 170 rồi không
-        // biết đường mò về màn của mình. Nút này đưa dải về đúng chỗ _build đã
-        // mở ra, nằm ngay chân thanh cuộn để mắt liên hệ được hai thứ với nhau.
-        var lw = 40, lx = W - 30, ly = GW_MAP_BOT_BAR - 26;
-        var lbtn = GWUi.btnBlue(lw, lw);
-        lbtn.setPosition(lx, ly);
-        this._uiChrome.addChild(lbtn);
-        this._locateRect = { x: lx - lw / 2, y: ly - lw / 2, w: lw, h: lw };
-        try {
-            var lsp = GWAssets.make(GWAssets.shipRole(GWProfile.startTier()), { tw: 24 });
-            lsp.setPosition(lx, ly);
-            this._uiChrome.addChild(lsp, 2);
-        } catch (exl) {
-            this._text('NOW', lx, ly, 12, cc.color(255, 255, 255), 0.5, GW_FONT_TITLE);
+            sp = new cc.Sprite(GM_DIR + 'gw_hero_' + GWAssets.shipRole(tier) + '.webp');
+            var cs = sp.getContentSize();
+            if (!(cs.width > 0)) throw new Error('no hero');
+            sp.setScale(tw / cs.width);
+        } catch (ex) {
+            try { sp = GWAssets.make(GWAssets.shipRole(tier), { tw: tw }); } catch (ex2) { return; }
         }
-
-        this._hint = this._text('DRAG MAP OR SIDE BAR   TAP A STAGE', W * 0.5, 98, 12,
-                                cc.color(150, 175, 215), 0.5);
+        var side = nd.x < this._W * 0.5 ? 1 : -1;
+        var reach = nd.boss ? GM.bossD / GM.nowD : 1;    // khung boss to hơn: đẩy tàu ra theo
+        var bob = new cc.Node();
+        bob.setPosition(side * GM.ship[1] * GM_K * reach, -GM.ship[2] * GM_K);
+        bob.setRotation(side * GM.ship[3]);
+        bob.addChild(sp);
+        holder.addChild(bob, 5);
+        // Bồng bềnh: quãng nhỏ và chậm, đủ để mắt bắt được chuyển động mà không
+        // tranh sự chú ý với vòng sáng đang đập ngay cạnh.
+        bob.runAction(cc.repeatForever(cc.sequence(
+            cc.moveBy(0.9, cc.p(0, 4)).easing(cc.easeSineInOut()),
+            cc.moveBy(0.9, cc.p(0, -4)).easing(cc.easeSineInOut()))));
     },
 
-    /** Đưa dải về đúng chỗ đang chơi dở, có trượt chứ không nhảy cóc. */
-    _locate: function () {
-        var target = this._H * 0.42 - this._nodeY(this._unlocked);
-        if (target > 0) target = 0;
-        if (target < this._minY) target = this._minY;
-        // Trượt bằng cách gán vận tốc rồi để update lo, chứ không cc.moveTo lên
-        // _scrollNode: _setScroll còn phải kẹp biên, vẽ lại thanh cuộn và dựng
-        // node theo khung nhìn — một action đi thẳng vào setPositionY sẽ bỏ qua
-        // cả ba, và bản đồ trôi qua một vùng trống rỗng không có nút nào.
-        this._scrollAnim = target;
-        this._vel = 0;
-        GalaxyWingSoundEngine.playHit();
+    // ── khung trên / dưới (neo hai mép màn) ─────────────────────────────
+    _mx:    function (xm) { return this._W * 0.5 + (xm - 512) * GM_K * this._su; },
+    _myTop: function (ym) { return this._H - ym * GM_K * this._su; },
+    _myBot: function (ym) { return (1536 - ym) * GM_K * this._su; },
+
+    _chrome: function (name, box, bottom) {
+        var sp = new cc.Sprite(GM_DIR + 'gm_' + name + (name.indexOf('.') < 0 ? '.png' : ''));
+        var cs = sp.getContentSize();
+        if (cs.width > 0) sp.setScale(box[2] * GM_K * this._su / cs.width);
+        var cy = box[1] + box[3] / 2;
+        sp.setPosition(this._mx(box[0] + box[2] / 2), bottom ? this._myBot(cy) : this._myTop(cy));
+        this._uiChrome.addChild(sp);
+        return sp;
+    },
+
+    _rectOf: function (box, bottom) {
+        var w = box[2] * GM_K * this._su, h = box[3] * GM_K * this._su;
+        var cy = box[1] + box[3] / 2;
+        var x = this._mx(box[0] + box[2] / 2), y = bottom ? this._myBot(cy) : this._myTop(cy);
+        return { x: x - w / 2, y: y - h / 2, w: w, h: h };
     },
 
     /**
-     * Hình học thanh cuộn. Gom vào một chỗ vì ba nơi cần đúng bộ số này (vẽ,
-     * nhận chạm, kéo con trượt) và trước đây _drawBar tự tính lấy — thêm đường
-     * kéo là lập tức có hai bản sao của cùng một phép tính, lệch nhau một pixel
-     * là con trượt nhảy khỏi ngón tay.
+     * Chữ trên khung: spec = [x, y, cao chữ hoa] px mockup; maxW px mockup (co cho vừa).
+     * par: gắn vào node đó (toạ độ tính lại theo chỗ đứng của nó) thay vì lớp chữ chung.
+     */
+    _gmText: function (str, spec, bottom, font, color, maxW, par) {
+        var size = Math.max(6, Math.round(spec[2] * GM_K * this._su / GL_CAP[font] * 10) / 10);
+        var t = new ccui.Text(str, font, size);
+        t.setAnchorPoint(cc.p(0.5, 0.5));
+        var x = this._mx(spec[0]), y = bottom ? this._myBot(spec[1]) : this._myTop(spec[1]);
+        if (par) { x -= par.getPositionX(); y -= par.getPositionY(); }
+        t.setPosition(x, y);
+        if (color) t.setColor(color);
+        if (t.enableShadow) t.enableShadow(cc.color(0, 0, 0, 170), cc.size(0, -1));
+        t.gmMaxW = maxW * GM_K * this._su;
+        this._gmFit(t);
+        (par || this._txtNode).addChild(t, par ? 2 : 0);
+        return t;
+    },
+
+    /**
+     * Nút QUICK PLAY tách khỏi tấm thanh dưới (Codex 04/11: gm_footer = ô trống, gm_quick = tấm nút đúng chỗ) để
+     * nút thở nhẹ và thỉnh thoảng có vệt sáng lướt qua (anh: "Button play có action nhẹ, có ánh sáng thỉnh thoảng
+     * lướt nhẹ qua"). Chữ là con của node giữ nên phồng cùng nút; vùng chạm vẫn là GM.quickBox.
+     */
+    _buildQuick: function () {
+        var Q = GM.quickPlate, k = GM_K * this._su;
+        var hold = new cc.Node();
+        hold.setPosition(this._mx(Q[0]), this._myBot(Q[1]));
+        this._uiChrome.addChild(hold, 1);
+        var sp = new cc.Sprite(GM_DIR + 'gm_quick.webp');
+        var cs = sp.getContentSize();
+        if (cs.width > 0) sp.setScale(Q[2] * k / cs.width);
+        hold.addChild(sp, 0);
+        this._quickShine(hold, sp);
+        this._gmText('QUICK PLAY   STAGE ' + this._unlocked, GM.quick, true, GL_FONT_NUM,
+                     cc.color(255, 246, 240), GM.quickW, hold);
+        hold.runAction(cc.repeatForever(cc.sequence(
+            cc.scaleTo(0.95, 1.035).easing(cc.easeSineInOut()),
+            cc.scaleTo(0.95, 1.0).easing(cc.easeSineInOut()))));
+    },
+
+    /** Vệt gl_shine trộn cộng, cắt theo đúng hình nút (ClippingNode lấy chính tấm nút làm khuôn), lướt trái -> phải. */
+    _quickShine: function (hold, sp) {
+        if (typeof cc.ClippingNode !== 'function') return;
+        var k = sp.getScale(), cs = sp.getContentSize();
+        var bw = cs.width * k, bh = cs.height * k;
+        var stencil = new cc.Sprite(GM_DIR + 'gm_quick.webp');
+        stencil.setScale(k);
+        var clip = new cc.ClippingNode(stencil);
+        clip.setAlphaThreshold(0.5);
+        hold.addChild(clip, 1);
+        var sh = new cc.Sprite(GM_DIR + 'gl_shine.webp');
+        var ss = sh.getContentSize();
+        if (!(ss.height > 0)) return;
+        sh.setScale(bh * GM_SHINE.h / ss.height);
+        sh.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        sh.setOpacity(GM_SHINE.op);
+        var x0 = bw * 0.5 + ss.width * sh.getScale() * 0.6;
+        sh.setPosition(-x0, 0);
+        clip.addChild(sh);
+        sh.runAction(cc.repeatForever(cc.sequence(
+            cc.delayTime(GM_SHINE.wait),
+            cc.moveTo(GM_SHINE.t, cc.p(x0, 0)).easing(cc.easeSineInOut()),
+            cc.place(cc.p(-x0, 0)))));
+    },
+
+    _gmFit: function (t) {
+        t.setScale(1);
+        var w = t.getContentSize().width;
+        if (t.gmMaxW && w > t.gmMaxW) t.setScale(t.gmMaxW / w);
+    },
+
+    /**
+     * Khung trên (back + SELECT STAGE + ví, vẽ sẵn trong tấm; chỉ số coin là chữ),
+     * khung dưới (dòng gợi ý + nút QUICK PLAY), thanh cuộn mép phải.
+     *
+     * QUICK PLAY: với 200 màn, người quay lại sau một tuần không nhớ mình đang ở
+     * đâu và phải vuốt mò — nút này là đường tắt vào đúng màn đang dở. Có nó nên
+     * không cần thêm nút "về chỗ đang chơi" (mockup cũng không có).
+     */
+    _buildHeader: function () {
+        this._chrome('header.webp', GM.header, false);
+        this._backRect = this._rectOf(GM.back, false);
+        this._gmText(gwFmtNum(GWProfile.coins()), GM.wallet, false, GL_FONT_NUM,
+                     cc.color(236, 239, 245), GM.walletW);
+
+        this._chrome('footer.webp', GM.footer, true);
+        this._quickRect = this._rectOf(GM.quickBox, true);
+        this._buildQuick();
+        this._hint = this._gmText('DRAG MAP OR SIDE BAR  -  TAP A STAGE', GM.hint, true, GL_FONT_NUM,
+                                  cc.color(222, 228, 238), GM.hintW);
+
+        // Dựng trước _setScroll đầu tiên: _drawBar chỉ ĐẶT vị trí con trượt chứ
+        // không tạo nó.
+        this._buildTrack();
+    },
+
+    /**
+     * Ray thanh cuộn = ba khúc (đầu trên / thân / đầu dưới): hai đầu giữ nguyên
+     * cỡ, chỉ thân kéo dọc theo chiều cao màn — ray dài theo máy mà mũi nhọn hai
+     * đầu không méo. Con trượt là viên sáng gm_thumb cỡ cố định như mockup.
+     */
+    _buildTrack: function () {
+        var k = GM_K * this._su, x = this._mx(GM.trackX);
+        var top = this._myTop(GM.trackTop), bot = this._myBot(GM.trackBot);
+        var t = new cc.Sprite(GM_DIR + 'gm_track_top.png');
+        var m = new cc.Sprite(GM_DIR + 'gm_track_mid.png');
+        var b = new cc.Sprite(GM_DIR + 'gm_track_bot.png');
+        var th = t.getContentSize().height * k, bh = b.getContentSize().height * k;
+        var mh = m.getContentSize().height;
+        t.setScale(k); t.setAnchorPoint(cc.p(0.5, 1)); t.setPosition(x, top);
+        b.setScale(k); b.setAnchorPoint(cc.p(0.5, 0)); b.setPosition(x, bot);
+        m.setScaleX(k);
+        m.setScaleY(mh > 0 ? Math.max(0, top - th - bot - bh) / mh : 0);
+        m.setAnchorPoint(cc.p(0.5, 0)); m.setPosition(x, bot + bh);
+        this._uiChrome.addChild(m, 1);
+        this._uiChrome.addChild(t, 1);
+        this._uiChrome.addChild(b, 1);
+        this._track = { top: top, bot: bot };
+
+        var tb = new cc.Sprite(GM_DIR + 'gm_thumb.png');
+        var cs = tb.getContentSize();
+        if (cs.width > 0) tb.setScale(GM.thumb[0] * k / cs.width);
+        this._uiChrome.addChild(tb, 2);
+        this._barThumb = tb;
+    },
+
+    /**
+     * Hình học thanh cuộn. Gom vào một chỗ vì ba nơi cần đúng bộ số này (đặt con
+     * trượt, nhận chạm, kéo con trượt) — hai bản sao của cùng một phép tính lệch
+     * nhau một pixel là con trượt nhảy khỏi ngón tay.
      *
      * @return null nếu dải ngắn hơn màn hình (không có gì để cuộn)
      */
     _barGeom: function () {
-        var H = this._H;
-        var top = H - GW_MAP_TOP_BAR - 8, bot = GW_MAP_BOT_BAR + 8;
+        if (!this._track) return null;
+        var inset = GM.trackIn * GM_K * this._su;
+        var top = this._track.top - inset, bot = this._track.bot + inset;
         var viewH = top - bot;
-        var range = -this._minY;
+        var range = this._maxY - this._minY;
         if (range <= 1 || viewH <= 20) return null;
-        // Con trượt dài theo tỉ lệ khung nhìn trên tổng dải nên nó ngắn tí —
-        // đúng như ảnh bản gốc, và chính cái ngắn đó mới nói được đường còn dài.
-        // Sàn 44 vì dưới mức đó thì đầu ngón tay che kín con trượt.
-        var th = Math.max(44, viewH * viewH / (viewH + range));
+        var th = GM.thumb[1] * GM_K * this._su;
         return { top: top, bot: bot, viewH: viewH, range: range, th: th,
                  travel: viewH - th };
     },
 
     /**
-     * Thanh cuộn mép phải, KÉO ĐƯỢC.
-     *
-     * Bản trước chỉ vẽ để nhìn. Với 200 màn thì "nhìn" là không đủ: từ màn 1 sang
-     * màn 180 bằng cách vuốt là ngót ba chục cú vuốt. Bản gốc để hẳn một con
-     * trượt hình phi thuyền chạy trên ray và cho tóm nó kéo, nên ở đây cũng vậy —
-     * ray vẫn là DrawNode (hình chữ nhật đặc), còn con trượt là sprite phi thuyền
-     * nằm ở _uiChrome vì DrawNode không đặt được ảnh vào.
+     * Thanh cuộn mép phải, KÉO ĐƯỢC: từ màn 1 sang màn 180 bằng cách vuốt là ngót
+     * ba chục cú vuốt, tóm con trượt kéo thì một cú.
      */
     _drawBar: function () {
-        var W = this._W;
-        this._bar.clear();
+        if (!this._barThumb) return;
         var g = this._barGeom();
-        if (!g) {
-            if (this._barThumb) this._barThumb.setVisible(false);
-            return;
-        }
-
-        var x = W - GW_MAP_BAR_X, hw = 3;
-        this._bar.drawSolidRect(cc.p(x - hw, g.bot), cc.p(x + hw, g.top),
-                                cc.color(255, 255, 255, 40));
-
-        var frac = -this._scrollY / g.range;        // 0 = màn 1, 1 = màn cuối
-        var y0 = g.bot + frac * g.travel;
-        this._bar.drawSolidRect(cc.p(x - hw, y0), cc.p(x + hw, y0 + g.th),
-                                cc.color(150, 210, 255, 190));
-
-        if (this._barThumb) {
-            this._barThumb.setVisible(true);
-            this._barThumb.setPosition(x, y0 + g.th * 0.5);
-        }
-    },
-
-    /** Sprite phi thuyền cưỡi trên thanh cuộn — chính là con trượt. */
-    _buildThumb: function () {
-        try {
-            this._barThumb = GWAssets.make(GWAssets.shipRole(GWProfile.startTier()), { tw: 26 });
-        } catch (ex) {
-            // Thiếu ảnh tàu thì thôi: cái thanh xanh vẫn chạy, vẫn kéo được.
-            this._barThumb = null;
-            return;
-        }
-        this._uiChrome.addChild(this._barThumb, 2);
+        if (!g) { this._barThumb.setVisible(false); return; }
+        var frac = (this._maxY - this._scrollY) / g.range;   // 0 = màn 1, 1 = màn cuối
+        this._barThumb.setVisible(true);
+        this._barThumb.setPosition(this._mx(GM.trackX), g.bot + frac * g.travel + g.th * 0.5);
     },
 
     /**
@@ -621,38 +810,13 @@ var GalaxyWingMap = cc.Layer.extend({
         var frac = g.travel <= 0 ? 0
                  : (screenY - (g.bot + g.th * 0.5)) / g.travel;
         frac = Math.max(0, Math.min(1, frac));
-        this._setScroll(-frac * g.range);
+        this._setScroll(this._maxY - frac * g.range);
         this._refreshWindow(false);
     },
 
-    _text: function (str, x, y, size, color, anchorX, font) {
-        var t = new ccui.Text(str, font || GW_FONT, size);
-        t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
-        t.setPosition(x, y);
-        if (color) t.setColor(color);
-        this._txtNode.addChild(t);
-        return t;
-    },
-
-    // ── nền cuộn + quán tính ────────────────────────────────────────────
+    // ── quán tính ───────────────────────────────────────────────────────
     update: function (dt) {
-        if (this._bg) this._bg.update(dt);
         if (this._dragging || this._busy) return;
-
-        // Đang bay về chỗ đang chơi (nút VỀ CHỖ): đuổi theo đích theo cấp số
-        // nhân — nhanh lúc đầu, chậm dần lúc tới, không cần biết quãng đường
-        // dài bao nhiêu nên đi từ màn 1 sang màn 200 hay sang màn 3 đều mượt.
-        if (this._scrollAnim !== undefined && this._scrollAnim !== null) {
-            var d = this._scrollAnim - this._scrollY;
-            if (Math.abs(d) < 1.5) {
-                this._setScroll(this._scrollAnim);
-                this._scrollAnim = null;
-            } else {
-                this._setScroll(this._scrollY + d * (1 - Math.pow(0.0025, dt)));
-            }
-            this._refreshWindow(false);
-            return;
-        }
 
         // Trượt tiếp theo đà rồi tắt dần. Không có đoạn này thì nhả tay là dải
         // đứng khựng — với một danh sách dài 200 mục, vuốt mà không có đà nghĩa
@@ -691,8 +855,8 @@ var GalaxyWingMap = cc.Layer.extend({
                 // cũng là màn cao hơn — dùng chung một đường thì một trong hai
                 // phải đảo dấu, và chỗ đảo dấu đó là chỗ sẽ sai.
                 self._barDrag = loc.x >= self._W - GW_MAP_BAR_HIT &&
-                                loc.y > GW_MAP_BOT_BAR &&
-                                loc.y < self._H - GW_MAP_TOP_BAR &&
+                                loc.y > self._botBar &&
+                                loc.y < self._H - self._topBar &&
                                 !!self._barGeom();
                 if (self._barDrag) self._dragBarTo(loc.y);
                 return true;
@@ -759,6 +923,7 @@ var GalaxyWingMap = cc.Layer.extend({
         var bk = this._backRect;
         if (bk && loc.x >= bk.x && loc.x <= bk.x + bk.w &&
             loc.y >= bk.y && loc.y <= bk.y + bk.h) {
+            GalaxyWingSoundEngine.playClick();
             this._close();
             return;
         }
@@ -770,17 +935,10 @@ var GalaxyWingMap = cc.Layer.extend({
             return;
         }
 
-        var lc = this._locateRect;
-        if (lc && loc.x >= lc.x && loc.x <= lc.x + lc.w &&
-            loc.y >= lc.y && loc.y <= lc.y + lc.h) {
-            this._locate();
-            return;
-        }
-
-        // Chạm rơi vào một trong hai dải che thì dừng ở đây: nút đang trôi phía
+        // Chạm rơi vào một trong hai khung thì dừng ở đây: nút đang trôi phía
         // sau chúng vẫn còn trong danh sách, không chặn là bấm trúng một màn mà
         // mình không nhìn thấy.
-        if (loc.y <= GW_MAP_BOT_BAR || loc.y >= this._H - GW_MAP_TOP_BAR) return;
+        if (loc.y <= this._botBar || loc.y >= this._H - this._topBar) return;
 
         // Chỉ dò trong quãng đang dựng: nút ngoài khung nhìn thì cũng ngoài tầm
         // ngón tay, mà dò cả 200 mỗi lần chạm là vô ích.
@@ -811,6 +969,7 @@ var GalaxyWingMap = cc.Layer.extend({
             if (this._hint) {
                 this._hint.setString('CLEAR STAGE ' + this._unlocked + ' TO UNLOCK');
                 this._hint.setColor(cc.color(235, 130, 130));
+                this._gmFit(this._hint);
             }
             GalaxyWingSoundEngine.playHit();
             return;

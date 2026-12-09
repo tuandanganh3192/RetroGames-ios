@@ -7,7 +7,15 @@
  * (dot 12). Sanh chi co PLAY - roi ban la mat tien trinh.
  */
 
-var PokerLobby = TgLobby.extend({
+/**
+ * 04/11 (reskin CHAMPIONSHIP FINAL TABLE): hinh sanh + popup sanh do `PokerFinal.lobby` (PokerFinalLobby.js) ghi de -
+ * tron vao bang khai bao duoi day (ham TgLobby/CardLobby cung ten bi thay, `_super` van goi duoc len lop cha).
+ */
+var PokerLobby = TgLobby.extend((function (o) {
+    var mix = (typeof PokerFinal !== 'undefined' && PokerFinal.lobby) ? PokerFinal.lobby : {};
+    for (var k in mix) if (o[k] === undefined) o[k] = mix[k];
+    return o;
+})({
 
     setup: function () {
         var self = this;
@@ -91,5 +99,27 @@ var PokerLobby = TgLobby.extend({
         if (PokerDefs.BLIND_CHOICES.indexOf(p.rules.bigBlind) < 0) p.rules.bigBlind = PokerDefs.RULES.bigBlind;
         p.rules.buyIn = p.rules.bigBlind * PokerDefs.BUY_IN_BB;
         return p;
+    },
+
+    /**
+     * Cua hang FINAL TABLE (PokerFinalShop.js) - cua SHOP, dau + cua vi va menu ban goi openShop. Back cung: goc cua
+     * hang (z Z_POPUP) khai `_onBack` nen CardTable.backTop trong phim back cua CardLobby dong no truoc.
+     */
+    openShop: function () {
+        var self = this;
+        if (typeof PokerFinal !== 'undefined' && PokerFinal.openShop) {
+            return PokerFinal.openShop(this, {
+                onChange: function () { if (self.repaintFelt) self.repaintFelt(); self._sync(); },
+                onClose: function () { self._sync(); }
+            });
+        }
+        return this._super();
+    },
+
+    /** Bang luat FINAL TABLE (PokerFinalLobby.js) - dung chung voi ban choi. */
+    _openRules: function () {
+        if (this._busy) return;
+        if (typeof PokerFinal !== 'undefined' && PokerFinal.openRules) return PokerFinal.openRules(this);
+        return this._super();
     }
-});
+}));

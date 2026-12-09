@@ -15,7 +15,15 @@
  *      `newGame` phai xoa ban luu cu truoc khi chia bai moi.
  */
 
-var TongitsLobby = TgLobby.extend({
+/**
+ * 03/11 (reskin FIESTA GRANDE): hinh sanh + popup sanh do `TongitsFiesta.lobby` (TongitsFiestaLobby.js) ghi de - tron
+ * vao bang khai bao duoi day (cac ham TgLobby/CardLobby cung ten bi thay, `_super` van goi duoc len lop cha).
+ */
+var TongitsLobby = TgLobby.extend((function (o) {
+    var mix = (typeof TongitsFiesta !== 'undefined' && TongitsFiesta.lobby) ? TongitsFiesta.lobby : {};
+    for (var k in mix) if (o[k] === undefined) o[k] = mix[k];
+    return o;
+})({
     setup: function () {
         var self = this;
 
@@ -92,8 +100,29 @@ var TongitsLobby = TgLobby.extend({
         };
     },
 
-    level: function () { return CardProfile.autoLevel('tongits'); }
-});
+    level: function () { return CardProfile.autoLevel('tongits'); },
+
+    /**
+     * Cua hang Fiesta (TongitsFiestaShop.js) - cua SHOP, dau + cua vi va menu ban goi openShop. Khong co ao thi ban cu.
+     */
+    openShop: function () {
+        var self = this;
+        if (typeof TongitsFiesta !== 'undefined' && TongitsFiesta.openShop) {
+            return TongitsFiesta.openShop(this, {
+                onChange: function () { if (self.repaintFelt) self.repaintFelt(); if (self._sync) self._sync(); },
+                onClose: function () { if (self._sync) self._sync(); }
+            });
+        }
+        return this._super();
+    },
+
+    /** Bang luat Fiesta (TongitsFiestaLobby.js) - dung chung voi ban choi. */
+    _openRules: function () {
+        if (this._busy) return;
+        if (typeof TongitsFiesta !== 'undefined' && TongitsFiesta.openRules) return TongitsFiesta.openRules(this);
+        return this._super();
+    }
+}));
 
 /* ═══ muc cuoc, cat trong ho so ═════════════════════════════════════════ */
 

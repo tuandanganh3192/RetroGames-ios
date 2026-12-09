@@ -1,159 +1,35 @@
 /**
- * StackLobby.js — SẢNH của Stack Tower.
+ * StackLobby.js — SẢNH của Stack, bộ BÁNH NGỌT (Stack_dev, anh duyệt mockup 02/11).
  *
- * Cùng lối với BlockBlastLobby/TwoCarsLobby/BrickQuestLobby: một cửa vào trước
- * khi chơi, cộng ví coin, điểm danh ngày, nhiệm vụ ngày và mở khoá skin. Ba
- * popup (StackMissions, StackDaily, StackShop) nằm luôn cuối file này.
+ * Cùng lối với BlockBlastLobby/BrickQuestLobby: ví, điểm danh ngày, nhiệm vụ ngày, mở khoá skin. Popup
+ * điểm danh (StackDaily), popup hồi sinh (stkRevivePopup, ván gọi), LEAVE GAME? (stkLeavePopup), hỏi mua skin
+ * (stkBuyPopup) và bảng CHEAT gói test (stkCheatPanel) nằm cuối file.
  *
- * ── SẢNH LÀ MỘT NỬA CỦA BÀN CHƠI, KHÔNG PHẢI MỘT TRANG KHÁC ──────────
+ * ── SẢNH LÀ MỘT NỬA CỦA BÀN CHƠI ────────────────────────────────────────
  *
- * Đây là điều chi phối cả file. Home không có nút PLAY, không có danh sách,
- * không có thẻ chỉ số: nó là ĐÚNG khung hình đầu tiên của ván sắp chơi — cùng
- * dải nền, cùng khối nền, cùng toạ độ — phủ thêm tên game và một dòng mời chạm.
- * Chạm vào bất cứ đâu là chữ tan đi và ván bắt đầu; không có màn hình nào bị
- * thay. Muốn giữ được điều đó thì ba chỗ phải khớp tuyệt đối với StackGameLayer:
- * hàng bảng màu (stkStartRow), tung độ mặt trên tầng 0 (stkTopY) và cách vẽ
- * khối (_baseCube). Cả ba nay đọc chung một nguồn ở StackDefs.js nên không còn
- * cách nào lệch nhau — trước đây tung độ ấy là round(H * 0.44) gõ tay ở hai
- * file, và đó là loại lệch chỉ lộ ra khi đã cầm máy thật.
+ * Home là ĐÚNG khung hình đầu của ván sắp chơi: cùng nền tiệm bánh, cùng ba tầng bánh trên đĩa đế dựng
+ * bằng CHUNG một hàm (STKAssets.buildBase) ở cùng tung độ (stkTopY), phủ thêm logo + "TAP TO START" + thanh
+ * tab. Chạm vào là ván bắt đầu mà cái bánh không xê một pixel. "TAP TO START" đứng ở stkTapY.
  *
- * Dòng "TAP TO START" cũng vậy: nó ở stkTapY(H), đúng chỗ mà màn thua đặt dòng
- * "TAP TO RESTART", để lời mời chạm luôn xuất hiện ở một điểm duy nhất.
+ * SKINS và MISSIONS là TRANG (thanh tab đổi trang), không phải popup. DAILY là popup và tab của nó chỉ có
+ * mặt khi còn thưởng chưa nhận ("daily rồi thì ko hiện ở home nữa").
  *
- * Mọi thứ còn lại lùi xuống thanh tab đáy màn: SKINS, HOME, MISSIONS, và DAILY
- * chỉ hiện khi còn thưởng chưa nhận.
+ * ── TOẠ ĐỘ ──────────────────────────────────────────────────────────────
  *
- * Logo là ẢNH GỐC (Stack_Title2 trong bundle) chứ không phải chữ ccui.Text —
- * đây là thứ hiếm hoi trong game này mà bản gốc có sẵn file ảnh.
- *
- * ── Tông màu: THẺ TRẮNG trên nền xanh ngọc, không phải thẻ navy ───────
- *
- * Bản đầu tô thẻ xanh navy (20, 24, 40) đè lên nền xanh ngọc của bảng màu gốc.
- * Hai tông chỏi nhau, chữ xám nhạt trên thẻ tối thì chìm, và cả sảnh trông
- * không dính dáng gì tới cái game phía sau nút PLAY. Ảnh chụp tab MISSIONS của
- * bản gốc làm ngược hẳn: nền là ĐÚNG dải xanh ngọc ấy, mọi thẻ đều TRẮNG mờ,
- * chữ xanh đậm, thanh tiến độ xanh lá, và dưới cùng là một thanh điều hướng
- * trắng. Bản này chép lại bố cục đó.
- *
- * Hai màu chốt lấy thẳng từ dữ liệu gốc chứ không chọn bằng mắt: 3B8686 và
- * A8DBA8 là bgStartColor/bgEndColor của dòng 0 ColorSet_Default (xem
- * STK_PALETTES trong StackDefs.js).
+ * Đo trên mockup 1024 px rộng (x 0,48828 ra đơn vị thiết kế), tính từ MÉP TRÊN dùng được (_stkTop = H trừ
+ * banner) cho thứ ở trên và từ ĐÁY cho thanh tab. Mảnh ảnh lấy từ atlas qua STKAssets.sp / spW / slice3*.
  */
 
-// Mảng số chứ không cc.color: file này nạp cùng lúc với StackDefs, mà bảng màu
-// thì đọc được cả ở chỗ chưa có cocos. _stkC dựng màu ngay lúc dùng.
-var STK_UI = {
-    card:    [255, 255, 255, 232],   // thẻ thường
-    cardOk:  [206, 240, 214, 244],   // thẻ nhiệm vụ đã đủ điều kiện nhận
-    // Thẻ đã nhận rồi, lùi về sau. Phải ĐỤC (alpha cao) chứ không phải trắng
-    // mờ: skin tối đổi nền sảnh sang xanh than, trắng-alpha-150 trên nền đó ra
-    // xám đục và chữ mực chìm hẳn vào. Màu xám ngả xanh đặc này đọc y như nhau
-    // trên cả hai tông nền.
-    cardDim: [222, 231, 228, 240],
-    ink:     [22, 66, 70],           // chữ chính trên thẻ
-    ink2:    [110, 148, 150],        // chữ phụ
-    green:   [56, 168, 112],         // nút chính, thanh đã xong
-    blue:    [72, 152, 206],         // thanh tiến độ đang chạy
-    track:   [216, 230, 228],        // rãnh thanh tiến độ
-    // Số tiền. Đổi tên gold -> gem và đổi luôn màu vì tiền của Stack là VIÊN
-    // KIM CƯƠNG chứ không phải đồng xu (bộ icon gốc tên `cs_gem*`) — để lại
-    // sắc vàng cạnh viên kim cương trắng-lam là hai thứ đá nhau. Xanh lam đậm
-    // này lấy từ chính vùng đậm nhất của cs_gem_fill.png bản gốc.
-    gem:     [30, 158, 190],
-    // Nút nhấn mạnh (xem quảng cáo nhân đôi). Giữ nguyên sắc hổ phách của
-    // STK_UI.gold cũ chứ KHÔNG đổi sang `gem`: nó đứng ngay cạnh nút CLAIM màu
-    // lục, cần một sắc nóng để tách ra; mà `gem` lam lại quá gần `blue` đang
-    // dùng cho nút CLOSE ở cùng hộp thoại. Đây là nút, không phải con số tiền,
-    // nên nó không có lý do gì phải đổi màu theo đồng tiền.
-    hot:     [214, 152, 40],
-    // Thẻ VÍ ở góc phải trên: ĐẬM và trong, không dùng thẻ trắng như các thẻ
-    // khác. Viên kim cương gốc là nét TRẮNG phát sáng, đặt trên nền trắng thì
-    // biến mất; nền tối vừa làm nó nổi lên vừa cho thấy dải nền phía sau.
-    wallet:  [14, 46, 54, 170],
-    teal:    [59, 134, 134]          // nền dự phòng khi ảnh gradient hỏng
-};
-function _stkC(a) { return cc.color(a[0], a[1], a[2], a.length > 3 ? a[3] : 255); }
-
-/**
- * Đỉnh của một chữ nhật bo góc. 5 điểm mỗi góc là đủ mượt ở cỡ thẻ trong sảnh.
- *
- * Vì sao tự sinh đa giác chứ không kéo giãn stk_panel.png: ảnh đó là khối bo
- * góc ĐẶC cỡ gần vuông, ép thành thẻ 468x52 thì bán kính góc giãn theo hai
- * chiều khác nhau, bốn góc thành bốn hình bầu dục — đúng bài học vụ khung
- * Galaxiga. Đa giác này lồi nên drawPoly tô được; nhớ JSB KHÔNG có
- * drawSolidPoly, màu tô phải truyền vào tham số thứ hai.
- */
-function _stkRoundPts(x, y, w, h, r) {
-    if (r > h / 2) r = h / 2;
-    if (r > w / 2) r = w / 2;
-    var pts = [], seg = 5, i, j;
-    var cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0],
-              [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
-    for (i = 0; i < 4; i++) {
-        for (j = 0; j <= seg; j++) {
-            var a = cs[i][2] + (Math.PI / 2) * (j / seg);
-            pts.push(cc.p(cs[i][0] + Math.cos(a) * r, cs[i][1] + Math.sin(a) * r));
-        }
-    }
-    return pts;
-}
-
-/**
- * Thẻ bo góc + bóng đổ.
- *
- * Vệt đen mờ lệch xuống 3 px là bóng: nền xanh ngọc và thẻ trắng gần nhau về
- * độ sáng, thiếu bóng thì thẻ dính bẹp vào nền.
- */
-function _stkCard(dn, x, y, w, h, colArr, radius) {
-    var r = radius === undefined ? 14 : radius;
-    dn.drawPoly(_stkRoundPts(x + 1, y - 3, w, h, r),
-                cc.color(0, 0, 0, 34), 0, cc.color(0, 0, 0, 0));
-    dn.drawPoly(_stkRoundPts(x, y, w, h, r), _stkC(colArr), 0, cc.color(0, 0, 0, 0));
-}
-
-/**
- * Nút đặc có gờ dưới đậm hơn thân.
- *
- * Cái gờ ấy là thứ DUY NHẤT cho biết chỗ đó bấm được khi cả trang toàn thẻ
- * trắng phẳng — mọi nút trong ảnh bản gốc đều có. Vùng chạm tính cả gờ.
- */
-function _stkBtnShape(dn, x, y, w, h, color) {
-    var r = Math.min(14, h / 2, w / 2);
-    dn.drawPoly(_stkRoundPts(x, y - 4, w, h, r),
-                cc.color(Math.round(color.r * 0.66), Math.round(color.g * 0.66),
-                         Math.round(color.b * 0.66), 255),
-                0, cc.color(0, 0, 0, 0));
-    dn.drawPoly(_stkRoundPts(x, y, w, h, r), color, 0, cc.color(0, 0, 0, 0));
-}
-
-// ── THẺ VÍ VÀ ĐÀN XU BAY ─────────────────────────────────────────────
+// ── THẺ VÍ VÀ ĐÀN ANH ĐÀO BAY ────────────────────────────────────────────
 //
-// Hai thứ này dựng thành hàm dùng chung ở tầng file chứ không nằm trong sảnh,
-// vì popup NHIỆM VỤ cũng cần đúng cái ví ấy (#310): popup phủ kín màn bằng lớp
-// mờ đen, nên cái ví thật của sảnh nằm khuất phía sau: bấm CLAIM mà cho xu bay
-// về một con số bị che thì người chơi không thấy gì hết. Popup dựng lấy MỘT
-// THẺ VÍ RIÊNG ở đúng toạ độ thẻ ví của sảnh, nổi trên lớp mờ. Đóng popup ra là
-// thẻ ví của sảnh hiện lại ngay chỗ đó với cùng con số — mắt không nhận ra vừa
-// đổi hai node khác nhau.
+// Hàm dùng chung ở tầng file: ván chơi (StackGameLayer._initHUD) dựng ĐÚNG thẻ ví này ở đúng chỗ này.
 
-// Kích thước và chỗ đứng của thẻ ví. Cả sảnh lẫn popup đọc chung, lệch một
-// pixel là lúc đóng popup con số nhảy chỗ.
-var STK_WAL = { w: 152, h: 36, mx: 162, my: 46, icx: 22, lblx: 42 };
+// Thẻ ví: góc trái-dưới ở (W - mx, top - my), khổ w x h; quả anh đào tâm (icx, icy), số neo trái ở lblx.
+var STK_WAL = { w: 151, h: 52, mx: 169, my: 66, icx: 36, icy: 26, lblx: 62 };
 
 /**
- * Mép trên DÙNG ĐƯỢC của màn: chiều cao màn trừ dải banner đang che.
- *
- * Sảnh Stack trước đây không hề biết tới banner, và đó là lỗi anh báo ("ở lobby
- * khi có banner đè lên các btn trên top"). Nguyên nhân không phải sảnh tự bật
- * quảng cáo lên: CasualAds.detachBanner chỉ gỡ cái listener chiều cao chứ KHÔNG
- * ẩn banner, nên bấm BACK từ ván về sảnh là banner của ván còn nguyên trên màn.
- * Sảnh vẽ nút BACK ở H-46 và thẻ ví ở H-46 — tức đúng trong dải bị che, bấm
- * không được.
- *
- * Hỏi thẳng CasualAds thay vì bắt mỗi lớp tự giữ một biến _bannerH: ba popup
- * (nhiệm vụ, điểm danh, cửa hàng) cũng đặt thẻ ví và nút đóng ở mép trên, mà
- * chúng là node rời chỉ sống vài giây — cho chúng đăng ký listener banner rồi
- * gỡ đúng lúc là ba chỗ nữa để quên.
+ * Mép trên DÙNG ĐƯỢC của màn: chiều cao màn trừ dải banner đang che. Hỏi thẳng CasualAds (banner của ván
+ * còn nguyên khi bấm BACK về sảnh — detachBanner chỉ gỡ listener chứ không ẩn banner).
  */
 function _stkTop(H) {
     var b = 0;
@@ -162,71 +38,52 @@ function _stkTop(H) {
 }
 
 /**
- * Thẻ ví: [viên kim cương][số], có LOÉ SÁNG, GIẬT MÌNH và số CHẠY DẦN.
+ * Thẻ ví: [quả anh đào][số], có LOÉ SÁNG, GIẬT MÌNH và số CHẠY DẦN.
  *
- * Trả về một cc.Node đã gắn sẵn mấy hàm stk*: node này còn phải sống qua nhiều
- * lần dựng lại giao diện nên nó không thể là mấy nét vẽ trong _dn như bản cũ —
- * DrawNode bị clear mỗi lần _buildUI, mà thứ đang chạy action thì không được
- * biến mất giữa chừng.
- *
- * Con số ví KHÔNG phải lúc nào cũng bằng STKProfile.coins(): trong lúc đàn xu
- * còn đang bay, ví phải giữ số CŨ. Nên số hiển thị là trạng thái riêng của thẻ
- * (stkSet đặt thẳng, stkRollTo mới cho nó chạy tới số mới).
+ * Số hiển thị là trạng thái riêng của thẻ (stkSet đặt thẳng, stkRollTo cho chạy tới số mới): lúc đàn anh
+ * đào còn đang bay, ví phải giữ số CŨ.
  */
 function _stkWalletChip(W, H, value) {
     var chip = new cc.Node();
     var homeX = W - STK_WAL.mx, homeY = H - STK_WAL.my;
     chip.setPosition(homeX, homeY);
 
-    var dn = new cc.DrawNode();
-    _stkCard(dn, 0, 0, STK_WAL.w, STK_WAL.h, STK_UI.wallet);
-    chip.addChild(dn, 0);
+    var bg = STKAssets.sp('chip');
+    var cs = bg.getContentSize();
+    if (cs.width > 0 && cs.height > 0) bg.setScale(STK_WAL.w / cs.width, STK_WAL.h / cs.height);
+    bg.setPosition(STK_WAL.w / 2, STK_WAL.h / 2);
+    chip.addChild(bg, 0);
 
-    // Tấm loé: khối bo góc ĐẶC gốc (stk_panel) tô trắng, thường ngày trong
-    // suốt. Dùng cc.Sprite chứ không thêm nét vào DrawNode vì setOpacity trên
-    // DrawNode không tin được trên JSB — mà cả hiệu ứng này chỉ là opacity.
+    // Tấm loé: chính ảnh thẻ, hoà màu CỘNG (sáng lên), thường ngày trong suốt.
     var flash = null;
     try {
-        flash = STKAssets.makePanel(STK_WAL.w, STK_WAL.h);
+        flash = STKAssets.sp('chip');
+        flash.setScale(bg.getScaleX(), bg.getScaleY());
         flash.setPosition(STK_WAL.w / 2, STK_WAL.h / 2);
-        flash.setColor(cc.color(255, 255, 255));
+        flash.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
         flash.setOpacity(0);
         chip.addChild(flash, 1);
     } catch (ex) { flash = null; }
 
     try {
-        var ic = STKAssets.makeIcon('diamond', 22);
-        ic.setPosition(STK_WAL.icx, STK_WAL.h / 2);
+        var ic = STKAssets.makeIcon('cherry', 30);
+        ic.setPosition(STK_WAL.icx, STK_WAL.icy);
         chip.addChild(ic, 2);
     } catch (ex2) {}
 
-    var lbl = new ccui.Text('' + value, STK_FONT, 19);
+    var lbl = STKAssets.txt('' + value, 26, STK_INK);
     lbl.setAnchorPoint(cc.p(0, 0.5));
-    lbl.setPosition(STK_WAL.lblx, STK_WAL.h / 2);
-    lbl.setColor(cc.color(255, 255, 255));
+    lbl.setPosition(STK_WAL.lblx, STK_WAL.icy);
     chip.addChild(lbl, 3);
 
     var shown = value, rollFrom = 0, rollTo = null, rollT = 0, rollDur = 0.5;
 
-    /** Đích cho đàn xu bay tới: đúng viên kim cương trên thẻ. */
+    /** Đích cho đàn anh đào bay tới: đúng quả anh đào trên thẻ. */
     chip.stkTarget = function () {
-        return cc.p(homeX + STK_WAL.icx, homeY + STK_WAL.h / 2);
+        return cc.p(homeX + STK_WAL.icx, homeY + STK_WAL.icy);
     };
 
-    /**
-     * DỜI CHỖ ĐỨNG của thẻ — dùng cho BÀN CHƠI, nơi banner quảng cáo về muộn
-     * 1-3 giây rồi đẩy cả cụm HUD tụt xuống (#531).
-     *
-     * Phải đi đường này chứ KHÔNG setPosition từ ngoài. Ba thứ trong thẻ đọc
-     * homeX/homeY từ closure: stkTarget (đích cho xu bay), stkShake (rung xong
-     * phải về ĐÚNG chỗ, bằng cc.moveTo toạ độ tuyệt đối), và cả chính cú
-     * setPosition mở màn của stkShake. setPosition trần là thẻ hiện một nơi,
-     * xu bay về một nẻo, rung xong lại nhảy ngược lên chỗ cũ.
-     *
-     * stopAllActions trước khi dời: banner có thể về đúng lúc thẻ đang rung.
-     *
-     * Sảnh KHÔNG gọi hàm này — sảnh tự tính chỗ theo _stkTop(H) ngay lúc dựng.
-     */
+    /** DỜI CHỖ ĐỨNG (ván chơi, khi banner về muộn) — homeX/homeY nằm trong closure, đừng setPosition trần. */
     chip.stkHome = function (x, y) {
         homeX = x; homeY = y;
         chip.stopAllActions();
@@ -244,8 +101,6 @@ function _stkWalletChip(W, H, value) {
         rollFrom = shown;
         rollTo = target;
         rollT = 0;
-        // Chạy nhanh hay chậm theo số tiền, nhưng kẹp lại: 40 coin mà chạy 3
-        // giây thì sốt ruột, 1000 coin mà chạy 0,2 giây thì không kịp đọc.
         rollDur = Math.max(0.4, Math.min(0.9, Math.abs(target - shown) / 240));
     };
 
@@ -259,15 +114,7 @@ function _stkWalletChip(W, H, value) {
         if (k >= 1) rollTo = null;
     };
 
-    /**
-     * Xu chạm ví: loé một cái, giật mình một cái, nhãn nảy một cái.
-     *
-     * Cú GIẬT đi theo 5 chặng lệch dần về 0 (6, -9, 7, -5, 1 px) chứ không phải
-     * một cú nảy đối xứng: nảy đều thì ra cái nhún nhịp nhàng, còn tắt dần mới
-     * ra "bị đập vào". Mỗi chặng dời TUYỆT ĐỐI về quanh chỗ đứng gốc chứ không
-     * moveBy — nhiều đồng xu chạm liên tiếp thì cú giật sau cắt ngang cú trước,
-     * moveBy sẽ để thẻ trôi khỏi góc màn và không bao giờ về.
-     */
+    /** Giật tắt dần quanh chỗ đứng gốc (moveTo tuyệt đối: nhiều quả chạm liên tiếp không làm thẻ trôi). */
     chip.stkShake = function () {
         chip.stopAllActions();
         chip.setPosition(homeX, homeY);
@@ -283,7 +130,7 @@ function _stkWalletChip(W, H, value) {
         if (!flash) return;
         flash.stopAllActions();
         flash.setOpacity(0);
-        flash.runAction(cc.sequence(cc.fadeTo(0.05, 190), cc.fadeOut(0.3)));
+        flash.runAction(cc.sequence(cc.fadeTo(0.05, 150), cc.fadeOut(0.3)));
     };
 
     chip.stkLand = function () {
@@ -292,28 +139,27 @@ function _stkWalletChip(W, H, value) {
         lbl.stopAllActions();
         lbl.setScale(1);
         lbl.runAction(cc.sequence(
-            cc.scaleTo(0.07, 1.28),
+            cc.scaleTo(0.07, 1.22),
             cc.scaleTo(0.12, 1.0).easing(cc.easeBackOut())));
+    };
+
+    /** VÀO SẢNH (anh 05/11): thẻ trượt từ mép phải về đúng chỗ đứng, nảy nhẹ, loé một cái khi tới. */
+    chip.stkEnter = function (delay) {
+        chip.stopAllActions();
+        chip.setPosition(homeX + STK_FX.walletDx, homeY);
+        chip.runAction(cc.sequence(
+            cc.delayTime(delay),
+            cc.moveTo(STK_FX.walletT, cc.p(homeX, homeY)).easing(cc.easeBackOut()),
+            cc.callFunc(function () { chip.stkFlash(); })));
     };
 
     return chip;
 }
 
 /**
- * ĐÀN XU BAY VỀ VÍ, có ĐUÔI MỜ theo sau.
- *
- * Chép đúng cách đã duyệt ở Galaxy Wing (GalaxyWingLobby._flyCoins): bung ra
- * một vòng nhỏ, ĐỨNG LẠI nửa nhịp, rồi hút về ví theo đường cong. Khoảng đứng
- * lại giữa chừng mới là thứ làm mắt kịp bám vào đàn xu — bay thẳng một mạch thì
- * nhanh quá, chỉ thấy loé một cái.
- *
- * Đuôi: mỗi đồng kéo theo hai bản sao mờ hơn, CHẠY ĐÚNG đường cong ấy nhưng
- * chậm 0,055 s và 0,11 s. Hai bản sao chỉ hiện ở chặng bay về (setVisible sau
- * khi chờ xong) — cho chúng hiện từ đầu thì lúc cả đàn đang đứng yên chờ, ba
- * bản chồng khít lên nhau thành một đồng xu dày cộm chứ không ra vệt đuôi.
- *
- * `onLand` gọi mỗi lần một đồng CHÍNH chạm ví (bản sao mờ không gọi). Trả về số
- * đồng dựng được — 0 nghĩa là thiếu ảnh, nơi gọi phải tự cập nhật ví.
+ * ĐÀN ANH ĐÀO BAY VỀ VÍ, có ĐUÔI MỜ (cách đã duyệt ở Galaxy Wing): bung một vòng nhỏ, ĐỨNG nửa nhịp, rồi
+ * hút về ví theo đường cong. `onLand` gọi mỗi lần một quả CHÍNH chạm ví. Trả về số quả dựng được (0 =
+ * thiếu ảnh, nơi gọi tự cập nhật ví).
  */
 function _stkFlyCoins(fly, fromX, fromY, count, tx, ty, onLand) {
     var flew = 0;
@@ -323,15 +169,12 @@ function _stkFlyCoins(fly, fromX, fromY, count, tx, ty, onLand) {
     for (var i = 0; i < count; i++) {
         (function (i) {
             var sp;
-            try { sp = STKAssets.makeIcon('diamond', 22); } catch (ex) { return; }
+            try { sp = STKAssets.makeIcon('cherry', 26); } catch (ex) { return; }
             if (!sp) return;
             flew++;
             sp.setPosition(fromX, fromY);
             fly.addChild(sp, 2);
-
-            // makeIcon co ảnh về 22 px BẰNG setScale, nên tỉ lệ đó nằm ngay trên
-            // thuộc tính scale. cc.scaleTo nhận giá trị TUYỆT ĐỐI — truyền 1.25
-            // là xoá luôn phép co, xu phình ra bằng ảnh gốc và che kín cả logo.
+            // makeIcon co bằng setScale: cc.scaleTo nhận số TUYỆT ĐỐI nên phải nhân vào s0.
             var s0 = sp.getScale() || 1;
 
             var ang = (i / count) * Math.PI * 2 + Math.random() * 0.5;
@@ -357,7 +200,7 @@ function _stkFlyCoins(fly, fromX, fromY, count, tx, ty, onLand) {
             for (var g = 0; g < GHOSTS.length; g++) {
                 (function (gh) {
                     var gs;
-                    try { gs = STKAssets.makeIcon('diamond', 22); } catch (ex) { return; }
+                    try { gs = STKAssets.makeIcon('cherry', 26); } catch (ex) { return; }
                     if (!gs) return;
                     gs.setPosition(mx, my);
                     gs.setScale(s0 * 1.25);
@@ -378,6 +221,17 @@ function _stkFlyCoins(fly, fromX, fromY, count, tx, ty, onLand) {
     return flew;
 }
 
+/** Chuỗi dài quá `maxW` ở cỡ `size` thì bẻ thành hai dòng ở dấu cách gần giữa nhất. */
+function _stkWrap2(str, size, maxW) {
+    if (str.length * size * 0.60 <= maxW) return str;
+    var mid = Math.floor(str.length / 2), best = -1;
+    for (var d = 0; d < mid; d++) {
+        if (str.charAt(mid - d) === ' ') { best = mid - d; break; }
+        if (str.charAt(mid + d) === ' ') { best = mid + d; break; }
+    }
+    return best > 0 ? str.slice(0, best) + '\n' + str.slice(best + 1) : str;
+}
+
 var StackLobby = cc.Layer.extend({
 
     ctor: function (scene) {
@@ -388,46 +242,34 @@ var StackLobby = cc.Layer.extend({
         this._scene = scene;
         this._uiFont = STK_FONT;   // popup thoát dùng chung (Popups.js) đọc font này
         this._hit = [];
-        // 'home' | 'shop' | 'missions'. SKINS và MISSIONS là TRANG, không phải
-        // popup — xem chú thích ở _buildUI.
-        this._page = 'home';
+        this._page = 'home';       // 'home' | 'shop' | 'missions'
 
-        // Dải nền dọc THẬT (cc.LayerGradient), đúng cùng loại node mà bàn chơi
-        // dùng — hai bên phải ra cùng một dải pixel thì cú chạm vào chơi mới
-        // không thấy nền đổi. Bản trước xếp 48 ô drawSolidRect nên nền sảnh có
-        // bậc còn nền bàn chơi thì mượt.
-        this._bg = STKAssets.makeGradient(this._W, this._H,
-                                          cc.color(59, 134, 134), cc.color(168, 219, 168));
-        this.addChild(this._bg, -20);
+        this._world = new cc.Node();          // ba tầng bánh nền, mặt trên tầng 0 ở stkTopY
+        this._world.setPosition(0, stkTopY(this._H));
+        this.addChild(this._world, 0);
+        this._ui = new cc.Node();             // nội dung trang, dựng lại mỗi lần _buildUI
+        this.addChild(this._ui, 2);
+        this._nav = new cc.Node();            // thanh tab
+        this.addChild(this._nav, 4);
+        this._fly = new cc.Node();            // anh đào đang bay: KHÔNG dọn khi dựng lại giao diện
+        this.addChild(this._fly, 6);
 
-        // Màn sao, cùng một hàm với bàn chơi (z -15: trên dải nền -20, dưới
-        // khối nền ở lớp _dn). Sảnh có thì bàn chơi cũng phải có và ngược lại —
-        // chạm vào chơi mà bầu trời bỗng mọc sao ra là lộ ngay cú chuyển màn.
-        // Số đốm để makeStarField tự quyết (#307) — bỏ con 46 gõ tay ở đây, hai
-        // chỗ gõ hai lần là sảnh với bàn chơi thưa dày khác nhau.
-        this._stars = STKAssets.makeStarField(this._W, this._H);
-        this.addChild(this._stars, -15);
-
-        this._dn = new cc.DrawNode();
-        this.addChild(this._dn, 1);
-        this._txt = new cc.Node();
-        this.addChild(this._txt, 2);
-        this._icons = new cc.Node();
-        this.addChild(this._icons, 3);
-        this._fly = new cc.Node();          // coin đang bay: KHÔNG dọn khi dựng
-        this.addChild(this._fly, 6);        // lại giao diện, nếu không nửa chừng
-                                            // dựng lại là coin biến mất giữa trời
+        // Hoạt cảnh vào (STK_FX): _age là đồng hồ của lớp (update cộng dt), _fxAt mốc lần dựng có hoạt cảnh gần nhất,
+        // _counts các số đang chạy (thanh nhiệm vụ) — dựng lại giao diện là làm rỗng (nhãn cũ đã gỡ).
+        this._age = 0;
+        this._fxAt = -99;
+        this._fxKind = false;
+        this._counts = [];
 
         StackSoundEngine.init();
         STKProfile.ensureMissions();
 
-        // Sảnh dùng logo gốc + icon gốc + ảnh xem trước skin, nên phải đợi ảnh
-        // xong mới vẽ được — giống GalaxyWingLobby.
         var self = this;
         STKAssets.preload(function () {
             self._ready = true;
-            self._paintBg();
-            self._buildUI();
+            self.addChild(STKAssets.makeBg(self._W, self._H), -20);
+            STKAssets.buildBase(self._world, self._W, STKProfile.selected());
+            self._buildUI('open');
             if (STKProfile.dailyStatus().canClaim) self._openDaily();
         });
 
@@ -437,509 +279,455 @@ var StackLobby = cc.Layer.extend({
         return true;
     },
 
-    /**
-     * Đọc TRƯỚC bảng màu của ván sắp tới.
-     *
-     * `stkStartRow` trả về hàng mà StackGameLayer sẽ dùng cho khối nền của ván
-     * kế tiếp; sảnh vẽ nền và khối bằng chính hàng ấy nên lúc chạm để vào chơi
-     * không có một pixel nào đổi màu. Không có hàm này thì sảnh vẽ hàng 0 còn
-     * ván chơi bốc hàng khác, và cú chạm thành một cái chớp đổi tông.
-     */
-    _palette: function () {
-        var id = STKProfile.selected();
-        return stkColorOf(stkColorInit(id, stkStartRow(id)));
-    },
-
-    /** Nền = dải dọc của ván sắp tới. Đổi skin thì gọi lại. */
-    _paintBg: function () {
-        try {
-            var c = this._palette();
-            this._bg.setStartColor(cc.color(c.bgTop[0], c.bgTop[1], c.bgTop[2]));
-            this._bg.setEndColor(cc.color(c.bgBot[0], c.bgBot[1], c.bgBot[2]));
-        } catch (ex) { cc.log('StackLobby: nen loi ' + ex); }
+    /** Dựng lại cột bánh nền (đổi skin). */
+    _rebuildBase: function () {
+        this._world.removeAllChildren();
+        STKAssets.buildBase(this._world, this._W, STKProfile.selected());
     },
 
     /**
-     * ── MÀN HOME TỐI GIẢN ────────────────────────────────────────────
-     *
-     * Bản trước nhồi vào sảnh: thẻ ba chỉ số, nút PLAY, ba dòng nhiệm vụ, dòng
-     * skin đang dùng, thanh điều hướng — bảy khối nội dung xếp dọc, và cả bảy
-     * đều biến mất ngay khi bấm PLAY. Người chơi đi qua một trang dày đặc để
-     * tới một trang trống trơn; đó chính là "cảm giác chuyển giữa lobby và in
-     * game" mà anh muốn bỏ.
-     *
-     * Bố cục mới chép ảnh sảnh bản gốc: tên game, một dòng mời chạm, và MỘT
-     * KHỐI đứng sẵn giữa màn. Cái khối ấy không phải hình trang trí — nó được
-     * vẽ ở ĐÚNG toạ độ, ĐÚNG kích thước và ĐÚNG màu của khối nền mà
-     * StackGameLayer sắp dựng (xem _baseCube), nên chạm vào là chữ tan đi còn
-     * khối thì đứng nguyên tại chỗ. Không có màn hình nào bị thay, chỉ có chữ
-     * biến mất.
-     *
-     * Nhiệm vụ và cửa hàng không mất đi, chúng lùi vào hai tab dưới đáy. Điểm
-     * danh cũng là một tab, nhưng NHẬN RỒI THÌ TAB ẤY BIẾN — không để lại một
-     * cái nút bấm vào chỉ để đọc "come back tomorrow".
-     *
-     * ── SKINS/MISSIONS LÀ TRANG, KHÔNG PHẢI POPUP ───────────────────────
-     *
-     * Thanh đáy là một thanh TAB: bấm vào một tab thì phải ĐỔI TRANG, chứ không
-     * phải mở một hộp thoại nổi lên trên trang cũ. Bản trước làm popup nên tab
-     * SKINS sáng lên rồi lại tắt ngay khi popup đóng, và cả thanh tab hoá ra chỉ
-     * là ba cái nút mở hộp thoại đội lốt tab. Nay _page quyết định vẽ gì trong
-     * vùng giữa, thanh tab tô sáng đúng trang đang mở, giống hệt sảnh 7x7 và
-     * Block Blast.
-     *
-     * Hai lớp StackShop/StackMissions ở cuối file GIỮ NGUYÊN, không xoá: chúng
-     * không còn được sảnh gọi nữa nhưng vẫn là bản popup chạy được, và xoá đi thì
-     * lần sau muốn bật lại phải viết lại từ đầu. StackDaily thì vẫn là popup thật
-     * — nó tự bật khi mở sảnh, không phải một trang người chơi lui tới.
+     * Dựng lại trang. `fx` = hoạt cảnh vào (anh 05/11 "vào sảnh chưa có hiệu ứng khiến user wow"):
+     *   'open' — mở sảnh (từ danh sách game hoặc từ ván về): ví trượt vào, thanh tab trồi lên, trang hiện lần lượt;
+     *   'page' — đổi trang: trang hiện lần lượt, icon tab đang mở nảy;
+     *   rỗng   — làm mới tại chỗ (chọn skin, nhận thưởng, đóng CHEAT...): đứng yên, chỉ vòng lặp nhẹ.
+     * Chỉ lớp UI (_ui / _nav / ví) chuyển động; cột bánh nền (_world) đứng nguyên để chạm vào chơi không xê một pixel.
      */
-    _buildUI: function () {
+    _buildUI: function (fx) {
         var W = this._W, H = this._H;
-        this._dn.clear();
-        this._txt.removeAllChildren();
-        this._icons.removeAllChildren();
+        this._ui.removeAllChildren();
+        this._nav.removeAllChildren();
         this._hit = [];
-
-        var navH = Math.round(Math.max(54, Math.min(68, H * 0.075)));
-
-        // ── khối nền: vẽ TRƯỚC mọi thứ khác, nó là lớp sâu nhất ─────
-        this._baseCube();
-
-        // ── thanh trên ──────────────────────────────────────────────
-        // Cả hai thứ ở mép trên (BACK và ví) đo từ _stkTop chứ không từ H — xem
-        // chú thích ở _stkTop. Chỉ hai thứ này thôi: logo và dòng mời chạm nằm ở
-        // 0,795H và 0,655H, thừa xa dải banner.
+        this._counts = [];
         var top = _stkTop(H);
-        this._card(10, top - 46, 86, 36, STK_UI.card);
-        this._label('< BACK', 53, top - 28, 15, _stkC(STK_UI.ink));
-        this._hit.push({ x: 10, y: top - 46, w: 86, h: 36, act: 'back' });
+        this._fx = !!fx;
+        this._fxOpen = (fx === 'open');
+        if (fx) { this._fxAt = this._age; this._fxKind = fx; }
 
-        /*
-         * VÍ — thẻ bo tròn TỐI ở góc phải trên, đúng bố cục bản gốc.
-         *
-         * Icon 22 px chứ không 20: viên kim cương gốc (cs_gem_text) cao hơn
-         * rộng (72 x 90), nên ở bề ngang 20 nó chỉ cao 25 — thấp hơn cả chữ số
-         * cỡ 19 bên cạnh. 22 cho ra cao 27,5, ngang tầm với chữ.
-         *
-         * Icon để TRẮNG NGUYÊN, không tô lại: ảnh gốc là nét trắng phát sáng,
-         * cả cái đẹp của nó nằm ở chỗ ấy, mà nền thẻ đã tối sẵn nên trắng nổi
-         * rõ. Chỉ chữ số mới lấy màu xanh lam của viên kim cương.
-         *
-         * Từ #310 thẻ này là MỘT NODE RIÊNG (_stkWalletChip) dựng đúng một lần,
-         * không phải mấy nét trong _dn nữa: nó phải loé sáng, giật mình và chạy
-         * số, mà _dn thì bị clear mỗi lần dựng lại giao diện — thứ đang chạy
-         * action không được biến mất giữa chừng. Popup nhiệm vụ dựng một thẻ y
-         * hệt ở đúng chỗ này, xem _stkWalletChip.
-         */
+        // Trang con che kín cột bánh bằng thẻ lớn; ẩn hẳn cho khỏi lấp ló quanh thẻ nhiệm vụ.
+        this._world.setVisible(this._page === 'home');
+
+        // Ví — MỘT node riêng dựng một lần (nó loé/giật/chạy số, không được biến mất giữa chừng).
         if (!this._wallet) {
             this._wallet = _stkWalletChip(W, top, STKProfile.coins());
-            this.addChild(this._wallet, 5);   // trên _icons (3), dưới _fly (6)
+            this.addChild(this._wallet, 5);
+            if (this._fxOpen) this._wallet.stkEnter(STK_FX.walletIn);
         }
         if (!this._rolling) this._wallet.stkSet(STKProfile.coins());
 
-        // ── nội dung giữa: tuỳ trang ────────────────────────────────
-        // Vùng dùng được nằm giữa thanh tab (navH) và hàng BACK/ví (top - 56).
         if (this._page === 'shop') {
-            this._pageSkins(navH, top - 56);
-            this._navBar(navH);
-            return;
+            this._pageSkins(top);
+        } else if (this._page === 'missions') {
+            this._pageMissions(top);
+        } else {
+            this._pageHome(top);
         }
-        if (this._page === 'missions') {
-            this._pageMissions(navH, top - 56);
-            this._navBar(navH);
-            return;
-        }
+        this._navBar();
+        this._popSkin = null;
+        this._popClaim = null;
 
-        // ── tên game + lời mời ──────────────────────────────────────
-        //
-        // Logo là ảnh gốc (Stack_Title2). 300 px trên bề rộng 500 để hai bên
-        // còn 100 px lề mỗi phía, đúng tỉ lệ ảnh sảnh bản gốc.
-        try {
-            var logo = STKAssets.makeLogo(300);
-            logo.setPosition(W / 2, Math.round(H * 0.795));
-            this._icons.addChild(logo);
-        } catch (ex) {
-            this._label('STACK', W / 2, Math.round(H * 0.795), 52, cc.color(255, 255, 255));
-        }
+        // CHẠM VÀO ĐÂU CŨNG CHƠI (chỉ ở home). Đăng ký CUỐI vì _initTouch lấy ô đầu tiên trúng.
+        if (this._page === 'home') this._hit.push({ x: 0, y: 100, w: W, h: H - 100, act: 'play' });
+    },
 
-        // stkTapY chứ không phải 0,655 gõ tay: màn thua trong ván đặt dòng
-        // "TAP TO RESTART" ở ĐÚNG tung độ này, để lời mời chạm luôn hiện ra ở
-        // một chỗ duy nhất trên màn dù đang ở sảnh hay vừa thua.
-        var tap = this._label('TAP TO START', W / 2, stkTapY(H), 34,
-                              cc.color(255, 255, 255));
-        // Nhịp thở dùng CHUNG với "TAP TO RESTART" của màn thua (#312): xem
-        // stkBreathe trong StackDefs.js. Hai dòng chữ ấy đứng đúng một toạ độ
-        // và nối tiếp nhau trên màn nên lệch nhịp là thấy ngay.
-        stkBreathe(tap);
+    /** Hoạt cảnh vào còn đang chạy (trong cửa sổ STK_FX.window): dựng lại lúc này thì chạy lại hoạt cảnh. */
+    _fxLive: function () {
+        return (this._age - this._fxAt < STK_FX.window) ? this._fxKind : false;
+    },
 
-        /*
-         * KỶ LỤC — cùng một cụm [vương miện][chữ] với trong ván (#276).
-         *
-         * Bản cũ ở đây là dòng chữ trần cỡ 15, trong khi HUD ván chơi và bảng
-         * kết thúc ván đều đã có vương miện gốc cỡ 26 + chữ cỡ 22. Ba chỗ in
-         * cùng một con số mà một chỗ trông khác hẳn thì người chơi phải đọc lại
-         * từ đầu mỗi lần đổi màn.
-         *
-         * Căn giữa THEO CẢ CỤM, đúng cách _setOverlay làm: bề rộng chữ đổi theo
-         * số chữ số nên căn riêng từng cái là cụm trôi dần sang trái khi kỷ lục
-         * lên bốn chữ số. ccui.Text trên JSB có lúc trả bề rộng 0 ngay sau khi
-         * dựng, nên có đường ước lượng 0,62 * cỡ chữ mỗi ký tự dự phòng.
-         */
-        var best = this._loadInt(STK_BEST_KEY);
-        if (best > 0) {
-            var bstr = 'BEST ' + best;
-            var by = Math.round(H * 0.595);
-            var bt = this._label(bstr, 0, by, 22, cc.color(255, 255, 255), 0);
-            var bw = bt.getContentSize().width;
-            if (!(bw > 0)) bw = Math.round(bstr.length * 22 * 0.62);
-            var total = 26 + 8 + bw;
-            bt.setPositionX(Math.round(W / 2 - total / 2 + 26 + 8));
-            this._icon('crown', Math.round(W / 2 - total / 2 + 13), by, 26);
-        }
-
-        // ── thanh tab ───────────────────────────────────────────────
-        this._navBar(navH);
-
-        // CHẠM VÀO ĐÂU CŨNG CHƠI. Đăng ký CUỐI danh sách vì _initTouch duyệt
-        // theo thứ tự và lấy ô đầu tiên trúng — mọi nút thật đã nằm trên nó.
-        this._hit.push({ x: 0, y: navH, w: W, h: H - navH, act: 'play' });
+    /** Bung món `node` lúc `delay` nếu đang có hoạt cảnh vào; không thì đứng yên. `then` (khởi vòng lặp) luôn chạy. */
+    _in: function (node, delay, then, from) {
+        if (this._fx) stkPopIn(node, delay, from, then);
+        else if (then) then();
     },
 
     /**
-     * TRANG SKINS — lưới 4 cột, thay cho popup StackShop.
-     *
-     * Vẫn là một tấm thẻ trắng chứ không vẽ trần lên nền: nền sảnh là dải xanh
-     * ngọc của ván sắp chơi, mà mười ba ô skin cũng có màu riêng của chúng — xếp
-     * thẳng lên nền thì hai lớp màu đánh nhau. Khác popup ở chỗ KHÔNG có lớp mờ
-     * đen phủ màn và thẻ ăn trọn vùng giữa hai thanh, nên nó đọc ra là một trang
-     * chứ không phải một hộp thoại nổi.
-     *
-     * `bot`/`top` là mép trên thanh tab và mép dưới hàng BACK/ví.
+     * HOME: nút back tròn hồng (STK_BACK), [CHEAT] gói test, logo STACK, TAP TO START. Logo rộng 381 tâm (253, 0,811 H)
+     * như mockup; màn thấp (hoặc có banner) thì co logo cho lọt giữa đáy thẻ ví và dòng TAP TO START.
      */
-    _pageSkins: function (bot, top) {
-        var W = this._W;
-        var COLS = 4, GAP = 8, PAD = 12;
-        var skins = STKProfile.SKINS;
-        var rows = Math.ceil(skins.length / COLS);
+    _pageHome: function (top) {
+        var W = this._W, H = this._H, B = STK_BACK, F = STK_FX, self = this;
 
-        var pw = Math.min(W - 24, 476);
-        var cellW = Math.floor((pw - PAD * 2 - GAP * (COLS - 1)) / COLS);
-        var headH = 56;
-        // Ô co lại nếu màn ngắn: 112 là cỡ trên máy cao, còn máy 4:3 thì vùng giữa
-        // chỉ chừng 470 px cho 4 hàng. Sàn 84 vì dưới mức ấy ảnh skin 62 px cộng
-        // hai dòng chữ là tràn.
-        var avail = (top - bot) - headH - 16 - (rows - 1) * GAP;
-        var cellH = Math.max(84, Math.min(112, Math.floor(avail / rows)));
+        var back = STKAssets.spW('back', B.d);
+        back.setPosition(B.x, top - B.y);
+        this._ui.addChild(back, 3);
+        this._hit.push({ x: B.x - B.hit / 2, y: top - B.y - B.hit / 2, w: B.hit, h: B.hit, act: 'back' });
+        this._in(back, F.homeBack);
 
-        var ph = headH + rows * cellH + (rows - 1) * GAP + 16;
-        var px = Math.round((W - pw) / 2);
-        var py = Math.round(bot + ((top - bot) - ph) / 2);
+        if (stkCheatOn()) {
+            var ch = STKAssets.spW('cheat', B.cw);
+            ch.setPosition(B.cx, top - B.y);
+            this._ui.addChild(ch, 3);
+            this._hit.push({ x: B.cx - B.chw / 2, y: top - B.y - B.chh / 2, w: B.chw, h: B.chh, act: 'cheat' });
+            this._in(ch, F.homeBack + F.homeStep);
+        }
 
-        this._card(px, py, pw, ph, [252, 255, 253, 252], 18);
-        this._label('SKIN SHOP', px + pw / 2, py + ph - 30, 23, _stkC(STK_UI.ink));
+        var tapY = stkTapY(H);
+        var maxTop = top - STK_WAL.my - 6, minBot = tapY + 26;
+        var lw = 381, lh = lw * 318 / 762;
+        if (maxTop - minBot < lh) { lh = Math.max(60, maxTop - minBot); lw = lh * 762 / 318; }
+        var ly = Math.max(minBot + lh / 2, Math.min(Math.round(H * 0.811), maxTop - lh / 2));
+        var lx = W / 2 + 3;
+        var logo = STKAssets.spW('logo', lw);
+        logo.setPosition(lx, ly);
+        this._ui.addChild(logo, 3);
 
-        for (var i = 0; i < skins.length; i++) {
-            var r = Math.floor(i / COLS), c = i % COLS;
-            this._skinCell(skins[i],
-                           px + PAD + c * (cellW + GAP),
-                           py + ph - headH - (r + 1) * cellH - r * GAP,
-                           cellW, cellH);
+        // Logo SỐNG: nhún nhẹ lên logoBob rồi về đúng chỗ, lặp; hạt lấp lánh thỉnh thoảng nháy ở quả anh đào trên
+        // chữ A và hai đầu chữ (toạ độ theo phần bề ngang / cao logo, đo trên ảnh logo 762 x 318).
+        var logoLoop = function () {
+            logo.runAction(cc.repeatForever(cc.sequence(
+                cc.moveTo(F.logoBobT / 2, cc.p(lx, ly + F.logoBob)).easing(cc.easeSineInOut()),
+                cc.moveTo(F.logoBobT / 2, cc.p(lx, ly)).easing(cc.easeSineInOut()))));
+            _stkTwinkles(self._ui, [[lx + lw * 0.06, ly + lh * 0.44, 22, 0.2, 2.2],
+                                    [lx - lw * 0.44, ly + lh * 0.18, 18, 1.3, 2.6],
+                                    [lx + lw * 0.45, ly - lh * 0.22, 16, 2.1, 2.4]], 4);
+        };
+        if (this._fx) {
+            // rơi từ trên xuống, hiện dần, nảy nhẹ khi chạm chỗ (easeBackOut); chạm chỗ thì loé vòng + bung hạt
+            logo.setOpacity(0);
+            logo.setPosition(lx, ly + F.logoDrop);
+            logo.runAction(cc.sequence(
+                cc.spawn(cc.fadeTo(0.15, 255),
+                         cc.moveTo(F.logoT, cc.p(lx, ly)).easing(cc.easeBackOut())),
+                cc.callFunc(logoLoop)));
+            stkRingFlash(this._ui, lx, ly, lw * 0.8, F.logoFlash, 2);
+            stkSparkBurst(this._ui, lx, ly, 6, lw * 0.52, 26, F.logoFlash, 4);
+        } else {
+            logoLoop();
+        }
+
+        var tap = STKAssets.txt('TAP TO START', 31, [255, 255, 255], 4);
+        tap.setPosition(W / 2, tapY);
+        this._ui.addChild(tap, 3);
+        this._in(tap, F.homeTap, function () { stkBreathe(tap); });
+
+        // Hạt lấp lánh trôi chậm trên trời tiệm bánh (trên đỉnh bánh, dưới ví) — chỉ lớp UI, cột bánh đứng nguyên.
+        var lo = stkTopY(H) + 125, hi = top - 100;
+        for (var i = 0; i < F.drift.length; i++) {
+            var d = F.drift[i];
+            stkDrift(this._ui, W * d[0], lo + (hi - lo) * d[1], d[2], d[3], 2);
         }
     },
 
-    /** Một ô skin. Chép nguyên StackShop._cell, chỉ đổi chỗ ghi node. */
-    _skinCell: function (sk, x, y, w, h) {
+    /**
+     * TRANG SKINS — thẻ lớn (đỉnh cách mép trên 62, đáy chui dưới thanh tab), tiêu đề cỡ 42 tâm dưới đỉnh thẻ
+     * 56, lưới 4 cột ô 105 x 124 từ đỉnh thẻ +88, bước 131 (hàng) / 115 (cột) — đo theo đỉnh thẻ của mockup (anh
+     * 05/11: tiêu đề cũ 40 / lưới 73 "chạm vào trần" viền kem). Màn thấp thì co CẢ lưới đều tay cho lọt trên thanh tab.
+     */
+    _pageSkins: function (top) {
+        var W = this._W;
+        var cardTop = top - 62, cardBot = 60;
+        var F = STK_FX;
+        var card = STKAssets.slice3V('card', 472, cardTop - cardBot);
+        card.setPosition(W / 2, (cardTop + cardBot) / 2);
+        this._ui.addChild(card, 0);
+        this._in(card, 0, null, F.cardFrom);
+
+        var title = STKAssets.txt('SKIN SHOP', 42, STK_INK);
+        title.setPosition(W / 2, cardTop - 56);
+        this._ui.addChild(title, 2);
+        this._in(title, F.pageTitle);
+
+        var skins = STKProfile.SKINS;
+        var COLS = 4, CW = 105, CH = 124, PX = 115, PY = 131;
+        var rows = Math.ceil(skins.length / COLS);
+        var gridTop = cardTop - 88;
+        var need = (rows - 1) * PY + CH, avail = gridTop - 108;
+        var k = Math.min(1, avail / need);
+        var left = W / 2 - ((COLS - 1) * PX + CW) * k / 2;
+        for (var i = 0; i < skins.length; i++) {
+            var r = Math.floor(i / COLS), c = i % COLS;
+            // ô bung GỢN CHÉO từ góc trên-trái: cùng (hàng + cột) thì cùng nhịp
+            this._skinCell(skins[i], left + c * PX * k, gridTop - r * PY * k, k, F.cell0 + (r + c) * F.cellStep);
+        }
+    },
+
+    /**
+     * Một ô skin, góc TRÊN-TRÁI ở (x, y), co đều k. Toạ độ trong ô đo trên mockup (ô 105 x 124). Node ô đặt ở TÂM ô
+     * (con lùi về góc trên-trái qua `inner`) để ô bung quanh tâm; hình cuối y hệt bản cũ. `delay` = lượt bung.
+     */
+    _skinCell: function (sk, x, y, k, delay) {
         var owned = STKProfile.owns(sk.id);
         var sel = (STKProfile.selected() === sk.id);
         var afford = STKProfile.coins() >= sk.cost;
+        var CW = 105, CH = 124;
 
-        this._card(x, y, w, h,
-                   sel ? STK_UI.cardOk
-                       : (owned ? [244, 249, 248, 255] : [234, 239, 238, 255]), 12);
+        var wrap = new cc.Node();
+        wrap.setPosition(x + CW * k / 2, y - CH * k / 2);
+        wrap.setScale(k);
+        this._ui.addChild(wrap, 1);
+        var cell = new cc.Node();
+        cell.setPosition(-CW / 2, CH / 2);
+        wrap.addChild(cell, 0);
+
+        var tile = STKAssets.sp(sel ? 'c_sel' : 'c_tile');
+        var ts = tile.getContentSize();
+        tile.setScale(CW / ts.width, CH / ts.height);
+        tile.setPosition(CW / 2, -CH / 2);
+        cell.addChild(tile, 0);
+
+        var th = STKAssets.spFit('th_' + sk.id, 64, 63);
+        th.setPosition(CW / 2, -42);
+        cell.addChild(th, 1);
+
+        var nm = STKAssets.txt(sk.name, sk.name.length > 10 ? 13 : 15, STK_INK);
+        nm.setPosition(CW / 2, -85);
+        cell.addChild(nm, 2);
+
+        var pill = STKAssets.sp(sel ? 'p_use' : 'p_price');
+        var ps = pill.getContentSize();
+        pill.setScale(85 / ps.width, 22 / ps.height);
+        pill.setPosition(CW / 2, -105);
+        cell.addChild(pill, 1);
+        var ok = null;
         if (sel) {
-            this._dn.drawPoly(_stkRoundPts(x, y, w, h, 12), cc.color(0, 0, 0, 0),
-                              3, _stkC(STK_UI.green));
-        }
-
-        var pw2 = Math.min(w - 20, h - 46);
-        try {
-            var sp = STKAssets.makeSkin(sk.id, pw2);
-            sp.setPosition(x + w / 2, y + h - 8 - pw2 / 2);
-            // Chưa mua thì xám đi. setColor trên cc.Sprite thường chạy thật;
-            // đừng đổi sang Scale9Sprite ở đây.
-            if (!owned) sp.setColor(cc.color(150, 158, 158));
-            this._icons.addChild(sp);
-        } catch (ex) {}
-
-        if (!owned) this._icon('lock', x + w - 16, y + h - 16, 16, _stkC(STK_UI.ink2));
-        // KHÔNG dùng stk_equipped.png: file trích ra từ bundle gốc là một ô
-        // trắng đặc, không có hình gì. Dấu tick xanh nói đúng ý "đang dùng".
-        if (sel)    this._icon('check', x + 16, y + h - 16, 18, _stkC(STK_UI.green));
-
-        this._label(sk.name, x + w / 2, y + 32, 11,
-                    owned ? _stkC(STK_UI.ink) : _stkC(STK_UI.ink2));
-
-        if (sel) {
-            this._label('IN USE', x + w / 2, y + 14, 12, _stkC(STK_UI.green));
+            var t1 = STKAssets.txt('IN USE', 13, [255, 255, 255]);
+            t1.setPosition(CW / 2, -105);
+            cell.addChild(t1, 2);
+            ok = STKAssets.spW('ok', 22);
+            ok.setPosition(CW - 9, -9);
+            cell.addChild(ok, 3);
         } else if (owned) {
-            this._label('TAP TO USE', x + w / 2, y + 14, 10, _stkC(STK_UI.blue));
+            var t2 = STKAssets.txt('TAP TO USE', 12, STK_PINK);
+            t2.setPosition(CW / 2, -105);
+            cell.addChild(t2, 2);
         } else {
-            this._icon('diamond', x + w / 2 - 22, y + 14, 14, _stkC(STK_UI.gem));
-            this._label('' + sk.cost, x + w / 2 - 8, y + 14, 13,
-                        afford ? _stkC(STK_UI.gem) : cc.color(198, 92, 92), 0);
+            var ch = STKAssets.makeIcon('cherry', 14);
+            ch.setPosition(CW / 2 - 22, -105);
+            cell.addChild(ch, 2);
+            var t3 = STKAssets.txt('' + sk.cost, 13, afford ? STK_INK : [200, 70, 80]);
+            t3.setAnchorPoint(cc.p(0, 0.5));
+            t3.setPosition(CW / 2 - 12, -105);
+            cell.addChild(t3, 2);
+            var lk = STKAssets.spH('lock', 20);
+            lk.setPosition(CW - 14, -15);
+            cell.addChild(lk, 3);
         }
-        this._hit.push({ x: x, y: y, w: w, h: h, act: 'pick:' + sk.id });
+        this._hit.push({ x: x, y: y - CH * k, w: CW * k, h: CH * k, act: 'pick:' + sk.id });
+
+        // Ô ĐANG DÙNG sống: dấu tích thở nhẹ + thỉnh thoảng một hạt lấp lánh trên miếng bánh.
+        var selLoop = sel ? function () {
+            stkPulse(ok, 0, 1.12, 1.6);
+            _stkTwinkles(cell, [[CW / 2 + 26, -24, 16, 0.3, 2.4]], 4);
+        } : null;
+        if (sel && this._popSkin === sk.id) {
+            // vừa chọn / vừa mua: ô nảy + bung hạt (làm mới tại chỗ, không chạy lại cả lưới)
+            stkPopIn(wrap, 0, 0.85, selLoop, 1.1);
+            stkSparkBurst(this._ui, x + CW * k / 2, y - CH * k / 2, 6, 62 * k, 22, 0.05, 5);
+        } else {
+            this._in(wrap, delay, selLoop);
+        }
     },
 
     /**
-     * TRANG MISSIONS — thay cho popup StackMissions.
-     *
-     * Nút CLAIM bắn thẳng vào _payout của SẢNH, nên đàn xu bay về đúng cái ví ở
-     * góc phải trên đang hiện sẵn. Popup phải tự dựng một thẻ ví giả ở đúng toạ
-     * độ ấy (xem _stkWalletChip) chỉ vì lớp mờ đen của nó che mất ví thật — bỏ
-     * popup đi là bỏ luôn được cả cái thẻ giả đó.
+     * TRANG MISSIONS — thẻ 464 x 440 nằm giữa đáy ví và đỉnh thanh tab, tiêu đề cỡ 44 cách đỉnh thẻ 71,
+     * ba hàng 432 x 87 từ đỉnh thẻ +113, bước 111. Thiếu chỗ (màn thấp + banner) thì thẻ và bước hàng co.
      */
-    _pageMissions: function (bot, top) {
+    _pageMissions: function (top) {
         var W = this._W;
         var ms = STKProfile.missions();
-        var PAD = 14, GAP = 10, headH = 58;
-        var pw = Math.min(W - 24, 470);
+        var hiY = top - STK_WAL.my - 8, loY = 108;
+        var CH = Math.min(440, hiY - loY);
+        var cy = (hiY + loY) / 2;
+        var cardTop = cy + CH / 2;
+        var F = STK_FX;
+        var card = STKAssets.slice3V('card', 464, CH);
+        card.setPosition(W / 2, cy);
+        this._ui.addChild(card, 0);
+        this._in(card, 0, null, F.cardFrom);
 
-        var avail = (top - bot) - headH - 16 - (ms.length - 1) * GAP;
-        var rowH = Math.max(54, Math.min(62, Math.floor(avail / ms.length)));
+        var title = STKAssets.txt('DAILY MISSIONS', 44, STK_INK);
+        title.setPosition(W / 2, cardTop - 71);
+        this._ui.addChild(title, 2);
+        this._in(title, F.pageTitle);
 
-        var ph = headH + ms.length * rowH + (ms.length - 1) * GAP + 16;
-        var px = Math.round((W - pw) / 2);
-        var py = Math.round(bot + ((top - bot) - ph) / 2);
-
-        this._card(px, py, pw, ph, [252, 255, 253, 252], 18);
-        this._label('DAILY MISSIONS', px + pw / 2, py + ph - 30, 23, _stkC(STK_UI.ink));
-
+        var step = Math.min(111, (CH - 113 - 87 - 20) / Math.max(1, ms.length - 1));
         for (var i = 0; i < ms.length; i++) {
-            this._missionRow(ms[i], i, px + PAD,
-                             py + ph - headH - (i + 1) * rowH - i * GAP,
-                             pw - PAD * 2, rowH);
+            this._missionRow(ms[i], i, W / 2 - 216, cardTop - 113 - i * step, F.row0 + i * F.rowStep);
         }
     },
 
-    /** Một dòng nhiệm vụ. Chép nguyên StackMissions._row. */
-    _missionRow: function (m, index, x, y, w, h) {
+    /**
+     * Một hàng nhiệm vụ, gốc ở góc TRÊN-TRÁI (x, y). Toạ độ đo trên mockup (hàng 432 x 87). Cả hàng là MỘT node `row`
+     * (đặt ở 0, 0; con giữ toạ độ cũ) để trượt vào cùng nhau lúc `delay`; thanh tiến độ + số chạy từ 0 khi hàng tới.
+     */
+    _missionRow: function (m, index, x, y, delay) {
+        var RW = 432, RH = 87, F = STK_FX;
         var done = m.prog >= m.target;
-        this._card(x, y, w, h,
-                   m.claimed ? STK_UI.cardDim : (done ? STK_UI.cardOk : STK_UI.card), 12);
+        var row = new cc.Node();
+        this._ui.addChild(row, 1);
+        var bg = STKAssets.slice3H(m.claimed ? 'm_rowdone' : (done ? 'm_rowok' : 'm_row'), RW, RH);
+        bg.setPosition(x + RW / 2, y - RH / 2);
+        row.addChild(bg, 1);
 
-        var bw = 100, bh = Math.min(36, h - 12);
-        var bx = x + w - bw - 10, by = y + (h - bh) / 2;
-        var padL = 13;
-        var barX = x + padL, barH = 9, barY = y + 13;
-        var barW = (bx - 12) - barX - 50;      // 50 px chừa cho "3/5"
+        // Một dòng nếu lọt 280 (đo THẬT bằng getContentSize), không thì bẻ đôi ở dấu cách gần giữa, cỡ 19.
+        var lb = STKAssets.txt(m.label, 20, STK_INK);
+        var two = lb.getContentSize().width > 280;
+        if (two) {
+            lb = STKAssets.txt(_stkWrap2(m.label, 99, 0), 19, STK_INK);
+            try { lb.setTextHorizontalAlignment(cc.TEXT_ALIGNMENT_LEFT); } catch (e) {}
+        }
+        lb.setAnchorPoint(cc.p(0, 0.5));
+        lb.setPosition(x + 22, y - (two ? 31 : 30));
+        row.addChild(lb, 2);
 
-        this._label(m.label, x + padL, y + h - 16, 13,
-                    m.claimed ? _stkC(STK_UI.ink2) : _stkC(STK_UI.ink), 0);
-
-        this._dn.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW, barY + barH),
-                               _stkC(STK_UI.track));
+        var barY = y - (two ? 67 : 59), barW = 215, barH = 15;
+        var trk = STKAssets.slice3H('track', barW, barH);
+        trk.setPosition(x + 22 + barW / 2, barY);
+        row.addChild(trk, 2);
         var f = m.target > 0 ? Math.min(1, m.prog / m.target) : 0;
+        var arrive = delay + F.rowT * 0.6;        // hàng gần tới chỗ thì thanh + số bắt đầu chạy
         if (f > 0) {
-            this._dn.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW * f, barY + barH),
-                                   done ? _stkC(STK_UI.green) : _stkC(STK_UI.blue));
+            var fw = Math.max(barH, barW * f);
+            // Ruột thanh treo trên node neo MÉP TRÁI (fx) để "chạy từ 0" là kéo dài từ trái sang: scaleX từ cỡ một
+            // chấm tròn (barH / fw) lên đúng 1.
+            var fx = new cc.Node();
+            fx.setPosition(x + 22, barY);
+            row.addChild(fx, 3);
+            var fill = STKAssets.slice3H(done ? 'fill_g' : 'fill_p', fw, barH);
+            fill.setPosition(fw / 2, 0);
+            fx.addChild(fill, 0);
+            if (this._fx) {
+                fx.setScale(barH / fw, 1);
+                fx.runAction(cc.sequence(cc.delayTime(arrive),
+                                         cc.scaleTo(F.barT, 1, 1).easing(cc.easeOut(2))));
+            }
         }
-        this._label(m.prog + '/' + m.target, barX + barW + 8, barY + barH / 2, 12,
-                    _stkC(STK_UI.ink2), 0);
+        var cnt = STKAssets.txt(Math.min(m.prog, m.target) + '/' + m.target, 19, STK_INK);
+        cnt.setAnchorPoint(cc.p(0, 0.5));
+        cnt.setPosition(x + 22 + barW + 11, barY);
+        row.addChild(cnt, 2);
+        if (this._fx) stkCount(this._counts, cnt, Math.min(m.prog, m.target), arrive, F.barT, '', '/' + m.target);
 
+        var bx = x + RW - 68, by = y - RH / 2;
         if (m.claimed) {
-            this._icon('check', bx + bw / 2 - 22, by + bh / 2, 16, _stkC(STK_UI.green));
-            this._label('DONE', bx + bw / 2 + 8, by + bh / 2, 12, _stkC(STK_UI.ink2));
+            // nút DONE gom một node tâm (bx, by): vừa nhận xong (_popClaim) thì nảy + bung hạt
+            var dn = new cc.Node();
+            dn.setPosition(bx, by);
+            row.addChild(dn, 2);
+            var bd = STKAssets.sp('b_done');
+            var ds = bd.getContentSize();
+            bd.setScale(112 / ds.width, 57 / ds.height);
+            dn.addChild(bd, 0);
+            // mockup: dấu tích xanh to (không vòng tròn) bên trái, chữ DONE nâu bên phải
+            var ok = STKAssets.spW('chk', 31);
+            ok.setPosition(-30, -1);
+            dn.addChild(ok, 1);
+            var dl = STKAssets.txt('DONE', 22, STK_INK);
+            dl.setPosition(18, 0);
+            dn.addChild(dl, 1);
+            if (this._popClaim === index) {
+                stkPopIn(dn, 0, 0.7, null, 1.12);
+                stkSparkBurst(row, bx, by, 6, 58, 22, 0.05, 5);
+            }
         } else if (done) {
-            this._button(bx, by, bw, bh, _stkC(STK_UI.green), 'CLAIM',
-                         cc.color(255, 255, 255), 'claim:' + index, 14);
+            // nút CLAIM gom một node tâm (bx, by) để mặt nút + chữ THỞ cùng nhau (nút chính của hàng); thỉnh thoảng
+            // một hạt lấp lánh ở góc nút
+            var cb = new cc.Node();
+            cb.setPosition(bx, by);
+            row.addChild(cb, 2);
+            var bc = STKAssets.sp('b_claim2');
+            var bs = bc.getContentSize();
+            bc.setScale(118 / bs.width, 62 / bs.height);
+            cb.addChild(bc, 0);
+            var cl = STKAssets.txt('CLAIM', 25, [255, 255, 255], 2, [40, 140, 60]);
+            cl.setPosition(0, 2);
+            cb.addChild(cl, 1);
+            this._hit.push({ x: bx - 62, y: by - 34, w: 124, h: 68, act: 'claim:' + index });
+            stkPulse(cb, this._fx ? delay + F.rowT : 0);
+            _stkTwinkles(row, [[bx + 46, by + 18, 18, (this._fx ? delay + F.rowT : 0) + 0.5 + index * 0.6, 2.2]], 4);
         } else {
-            this._icon('diamond', bx + bw / 2 - 22, by + bh / 2, 16, _stkC(STK_UI.gem));
-            this._label('+' + STKProfile.missionReward(m.type), bx + bw / 2 + 10,
-                        by + bh / 2, 14, _stkC(STK_UI.gem));
+            var pl = STKAssets.sp('pill');
+            var pz = pl.getContentSize();
+            pl.setScale(112 / pz.width, 56 / pz.height);
+            pl.setPosition(bx, by);
+            row.addChild(pl, 2);
+            var ch = STKAssets.makeIcon('cherry', 30);
+            ch.setPosition(bx - 30, by);
+            row.addChild(ch, 3);
+            var rw = STKAssets.txt('+' + STKProfile.missionReward(m.type), 25, STK_INK);
+            rw.setAnchorPoint(cc.p(0, 0.5));
+            rw.setPosition(bx - 12, by);
+            row.addChild(rw, 3);
         }
+
+        // cả hàng trượt từ phải vào đúng chỗ, so le theo thứ tự hàng
+        if (this._fx) stkSlideIn(row, delay, F.rowDx, 0, F.rowT);
     },
 
     /**
-     * KHỐI NỀN ĐỨNG SẴN — bản sao chính xác khối tầng 0 của bàn chơi.
-     *
-     * Ba con số dưới đây không được phép đoán, chúng phải khớp từng pixel với
-     * StackGameLayer, nếu không thì lúc vào chơi khối nhảy một cái và cả ý đồ
-     * "không thấy chuyển màn" sụp:
-     *
-     *   - topY  = stkTopY(H) — chính là this._topY của bàn chơi, tung độ màn
-     *     của MẶT TRÊN tầng 0. Gọi CHUNG một hàm ở StackDefs chứ không gõ lại
-     *     round(H * 0.44) ở đây: hai chỗ gõ tay là hai chỗ phải nhớ sửa cùng
-     *     lúc, mà cái giá của việc quên là khối nhảy ngay lúc vào ván.
-     *   - nửa cạnh 1,5 đơn vị (STK_BASE / 2), chiếu qua STK_ISO_X/Y.
-     *   - thân kéo xuống H + 400 px, đúng cái bệ mà _reset dựng để tháp không
-     *     trông như treo lơ lửng.
-     *
-     * Màu lấy từ _palette(), tức bảng màu của ván sắp tới — cũng là màu mà
-     * StackGameLayer gán cho this._tower[0].col. Ba mặt nhân độ sáng 1 / 0,72 /
-     * 0,50 y hệt _drawBlock.
-     *
-     * drawPoly chứ KHÔNG drawSolidPoly: JSB không có drawSolidPoly, gọi vào là
-     * ném lỗi im lặng trong bản release.
+     * Thanh tab dưới đáy (cao ~92): nền 'nav' kéo đủ bề ngang màn, icon ~46 tâm
+     * cách đáy 61,5, chữ cỡ 19 cách đáy 27, vạch hồng 73 x 14 cách đáy 12,7 dưới tab đang mở.
+     * DAILY chỉ có mặt khi còn thưởng chưa nhận; ba tab còn lại thì chia đều bề ngang.
      */
-    _baseCube: function () {
-        var W = this._W, H = this._H;
-        var topY = stkTopY(H);
-        var id = STKProfile.selected();
-        var row = stkStartRow(id);
-
-        /*
-         * CỘT KHỞI TẠO LÀ MỘT CHỒNG GẠCH ĐỔI MÀU, không phải một trụ một sắc
-         * (#270).
-         *
-         * StackGameLayer._reset dựng bệ theo đúng công thức này (cùng `row`,
-         * cùng `stkColorStep`, cùng số tầng), nên chạm để vào chơi thì từng viên
-         * gạch của cột đứng nguyên màu cũ. Hai bên lệch một nấc thôi là cả cột
-         * đổi sắc trong một khung — lộ ngay cú chuyển màn mà cả file này sinh ra
-         * để giấu đi.
-         */
-        // Hoa văn của skin đang mặc, để cột nền của sảnh trông đúng chất liệu
-        // mà người chơi vừa mua. Bốc một lần rồi đưa xuống _cube.
-        this._pat = stkSkinPattern(id);
-
-        var deep = Math.ceil(topY / STK_LEVEL_H) + 2;
-        var pre = stkColorInit(id, row), cols = [stkColorOf(pre).block];
-        for (var i = 0; i < deep; i++) {
-            stkColorStep(pre);
-            cols.push(stkColorOf(pre).block);
-        }
-
-        // Vẽ từ TẦNG SÂU NHẤT lên: mặt bên tầng trên phải đè mặt trên tầng dưới,
-        // mà DrawNode vẽ theo thứ tự nạp.
-        for (var L = deep; L >= 0; L--) {
-            this._cube(W / 2, topY - L * STK_LEVEL_H, cols[L],
-                       (L === deep) ? (STK_LEVEL_H + 400) : STK_LEVEL_H);
-        }
-    },
-
-    /** Một viên gạch nền: mặt trên tâm ở (cx, cy), thân cao `h` px. */
-    _cube: function (cx, cy, col, h) {
-        var hx = STK_BASE / 2, hz = STK_BASE / 2;
-        var A = cc.p(cx + (-hx + hz) * STK_ISO_X, cy + (-hx - hz) * STK_ISO_Y);
-        var B = cc.p(cx + ( hx + hz) * STK_ISO_X, cy + ( hx - hz) * STK_ISO_Y);
-        var C = cc.p(cx + ( hx - hz) * STK_ISO_X, cy + ( hx + hz) * STK_ISO_Y);
-        var D = cc.p(cx + (-hx - hz) * STK_ISO_X, cy + (-hx + hz) * STK_ISO_Y);
-
-        var top   = cc.color(col[0], col[1], col[2]);
-        var right = cc.color(Math.round(col[0] * 0.72), Math.round(col[1] * 0.72),
-                             Math.round(col[2] * 0.72));
-        var left  = cc.color(Math.round(col[0] * 0.50), Math.round(col[1] * 0.50),
-                             Math.round(col[2] * 0.50));
-        var none  = cc.color(0, 0, 0, 0);
-
-        this._dn.drawPoly([A, B, cc.p(B.x, B.y - h), cc.p(A.x, A.y - h)], right, 0, none);
-        this._dn.drawPoly([D, A, cc.p(A.x, A.y - h), cc.p(D.x, D.y - h)], left, 0, none);
-        this._dn.drawPoly([A, B, C, D], top, 0, none);
-
-        // Cùng hoa văn với ván chơi — xem StackGameLayer._drawBlock.
-        STKAssets.drawSkinPattern(this._dn, A, B, C, D, h, col, this._pat);
-    },
-
-    /**
-     * Thanh tab dưới đáy — chép bố cục bản gốc (SHOP / SKINS / HOME / MISSIONS
-     * / RANKINGS), giữ lại đúng những tab dẫn tới một màn hình CÓ THẬT.
-     *
-     * DAILY chỉ có mặt khi còn phần thưởng chưa nhận. Nhận rồi thì tab biến,
-     * ba tab còn lại giãn ra chia đều bề ngang — đó là yêu cầu "daily rồi thì
-     * ko hiện ở home nữa", và nó cũng đúng: một cái nút mà bấm vào chỉ để đọc
-     * "mai quay lại" thì không đáng chiếm một phần tư đáy màn.
-     */
-    _navBar: function (h) {
+    _navBar: function () {
         var W = this._W;
-        this._card(-12, -12, W + 24, h + 12, STK_UI.card);
+        var bar = STKAssets.sp('nav');
+        var bs = bar.getContentSize();
+        bar.setScale(W / bs.width, 92 / bs.height);
+        bar.setAnchorPoint(cc.p(0.5, 0));
+        bar.setPosition(W / 2, 0);
+        this._nav.addChild(bar, 0);
 
-        // `page` là trang mà tab dẫn tới; tab nào TRÙNG _page thì tô sáng. Bản
-        // trước ghim cứng HOME là tab sáng vì hai tab kia chỉ mở popup — nay
-        // chúng là trang thật nên dấu sáng phải đi theo trang đang mở.
-        //
-        // DAILY không có `page`: nó vẫn là popup, nhận xong quay lại đúng trang
-        // đang đứng chứ không nhảy về HOME.
-        var tabs = [{ act: 'page:shop', page: 'shop', icon: 'store', label: 'SKINS' },
-                    { act: 'page:home', page: 'home', icon: 'home',  label: 'HOME'  },
-                    { act: 'page:missions', page: 'missions',
-                      icon: 'mission', label: 'MISSIONS' }];
+        var tabs = [{ act: 'page:shop', page: 'shop', icon: 'i_slice', on: 'i_slice', label: 'SKINS' },
+                    { act: 'page:home', page: 'home', icon: 'i_home', on: 'i_home_on', label: 'HOME' },
+                    { act: 'page:missions', page: 'missions', icon: 'i_clip', on: 'i_clip_on',
+                      label: 'MISSIONS' }];
         if (STKProfile.dailyStatus().canClaim) {
-            tabs.push({ act: 'daily', icon: 'star', label: 'DAILY', dot: true });
+            tabs.push({ act: 'daily', icon: 'i_gift', on: 'i_gift', label: 'DAILY', dot: true });
+        }
+        // Mở sảnh: cả thanh trồi từ dưới lên (_nav về đúng 0, 0) rồi icon bung so le. Đổi trang: chỉ icon tab vừa mở
+        // nảy + vạch hồng dài ra. Ô chạm theo chỗ CUỐI, bấm được ngay.
+        var F = STK_FX;
+        if (this._fxOpen) {
+            this._nav.stopAllActions();
+            this._nav.setPosition(0, -F.navRise);
+            this._nav.runAction(cc.moveTo(F.navT, cc.p(0, 0)).easing(cc.easeBackOut()));
         }
 
         var n = tabs.length, cw = W / n;
         for (var i = 0; i < n; i++) {
             var cx = cw * i + cw / 2, on = (tabs[i].page === this._page);
+            var ic = STKAssets.spH(on ? tabs[i].on : tabs[i].icon, on ? 48 : 45);
+            ic.setPosition(cx, 61.5);
+            this._nav.addChild(ic, 2);
+            var lb = STKAssets.txt(tabs[i].label, 19, on ? STK_PINK : STK_INK);
+            lb.setPosition(cx, 27);
+            this._nav.addChild(lb, 2);
+            var ul = null;
             if (on) {
-                this._dn.drawSolidRect(cc.p(cw * i + 14, h - 3),
-                                       cc.p(cw * i + cw - 14, h),
-                                       _stkC(STK_UI.green));
+                ul = STKAssets.spW('uline', 73);
+                ul.setPosition(cx, 12.7);
+                this._nav.addChild(ul, 1);
             }
-            this._icon(tabs[i].icon, cx, h / 2 + 8, 24,
-                       on ? _stkC(STK_UI.green) : _stkC(STK_UI.ink2));
-            this._label(tabs[i].label, cx, h / 2 - 16, 11,
-                        on ? _stkC(STK_UI.green) : _stkC(STK_UI.ink2));
-            // Chấm đỏ: có thứ đang chờ nhận. Cùng dấu hiệu với ảnh bản gốc.
+            if (this._fxOpen) {
+                stkPopIn(ic, F.navIcon + i * F.navStep);
+            } else if (this._fx && on) {
+                stkPopIn(ic, 0, 0.7, null, 1.14);
+                var uk = ul.getScale();
+                ul.setScale(uk * 0.2, uk);
+                ul.runAction(cc.scaleTo(F.ulT, uk, uk).easing(cc.easeOut(2)));
+            }
             if (tabs[i].dot) {
-                this._dn.drawDot(cc.p(cx + 15, h / 2 + 19), 5, cc.color(226, 72, 72));
+                var dot = STKAssets.spW('dot', 19.5);
+                dot.setPosition(cx + 23, 61.5 + 18.5);
+                this._nav.addChild(dot, 3);
+                // chấm đỏ đập nhịp; hộp quà thỉnh thoảng lắc (rotateTo tuyệt đối: lặp mãi không trôi góc)
+                stkPulse(dot, this._fxOpen ? 0.6 : 0, 1.25, 0.9);
+                (function (gift) {
+                    gift.runAction(cc.sequence(cc.delayTime(1.0), cc.callFunc(function () {
+                        gift.runAction(cc.repeatForever(cc.sequence(
+                            cc.rotateTo(0.07, -12), cc.rotateTo(0.08, 10), cc.rotateTo(0.08, -6),
+                            cc.rotateTo(0.07, 0), cc.delayTime(2.2))));
+                    })));
+                })(ic);
             }
-            if (tabs[i].act) {
-                this._hit.push({ x: cw * i, y: 0, w: cw, h: h, act: tabs[i].act });
-            }
+            this._hit.push({ x: cw * i, y: 0, w: cw, h: 100, act: tabs[i].act });
         }
     },
 
-    // ── helper vẽ ───────────────────────────────────────────────────
-
-    _card: function (x, y, w, h, colArr, radius) {
-        _stkCard(this._dn, x, y, w, h, colArr, radius);
-    },
-
-    _button: function (x, y, w, h, color, label, labelColor, act, size) {
-        _stkBtnShape(this._dn, x, y, w, h, color);
-        this._label(label, x + w / 2, y + h / 2, size || 16, labelColor);
-        this._hit.push({ x: x, y: y - 4, w: w, h: h + 4, act: act });
-    },
-    _label: function (str, x, y, size, color, anchorX) {
-        var t = new ccui.Text(str, STK_FONT, size);
-        t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
-        t.setPosition(x, y);
-        if (color) t.setColor(color);
-        this._txt.addChild(t);
-        return t;
-    },
-    /**
-     * `color` là bắt buộc ở chỗ nào icon nằm trên nền sáng.
-     *
-     * Bộ icon gốc của Stack vẽ MÀU TRẮNG (bản gốc dùng chúng trên nền tối). Đặt
-     * nguyên lên thẻ trắng của sảnh mới thì gần như tàng hình — thấy rõ nhất ở
-     * thanh dưới cùng. Tô lại bằng setColor, chạy thật trên JSB vì đây là
-     * cc.Sprite thường chứ không phải Scale9Sprite.
-     */
-    _icon: function (name, x, y, tw, color) {
-        try {
-            var sp = STKAssets.makeIcon(name, tw);
-            sp.setPosition(x, y);
-            if (color) sp.setColor(color);
-            this._icons.addChild(sp);
-        } catch (ex) { /* thiếu icon thì bỏ, không được vẽ thay bằng hình bịa */ }
-    },
     _loadInt: function (key) {
         try { var raw = cc.sys.localStorage.getItem(key); return raw ? (parseInt(raw, 10) || 0) : 0; }
         catch (ex) { return 0; }
-    },
-    _loadCareer: function () {
-        var c = { games: 0, blocks: 0, combo: 0 };
-        try {
-            var raw = cc.sys.localStorage.getItem(STK_CAREER_KEY);
-            if (raw) {
-                var o = JSON.parse(raw);
-                if (typeof o.games === 'number')  c.games = o.games;
-                if (typeof o.blocks === 'number') c.blocks = o.blocks;
-                if (typeof o.combo === 'number')  c.combo = o.combo;
-            }
-        } catch (ex) {}
-        return c;
     },
 
     _initTouch: function () {
@@ -960,18 +748,7 @@ var StackLobby = cc.Layer.extend({
         cc.eventManager.addListener(this._listener, this);
     },
 
-    /**
-     * Phím back cứng — đi qua ĐÚNG _onButton('back') chứ không tự viết lại luật.
-     *
-     * Nút BACK ở đây có hai nghĩa tuỳ trang (trang con thì lùi về home, ở home mới
-     * hỏi thoát game — xem _onButton). Chép lại luật ấy vào đây là hai đường rẽ
-     * cùng một việc, sửa một chỗ quên chỗ kia. Gọi thẳng _onButton là xong.
-     *
-     * Trước đây sảnh chỉ có listener CHẠM nên phím back rơi xuống listener
-     * fixed-priority rỗng của BaseUI và không làm gì cả.
-     *
-     * Thẻ điểm danh (StackDaily) là node CON nên nhận phím trước và tự nuốt.
-     */
+    /** Phím back cứng đi qua ĐÚNG _onButton('back') (trang con lùi về home, home mới hỏi thoát). */
     _initKeyBack: function () {
         var self = this;
         this._keyListener = cc.EventListener.create({
@@ -979,7 +756,8 @@ var StackLobby = cc.Layer.extend({
             onKeyReleased: function (code) {
                 if (code !== cc.KEY.back && code !== cc.KEY.backspace &&
                     code !== cc.KEY.escape) return;
-                if (cc.director.isPaused()) return;   // popup thoát đang mở
+                if (self._stkPop) { self._stkPop.close(); return; }   // LEAVE GAME? / CHEAT đang mở: back = đóng
+                if (cc.director.isPaused()) return;
                 self._onButton('back');
             }
         });
@@ -987,49 +765,41 @@ var StackLobby = cc.Layer.extend({
     },
 
     _onButton: function (act) {
+        if (!this._ready) return;
         if (act === 'play') { this._scene.startGame(); return; }
         if (act === 'daily') { this._openDaily(); return; }
 
-        // BACK ở trang con là LÙI VỀ HOME, chỉ ở HOME nó mới hỏi thoát game.
-        // Cùng luật với mũi tên back của sảnh 7x7: một trang không có đường ra
-        // nào khác thì mũi tên phải là đường ra ấy — mà ở đây thanh tab cũng ra
-        // được, nên đây thuần là cho thuận tay.
         if (act === 'back') {
-            if (this._page !== 'home') { this._page = 'home'; this._buildUI(); return; }
-            _showExitPopup(this);
+            if (this._page !== 'home') { this._page = 'home'; this._buildUI('page'); return; }
+            stkLeavePopup(this);
             return;
         }
+        if (act === 'cheat') { stkCheatPanel(this); return; }
 
         if (act.indexOf('page:') === 0) {
             var p = act.slice(5);
             if (p === this._page) return;
             this._page = p;
-            this._buildUI();
+            this._buildUI('page');
             return;
         }
 
-        // Mua/chọn skin ngay trong trang. Đổi skin là đổi luôn dải nền sảnh, vì
-        // nền phải là dải màu của ván SẮP chơi (xem _paintBg).
+        // Chọn skin đã có ngay trong trang; skin chưa có thì HỎI MUA (đủ anh đào) hoặc BÁO THIẾU (anh 05/11) — mua
+        // nhầm 50000 anh đào bằng một cú chạm là mất trắng. Đổi skin là đổi luôn cột bánh nền (vị của ván SẮP chơi).
         if (act.indexOf('pick:') === 0) {
-            var id = act.slice(5);
-            if (STKProfile.owns(id)) {
-                STKProfile.selectSkin(id);
-            } else if (STKProfile.buySkin(id)) {
-                STKProfile.selectSkin(id);
-                STKProfile.missionProgress('buy', 1, 'add');
-                Analytics.logEvent('stk_buy_skin', 'count');
-                StackSoundEngine.playBest();
-            } else {
-                StackSoundEngine.playCut();   // không đủ coin: một tiếng cụp
+            var id = act.slice(5), self = this;
+            if (!STKProfile.owns(id)) {
+                stkBuyPopup(this, STKProfile.skinDef(id), function () { self._buySkin(id); });
+                return;
             }
-            this._paintBg();
+            STKProfile.selectSkin(id);
+            this._rebuildBase();
+            this._popSkin = id;          // ô vừa chọn nảy + bung hạt (_skinCell)
             this._buildUI();
             return;
         }
 
-        // Nhận nhiệm vụ: xu bay từ chính nút CLAIM về ví thật ở góc phải trên.
-        // Toạ độ nút lấy từ ô chạm vừa trúng chứ không đoán — _hit còn nguyên vì
-        // _payout mới là chỗ dựng lại giao diện.
+        // Nhận nhiệm vụ: anh đào bay từ chính nút CLAIM về ví ở góc phải trên.
         if (act.indexOf('claim:') === 0) {
             var idx = parseInt(act.slice(6), 10);
             var from = this._hitOf(act);
@@ -1037,6 +807,7 @@ var StackLobby = cc.Layer.extend({
             if (got > 0) {
                 Analytics.logEvent('stk_mission_claim', 'count');
                 StackSoundEngine.playBest();
+                this._popClaim = idx;    // nút DONE vừa đổi nảy + bung hạt (_missionRow)
                 this._payout(got, from.x, from.y);
             } else {
                 this._buildUI();
@@ -1045,7 +816,22 @@ var StackLobby = cc.Layer.extend({
         }
     },
 
-    /** Tâm của ô chạm mang đúng act này. Dùng làm điểm xuất phát cho đàn xu. */
+    /** BUY ở popup hỏi mua: trừ anh đào, dùng luôn skin mới, ví chạy số xuống. */
+    _buySkin: function (id) {
+        if (!STKProfile.buySkin(id)) { this._buildUI(); return; }
+        STKProfile.selectSkin(id);
+        STKProfile.missionProgress('buy', 1, 'add');
+        Analytics.logEvent('stk_buy_skin', 'count');
+        StackSoundEngine.playBest();
+        this._rebuildBase();
+        this._rolling = true;
+        this._popSkin = id;
+        this._buildUI();
+        this._rolling = false;
+        if (this._wallet) this._wallet.stkRollTo(STKProfile.coins());
+    },
+
+    /** Tâm của ô chạm mang đúng act này. Dùng làm điểm xuất phát cho đàn anh đào. */
     _hitOf: function (act) {
         for (var i = 0; i < this._hit.length; i++) {
             var b = this._hit[i];
@@ -1056,21 +842,15 @@ var StackLobby = cc.Layer.extend({
 
     _openDaily: function () {
         var self = this;
-        this.addChild(new StackDaily(function (got) {
-            if (got > 0) self._payout(got, self._W / 2, self._H / 2);
+        this.addChild(new StackDaily(function (got, fx, fy) {
+            if (got > 0) self._payout(got, fx || self._W / 2, fy || self._H / 2);
             else self._buildUI();
         }), 200);
     },
 
     /**
-     * Nhận thưởng: coin bay từ chỗ vừa bấm về ví, số trong ví chạy dần lên.
-     *
-     * Cùng cách với Galaxy Wing và Block Blast, và vì đúng một lý do anh đã nói
-     * ở cả hai game kia: bấm CLAIM mà số chỉ nhảy một cái thì người chơi không
-     * biết mình vừa được gì. Phải THẤY nó bay đi đâu.
-     *
-     * _rolling bật lên trước khi dựng lại giao diện để nhãn ví giữ nguyên số
-     * CŨ — số mới chỉ chạy tới khi đồng xu đầu tiên chạm ví.
+     * Nhận thưởng: anh đào bay từ chỗ vừa bấm về ví, số trong ví chạy dần lên khi quả ĐẦU TIÊN chạm ví.
+     * _rolling bật lên trước khi dựng lại giao diện để nhãn ví giữ nguyên số CŨ.
      */
     _payout: function (amount, fromX, fromY) {
         this._rolling = true;
@@ -1078,24 +858,18 @@ var StackLobby = cc.Layer.extend({
         this._rolling = false;
         if (!this._wallet) return;
 
-        // Ghi đích rồi mới thả xu. Số chỉ bắt đầu chạy ở _coinLand, tức là lúc
-        // đồng đầu tiên chạm ví — gọi stkRollTo ngay tại đây thì số chạy xong
-        // từ trước khi đàn xu bay tới, đúng cái lỗi anh bắt ở Galaxy Wing.
         this._rollPending = STKProfile.coins();
 
         var self = this, t = this._wallet.stkTarget();
         var flew = _stkFlyCoins(this._fly, fromX, fromY,
                                 Math.max(4, Math.min(10, Math.round(amount / 12))),
                                 t.x, t.y, function () { self._coinLand(); });
-        // Không dựng nổi con xu nào (thiếu ảnh) thì vẫn phải cập nhật ví, chứ
-        // không để người chơi nhận thưởng xong mà số đứng yên.
         if (!flew) {
             this._wallet.stkRollTo(this._rollPending);
             this._rollPending = null;
         }
     },
 
-    /** Một đồng chạm ví: ví loé + giật + số bắt đầu chạy, kèm tiếng leng keng. */
     _coinLand: function () {
         StackSoundEngine.playCoin();
         if (this._rollPending !== null && this._rollPending !== undefined) {
@@ -1106,31 +880,27 @@ var StackLobby = cc.Layer.extend({
     },
 
     update: function (dt) {
+        this._age += dt;
         if (this._wallet) this._wallet.stkTick(dt);
+        stkTickCounts(this._counts, dt);
     },
 
     /**
-     * BANNER Ở SẢNH.
-     *
-     * Sảnh phải gắn banner chứ không chỉ ván chơi, dù chỗ đặt quảng cáo không
-     * đổi: cái sảnh CẦN là tin báo CHIỀU CAO. Quảng cáo về sau khi mở màn 1-3
-     * giây, mà lúc đó sảnh đã vẽ xong nút BACK và thẻ ví ở mép trên rồi — không
-     * có listener thì hai thứ ấy nằm im dưới dải quảng cáo cho tới khi có ai bấm
-     * một nút khác làm sảnh dựng lại.
-     *
-     * Thẻ ví phải VỨT ĐI dựng lại chứ không dời chỗ: homeX/homeY của nó là biến
-     * đóng trong _stkWalletChip, và đàn xu bay còn lấy homeY làm đích qua
-     * stkTarget. Dời bằng setPosition thì thẻ đi một đằng còn xu bay về một nẻo.
+     * BANNER Ở SẢNH: sảnh cần tin báo CHIỀU CAO (quảng cáo về sau khi mở màn 1-3 giây). Thẻ ví phải VỨT ĐI
+     * dựng lại chứ không dời chỗ — homeX/homeY của nó nằm trong closure.
      */
     onEnter: function () {
         this._super();
+        StackSoundEngine.music(0.38);
         var self = this;
         CasualAds.attachBanner(this, 'StackLobby', function (h) {
             if (self._lobbyBannerH === h) return;
             self._lobbyBannerH = h;
             if (!self._ready) return;
             if (self._wallet) { self._wallet.removeFromParent(); self._wallet = null; }
-            self._buildUI();
+            // banner về khi hoạt cảnh vào còn chạy (cùng khung lúc mở, hoặc < 0,9 s) thì chạy lại từ đầu cho trọn;
+            // về muộn hơn thì dựng lại đứng yên
+            self._buildUI(self._fxLive());
         });
     },
 
@@ -1142,238 +912,14 @@ var StackLobby = cc.Layer.extend({
 
 
 /**
- * Popup NHIỆM VỤ NGÀY.
+ * POPUP ĐIỂM DANH — thẻ 418 x 362 giữa vùng không bị banner che, nơ "DAILY CHECK-IN" vắt ngang mép trên,
+ * nút X góc phải. Lưới 4 + 3 ô 96 x 111 (ô DAY 7 rộng gấp đôi, có bánh kem), nút CLAIM 299 x 74 cách đỉnh
+ * thẻ 320. Còn quảng cáo thưởng thì tách hai nút: CLAIM (xanh) và x2 (hồng, icon video).
  *
- * Ba dòng này trước nằm giữa sảnh và chiếm gần một phần ba chiều cao màn. Home
- * tối giản không còn chỗ cho chúng, nhưng BỎ HẲN thì mất luôn đường kiếm coin
- * ngoài chơi game — nên chúng chuyển nguyên vẹn vào đây, mở từ tab MISSIONS.
- *
- * ── XU BAY NGAY LÚC BẤM CLAIM (#310) ────────────────────────────────
- *
- * Bản trước dồn số coin đã nhận lại rồi trả về cho sảnh lúc ĐÓNG popup, và sảnh
- * mới cho xu bay — từ giữa màn về ví. Lý do khi ấy: cái ví nằm trên sảnh, mà
- * popup thì phủ kín màn bằng lớp mờ đen, cho xu bay tới một con số bị che thì
- * người chơi chẳng thấy gì. Nhưng hệ quả là bấm CLAIM xong KHÔNG có gì xảy ra
- * cả — phần thưởng chỉ hiện ra sau một cú bấm CLOSE nữa, ở một chỗ khác, và
- * người chơi không nối được hai việc ấy với nhau.
- *
- * Nay popup tự dựng MỘT THẺ VÍ RIÊNG (_stkWalletChip) nổi trên lớp mờ, ở đúng
- * toạ độ thẻ ví của sảnh. Bấm CLAIM là xu bay từ chính cái nút vừa bấm lên thẻ
- * ví ấy, ví loé sáng, giật mình, rồi số mới chạy dần — tất cả trong popup, thấy
- * ngay. Lúc đóng chỉ còn việc bảo sảnh dựng lại giao diện; không bay lần hai.
+ * Hoạt cảnh (anh 05/11, STK_FX): lớp mờ hiện dần, KHỐI (khung + nơ + X + nút) bung cùng nhau, rồi 7 ô ngày nảy lên
+ * lần lượt; ô HÔM NAY sáng nhịp + vệt sáng quét + anh đào nảy, số thưởng chạy từ 0; nút chính (x2 nếu có, không thì
+ * CLAIM) thở. Đóng: khối rút + mờ rồi mới gỡ và trả thưởng (anh đào bay từ nút). KHÔNG cc.director.pause().
  */
-var StackMissions = cc.Layer.extend({
-
-    ctor: function (onDone) {
-        this._super();
-        var size = cc.winSize;
-        this._W = size.width;
-        this._H = size.height;
-        this._onDone = onDone || function () {};
-        this._got = 0;
-        this._hit = [];
-        this._dn = new cc.DrawNode();
-        this.addChild(this._dn, 1);
-        this._txt = new cc.Node();
-        this.addChild(this._txt, 2);
-        this._icons = new cc.Node();
-        this.addChild(this._icons, 3);
-
-        // Thẻ ví của popup + tầng xu bay, dựng MỘT lần và không nằm trong mấy
-        // node bị _build dọn: nhận thưởng là popup vẽ lại toàn bộ danh sách, mà
-        // lúc ấy đàn xu đang bay giữa trời.
-        this._wallet = _stkWalletChip(this._W, _stkTop(this._H), STKProfile.coins());
-        this.addChild(this._wallet, 5);
-        this._fly = new cc.Node();
-        this.addChild(this._fly, 6);
-        this._rollPending = null;
-
-        this._build();
-        this._initTouch();
-        this.scheduleUpdate();
-        return true;
-    },
-
-    update: function (dt) {
-        if (this._wallet) this._wallet.stkTick(dt);
-    },
-
-    _build: function () {
-        var W = this._W, H = this._H;
-        this._dn.clear();
-        this._txt.removeAllChildren();
-        this._icons.removeAllChildren();
-        this._hit = [];
-        this._dn.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(0, 0, 0, 170));
-
-        var ms = STKProfile.missions();
-        var PAD = 14, GAP = 10, rowH = 62;
-        var pw = Math.min(W - 24, 470);
-        var headH = 62, footH = 76;
-        var ph = headH + ms.length * rowH + (ms.length - 1) * GAP + footH;
-        // Căn giữa theo vùng KHÔNG bị banner che (lớp mờ ở trên vẫn phủ kín màn
-        // thật): bảng cao gần 500 px, căn giữa theo H thì mép trên của nó chui
-        // vào dải quảng cáo trên màn 4:3.
-        var px = Math.round((W - pw) / 2), py = Math.round((_stkTop(H) - ph) / 2);
-
-        _stkCard(this._dn, px, py, pw, ph, [252, 255, 253, 252], 18);
-        this._label('DAILY MISSIONS', px + pw / 2, py + ph - 34, 23, _stkC(STK_UI.ink));
-
-        for (var i = 0; i < ms.length; i++) {
-            var y = py + ph - headH - (i + 1) * rowH - i * GAP;
-            this._row(ms[i], i, px + PAD, y, pw - PAD * 2, rowH);
-        }
-
-        var bw = 200, bh = 46;
-        this._btn(px + (pw - bw) / 2, py + 18, bw, bh, _stkC(STK_UI.blue), 'CLOSE', 'close');
-    },
-
-    /**
-     * Một dòng nhiệm vụ: nhãn ở tầng trên, thanh tiến độ ở tầng dưới, nút nhận
-     * bên phải — ba vùng không đè nhau vì mỗi vùng có phần chiều ngang riêng.
-     * Thanh tiến độ vẽ bằng DrawNode chứ không phải Scale9Sprite kéo giãn: đỡ
-     * một file ảnh trong gói CDN và né hẳn cái bẫy setOpacity trên Scale9Sprite.
-     */
-    _row: function (m, index, x, y, w, h) {
-        var done = m.prog >= m.target;
-        _stkCard(this._dn, x, y, w, h,
-                 m.claimed ? STK_UI.cardDim : (done ? STK_UI.cardOk : STK_UI.card), 12);
-
-        var bw = 100, bh = Math.min(36, h - 12);
-        var bx = x + w - bw - 10, by = y + (h - bh) / 2;
-        var padL = 13;
-        var barX = x + padL, barH = 9, barY = y + 13;
-        var barW = (bx - 12) - barX - 50;      // 50 px chừa cho "3/5"
-
-        this._label(m.label, x + padL, y + h - 16, 13,
-                    m.claimed ? _stkC(STK_UI.ink2) : _stkC(STK_UI.ink), 0);
-
-        this._dn.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW, barY + barH),
-                               _stkC(STK_UI.track));
-        var f = m.target > 0 ? Math.min(1, m.prog / m.target) : 0;
-        if (f > 0) {
-            this._dn.drawSolidRect(cc.p(barX, barY), cc.p(barX + barW * f, barY + barH),
-                                   done ? _stkC(STK_UI.green) : _stkC(STK_UI.blue));
-        }
-        this._label(m.prog + '/' + m.target, barX + barW + 8, barY + barH / 2, 12,
-                    _stkC(STK_UI.ink2), 0);
-
-        if (m.claimed) {
-            this._icon('check', bx + bw / 2 - 22, by + bh / 2, 16, _stkC(STK_UI.green));
-            this._label('DONE', bx + bw / 2 + 8, by + bh / 2, 12, _stkC(STK_UI.ink2));
-        } else if (done) {
-            this._btn(bx, by, bw, bh, _stkC(STK_UI.green), 'CLAIM', 'claim:' + index, 14);
-        } else {
-            this._icon('diamond', bx + bw / 2 - 22, by + bh / 2, 16, _stkC(STK_UI.gem));
-            this._label('+' + STKProfile.missionReward(m.type), bx + bw / 2 + 10,
-                        by + bh / 2, 14, _stkC(STK_UI.gem));
-        }
-    },
-
-    _label: function (str, x, y, size, color, anchorX) {
-        var t = new ccui.Text(str, STK_FONT, size);
-        t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
-        t.setPosition(x, y);
-        if (color) t.setColor(color);
-        this._txt.addChild(t);
-        return t;
-    },
-    _icon: function (name, x, y, tw, color) {
-        try {
-            var sp = STKAssets.makeIcon(name, tw);
-            sp.setPosition(x, y);
-            if (color) sp.setColor(color);
-            this._icons.addChild(sp);
-        } catch (ex) {}
-    },
-    _btn: function (x, y, w, h, color, label, act, size) {
-        _stkBtnShape(this._dn, x, y, w, h, color);
-        this._label(label, x + w / 2, y + h / 2, size || 17, cc.color(255, 255, 255));
-        this._hit.push({ x: x, y: y - 4, w: w, h: h + 4, act: act });
-    },
-
-    _initTouch: function () {
-        var self = this;
-        this._listener = cc.EventListener.create({
-            event: cc.EventListener.TOUCH_ONE_BY_ONE,
-            swallowTouches: true,
-            onTouchBegan: function (touch, event) {
-                // Cùng lý do với StackDaily và StackShop: popup gỡ listener của
-                // chính nó giữa lúc listener đang chạy, không chặn cứng là cú
-                // bấm xuyên xuống trúng vùng "chạm đâu cũng chơi" của sảnh.
-                if (event && event.stopPropagation) event.stopPropagation();
-                var loc = touch.getLocation();
-                for (var i = 0; i < self._hit.length; i++) {
-                    var b = self._hit[i];
-                    if (loc.x >= b.x && loc.x <= b.x + b.w &&
-                        loc.y >= b.y && loc.y <= b.y + b.h) {
-                        // Truyền cả VÙNG CHẠM, không chỉ mã lệnh: đàn xu phải
-                        // bay ra từ đúng cái nút vừa bấm (#310), mà chỗ đứng
-                        // của nút chỉ có ở đây.
-                        self._onButton(b.act, b);
-                        return true;
-                    }
-                }
-                return true;
-            }
-        });
-        cc.eventManager.addListener(this._listener, this);
-    },
-
-    _onButton: function (act, hit) {
-        if (act === 'close') {
-            if (this._listener) { cc.eventManager.removeListener(this._listener); this._listener = null; }
-            this.removeFromParent();
-            this._onDone(this._got);
-            return;
-        }
-        if (act.indexOf('claim:') === 0) {
-            var got = STKProfile.claimMission(parseInt(act.slice(6), 10));
-            var fx = hit ? hit.x + hit.w / 2 : this._W / 2;
-            var fy = hit ? hit.y + hit.h / 2 : this._H / 2;
-            // Vẽ lại danh sách TRƯỚC rồi mới thả xu: _build dọn _dn/_txt/_icons,
-            // còn đàn xu nằm trong _fly nên không bị dọn — làm ngược thứ tự cũng
-            // được, nhưng thế này thì dòng nhiệm vụ đã chuyển sang DONE ngay lúc
-            // đồng xu đầu tiên rời khỏi nút.
-            this._build();
-            if (got > 0) {
-                this._got += got;
-                Analytics.logEvent('stk_mission_claim', 'count');
-                this._payout(got, fx, fy);
-            }
-        }
-    },
-
-    /**
-     * Xu bay từ nút CLAIM lên thẻ ví của popup. Số trong ví CHỈ chạy khi đồng
-     * đầu tiên chạm tới — ghi số đích vào _rollPending rồi chờ, chứ gọi stkRollTo
-     * ngay đây là số chạy xong trước cả khi xu bay tới (lỗi đã bắt ở Galaxy Wing).
-     */
-    _payout: function (amount, fromX, fromY) {
-        var self = this;
-        this._rollPending = STKProfile.coins();
-        var t = this._wallet.stkTarget();
-        var flew = _stkFlyCoins(this._fly, fromX, fromY,
-                                Math.max(4, Math.min(10, Math.round(amount / 12))),
-                                t.x, t.y, function () { self._coinLand(); });
-        if (!flew) {
-            this._wallet.stkRollTo(this._rollPending);
-            this._rollPending = null;
-        }
-    },
-
-    _coinLand: function () {
-        StackSoundEngine.playCoin();
-        if (this._rollPending !== null && this._rollPending !== undefined) {
-            this._wallet.stkRollTo(this._rollPending);
-            this._rollPending = null;
-        }
-        this._wallet.stkLand();
-    }
-});
-
-
-/** Popup điểm danh Stack Tower — cùng khuôn với BlockBlastDaily. */
 var StackDaily = cc.Layer.extend({
 
     ctor: function (onDone) {
@@ -1384,148 +930,220 @@ var StackDaily = cc.Layer.extend({
         this._onDone = onDone || function () {};
         this._hit = [];
         this._claimed = false;
-        this._dn = new cc.DrawNode();
-        this.addChild(this._dn, 1);
-        this._txt = new cc.Node();
-        this.addChild(this._txt, 2);
-        this._icons = new cc.Node();
-        this.addChild(this._icons, 3);
+        this._counts = [];
+        this._root = new cc.Node();
+        this.addChild(this._root, 1);
         this._build();
         this._initTouch();
+        this.scheduleUpdate();
         return true;
     },
 
-    /**
-     * Lưới 4 + 3 chứ không phải bảy ô một hàng.
-     *
-     * Bảy ô trên bề ngang 460 px thì mỗi ô còn 55 px — anh kêu đúng chỗ này,
-     * "các slot bé quá". Xuống hai hàng thì ô rộng 101 px, đủ chỗ cho một đồng
-     * xu 30 px và con số đọc được từ xa. Hàng dưới ba ô căn giữa: bảy không
-     * chia hết cho bốn, đẩy ba ô còn lại về trái trông như bị hụt.
-     */
+    update: function (dt) {
+        stkTickCounts(this._counts, dt);
+    },
+
     _build: function () {
-        var W = this._W, H = this._H;
-        this._dn.clear();
-        this._txt.removeAllChildren();
-        this._icons.removeAllChildren();
+        var W = this._W, H = this._H, F = STK_FX;
+        this._root.removeAllChildren();
         this._hit = [];
-        this._dn.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(0, 0, 0, 170));
+        this._counts = [];
+
+        var dim = STKAssets.makeQuad(W, H);
+        dim.setAnchorPoint(cc.p(0, 0));
+        dim.setColor(cc.color(40, 10, 30));
+        dim.setOpacity(150);
+        this._root.addChild(dim, 0);
+        this._dim = dim;
 
         var st = STKProfile.dailyStatus();
         var rewards = STKProfile.dailyRewards();
 
-        var PAD = 14, GAP = 10, COLS = 4;
-        var pw = Math.min(W - 24, 462);
-        var cellW = Math.floor((pw - PAD * 2 - GAP * (COLS - 1)) / COLS), cellH = 86;
-        var headH = 84, footH = 96;
-        var ph = headH + cellH * 2 + GAP + footH;
-        // Căn giữa theo vùng không bị banner che — xem chú thích cùng loại ở
-        // StackMissions._build.
-        var px = Math.round((W - pw) / 2), py = Math.round((_stkTop(H) - ph) / 2);
+        var PW = 418, PH = 362;
+        var cy = Math.round(_stkTop(H) / 2), pt = cy + PH / 2, cx = W / 2;
 
-        _stkCard(this._dn, px, py, pw, ph, [252, 255, 253, 252], 18);
+        // KHỐI popup: node ở TÂM khung (cx, cy) để bung quanh tâm; `body` lùi về gốc màn nên mọi con giữ đúng toạ độ
+        // màn của bản cũ (hình cuối y hệt). Khung, nơ, nút X và nút nhận là con của khối — bung CÙNG nhau.
+        var box = new cc.Node();
+        box.setPosition(cx, cy);
+        this._root.addChild(box, 1);
+        var body = new cc.Node();
+        body.setPosition(-cx, -cy);
+        box.addChild(body, 0);
+        this._box = box;
+        this._body = body;
 
-        this._label('DAILY CHECK-IN', px + pw / 2, py + ph - 32, 24, _stkC(STK_UI.ink));
-        this._label('DAY ' + st.day + '   ·   STREAK ' + st.streak,
-                    px + pw / 2, py + ph - 60, 13, _stkC(STK_UI.ink2));
+        var pop = STKAssets.slice3V('pop', PW, PH);
+        pop.setPosition(cx, cy);
+        body.addChild(pop, 1);
 
+        var rib = STKAssets.spW('ribbon2', 300);
+        rib.setPosition(cx, pt + 15 - 18);
+        body.addChild(rib, 3);
+        var tt = STKAssets.txt('DAILY CHECK-IN', 28, [255, 255, 255], 2, [196, 40, 86]);
+        tt.setPosition(cx, pt + 15 - 12);
+        body.addChild(tt, 4);
+
+        var cl = STKAssets.spW('close', 42);
+        cl.setPosition(cx + PW / 2 - 23, pt - 24);
+        body.addChild(cl, 4);
+        this._hit.push({ x: cx + PW / 2 - 23 - 30, y: pt - 24 - 30, w: 60, h: 60, act: 'close' });
+
+        var TW = 96, TH = 111, GAP = 5;
+        var left = cx - (4 * TW + 3 * GAP) / 2;
         for (var i = 0; i < rewards.length; i++) {
-            var r = (i < COLS) ? 0 : 1, c = (i < COLS) ? i : i - COLS;
-            var n = (r === 0) ? COLS : rewards.length - COLS;
-            var rowW = n * cellW + (n - 1) * GAP;
-            var cxp = px + Math.round((pw - rowW) / 2) + c * (cellW + GAP);
-            var cy = py + ph - headH - (r + 1) * cellH - r * GAP;
-            this._cell(i + 1, rewards[i], cxp, cy, cellW, cellH, st);
+            var r = (i < 4) ? 0 : 1, c = (i < 4) ? i : i - 4;
+            var tx = left + c * (TW + GAP), ty = pt - 48 - r * (TH + 6);
+            var wide = (i === rewards.length - 1);
+            this._cell(i + 1, rewards[i], tx, ty, wide ? TW * 2 + GAP : TW, TH, st, wide, F.day0 + i * F.dayStep);
         }
 
-        // ── chân popup ──────────────────────────────────────────────
-        var bh = 54, by = py + 22;
+        var by = pt - 320, main = null;
         if (!st.canClaim) {
-            // Mở lại từ thanh dưới sau khi đã nhận: chỉ xem lịch, không có gì
-            // để bấm ngoài ĐÓNG. Vẫn để CLAIM xám thì người chơi bấm hụt.
-            this._label('COME BACK TOMORROW FOR DAY ' + Math.min(7, st.day + 1),
-                        px + pw / 2, by + bh + 22, 13, _stkC(STK_UI.ink2));
-            this._btn(px + (pw - 200) / 2, by, 200, bh, _stkC(STK_UI.blue), 'CLOSE', 'close');
-            return;
-        }
-
-        var reward = st.reward;
-        if (MyGameAds.getInstance().isRewardedForRewardReady()) {
-            var bw = Math.floor((pw - PAD * 2 - 12) / 2);
-            this._btn(px + PAD, by, bw, bh, _stkC(STK_UI.green),
-                      'CLAIM +' + reward, 'claim1');
-            this._btn(px + PAD + bw + 12, by, bw, bh, _stkC(STK_UI.hot),
-                      'x2  +' + (reward * 2), 'claim2', true);
+            this._btn('b_claim', cx, by, 299, 74, 'CLOSE', 'close', false);
+        } else if (MyGameAds.getInstance().isRewardedForRewardReady()) {
+            var reward = st.reward;
+            this._btn('b_green', cx - 99, by, 190, 72, 'CLAIM +' + reward, 'claim1', false);
+            main = this._btn('b_pink', cx + 99, by, 190, 72, 'x2  +' + (reward * 2), 'claim2', true);
         } else {
-            this._btn(px + (pw - 240) / 2, by, 240, bh, _stkC(STK_UI.green),
-                      'CLAIM +' + reward, 'claim1');
+            main = this._btn('b_claim', cx, by, 299, 74, 'CLAIM +' + st.reward, 'claim1', false, true);
         }
-    },
+        if (main) stkPulse(main, F.popMain);
 
-    /** Một ô ngày. Ngày hôm nay có viền xanh + chữ TODAY, ngày đã qua có dấu tích. */
-    _cell: function (day, reward, x, y, w, h, st) {
-        var passed = day < st.day || (day === st.day && !st.canClaim);
-        var today = (day === st.day) && st.canClaim;
-
-        _stkCard(this._dn, x, y, w, h,
-                 today ? STK_UI.cardOk : (passed ? [236, 242, 240, 255] : [246, 250, 249, 255]),
-                 12);
-        if (today) {
-            this._dn.drawPoly(_stkRoundPts(x, y, w, h, 12), cc.color(0, 0, 0, 0),
-                              3, _stkC(STK_UI.green));
-        }
-
-        this._label('DAY ' + day, x + w / 2, y + h - 16, 12,
-                    today ? _stkC(STK_UI.green) : _stkC(STK_UI.ink2));
-
-        if (passed) {
-            this._icon('check', x + w / 2, y + h / 2 - 4, 30);
-        } else {
-            this._icon('diamond', x + w / 2, y + h / 2 + 2, 30, _stkC(STK_UI.gem));
-            this._label('' + reward, x + w / 2, y + 15, 15, _stkC(STK_UI.gem));
-        }
-    },
-
-    _label: function (str, x, y, size, color) {
-        var t = new ccui.Text(str, STK_FONT, size);
-        t.setAnchorPoint(cc.p(0.5, 0.5));
-        t.setPosition(x, y);
-        if (color) t.setColor(color);
-        this._txt.addChild(t);
-        return t;
-    },
-    _icon: function (name, x, y, tw, color) {
-        try {
-            var sp = STKAssets.makeIcon(name, tw);
-            sp.setPosition(x, y);
-            if (color) sp.setColor(color);   // icon gốc màu trắng, nền đây sáng
-            this._icons.addChild(sp);
-        } catch (ex) {}
+        stkBoxIn(box, dim);
     },
 
     /**
-     * `withAd` gắn thêm icon cuộn phim vào TRƯỚC chữ.
-     *
-     * Anh nói "btn watch ads ko có icon như tôi muốn": chữ "AD x2" không đủ,
-     * người chơi phải nhìn ra ngay là bấm vào đây sẽ phải ngồi xem video. Cả
-     * cụm icon + chữ căn giữa quanh tâm nút, không phải chữ căn giữa rồi dán
-     * icon lệch sang trái.
+     * Một ô ngày, gốc ở góc TRÊN-TRÁI. Đã nhận = xám + dấu tích, hôm nay = ô hồng sáng. Cả ô gom MỘT node ở tâm ô (con
+     * lùi về gốc màn, toạ độ y hệt bản cũ) để nảy lên quanh tâm lúc `delay`.
      */
-    _btn: function (x, y, w, h, color, label, act, withAd) {
-        _stkBtnShape(this._dn, x, y, w, h, color);
-        this._hit.push({ x: x, y: y - 4, w: w, h: h + 4, act: act });
+    _cell: function (day, reward, x, y, w, h, st, wide, delay) {
+        var F = STK_FX, self = this;
+        var passed = day < st.day || (day === st.day && !st.canClaim);
+        var today = (day === st.day) && st.canClaim;
+        var g = new cc.Node();
+        g.setPosition(x + w / 2, y - h / 2);
+        this._body.addChild(g, 2);
+        var root = new cc.Node();
+        root.setPosition(-(x + w / 2), -(y - h / 2));
+        g.addChild(root, 0);
 
-        if (!withAd) {
-            this._label(label, x + w / 2, y + h / 2, 17, cc.color(255, 255, 255));
-            return;
+        var name = wide ? 't_wide' : (passed ? 't_got' : (today ? 't_now' : 't_day'));
+        var tile = STKAssets.sp(name);
+        var ts = tile.getContentSize();
+        tile.setScale(w / ts.width, h / ts.height);
+        tile.setPosition(x + w / 2, y - h / 2);
+        root.addChild(tile, 2);
+        if (wide && passed) tile.setColor(cc.color(200, 196, 196));
+
+        var ic, am;
+        if (wide) {
+            var cake = STKAssets.spFit('cake7', 92, 86);
+            cake.setPosition(x + 52, y - h / 2 - 4);
+            root.addChild(cake, 3);
+            var d7 = STKAssets.txt('DAY ' + day, 18, STK_INK);
+            d7.setPosition(x + w - 52, y - 18);
+            root.addChild(d7, 3);
+            ic = STKAssets.makeIcon('cherry', 44);
+            ic.setPosition(x + w - 52, y - 56);
+            root.addChild(ic, 3);
+            am = STKAssets.txt('' + reward, 22, STK_INK);
+            am.setPosition(x + w - 52, y - 92);
+            root.addChild(am, 3);
+        } else {
+            var dl = STKAssets.txt('DAY ' + day, 18, STK_INK);
+            dl.setPosition(x + w / 2, y - 18);
+            root.addChild(dl, 3);
+            ic = STKAssets.makeIcon('cherry', 44);
+            ic.setPosition(x + w / 2, y - 56);
+            root.addChild(ic, 3);
+            am = STKAssets.txt('' + reward, 22, STK_INK);
+            am.setPosition(x + w / 2, y - 92);
+            root.addChild(am, 3);
         }
-        var size = 17, iw = Math.round(size * 1.6), gap = 8;
-        var t = this._label(label, 0, y + h / 2, size, cc.color(255, 255, 255));
-        var total = iw + gap + t.getContentSize().width;
-        var left = x + w / 2 - total / 2;
+        if (passed) {
+            var ok = STKAssets.spW('ok', 24);
+            ok.setPosition(x + w / 2 + 28, y - 48);
+            root.addChild(ok, 4);
+        }
+
+        stkPopIn(g, delay, null, today ? function () { self._todayFx(root, name, tile, ic, x, y, w, h); } : null);
+        if (today) stkCount(this._counts, am, reward, delay, F.countT);
+    },
+
+    /**
+     * Ô HÔM NAY sống: bản sao ô hoà màu CỘNG sáng lên tắt xuống theo nhịp; một vệt sáng (quầng lglow ép thành dải dọc,
+     * nghiêng 14°, cao 0,86 ô nên không lòi khỏi ô) quét ngang rồi nghỉ; quả anh đào thỉnh thoảng nảy; hai hạt lấp lánh.
+     * Atlas không có mảnh "vệt sáng" riêng — lglow ép dải là mảnh có sẵn gần nhất (không vẽ bằng code).
+     */
+    _todayFx: function (root, name, tile, ic, x, y, w, h) {
+        var F = STK_FX, cy = y - h / 2;
+        var glow = STKAssets.sp(name);
+        glow.setScale(tile.getScaleX(), tile.getScaleY());
+        glow.setPosition(x + w / 2, cy);
+        glow.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        glow.setOpacity(0);
+        root.addChild(glow, 2);
+        glow.runAction(cc.repeatForever(cc.sequence(
+            cc.fadeTo(F.nowGlowT / 2, F.nowGlow).easing(cc.easeSineInOut()),
+            cc.fadeTo(F.nowGlowT / 2, 0).easing(cc.easeSineInOut()))));
+
+        var sh = STKAssets.sp('lglow'), ss = sh.getContentSize();
+        if (ss.width > 0 && ss.height > 0) sh.setScale(24 / ss.width, h * 0.86 / ss.height);
+        sh.setRotation(14);
+        sh.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        sh.setOpacity(0);
+        var x0 = x + 16, x1 = x + w - 16;
+        sh.setPosition(x0, cy);
+        root.addChild(sh, 2);
+        sh.runAction(cc.repeatForever(cc.sequence(
+            cc.callFunc(function () { sh.setPosition(x0, cy); }),
+            cc.spawn(cc.moveTo(F.sheenT, cc.p(x1, cy)).easing(cc.easeSineInOut()),
+                     cc.sequence(cc.fadeTo(F.sheenT * 0.3, 200), cc.delayTime(F.sheenT * 0.4),
+                                 cc.fadeTo(F.sheenT * 0.3, 0))),
+            cc.delayTime(F.sheenRest))));
+
+        if (ic) {
+            var ix = ic.getPositionX(), iy = ic.getPositionY();
+            ic.runAction(cc.repeatForever(cc.sequence(
+                cc.delayTime(0.9),
+                cc.moveTo(0.16, cc.p(ix, iy + 9)).easing(cc.easeOut(2)),
+                cc.moveTo(0.28, cc.p(ix, iy)).easing(cc.easeBounceOut()))));
+        }
+        _stkTwinkles(root, [[x + w - 18, y - 30, 18, 0.2, 1.6], [x + 18, y - 74, 14, 1.1, 1.9]], 5);
+    },
+
+    /**
+     * Nút ảnh `name` tâm (x, y) khổ w x h; `withAd` thêm icon video trước chữ, `withCherry` thêm anh đào. Mặt nút + icon
+     * + chữ gom MỘT node tâm nút (trả về) để thở cùng nhau.
+     */
+    _btn: function (name, x, y, w, h, label, act, withAd, withCherry) {
+        var g = new cc.Node();
+        g.setPosition(x, y);
+        this._body.addChild(g, 3);
+        var b = STKAssets.sp(name);
+        var bs = b.getContentSize();
+        b.setScale(w / bs.width, h / bs.height);
+        g.addChild(b, 0);
+        this._hit.push({ x: x - w / 2, y: y - h / 2, w: w, h: h, act: act });
+
+        var size = (w > 250) ? 33 : 24;
+        var outC = (name === 'b_pink') ? [196, 40, 86] : [40, 140, 60];
+        var t = STKAssets.txt(label, size, [255, 255, 255], 2, outC);
+        var tw = t.getContentSize().width;
+        if (!(tw > 0)) tw = Math.round(label.length * size * 0.6);
+        var iw = 0, icon = null;
+        if (withAd) { icon = STKAssets.spW('video', 34); iw = 34 + 8; }
+        else if (withCherry) { icon = STKAssets.makeIcon('cherry', 40); iw = 40 + 8; }
+        var l0 = -(iw + tw) / 2;
+        if (icon) {
+            icon.setPosition(l0 + (iw - 8) / 2, 2);
+            g.addChild(icon, 1);
+        }
         t.setAnchorPoint(cc.p(0, 0.5));
-        t.setPositionX(left + iw + gap);
-        this._icon('ad', left + iw / 2, y + h / 2, iw);
+        t.setPosition(l0 + iw, 3);
+        g.addChild(t, 1);
+        return g;
     },
 
     _initTouch: function () {
@@ -1534,57 +1152,55 @@ var StackDaily = cc.Layer.extend({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
             onTouchBegan: function (touch, event) {
-                // Chặn cứng thay vì trông vào swallowTouches: _finish() gỡ chính
-                // listener này ngay giữa lúc nó đang chạy, mà cocos chỉ nuốt chạm
-                // khi listener còn _isRegistered. Thiếu dòng này thì cú bấm CLAIM
-                // đóng popup xong còn bấm xuyên trúng nút của Sảnh nằm ngay dưới.
+                // Chặn cứng: _finish() gỡ chính listener này giữa lúc nó đang chạy, cocos chỉ nuốt chạm khi
+                // listener còn _isRegistered — thiếu dòng này là cú bấm xuyên xuống nút của sảnh.
                 if (event && event.stopPropagation) event.stopPropagation();
                 if (self._claimed) return true;
                 var loc = touch.getLocation();
                 for (var i = 0; i < self._hit.length; i++) {
                     var b = self._hit[i];
                     if (loc.x >= b.x && loc.x <= b.x + b.w &&
-                        loc.y >= b.y && loc.y <= b.y + b.h) { self._onButton(b.act); return true; }
+                        loc.y >= b.y && loc.y <= b.y + b.h) { self._onButton(b.act, b); return true; }
                 }
                 return true;
             }
         });
         cc.eventManager.addListener(this._listener, this);
 
-        // Phím back NUỐT luôn, giống chạm: thẻ điểm danh không có đường đóng nào
-        // ngoài CLAIM, nên back phải là không-làm-gì chứ không được rơi xuống sảnh.
+        // Phím back = nút X; nuốt sự kiện để không rơi xuống sảnh.
         this._keyListener = cc.EventListener.create({
             event: cc.EventListener.KEYBOARD,
             onKeyReleased: function (code, event) {
                 if (code !== cc.KEY.back && code !== cc.KEY.backspace &&
                     code !== cc.KEY.escape) return;
                 if (event && event.stopPropagation) event.stopPropagation();
+                if (!self._claimed) self._onButton('close');
             }
         });
         cc.eventManager.addListener(this._keyListener, this);
     },
 
-    _onButton: function (act) {
+    _onButton: function (act, hit) {
         var self = this;
+        var fx = hit ? hit.x + hit.w / 2 : this._W / 2, fy = hit ? hit.y + hit.h / 2 : this._H / 2;
         if (act === 'close') { this._finish(0); return; }
         if (act === 'claim1') {
             var got = STKProfile.claimDaily(false);
             Analytics.logEvent('stk_daily_claim', 'count');
-            this._finish(got);
+            this._finish(got, fx, fy);
             return;
         }
         this._claimed = true;
         var settled = false, rewarded = false;
-        // Thân hàm đi qua CasualAds.afterAd: _finish gỡ popup rồi cho xu bay về
-        // ví, mà chạy ngay trong callback đóng quảng cáo thì ngữ cảnh GL có thể
-        // chưa về. Xem chú thích dài ở CasualAds.afterAd (#535).
+        // Thân hàm đi qua CasualAds.afterAd: chạy ngay trong callback đóng quảng cáo thì ngữ cảnh GL có thể
+        // chưa về (#535).
         var settle = function () {
             if (settled) return; settled = true;
             CasualAds.afterAd(function () {
                 if (rewarded) {
                     var got2 = STKProfile.claimDaily(true);
                     Analytics.logEvent('stk_daily_claim_x2', 'count');
-                    self._finish(got2);
+                    self._finish(got2, fx, fy);
                 } else { self._claimed = false; }
             });
         };
@@ -1593,333 +1209,158 @@ var StackDaily = cc.Layer.extend({
         if (!shown) this._claimed = false;
     },
 
-    /** `got` là số coin vừa nhận — sảnh cần biết để cho xu bay về ví. */
-    _finish: function (got) {
+    /**
+     * `got` là số anh đào vừa nhận, (fx, fy) chỗ nút vừa bấm — sảnh cho anh đào bay từ đó về ví. Khối RÚT + mờ (0,12 s)
+     * rồi mới gỡ và gọi sảnh; listener chạm giữ tới lúc gỡ (_claimed đã bật: đang rút vẫn nuốt chạm, không lọt xuống
+     * "chạm đâu cũng chơi" của sảnh).
+     */
+    _finish: function (got, fx, fy) {
+        if (this._closing) return;
+        this._closing = true;
         this._claimed = true;
-        if (this._listener) { cc.eventManager.removeListener(this._listener); this._listener = null; }
-        this.removeFromParent();
-        this._onDone(got || 0);
-    }
-});
-
-
-/**
- * Cửa hàng skin — lưới 4 cột.
- *
- * Vì sao là popup chứ không phải một mục trong sảnh: mười ba skin xếp dọc cần
- * ~700 px, trong khi máy 4:3 chỉ có 667 px cho CẢ sảnh. Lưới 4 cột x 4 hàng
- * gói được 16 ô trong 4 x 112 = 448 px, cộng đầu và chân popup vẫn còn vừa
- * màn thấp nhất.
- *
- * Ô là ẢNH GỐC của cửa hàng bản gốc, không phải hình tự vẽ. Ô chưa mua thì
- * làm tối đi bằng setColor (sprite thường nên chạy thật trên JSB) và gắn icon
- * ổ khoá gốc.
- */
-var StackShop = cc.Layer.extend({
-
-    ctor: function (onDone) {
-        this._super();
-        var size = cc.winSize;
-        this._W = size.width;
-        this._H = size.height;
-        this._onDone = onDone || function () {};
-        this._hit = [];
-        this._dn = new cc.DrawNode();
-        this.addChild(this._dn, 1);
-        this._txt = new cc.Node();
-        this.addChild(this._txt, 2);
-        this._icons = new cc.Node();
-        this.addChild(this._icons, 3);
-        this._build();
-        this._initTouch();
-        return true;
-    },
-
-    _build: function () {
-        var W = this._W, H = this._H;
-        this._dn.clear();
-        this._txt.removeAllChildren();
-        this._icons.removeAllChildren();
-        this._hit = [];
-        this._dn.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(0, 0, 0, 170));
-
-        var COLS = 4, GAP = 8, PAD = 12;
-        var skins = STKProfile.SKINS;
-        var rows = Math.ceil(skins.length / COLS);
-
-        var pw = Math.min(W - 24, 476);
-        var cellW = Math.floor((pw - PAD * 2 - GAP * (COLS - 1)) / COLS);
-        var cellH = 112;
-        var headH = 60, footH = 72;
-        var ph = headH + rows * cellH + (rows - 1) * GAP + footH;
-        // Căn giữa theo vùng không bị banner che — xem StackMissions._build.
-        var px = Math.round((W - pw) / 2), py = Math.round((_stkTop(H) - ph) / 2);
-
-        _stkCard(this._dn, px, py, pw, ph, [252, 255, 253, 252], 18);
-
-        this._label('SKIN SHOP', px + pw / 2, py + ph - 32, 23, _stkC(STK_UI.ink));
-        this._icon('diamond', px + 26, py + ph - 32, 20, _stkC(STK_UI.gem));
-        this._label('' + STKProfile.coins(), px + 44, py + ph - 32, 17,
-                    _stkC(STK_UI.gem), 0);
-
-        for (var i = 0; i < skins.length; i++) {
-            var r = Math.floor(i / COLS), c = i % COLS;
-            var x = px + PAD + c * (cellW + GAP);
-            var y = py + ph - headH - (r + 1) * cellH - r * GAP;
-            this._cell(skins[i], x, y, cellW, cellH);
-        }
-
-        var bw = 200, bh = 46;
-        this._btn(px + (pw - bw) / 2, py + 16, bw, bh, _stkC(STK_UI.blue), 'CLOSE', 'close');
-    },
-
-    _cell: function (sk, x, y, w, h) {
-        var owned = STKProfile.owns(sk.id);
-        var sel = (STKProfile.selected() === sk.id);
-        var afford = STKProfile.coins() >= sk.cost;
-
-        _stkCard(this._dn, x, y, w, h,
-                 sel ? STK_UI.cardOk : (owned ? [244, 249, 248, 255] : [234, 239, 238, 255]),
-                 12);
-        if (sel) {
-            this._dn.drawPoly(_stkRoundPts(x, y, w, h, 12), cc.color(0, 0, 0, 0),
-                              3, _stkC(STK_UI.green));
-        }
-
-        var px2 = Math.min(w - 20, 62);
-        try {
-            var sp = STKAssets.makeSkin(sk.id, px2);
-            sp.setPosition(x + w / 2, y + h - 8 - px2 / 2);
-            // Chưa mua thì xám đi. setColor trên cc.Sprite thường chạy thật;
-            // đừng đổi sang Scale9Sprite ở đây.
-            if (!owned) sp.setColor(cc.color(150, 158, 158));
-            this._icons.addChild(sp);
-        } catch (ex) {}
-
-        if (!owned) this._icon('lock', x + w - 16, y + h - 16, 16, _stkC(STK_UI.ink2));
-        // KHÔNG dùng stk_equipped.png: file trích ra từ bundle gốc là một ô
-        // trắng đặc, không có hình gì, dán lên thẻ thành cái vuông trắng vô
-        // nghĩa. Dấu tick xanh nói đúng ý "đang dùng" mà lại là ảnh gốc thật.
-        if (sel)    this._icon('check', x + 16, y + h - 16, 18, _stkC(STK_UI.green));
-
-        this._label(sk.name, x + w / 2, y + 32, 11,
-                    owned ? _stkC(STK_UI.ink) : _stkC(STK_UI.ink2));
-
-        if (sel) {
-            this._label('IN USE', x + w / 2, y + 14, 12, _stkC(STK_UI.green));
-        } else if (owned) {
-            this._label('TAP TO USE', x + w / 2, y + 14, 10, _stkC(STK_UI.blue));
-        } else {
-            this._icon('diamond', x + w / 2 - 22, y + 14, 14, _stkC(STK_UI.gem));
-            this._label('' + sk.cost, x + w / 2 - 8, y + 14, 13,
-                        afford ? _stkC(STK_UI.gem) : cc.color(198, 92, 92), 0);
-        }
-        this._hit.push({ x: x, y: y, w: w, h: h, act: 'pick:' + sk.id });
-    },
-
-    _label: function (str, x, y, size, color, anchorX) {
-        var t = new ccui.Text(str, STK_FONT, size);
-        t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
-        t.setPosition(x, y);
-        if (color) t.setColor(color);
-        this._txt.addChild(t);
-    },
-    _icon: function (name, x, y, tw, color) {
-        try {
-            var sp = STKAssets.makeIcon(name, tw);
-            sp.setPosition(x, y);
-            if (color) sp.setColor(color);   // icon gốc màu trắng, nền đây sáng
-            this._icons.addChild(sp);
-        } catch (ex) {}
-    },
-    _btn: function (x, y, w, h, color, label, act) {
-        _stkBtnShape(this._dn, x, y, w, h, color);
-        this._label(label, x + w / 2, y + h / 2, 17, cc.color(255, 255, 255));
-        this._hit.push({ x: x, y: y - 4, w: w, h: h + 4, act: act });
-    },
-
-    _initTouch: function () {
+        if (this._keyListener) { cc.eventManager.removeListener(this._keyListener); this._keyListener = null; }
         var self = this;
-        this._listener = cc.EventListener.create({
-            event: cc.EventListener.TOUCH_ONE_BY_ONE,
-            swallowTouches: true,
-            onTouchBegan: function (touch, event) {
-                // Cùng lý do với StackDaily: popup gỡ listener của chính nó
-                // giữa lúc listener đang chạy, không chặn cứng là bấm xuyên.
-                if (event && event.stopPropagation) event.stopPropagation();
-                var loc = touch.getLocation();
-                for (var i = 0; i < self._hit.length; i++) {
-                    var b = self._hit[i];
-                    if (loc.x >= b.x && loc.x <= b.x + b.w &&
-                        loc.y >= b.y && loc.y <= b.y + b.h) { self._onButton(b.act); return true; }
-                }
-                return true;
-            }
+        stkBoxOut(this._box, this._dim, function () {
+            if (self._listener) { cc.eventManager.removeListener(self._listener); self._listener = null; }
+            self.removeFromParent();
+            self._onDone(got || 0, fx, fy);
         });
-        cc.eventManager.addListener(this._listener, this);
-    },
-
-    _onButton: function (act) {
-        if (act === 'close') {
-            if (this._listener) { cc.eventManager.removeListener(this._listener); this._listener = null; }
-            this.removeFromParent();
-            this._onDone();
-            return;
-        }
-        if (act.indexOf('pick:') === 0) {
-            var id = act.slice(5);
-            if (STKProfile.owns(id)) {
-                STKProfile.selectSkin(id);
-            } else if (STKProfile.buySkin(id)) {
-                STKProfile.selectSkin(id);
-                STKProfile.missionProgress('buy', 1, 'add');
-                Analytics.logEvent('stk_buy_skin', 'count');
-                StackSoundEngine.playBest();
-            } else {
-                StackSoundEngine.playCut();   // không đủ coin: một tiếng cụp, không popup
-            }
-            this._build();
-        }
     }
 });
 
 
 /**
- * ── POPUP "CONTINUE?" RIÊNG CỦA STACK (#309) ─────────────────────────
+ * POPUP HỒI SINH tự dựng (mockup bánh): khung rpop 358 x 356 giữa màn, miếng bánh dâu + trái tim, hai dòng
+ * "WATCH A VIDEO TO / SAVE YOUR TOWER" (cách đỉnh khung 195 / 230), nút WATCH xanh 158 x 66 (icon video) và
+ * GIVE UP hồng 140 x 66, tâm cách đỉnh khung 297.
  *
- * VÌ SAO KHÔNG SỬA src/UI/Popups.js. Popup hồi sinh dùng chung nằm trong APK,
- * KHÔNG nằm trong phần CDN của Stack (xem cdn-parts.json: phần này chỉ có bảy
- * file src/jsGames/Stack/* và thư mục res/Stack). Sửa file kia thì phải dựng
- * lại APK và mọi máy đang chạy bản cũ vẫn thấy popup cũ — nên hộp thoại này
- * dựng tại chỗ, bằng đúng bộ nét của sảnh Stack.
- *
- * Bản dùng chung là hộp 300x180, chữ 24/14, hai nút 122x42 cách nhau 16 px, nền
- * hộp là chữ nhật vuông góc. Bản này:
- *
- *   hộp   400x300 bo góc 22, dựng bằng _stkCard nên có bóng đổ như mọi thẻ khác
- *   chữ   CONTINUE? cỡ 42, dòng phụ cỡ 16
- *   nút   170x64, CÁCH NHAU 44 px (bản cũ 16)
- *
- * Bề rộng: 170 * 2 + 44 = 384, vừa trong hộp 400 còn 8 px lề mỗi bên. Đây là
- * lúc người chơi vừa thua và phải chọn nhanh giữa hai việc trái ngược nhau —
- * hai nút to và tách hẳn ra thì không có cú bấm nhầm nào.
- *
- * Hộp BẬT RA bằng scale 0,55 -> 1,04 -> 1,00 (easeBackOut). Node hộp đặt ở giữa
- * màn và mọi thứ bên trong vẽ theo toạ độ ĐỊA PHƯƠNG quanh gốc: phóng một node
- * là phóng quanh vị trí của nó, vẽ toạ độ tuyệt đối vào rồi phóng thì cả hộp
- * trượt về góc màn.
- *
- * Icon nút WATCH là ẢNH GỐC stk_ad.png (cuộn phim + tam giác PLAY) chứ không vẽ
- * tay như bản dùng chung — bản kia phải vẽ tay vì nó phục vụ ba game mà ảnh chỉ
- * có trong gói Galaxy Wing; ở đây ảnh đã nằm sẵn trong res/Stack.
- *
- * KHÔNG gọi cc.director.pause(), y như bản dùng chung: CasualAds canh giờ chờ
- * quảng cáo bằng setTimeout, mà setTimeout treo trên scheduler của director.
- * Pause là đồng hồ ấy đứng luôn và người chơi kẹt vĩnh viễn.
+ * Không đi qua CasualAds.gameOver (popup dùng chung nằm trong APK) — ván gọi thẳng hai nhánh phía sau của
+ * CasualAds, xem StackGameLayer._askRevive. KHÔNG cc.director.pause(): CasualAds canh giờ quảng cáo bằng
+ * setTimeout treo trên scheduler. Cửa sổ ĐIẾC 500 ms nuốt cú chạm thừa lúc người chơi đang thả khối.
  */
 function stkRevivePopup(layer, onYes, onNo) {
-    var W = layer._W, H = layer._H;
+    var W = layer._W, H = layer._H, F = STK_FX;
 
     var popup = new cc.Node();
     layer.addChild(popup, 200);
 
-    var scrim = new cc.DrawNode();
-    scrim.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(0, 0, 0, 170));
-    popup.addChild(scrim, 0);
+    var dim = STKAssets.makeQuad(W, H);
+    dim.setAnchorPoint(cc.p(0, 0));
+    dim.setColor(cc.color(40, 10, 30));
+    dim.setOpacity(150);
+    popup.addChild(dim, 0);
 
+    // Node hộp đặt ở TÂM màn, con vẽ theo toạ độ địa phương — để phóng bật ra quanh tâm.
     var box = new cc.Node();
     box.setPosition(W / 2, H / 2);
     popup.addChild(box, 1);
 
-    var PW = 400, PH = 300;
-    var dn = new cc.DrawNode();
-    box.addChild(dn, 0);
-    _stkCard(dn, -PW / 2, -PH / 2, PW, PH, [252, 255, 253, 252], 22);
+    var bg = STKAssets.spW('rpop', 358);
+    var top = bg.getContentSize().height * bg.getScale() / 2;
+    box.addChild(bg, 0);
 
-    function _lbl(str, x, y, size, color) {
-        var t = new ccui.Text(str, STK_FONT, size);
-        t.setAnchorPoint(cc.p(0.5, 0.5));
-        t.setPosition(x, y);
-        t.setColor(color);
-        box.addChild(t, 2);
-        return t;
-    }
+    // Hoạt cảnh (anh 05/11): quầng ấm SAU miếng bánh hiện dần rồi thở sáng (cùng họ LEAVE / BUY), miếng bánh nảy lên,
+    // trái tim bung rồi đập như cũ, ba hạt lấp lánh quanh bánh; nút WATCH thở. Chữ + nút bung cùng khối.
+    var glow = STKAssets.spW('lglow', 170);
+    glow.setPosition(-8, top - 109);
+    glow.setOpacity(0);
+    box.addChild(glow, 0);
+    var gk = glow.getScale();
+    glow.runAction(cc.sequence(cc.delayTime(F.popBody), cc.fadeTo(0.2, 190), cc.callFunc(function () {
+        glow.runAction(cc.repeatForever(cc.sequence(
+            cc.spawn(cc.fadeTo(0.9, 240), cc.scaleTo(0.9, gk * 1.08)).easing(cc.easeSineInOut()),
+            cc.spawn(cc.fadeTo(0.9, 160), cc.scaleTo(0.9, gk)).easing(cc.easeSineInOut()))));
+    })));
 
-    _lbl('CONTINUE?', 0, PH / 2 - 52, 42, _stkC(STK_UI.ink));
-    _lbl('WATCH A VIDEO TO SAVE YOUR TOWER', 0, PH / 2 - 100, 16, _stkC(STK_UI.ink2));
+    var cake = STKAssets.spFit('rcake', 110, 145);
+    cake.setPosition(-8, top - 109);
+    box.addChild(cake, 1);
+    stkPopIn(cake, F.popBody, 0.5, null, 1.1);
+    var heart = STKAssets.spW('heart', 40);
+    heart.setPosition(79, top - 69);
+    box.addChild(heart, 1);
+    stkPopIn(heart, F.popBody + 2 * F.popStep, 0.3, function () {
+        heart.runAction(cc.repeatForever(cc.sequence(
+            cc.scaleTo(0.45, heart.getScale() * 1.12).easing(cc.easeSineInOut()),
+            cc.scaleTo(0.45, heart.getScale()).easing(cc.easeSineInOut()))));
+    }, 1.25);
+    _stkTwinkles(box, [[-74, top - 52, 18, 0.35, 1.2], [56, top - 150, 15, 0.8, 1.4], [-70, top - 160, 13, 1.25, 1.3]]);
 
-    // Điểm đang có: lý do để bấm WATCH. Bản dùng chung không in nó vì nó không
-    // biết game nào đang gọi.
-    var sc = (layer._score !== undefined && layer._score !== null) ? layer._score : null;
-    if (sc !== null) {
-        _lbl('SCORE ' + sc, 0, 6, 30, _stkC(STK_UI.gem));
-    }
+    var l1 = STKAssets.txt('WATCH A VIDEO TO', 30, STK_INK);
+    l1.setPosition(0, top - 195);
+    box.addChild(l1, 2);
+    var l2 = STKAssets.txt('SAVE YOUR TOWER', 30, STK_INK);
+    l2.setPosition(0, top - 230);
+    box.addChild(l2, 2);
 
-    var BW = 170, BH = 64, GAP = 44;
-    var by = -PH / 2 + 34;
-    var yesX = -(GAP / 2) - BW, noX = GAP / 2;
+    var by = top - 297;
+    var yesX = -77, noX = 86, YW = 158, NW = 140, BH = 66;
+    // nút WATCH (nút chính): mặt + icon + chữ gom MỘT node tâm nút để thở cùng nhau
+    var yg = new cc.Node();
+    yg.setPosition(yesX, by);
+    box.addChild(yg, 1);
+    var yb = STKAssets.sp('b_green');
+    var ys = yb.getContentSize();
+    yb.setScale(YW / ys.width, BH / ys.height);
+    yg.addChild(yb, 0);
+    var nb = STKAssets.sp('b_pink');
+    var ns = nb.getContentSize();
+    nb.setScale(NW / ns.width, BH / ns.height);
+    nb.setPosition(noX, by);
+    box.addChild(nb, 1);
 
-    _stkBtnShape(dn, yesX, by, BW, BH, _stkC(STK_UI.green));
-    _stkBtnShape(dn, noX, by, BW, BH, _stkC(STK_UI.blue));
-
-    // Cụm [icon][chữ] canh giữa THEO CẢ CỤM trong nút WATCH, đúng cách bản dùng
-    // chung làm: canh chữ vào giữa rồi lắp icon vào mép trái là cụm lệch phải.
-    // ccui.Text trên JSB có lúc trả bề rộng 0 ngay sau khi dựng nên có đường ước
-    // lượng 0,62 * cỡ chữ mỗi ký tự dự phòng.
-    var IW = 26, IGAP = 10;
-    var yesLbl = new ccui.Text('WATCH', STK_FONT, 22);
-    yesLbl.setAnchorPoint(cc.p(0.5, 0.5));
-    yesLbl.setColor(cc.color(255, 255, 255));
-    box.addChild(yesLbl, 2);
-    var tw = yesLbl.getContentSize().width;
-    if (!(tw > 0)) tw = Math.round(5 * 22 * 0.62);
-    var total = IW + IGAP + tw;
-    var left = yesX + BW / 2 - total / 2;
-    yesLbl.setPosition(left + IW + IGAP + tw / 2, by + BH / 2);
+    // Cụm [icon video][WATCH] canh giữa THEO CẢ CỤM trong nút xanh.
+    var yt = STKAssets.txt('WATCH', 24, [255, 255, 255], 2, [40, 140, 60]);
+    var tw = yt.getContentSize().width;
+    if (!(tw > 0)) tw = Math.round(5 * 24 * 0.6);
+    var IW = 32, IG = 7, l0 = -(IW + IG + tw) / 2;
+    yt.setAnchorPoint(cc.p(0, 0.5));
+    yt.setPosition(l0 + IW + IG, 3);
+    yg.addChild(yt, 1);
     try {
-        var icon = STKAssets.makeIcon('ad', IW);
-        icon.setPosition(left + IW / 2, by + BH / 2);
-        box.addChild(icon, 2);
-    } catch (ex) { /* thiếu ảnh thì còn mỗi chữ, nút vẫn bấm được */ }
+        var vi = STKAssets.spW('video', IW);
+        vi.setPosition(l0 + IW / 2, 2);
+        yg.addChild(vi, 1);
+    } catch (ex) { /* thiếu ảnh thì còn chữ, nút vẫn bấm được */ }
+    stkPulse(yg, F.popMain);
 
-    _lbl('GIVE UP', noX + BW / 2, by + BH / 2, 22, cc.color(255, 255, 255));
+    var gt = STKAssets.txt('GIVE UP', 22, [150, 26, 58]);
+    gt.setPosition(noX, by + 3);
+    box.addChild(gt, 2);
 
-    box.setScale(0.55);
-    box.runAction(cc.sequence(
-        cc.scaleTo(0.13, 1.04).easing(cc.easeOut(2)),
-        cc.scaleTo(0.10, 1.00).easing(cc.easeBackOut())));
+    stkBoxIn(box, dim);
 
-    // Vùng chạm tính theo toạ độ MÀN (box đứng giữa màn, tỉ lệ 1 sau khi bật
-    // xong): cộng tâm màn vào toạ độ địa phương. Cộng thêm 4 px gờ dưới nút.
+    // Vùng chạm theo toạ độ MÀN (box ở tâm màn, tỉ lệ 1 sau khi bật xong).
     var hit = [
-        { x: W / 2 + yesX, y: H / 2 + by - 4, w: BW, h: BH + 4, yes: true },
-        { x: W / 2 + noX,  y: H / 2 + by - 4, w: BW, h: BH + 4, yes: false }
+        { x: W / 2 + yesX - YW / 2, y: H / 2 + by - BH / 2, w: YW, h: BH, yes: true },
+        { x: W / 2 + noX - NW / 2,  y: H / 2 + by - BH / 2, w: NW, h: BH, yes: false }
     ];
 
     var answered = false;
     var listener = null;
-    // Cửa sổ ĐIẾC 500 ms: người chơi vừa liên tục chạm để thả khối, popup bật ra
-    // đúng lúc ngón tay đang xuống thì cú chạm thừa ấy bấm trúng nút. Giữ đúng
-    // con số của bản dùng chung.
     var born = Date.now();
 
+    // Trả lời: khối RÚT + mờ (0,12 s) rồi mới gỡ và gọi tiếp (CasualAds._playRevive / kết ván). Listener GIỮ tới lúc
+    // gỡ: đang rút vẫn nuốt chạm (`answered` chặn trả lời hai lần).
     function close(yes) {
         if (answered) return;
         if (Date.now() - born < 500) return;
         answered = true;
-        if (listener) { cc.eventManager.removeListener(listener); listener = null; }
-        popup.removeFromParent();
-        if (yes) { if (onYes) onYes(); } else if (onNo) onNo(); 
+        stkBoxOut(box, dim, function () {
+            if (listener) { cc.eventManager.removeListener(listener); listener = null; }
+            popup.removeFromParent();
+            if (yes) { if (onYes) onYes(); } else if (onNo) onNo();
+        });
     }
 
     listener = cc.EventListener.create({
         event: cc.EventListener.TOUCH_ONE_BY_ONE,
         swallowTouches: true,
         onTouchBegan: function (touch, event) {
-            // stopPropagation chứ không chỉ swallowTouches: popup gỡ listener của
-            // chính nó giữa lúc listener đang chạy, không chặn cứng là cú bấm
-            // xuyên xuống trúng vùng "chạm đâu cũng chơi" của bàn chơi.
+            // stopPropagation: popup gỡ listener của chính nó giữa lúc listener đang chạy, không chặn cứng là
+            // cú bấm xuyên xuống vùng "chạm đâu cũng chơi" của bàn chơi.
             if (event && event.stopPropagation) event.stopPropagation();
+            if (answered) return true;
             var loc = touch.getLocation();
             for (var i = 0; i < hit.length; i++) {
                 var b = hit[i];
@@ -1930,4 +1371,319 @@ function stkRevivePopup(layer, onYes, onNo) {
         }
     });
     cc.eventManager.addListener(listener, popup);
+}
+
+/**
+ * KHUNG POPUP SẢNH của LEAVE GAME? và CHEAT (anh 05/11): lớp mờ tối dần vào + khối `box` tâm màn bung 0,55 -> 1,04 -> 1
+ * như popup hồi sinh (khung, chữ, nút bung CÙNG nhau); khung = rpop (khung kem viền kem dâu của mockup) co w x h.
+ *
+ * KHÔNG cc.director.pause() như _showExitPopup dùng chung: popup chỉ mở ở sảnh (ván về thẳng sảnh, không hỏi), pause
+ * là đứng luôn ánh đèn lấp lánh của tiệm bánh và bộ lặp nhạc (setInterval treo trên scheduler). Chạm xuống sảnh bị
+ * nuốt hết bởi listener của popup.
+ *
+ * btns: [{ x, y, w, h, face: 'b_pink' | 'b_green', text, size, cb, main, pop }] toạ độ trong box (tâm nút). cb(handle,
+ * node) — node là mặt nút (để nảy). Mặt nút + chữ gom MỘT node tâm nút: `main` = nút chính, thở từ STK_FX.popMain;
+ * `pop` = lượt bung riêng (giây) khi các nút là nội dung chính (bảng CHEAT). Chạm ngoài khung hoặc phím back = close().
+ * Đóng: khối rút + mờ (STK_FX.outT) rồi mới gỡ; listener và layer._stkPop GIỮ tới lúc gỡ (đang rút vẫn nuốt chạm, bấm
+ * back lần nữa không mở chồng popup mới). Trả handle { box, top, close(after) }, gắn vào layer._stkPop khi đang mở.
+ */
+function _stkPopBox(layer, w, h, btns, onClose) {
+    var W = layer._W, H = layer._H, top = h / 2, F = STK_FX;
+
+    var popup = new cc.Node();
+    layer.addChild(popup, 210);
+
+    var dim = STKAssets.makeQuad(W, H);
+    dim.setAnchorPoint(cc.p(0, 0));
+    dim.setColor(cc.color(40, 10, 30));
+    popup.addChild(dim, 0);
+
+    var box = new cc.Node();
+    box.setPosition(W / 2, H / 2);
+    popup.addChild(box, 1);
+
+    var bg = STKAssets.sp('rpop'), bs = bg.getContentSize();
+    bg.setScale(w / bs.width, h / bs.height);
+    box.addChild(bg, 0);
+
+    var faces = [];
+    for (var i = 0; i < btns.length; i++) {
+        var b = btns[i];
+        var bw = new cc.Node();
+        bw.setPosition(b.x, b.y);
+        box.addChild(bw, 5);
+        var f = STKAssets.sp(b.face), fs = f.getContentSize();
+        f.setScale(b.w / fs.width, b.h / fs.height);
+        bw.addChild(f, 0);
+        var green = b.face === 'b_green';
+        var t = green ? STKAssets.txt(b.text, b.size, [255, 255, 255], 2, [40, 140, 60])
+                      : STKAssets.txt(b.text, b.size, STK_INK);
+        t.setPosition(0, 3);
+        bw.addChild(t, 1);
+        faces.push(f);
+        if (b.pop !== undefined) stkPopIn(bw, b.pop);
+        if (b.main) stkPulse(bw, F.popMain);
+    }
+
+    stkBoxIn(box, dim);
+
+    var listener = null, closed = false;
+    var handle = {
+        box: box,
+        top: top,
+        close: function (after) {
+            if (closed) return;
+            closed = true;
+            stkBoxOut(box, dim, function () {
+                if (listener) { cc.eventManager.removeListener(listener); listener = null; }
+                if (layer._stkPop === handle) layer._stkPop = null;
+                popup.removeFromParent();
+                var fn = after || onClose;
+                if (fn) fn();
+            });
+        }
+    };
+
+    listener = cc.EventListener.create({
+        event: cc.EventListener.TOUCH_ONE_BY_ONE,
+        swallowTouches: true,
+        onTouchBegan: function (touch, event) {
+            if (event && event.stopPropagation) event.stopPropagation();
+            if (closed) return true;
+            var loc = touch.getLocation(), lx = loc.x - W / 2, ly = loc.y - H / 2;
+            for (var i = 0; i < btns.length; i++) {
+                var b = btns[i];
+                if (Math.abs(lx - b.x) <= b.w / 2 && Math.abs(ly - b.y) <= b.h / 2) {
+                    var f = faces[i], sx = f.getScaleX(), sy = f.getScaleY();
+                    f.stopAllActions();
+                    f.setScale(sx * 0.92, sy * 0.92);
+                    f.runAction(cc.scaleTo(0.14, sx, sy).easing(cc.easeBackOut()));
+                    b.cb(handle, f);
+                    return true;
+                }
+            }
+            if (Math.abs(lx) > w / 2 || Math.abs(ly) > h / 2) handle.close();
+            return true;
+        }
+    });
+    cc.eventManager.addListener(listener, popup);
+    layer._stkPop = handle;
+    return handle;
+}
+
+/**
+ * LEAVE GAME? (anh 05/11 "popup leave game vẫn đang dùng gui cũ"; mockup gen/stk_m_leave.png): khung rpop 358 x 356,
+ * tiệm bánh mở cửa (lshop 192, tâm cách đỉnh 104) có quầng đèn ấm SAU tiệm thở sáng và 4 hạt lấp lánh quanh mái,
+ * "LEAVE GAME?" 40 (đỉnh - 202), "BACK TO THE GAME LIST" 19 (đỉnh - 236), YES hồng / NO xanh 148 x 63 tâm cách đỉnh 294.
+ * YES về danh sách game (như _showExitPopup), NO / chạm ngoài / back = đóng.
+ * Hoạt cảnh (anh 05/11): tiệm bánh nảy lên sau khối + loé một chùm hạt lấp lánh quanh tiệm; NO (ở lại) là nút chính, thở.
+ */
+function stkLeavePopup(layer) {
+    if (layer._stkPop) return;
+    var TOP = 178, BY = TOP - 294, F = STK_FX;
+    var h = _stkPopBox(layer, 358, 356, [
+        { x: -78, y: BY, w: 148, h: 63, face: 'b_pink', text: 'YES', size: 30, cb: function () {
+            GameUtils.backToMainScene();
+        } },
+        { x: 80, y: BY, w: 148, h: 63, face: 'b_green', text: 'NO', size: 30, main: true,
+          cb: function (p) { p.close(); } }
+    ]);
+    var box = h.box;
+
+    var glow = STKAssets.spW('lglow', 250);
+    glow.setPosition(0, TOP - 112);
+    glow.setOpacity(200);
+    box.addChild(glow, 1);
+    var gs = glow.getScale();
+    glow.runAction(cc.repeatForever(cc.sequence(
+        cc.spawn(cc.fadeTo(0.9, 255), cc.scaleTo(0.9, gs * 1.08)).easing(cc.easeSineInOut()),
+        cc.spawn(cc.fadeTo(0.9, 170), cc.scaleTo(0.9, gs)).easing(cc.easeSineInOut()))));
+
+    var shop = STKAssets.spW('lshop', 192);
+    shop.setPosition(0, TOP - 104);
+    box.addChild(shop, 2);
+    stkPopIn(shop, F.popBody, 0.5, null, 1.1);
+    stkSparkBurst(box, 0, TOP - 104, 6, 118, 22, F.popBody + 0.12, 4);
+
+    // hạt lấp lánh: 3 hạt như mockup (trái trên, trái, phải) + 1 hạt nhỏ trên mái, nháy lệch nhịp
+    _stkTwinkles(box, [[-86, TOP - 72, 22, 0], [-97, TOP - 92, 14, 0.5], [98, TOP - 105, 19, 0.25], [40, TOP - 40, 12, 0.8]]);
+
+    var t = STKAssets.txt('LEAVE GAME?', 40, STK_INK);
+    t.setPosition(0, TOP - 202);
+    box.addChild(t, 4);
+    var s2 = STKAssets.txt('BACK TO THE GAME LIST', 19, STK_INK);
+    s2.setPosition(0, TOP - 236);
+    box.addChild(s2, 4);
+}
+
+/**
+ * Bảng CHEAT gói test (anh 05/11 "mở cheat theo rule chỉ mở app test để cộng coin, hoàn thành/reset mission";
+ * mockup gen/stk_m_cheat.png): khung rpop 380 x 410, CHERRIES +1000 / +10000 / -1000 / -10000 (STK_CHEAT_GOLD, ghi thẳng ví, ví sảnh chạy
+ * số + giật), MISSIONS ALL DONE (đủ mốc, CLAIM sáng) / RESET (về 0, nhận lại được), CLOSE (tâm đỉnh - 352, chừa viền kem). Đóng thì dựng lại sảnh.
+ * Hoạt cảnh: các nút (nội dung chính của bảng) bung so le sau khối, CLOSE cuối cùng.
+ */
+function stkCheatPanel(layer) {
+    if (layer._stkPop || !stkCheatOn()) return;
+    var TOP = 205, G = STK_CHEAT_GOLD, btns = [], i, F = STK_FX;
+    function coins(d) {
+        return function (p, f) {
+            var v = STKProfile.cheatCoins(d);
+            if (layer._wallet) { layer._wallet.stkRollTo(v); layer._wallet.stkLand(); }
+            if (d > 0) StackSoundEngine.playCoin(); else StackSoundEngine.playCut();
+        };
+    }
+    for (i = 0; i < G.length; i++) {
+        btns.push({ x: -126 + i * 84, y: TOP - 174, w: 78, h: 50, face: G[i] > 0 ? 'b_green' : 'b_pink',
+                    text: (G[i] > 0 ? '+' : '') + G[i], size: 19, cb: coins(G[i]), pop: F.popBody + i * 0.05 });
+    }
+    btns.push({ x: -84, y: TOP - 285, w: 160, h: 54, face: 'b_green', text: 'ALL DONE', size: 23, pop: F.popBody + 0.22,
+                cb: function () {
+        STKProfile.cheatMissions(true);
+        StackSoundEngine.playBest();
+    } });
+    btns.push({ x: 84, y: TOP - 285, w: 160, h: 54, face: 'b_pink', text: 'RESET', size: 23, pop: F.popBody + 0.27,
+                cb: function () {
+        STKProfile.cheatMissions(false);
+        StackSoundEngine.playCut();
+    } });
+    btns.push({ x: 0, y: TOP - 352, w: 260, h: 56, face: 'b_pink', text: 'CLOSE', size: 27, pop: F.popBody + 0.34,
+                cb: function (p) { p.close(); } });
+
+    var h = _stkPopBox(layer, 380, 410, btns, function () { layer._buildUI(); });
+    var box = h.box;
+
+    var t = STKAssets.txt('CHEAT', 54, STK_INK);
+    t.setPosition(0, TOP - 66);
+    box.addChild(t, 4);
+
+    var l1 = STKAssets.txt('CHERRIES', 21, STK_INK);
+    var lw = l1.getContentSize().width;
+    if (!(lw > 0)) lw = 21 * 8 * 0.6;
+    var ic = STKAssets.makeIcon('cherry', 28);
+    ic.setPosition(-(28 + 8 + lw) / 2 + 14, TOP - 122);
+    box.addChild(ic, 4);
+    l1.setAnchorPoint(cc.p(0, 0.5));
+    l1.setPosition(-(28 + 8 + lw) / 2 + 36, TOP - 121);
+    box.addChild(l1, 4);
+
+    var l2 = STKAssets.txt('MISSIONS', 21, STK_INK);
+    l2.setPosition(0, TOP - 236);
+    box.addChild(l2, 4);
+}
+
+
+/** Cụm [chữ a][anh đào][chữ b] canh giữa theo cả cụm tại (cx, y) trong box. */
+function _stkCherryLine(box, a, b, size, col, cx, y, icon) {
+    var ta = a ? STKAssets.txt(a, size, col) : null, tb = STKAssets.txt(b, size, col);
+    function wOf(t, s) { var w = t ? t.getContentSize().width : 0; return (w > 0) ? w : (t ? s.length * size * 0.6 : 0); }
+    var wa = wOf(ta, a), wb = wOf(tb, b), G = 6;
+    var tot = (ta ? wa + G : 0) + icon + G + wb, x = cx - tot / 2;
+    if (ta) { ta.setAnchorPoint(cc.p(0, 0.5)); ta.setPosition(x, y); box.addChild(ta, 4); x += wa + G; }
+    var ic = STKAssets.makeIcon('cherry', icon);
+    ic.setPosition(x + icon / 2, y - 1);
+    box.addChild(ic, 4);
+    x += icon + G;
+    tb.setAnchorPoint(cc.p(0, 0.5));
+    tb.setPosition(x, y);
+    box.addChild(tb, 4);
+}
+
+/**
+ * Hỏi mua skin (anh 05/11 "khi click ô mua nên có popup hỏi bạn có muốn mua không hoặc không đủ cherry để mua";
+ * mockup Codex gen/stk_m_buy.png + stk_m_nocherry.png): khung rpop 358 x 400, cùng họ LEAVE / CHEAT.
+ *  - đủ anh đào: "BUY SKIN?" 42 (đỉnh - 69), bánh skin 100 nổi nhẹ trên đĩa bplate 120 (- 150 / - 192) có quầng ấm
+ *    thở sáng + 3 hạt lấp lánh, tên 26 (- 233), viên giá [anh đào][giá] 168 x 42 (- 277), NO hồng / BUY xanh 148 x 63
+ *    (- 340). BUY đóng popup rồi gọi onBuy.
+ *  - thiếu: "NOT ENOUGH" / "CHERRIES" 40 (- 66 / - 106), bát rỗng + một quả anh đào nbowl 170 (- 186),
+ *    "YOU NEED [anh đào] N MORE" 22 (- 250), "PLAY TO EARN MORE CHERRIES" 15 (- 279), OK xanh 205 x 62 (- 334).
+ * Hoạt cảnh (anh 05/11): đĩa nảy lên, bánh RƠI xuống đĩa nảy tưng (rồi mới nổi nhẹ như cũ), viên giá nảy; bát rỗng nảy,
+ * dòng "YOU NEED" nảy. Nút chính (BUY / OK) thở.
+ */
+function stkBuyPopup(layer, sk, onBuy) {
+    if (layer._stkPop) return;
+    var TOP = 200, need = sk.cost - STKProfile.coins(), h, box, F = STK_FX;
+
+    if (need > 0) {
+        h = _stkPopBox(layer, 358, 400, [
+            { x: 0, y: TOP - 334, w: 205, h: 62, face: 'b_green', text: 'OK', size: 30, main: true,
+              cb: function (p) { p.close(); } }
+        ]);
+        box = h.box;
+        var l1 = STKAssets.txt('NOT ENOUGH', 40, STK_INK);
+        l1.setPosition(0, TOP - 66);
+        box.addChild(l1, 4);
+        var l2 = STKAssets.txt('CHERRIES', 40, STK_INK);
+        l2.setPosition(0, TOP - 106);
+        box.addChild(l2, 4);
+        var bowl = STKAssets.spW('nbowl', 170);
+        bowl.setPosition(-10, TOP - 186);
+        box.addChild(bowl, 2);
+        stkPopIn(bowl, F.popBody, 0.5, null, 1.1);
+        // quả anh đào trong tranh lắc lư nhẹ cả cụm cho đỡ đứng im
+        bowl.runAction(cc.repeatForever(cc.sequence(
+            cc.rotateBy(0.9, 2).easing(cc.easeSineInOut()), cc.rotateBy(0.9, -2).easing(cc.easeSineInOut()))));
+        // dòng "YOU NEED" gom một node tâm dòng để nảy cả cụm
+        var nd = new cc.Node();
+        nd.setPosition(0, TOP - 250);
+        box.addChild(nd, 4);
+        _stkCherryLine(nd, 'YOU NEED', need + ' MORE', 22, STK_INK, 0, 0, 24);
+        stkPopIn(nd, F.popBody + 2 * F.popStep);
+        var l3 = STKAssets.txt('PLAY TO EARN MORE CHERRIES', 15, [150, 96, 80]);
+        l3.setPosition(0, TOP - 279);
+        box.addChild(l3, 4);
+        StackSoundEngine.playCut();
+        return;
+    }
+
+    h = _stkPopBox(layer, 358, 400, [
+        { x: -78, y: TOP - 340, w: 148, h: 63, face: 'b_pink', text: 'NO', size: 30, cb: function (p) { p.close(); } },
+        { x: 80, y: TOP - 340, w: 148, h: 63, face: 'b_green', text: 'BUY', size: 30, main: true, cb: function (p) {
+            p.close(onBuy);
+        } }
+    ]);
+    box = h.box;
+
+    var t = STKAssets.txt('BUY SKIN?', 42, STK_INK);
+    t.setPosition(0, TOP - 69);
+    box.addChild(t, 4);
+
+    var glow = STKAssets.spW('lglow', 180);
+    glow.setPosition(0, TOP - 145);
+    glow.setOpacity(200);
+    box.addChild(glow, 1);
+    var gs = glow.getScale();
+    glow.runAction(cc.repeatForever(cc.sequence(
+        cc.spawn(cc.fadeTo(0.9, 255), cc.scaleTo(0.9, gs * 1.08)).easing(cc.easeSineInOut()),
+        cc.spawn(cc.fadeTo(0.9, 170), cc.scaleTo(0.9, gs)).easing(cc.easeSineInOut()))));
+
+    var plate = STKAssets.spW('bplate', 120);
+    plate.setPosition(0, TOP - 192);
+    box.addChild(plate, 2);
+    stkPopIn(plate, F.popBody, 0.5);
+    var cake = STKAssets.spFit('th_' + sk.id, 100, 100);
+    var cy = TOP - 150;
+    cake.setPosition(0, cy);
+    box.addChild(cake, 3);
+    // bánh rơi từ cao 46 xuống đĩa, nảy tưng (easeBounceOut) rồi mới nổi nhẹ như cũ — hai action dời chỗ nối nhau,
+    // không chạy chồng (moveTo trên JSB cộng dồn)
+    stkSlideIn(cake, F.popBody + F.popStep, 0, 46, 0.42, function () {
+        cake.runAction(cc.repeatForever(cc.sequence(
+            cc.moveTo(0.8, cc.p(0, cy + 4)).easing(cc.easeSineInOut()),
+            cc.moveTo(0.8, cc.p(0, cy)).easing(cc.easeSineInOut()))));
+    }, cc.easeBounceOut());
+    _stkTwinkles(box, [[-71, TOP - 114, 18, 0], [71, TOP - 147, 16, 0.4], [-74, TOP - 170, 13, 0.75]]);
+
+    var nm = STKAssets.txt(sk.name, 26, STK_INK);
+    nm.setPosition(0, TOP - 233);
+    box.addChild(nm, 4);
+
+    // viên giá [anh đào][giá] gom một node tâm viên để nảy cả cụm
+    var pr = new cc.Node();
+    pr.setPosition(0, TOP - 277);
+    box.addChild(pr, 4);
+    var pill = STKAssets.sp('p_price'), ps = pill.getContentSize();
+    pill.setScale(168 / ps.width, 42 / ps.height);
+    pr.addChild(pill, 2);
+    _stkCherryLine(pr, '', '' + sk.cost, 26, STK_INK, 0, 1, 30);
+    stkPopIn(pr, F.popBody + 3 * F.popStep);
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>frames</key><dict>
+<key>tl_dash</key><dict><key>frame</key><string>{{4,4},{120,87}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{120,87}}</string><key>sourceSize</key><string>{120,87}</string></dict>
+<key>tl_portal</key><dict><key>frame</key><string>{{132,4},{120,86}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{120,86}}</string><key>sourceSize</key><string>{120,86}</string></dict>
+<key>tl_safe</key><dict><key>frame</key><string>{{260,4},{120,86}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{120,86}}</string><key>sourceSize</key><string>{120,86}</string></dict>
+<key>tl_sand</key><dict><key>frame</key><string>{{388,4},{120,86}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{120,86}}</string><key>sourceSize</key><string>{120,86}</string></dict>
+<key>tl_spikes</key><dict><key>frame</key><string>{{4,99},{120,86}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{120,86}}</string><key>sourceSize</key><string>{120,86}</string></dict>
+</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>al_tiles.webp</string><key>size</key><string>{512,256}</string><key>textureFileName</key><string>al_tiles.webp</string></dict></dict></plist>

@@ -14,6 +14,11 @@ var SpadesBidPanel = {
 
     /** Mo bang. `cb(bid)` goi dung mot lan, bid = 0 (Nil) toi 13. */
     open: function (table, cb) {
+        // 04/11 (reskin FAMILY REUNION): bang cuoc Reunion (SpadesReunionTable.js, mockup sp_bid) thay bang nay khi ao
+        // dang bat - cung giao keo: cb(bid) goi dung mot lan, PEEK PARTNER goi table._onPeek, `table._syncPeekBtn`.
+        if (typeof SpadesReunion !== 'undefined' && SpadesReunion.bidPanel && SpadesReunion.on()) {
+            return SpadesReunion.bidPanel(table, cb);
+        }
         var st = table.state, i;
         var panel = TgKit.panel(table, 560, 250);
         var px = panel.x, py = panel.y, pw = panel.w, ph = panel.h;

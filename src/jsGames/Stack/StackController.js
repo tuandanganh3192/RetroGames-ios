@@ -43,6 +43,13 @@ var StackGameScene = cc.Scene.extend({
         this._swap(new StackLobby(this));
     },
 
+    /** Rời game: nhả 3 atlas bánh (~34 MB RAM texture). Lần vào sau STKAssets.preload nạp lại. */
+    onExit: function () {
+        StackSoundEngine.stopMusic();
+        this._super();
+        STKAssets.unload();
+    },
+
     /** Thay lớp con đang treo. Chỉ gỡ ĐÚNG nó, camera của scene không bị đụng. */
     _swap: function (node) {
         var old = this._content;

@@ -496,12 +496,11 @@ CardProfile.SKILL_DOWN1 = 62;
 // 18/09 (anh chot, econ-sim bo D): 1000 -> 500. Vi khoi diem TREN gia ao bai
 // (500) la vao la mua duoc ngay; 500 van du ~10 van o ban re nhat, con ao bai
 // 1200 thi phai choi vai ngay.
-CardProfile.START_DEFAULT = 500;
-CardProfile.START_COINS = {
-    poker: 1200,        // ~5 buy-in ở bàn mặc định (18/09: BB 5 × 50 = 250) - và DUOI muc mua ao bai ngay 1
-    klondike: 300,
-    tripeaks: 300
-};
+// 05/11/2026 (anh chot: "tat ca card game start voi 100 coin"): MOI vi game bai (ca Poker, Klondike,
+// TriPeaks) bat dau 100 - bo muc rieng Poker 1200 / Klondike, TriPeaks 300. Chi ap cho vi MOI tao (ho so
+// da co giu nguyen so du). Poker: stack = vi (toi da buyIn 250) nen 100 van vao ban duoc (20 mu lon).
+CardProfile.START_DEFAULT = 100;
+CardProfile.START_COINS = {};
 
 // Luot PEEK TANG cua moi vi game ngang (vat pham 'hint'). 03/10 (anh chot): ca bay
 // game co PEEK deu 1 luot - truoc la 3 (Tonk, Tongits, Gin, Hearts, Spades) va 0

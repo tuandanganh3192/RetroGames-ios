@@ -53,6 +53,37 @@ var MyGameAds = cc.Class.extend({
             // về muộn sẽ gọi loadRemoteData lần hai).
             this._probeBannerBridge();
         }
+        else if (MyGameAds._isIOS()) {
+            this._loadRemoteDataIOS();
+        }
+    },
+
+    /**
+     * Bản iOS của loadRemoteData (nhánh ios, P2 08/12/2026) — lớp ObjC `AdsIOS`
+     * (frameworks/runtime-src/proj.ios_mac/ios/AdsIOS.mm).
+     *
+     * Khác Android ở MỘT chỗ: Android nướng app key + ad unit vào Java và init
+     * LevelPlay ngay ở AppActivity.onCreate. iOS lấy app key / ad unit từ config
+     * (trường *IOS trong RemoteConfig, có cache) và rơi về khoá Info.plist khi config
+     * trống — nên phải đẩy khoá xuống TRƯỚC lời gọi loadRemoteData. Lượt đầu tiên
+     * AdsIOS nhận loadRemoteData là lúc nó xin ATT rồi mới init SDK (Apple bắt hỏi
+     * ATT trước khi SDK quảng cáo đọc IDFA). Khoá đổi giữa phiên (config mới về) chỉ
+     * ăn ở lần mở app sau: LevelPlay không init lại được trong một phiên.
+     *
+     * Cầu ObjC báo lỗi BẮT ĐƯỢC (khác JNI), nên không cần trò setTimeout của bản Java.
+     */
+    _loadRemoteDataIOS: function () {
+        var cfg = JsonRemoteConfig.getInstance();
+        var str = function (v) { return (typeof v === "string") ? v : ""; };
+        MyGameAds._ios(null, "configureAppKey:interstitial:rewarded:banner:",
+            str(cfg.levelPlayAppKeyIOS), str(cfg.levelPlayInterstitialIdIOS),
+            str(cfg.levelPlayRewardedIdIOS), str(cfg.levelPlayBannerIdIOS));
+        MyGameAds._ios(null, "setTestSuite:", cfg.levelPlayTestSuiteIOS === true);
+        MyGameAds._ios(null, "loadRemoteData:adsType:numberPress:firstFreePlays:minInterval:showBanner:",
+            cfg.getAdsNetwork() | 0, cfg.getAdsType() | 0, cfg.getNumberPressToShowAds() | 0,
+            cfg.getFirstFreePlays() | 0, cfg.getMinAdIntervalSeconds() | 0, !!cfg.getShowBanner());
+        this._pushTestMode();
+        this._probeBannerBridge();
     },
 
     /**
@@ -102,6 +133,12 @@ var MyGameAds = cc.Class.extend({
     _testModePushed: false,
 
     _pushTestMode: function(){
+        // iOS: cầu ObjC thiếu hàm thì ném lỗi bắt được, không giết mạch script như
+        // JNI, nên bơm thẳng cả true lẫn false (bản ObjC của setTestMode luôn có).
+        if (MyGameAds._isIOS()) {
+            MyGameAds._ios(null, "setTestMode:", !!MyGameAds.isTestMode());
+            return;
+        }
         var self = this;
         var on = MyGameAds.isTestMode();
         if (!on && !this._testModePushed) return;
@@ -126,6 +163,9 @@ var MyGameAds = cc.Class.extend({
      * TĂNG bộ đếm lượt chơi, nên chỉ gọi đúng một lần cho mỗi cú chạm mở game.
      */
     canShowAdOnGameOpen: function(){
+        // iOS Premium (gói IAP bỏ quảng cáo): không chiếu. Đứng trước nhánh test để test
+        // cũng thấy Premium chặn. Android: _iosPremium() luôn false, không đổi gì.
+        if (MyGameAds._iosPremium("canShowAdOnGameOpen")) return false;
         // Chế độ test mở cổng chứ không đóng: mục đích là đi HẾT đường quảng cáo thật
         // (gate -> show -> listener đóng) mà không phải ngồi xem, nên chặn ngay ở đây
         // là mất luôn cái cần test.
@@ -133,6 +173,9 @@ var MyGameAds = cc.Class.extend({
 
         if (cc.sys.os === cc.sys.OS_ANDROID) {
             return jsb.reflection.callStaticMethod("org/cocos2dx/javascript/Ads/MyGameAds", "canShowAdOnGameOpen", "()Z");
+        }
+        if (MyGameAds._isIOS()) {
+            return MyGameAds._ios(false, "canShowAdOnGameOpen") === true;
         }
         return false;
     },
@@ -147,12 +190,18 @@ var MyGameAds = cc.Class.extend({
      * `reason` chỉ để đọc log; bên Java không rẽ nhánh theo nó.
      */
     canShowAdInGame: function(reason){
+        if (MyGameAds._iosPremium("canShowAdInGame")) return false;
         if (this._testMode()) return true;
 
         if (cc.sys.os === cc.sys.OS_ANDROID) {
             return jsb.reflection.callStaticMethod(
                 "org/cocos2dx/javascript/Ads/MyGameAds", "canShowAdInGame",
                 "(Ljava/lang/String;)Z", reason);
+        }
+        if (MyGameAds._isIOS()) {
+            // Cầu ObjC bỏ qua tham số undefined/null (lệch chỉ số) nên ép về chuỗi.
+            return MyGameAds._ios(false, "canShowAdInGame:",
+                (reason === undefined || reason === null) ? "" : "" + reason) === true;
         }
         return false;
     },
@@ -165,6 +214,11 @@ var MyGameAds = cc.Class.extend({
         if (cc.sys.os === cc.sys.OS_ANDROID) {
             return jsb.reflection.callStaticMethod(
                 "org/cocos2dx/javascript/Ads/MyGameAds", "canShowRewardedForReward", "()Z");
+        }
+        if (MyGameAds._isIOS()) {
+            // iOS là máy thật: không có hàng thì nút WATCH phải xám như Android,
+            // không "trao ngay" như lúc dựng thử trên trình duyệt.
+            return MyGameAds._ios(false, "canShowRewardedForReward") === true;
         }
         return true;
     },
@@ -209,6 +263,17 @@ var MyGameAds = cc.Class.extend({
             return true;
         }
 
+        if (MyGameAds._isIOS()) {
+            // Y hệt nhánh Android bên dưới: gắn listener TRƯỚC khi gọi xuống (AdsIOS
+            // gọi ngược qua performFunctionInCocosThread, tức khung hình sau).
+            this.rewardedVideoRewardedListener = onRewarded;
+            this.rewardedVideoClosedListener = onClosed;
+            var shownIOS = MyGameAds._ios(false, "showRewardedForReward") === true;
+            cc.log("showRewardedForReward(iOS), shown: " + shownIOS);
+            if (!shownIOS) this.clearListener();
+            return shownIOS;
+        }
+
         if (cc.sys.os !== cc.sys.OS_ANDROID) {
             // Trên trình duyệt lúc dựng thử: coi như xem đủ rồi đóng.
             this.rewardedVideoRewardedListener = onRewarded;
@@ -247,6 +312,9 @@ var MyGameAds = cc.Class.extend({
         if (cc.sys.os === cc.sys.OS_ANDROID) {
             jsb.reflection.callStaticMethod("org/cocos2dx/javascript/Ads/MyGameAds", "setRemovedAds", "(Z)V", isRemoved);
         }
+        else if (MyGameAds._isIOS()) {
+            MyGameAds._ios(null, "setRemovedAds:", !!isRemoved);
+        }
     },
 
     isRemovedAds: function(){
@@ -263,10 +331,14 @@ var MyGameAds = cc.Class.extend({
      * showGameAds không chiếu gì cả.
      */
     isGameAdsReady: function(){
+        if (MyGameAds._iosPremium("isGameAdsReady")) return false;
         if (this._testMode()) return true;
 
         if (cc.sys.os === cc.sys.OS_ANDROID) {
             return jsb.reflection.callStaticMethod("org/cocos2dx/javascript/Ads/MyGameAds", "isGameAdsReady", "()Z");
+        }
+        if (MyGameAds._isIOS()) {
+            return MyGameAds._ios(false, "isGameAdsReady") === true;
         }
         return true;
     },
@@ -296,14 +368,35 @@ var MyGameAds = cc.Class.extend({
     showGameAds: function(adClosedListener){
         this.clearListener();
 
+        if (MyGameAds._iosPremium("showGameAds")) {
+            // Hợp đồng "không chiếu gì": vẫn gọi lại listener, ở khung hình sau.
+            if (adClosedListener) setTimeout(adClosedListener, 0);
+            return;
+        }
+
         if (this._testMode()) {
             this.interstitialAdClosedListener = adClosedListener;
             MyGameAds._note("ADS SHOWED");
+            if (MyGameAds._isIOS()) IOSPremium._call(null, "notePremiumInterstitialShown");
             var self = this;
             setTimeout(function(){
                 MyGameAds._note("ADS CLOSED");
                 self.onInterstitialAdClosed();
             }, MyGameAds.TEST_AD_DELAY_MS);
+            return;
+        }
+
+        if (MyGameAds._isIOS()) {
+            // Cùng hợp đồng với nhánh Android bên dưới: AdsIOS.showGameAds trả mã
+            // GameAd, JS gắn listener vào đúng ô; lỗi cầu = None = đi tiếp khung sau.
+            var shownIOS = MyGameAds._ios(MyGameAds.GameAd.None, "showGameAds");
+            cc.log("showGameAds(iOS), shown: " + shownIOS);
+            if (shownIOS === MyGameAds.GameAd.Interstitial)
+                this.interstitialAdClosedListener = adClosedListener;
+            else if (shownIOS === MyGameAds.GameAd.RewardedVideo)
+                this.rewardedVideoClosedListener = adClosedListener;
+            else if (adClosedListener)
+                setTimeout(adClosedListener, 0);
             return;
         }
 
@@ -424,6 +517,14 @@ var MyGameAds = cc.Class.extend({
     _probeBannerBridge: function(){
         if (this._bannerProbeStarted) return;
         this._bannerProbeStarted = true;
+        if (MyGameAds._isIOS()) {
+            // iOS không cần dò hai nhịp: cầu ObjC thiếu hàm thì ném lỗi BẮT ĐƯỢC,
+            // _callBannerIOS hạ cờ -1 trong catch. Coi là sống ngay và gõ lại cú
+            // showBanner của màn đang mở (nếu nó xin trước lúc này).
+            this._bannerBridgeState = 1;
+            this.retryBanner();
+            return;
+        }
         if (cc.sys.os !== cc.sys.OS_ANDROID) {
             this._bannerBridgeState = -1;
             return;
@@ -458,6 +559,7 @@ var MyGameAds = cc.Class.extend({
         // Chưa có phán quyết (0) cũng không gọi, y như đã biết đứt (-1). Gọi trong
         // lúc chưa dò xong thì đúng bằng việc tự tay kích cái lỗi mình đang tránh.
         if (this._bannerBridgeState !== 1) return null;
+        if (MyGameAds._isIOS()) return this._callBannerIOS(name, a, b);
         try {
             if (sig.charAt(1) === ')')
                 return jsb.reflection.callStaticMethod(
@@ -468,6 +570,34 @@ var MyGameAds = cc.Class.extend({
             this._bannerBridgeState = -1;
             cc.log("MyGameAds: cau banner nem loi o (" + name +
                    "), tat banner het phien: " + e);
+            return null;
+        }
+    },
+
+    /**
+     * Bản iOS của _callBannerJava: cùng bốn hàm, đổi tên Java sang selector ObjC của
+     * AdsIOS. Lỗi cầu (thiếu lớp / hàm) ném được nên bắt ở đây và tắt banner hết phiên,
+     * đúng vai trò cờ -1 bên Android. Chiều cao trả về là PIXEL như Android (AdsIOS nhân
+     * điểm với contentScaleFactor của CCEAGLView — cùng đơn vị với cc.view.getScaleY()).
+     */
+    _callBannerIOS: function (name, a, b) {
+        var c = MyGameAds.IOS_CLASS;
+        try {
+            switch (name) {
+                case "canShowBanner":
+                    return jsb.reflection.callStaticMethod(c, "canShowBanner");
+                case "showBanner":
+                    return jsb.reflection.callStaticMethod(c, "showBanner:placement:",
+                        a | 0, (b === undefined || b === null) ? "" : "" + b);
+                case "hideBanner":
+                    return jsb.reflection.callStaticMethod(c, "hideBanner");
+                case "getBannerHeightPx":
+                    return jsb.reflection.callStaticMethod(c, "getBannerHeightPx");
+            }
+            return null;
+        } catch (e) {
+            this._bannerBridgeState = -1;
+            cc.log("MyGameAds: cau banner iOS nem loi o (" + name + "), tat banner het phien: " + e);
             return null;
         }
     },
@@ -716,6 +846,53 @@ MyGameAds._note = function(what){
     }
 };
 
+/* ------------------------------------------------------------------------- *
+ * CẦU iOS (nhánh ios, P2 08/12/2026)
+ *
+ * Mọi lời gọi native trên iPhone đi vào lớp ObjC `AdsIOS`. Đường Android KHÔNG đổi:
+ * mọi nhánh iOS ở file này đứng sau nhánh OS_ANDROID (else if) hoặc là `if
+ * (MyGameAds._isIOS())` — trên Android luôn false. Luật cầu ObjC xem đầu
+ * src/Utils/NativeUtils.js (số đi xuống thành NSNumber, bool thành BOOL, không
+ * truyền undefined/null/object; lỗi là exception bắt được).
+ *
+ * AdsIOS gọi ngược ĐÚNG các tên Java đang gọi: MyGameAds.getInstance()
+ * .onInterstitialAdClosed / onRewardedVideoClosed / onRewardedVideoRewarded /
+ * onBannerHeightChanged(px), và JsonRemoteConfig.getInstance().onNetworkBack().
+ * ------------------------------------------------------------------------- */
+MyGameAds.IOS_CLASS = "AdsIOS";
+
+MyGameAds._isIOS = function () {
+    return !!(cc.sys.isNative && cc.sys.os === cc.sys.OS_IOS);
+};
+
+/**
+ * Gọi AdsIOS.<selector> với 0-6 tham số; lỗi cầu / void / nil -> `fallback`.
+ * Tách nhánh theo số tham số thay vì apply(): cầu cocos đọc `this` để lấy đối
+ * tượng native, gọi kiểu apply sai `this` là hỏng mà không báo rõ.
+ */
+MyGameAds._ios = function (fallback, selector) {
+    var c = MyGameAds.IOS_CLASS, a = Array.prototype.slice.call(arguments, 2), r;
+    var R = jsb.reflection;
+    try {
+        switch (a.length) {
+            case 0: r = R.callStaticMethod(c, selector); break;
+            case 1: r = R.callStaticMethod(c, selector, a[0]); break;
+            case 2: r = R.callStaticMethod(c, selector, a[0], a[1]); break;
+            case 3: r = R.callStaticMethod(c, selector, a[0], a[1], a[2]); break;
+            case 4: r = R.callStaticMethod(c, selector, a[0], a[1], a[2], a[3]); break;
+            case 5: r = R.callStaticMethod(c, selector, a[0], a[1], a[2], a[3], a[4]); break;
+            case 6: r = R.callStaticMethod(c, selector, a[0], a[1], a[2], a[3], a[4], a[5]); break;
+            default:
+                cc.log("MyGameAds._ios(" + selector + "): qua 6 tham so");
+                return fallback;
+        }
+    } catch (e) {
+        cc.log("MyGameAds._ios(" + selector + ") loi: " + e);
+        return fallback;
+    }
+    return (r === undefined || r === null) ? fallback : r;
+};
+
 MyGameAds.AdsNetwork = {
     IronSourceAds: 0,
     UnityAds: 1,
@@ -745,4 +922,126 @@ MyGameAds.GameAd = {
     None: 0,
     Interstitial: 1,
     RewardedVideo: 2
+};
+/* ------------------------------------------------------------------------- *
+ * PREMIUM iOS (IAP StoreKit 2, nhánh ios 07/12/2026)
+ *
+ * Gói Premium bỏ interstitial (kể cả "game ad" rewarded ép xem của showGameAds)
+ * VÀ banner; rewarded người chơi tự bấm để lấy thưởng (showRewardedForReward)
+ * giữ nguyên. Lõi nằm ở native: premium/RGPremiumStore.swift (StoreKit 2) +
+ * AdsIOS.mm (chặn interstitial, ẩn / dựng lại banner) — kể cả màn giả lập ObjC.
+ * Bên JS chỉ chặn thêm ở 4 cửa quảng cáo chèn (để chế độ test cũng bị chặn) và
+ * cho UI màn mua gọi qua IOSPremium. Android: mọi hàm ở đây là no-op / false.
+ *
+ * Kết quả async: native gọi IOSPremium._onNative(event, data), event là
+ * "state" | "products" | "purchase" | "restore" | "manage". data.message là câu
+ * tiếng Anh hiện thẳng cho người dùng (rỗng khi người dùng tự huỷ).
+ * ------------------------------------------------------------------------- */
+MyGameAds._iosPremium = function (where) {
+    if (!MyGameAds._isIOS()) return false;
+    if (typeof IOSPremium === "undefined" || !IOSPremium.isPremium()) return false;
+    if (where) cc.log("MyGameAds." + where + ": PREMIUM -> khong chieu");
+    return true;
+};
+
+var IOSPremium = {
+    PLANS: ["weekly", "monthly", "yearly"],
+    _premium: null,            // null = chưa hỏi native
+    _state: null,
+    _listeners: [],
+    _pending: { products: [], purchase: [], restore: [], manage: [] },
+
+    _call: function (fallback, selector, arg) {
+        if (!MyGameAds._isIOS()) return fallback;
+        try {
+            var r = (arg === undefined)
+                ? jsb.reflection.callStaticMethod("NativeUtilsIOS", selector)
+                : jsb.reflection.callStaticMethod("NativeUtilsIOS", selector, "" + arg);
+            return (r === undefined || r === null) ? fallback : r;
+        } catch (e) {
+            cc.log("IOSPremium." + selector + " loi: " + e);
+            return fallback;
+        }
+    },
+
+    /** Máy có bán Premium không (iOS 15+). Android / web: false. */
+    isSupported: function () { return this._call(false, "isPremiumSupported") === true; },
+
+    /** Đang hưởng Premium (đã tính cả grace period). Android / web: false. */
+    isPremium: function () {
+        if (!MyGameAds._isIOS()) return false;
+        if (this._premium === null) this._premium = this._call(false, "isPremium") === true;
+        return this._premium;
+    },
+
+    /** {premium, plan, productId, expiresMs, inGrace, isTrial, willRenew, checked, supported} */
+    getState: function () {
+        if (!this._state) {
+            try { this._state = JSON.parse(this._call("{}", "getPremiumState")); } catch (e) { this._state = {}; }
+        }
+        return this._state;
+    },
+
+    /** Tiền tố mã sản phẩm từ config (rỗng = mặc định "<bundle>.premium."). */
+    setProductPrefix: function (prefix) { this._call(null, "setPremiumProductPrefix:", prefix || ""); },
+
+    /** cb({status: "ok"|..., products: [{plan, productId, title, price, priceValue, currency,
+     *  period, hasTrial, trialPeriod, trialDays}], message}). Giá là chuỗi bản địa hoá của App Store. */
+    getProducts: function (cb) { this._ask("products", "getPremiumProducts", undefined, cb); },
+
+    /** plan: "weekly" | "monthly" | "yearly". cb({status: success|cancelled|pending|failed|network|
+     *  not_allowed|unavailable|busy, message, plan, state}). */
+    purchase: function (plan, cb) { this._ask("purchase", "purchasePremium:", plan, cb); },
+
+    /** cb({status: restored|nothing|cancelled|network|failed, message, state}). */
+    restore: function (cb) { this._ask("restore", "restorePremium", undefined, cb); },
+
+    openManageSubscriptions: function (cb) { this._ask("manage", "openManageSubscriptions", undefined, cb); },
+
+    /** Số interstitial đã chiếu (mọi game + màn giả lập, cả mô phỏng test) kể từ lần reset trước. */
+    getInterstitialCount: function () { return this._call(0, "getPremiumInterstitialCount") | 0; },
+    resetInterstitialCount: function () { this._call(null, "resetPremiumInterstitialCount"); },
+
+    /** fn(state) mỗi lần quyền Premium / gói đổi (mua, hết hạn, hoàn tiền, restore). */
+    addListener: function (fn) { if (fn && this._listeners.indexOf(fn) < 0) this._listeners.push(fn); },
+    removeListener: function (fn) {
+        var i = this._listeners.indexOf(fn);
+        if (i >= 0) this._listeners.splice(i, 1);
+    },
+
+    _ask: function (event, selector, arg, cb) {
+        if (!MyGameAds._isIOS()) {
+            if (cb) setTimeout(function () { cb({ status: "unavailable", message: "" }); }, 0);
+            return;
+        }
+        this._pending[event].push(cb || null);
+        this._call(null, selector, arg);
+    },
+
+    _onNative: function (event, data) {
+        data = data || {};
+        cc.log("IOSPremium._onNative(" + event + "): " + JSON.stringify(data));
+        var st = (event === "state") ? data : data.state;
+        if (st && typeof st.premium === "boolean") {
+            var was = this._premium;
+            this._premium = st.premium;
+            this._state = st;
+            if (event === "state" || was !== st.premium) {
+                var ls = this._listeners.slice();
+                for (var i = 0; i < ls.length; i++) {
+                    try { ls[i](st); } catch (e) { cc.log("IOSPremium listener loi: " + e); }
+                }
+            }
+        }
+        if (event === "state") return;
+        var q = this._pending[event] || [];
+        var cb = q.length ? q.shift() : null;
+        if (cb) {
+            try { cb(data); } catch (e2) { cc.log("IOSPremium cb loi: " + e2); }
+        } else if (data.message && (event === "purchase" || event === "restore") &&
+                   typeof NativeUtils !== "undefined" && NativeUtils.showToast) {
+            // Chưa có màn mua (mockup chờ duyệt) -> ai gọi không kèm cb thì vẫn thấy thông báo.
+            NativeUtils.showToast(data.message);
+        }
+    }
 };

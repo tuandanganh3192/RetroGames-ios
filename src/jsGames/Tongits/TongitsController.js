@@ -39,6 +39,9 @@ var TongitsGameScene = cc.Scene.extend({
         // FIGHT, huy hieu so la...): nap MOT lan o day cho ca sanh lan ban.
         TonkUi.addImages('res/Tongits/', TongitsTable.ART);
         TonkUi.preload();
+        // 03/11: ao FIESTA GRANDE (mat bai, lung, 5 ban, avatar, popup, mau FIGHT) chi song trong scene Tongits.
+        // Lap SAU addImages + preload: REMAP doi anh fight_* cua res/Tongits, anh tf_* nap luoi khi dung.
+        if (typeof TongitsFiesta !== 'undefined') TongitsFiesta.install();
         cc.log('TONGITS: scene mo, do kho luu = ' + CardProfile.botLevel('tongits') +
                ', van do = ' + (TongitsTable.hasSave() ? 'co' : 'khong'));
         this._swap(new TongitsLobby(this));
@@ -81,6 +84,7 @@ var TongitsGameScene = cc.Scene.extend({
         CardProfile.flush();
         // Tra VRAM cua bo art Tongits Go khi roi scene (nhu TonkController).
         TonkUi.unload();
+        if (typeof TongitsFiesta !== 'undefined') TongitsFiesta.uninstall();
         this._super();
     }
 });

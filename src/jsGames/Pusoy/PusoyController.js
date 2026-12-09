@@ -41,6 +41,9 @@ var PusoyGameScene = cc.Scene.extend({
         // lan o day cho ca sanh lan ban.
         TonkUi.addImages('res/Pusoy/', PusoyTable.ART);
         TonkUi.preload();
+        // 03/11: ao PHARAOH'S GOLD (mat bai, lung, 5 ban, avatar, popup) chi song trong scene Pusoy.
+        // Lap SAU preload: anh pp_* nap luoi khi dung, khong don het vao VRAM luc mo scene.
+        PusoyPharaoh.install();
 
         // Điểm phiên sống trong SCENE, không trong layer: hai màn thay nhau liên
         // tục nên cất ở layer là mất sổ sau mỗi ván.
@@ -83,6 +86,8 @@ var PusoyGameScene = cc.Scene.extend({
         // theo ván là mỗi ván một bộ tên mới, đọc như ngồi lại bàn khác.
         this.tableSeed = (Date.now() & 0x7fffffff) | 1;
         this.personas = null;
+        // Vao ban tu sanh = ngoi ban moi -> ghe trong quay tim nguoi lai (PusoyTable._newHand).
+        this._mmDone = false;
 
         this.restoreSession();
         this.newHand();
@@ -186,6 +191,7 @@ var PusoyGameScene = cc.Scene.extend({
         CardProfile.flush();
         // Tra VRAM cua bo art Tongits Go khi roi scene (nhu TonkController).
         TonkUi.unload();
+        PusoyPharaoh.uninstall();
         this._super();
     }
 });

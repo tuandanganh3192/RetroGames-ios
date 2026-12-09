@@ -50,7 +50,9 @@ var TongitsFightPanel = {
         table.addChild(root, CardTable.Z_POPUP + 10);
         st.root = root;
         TonkUi.popupsOnTop(table, CardTable.Z_POPUP + 10);   // 03/10: hop LEAVE dang mo phai nam tren
-        var scrim = new cc.LayerColor(cc.color(0, 0, 0, 175), W, H);
+        // 03/11 (ao FIESTA, show): ao co the dat TongitsFightPanel.LOOK (xem cuoi file) - khong co thi y ban live.
+        var L = TongitsFightPanel.LOOK || null;
+        var scrim = new cc.LayerColor(cc.color(0, 0, 0, (L && L.dim !== undefined) ? L.dim : 175), W, H);
         root.addChild(scrim, 0);
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
@@ -107,6 +109,15 @@ var TongitsFightPanel = {
         var ROOF = 72 / 158;
         var placeArt = function (key, sd) {
             var a = TonkUi.IMG[key], w, h, cm, cy;
+            // 03/11 (ao FIESTA, show): LOOK.word(key, sd) -> { x, y, w, h } hop dat chu (toa do trong holder, da soi guong).
+            var bx = (L && L.word) ? L.word(key, sd) : null;
+            if (bx) {
+                var kb = Math.min(bx.w / a.w, bx.h / a.h);
+                var spb = TonkUi.icon(key, Math.round(a.w * kb), Math.round(a.h * kb));
+                spb.setPosition(bx.x, bx.y);
+                sd.aw = a.w * kb; sd.ah = a.h * kb; sd.ax = bx.x; sd.ay = bx.y;
+                return spb;
+            }
             if (sd.bottom) {
                 // Mang duoi la mai nha thoai: giua cao het co, chi thap o hai dau -
                 // chu nam quanh giua nen khung chu nhat la du.
@@ -176,7 +187,26 @@ var TongitsFightPanel = {
             var slot = { holder: holder, isCaller: isCaller, bottom: bottom, kind: kind };
             var av, nm;
             var aSide = TonkUi.IMG[art.side], aDown = TonkUi.IMG[art.down];
-            if (bottom) {
+            // 03/11 (ao FIESTA, show): LOOK.band(table, seat, kind, W, H) -> { bw, bh, x, y, x0, y0, flip, avX, avY, avD }
+            // = co + cho dung mang (holder), cho truot vao, avatar; ten + vong avatar do LOOK.dress ve.
+            var g = (L && L.band) ? L.band(table, seat, kind, W, H) : null;
+            if (g) {
+                slot.bw = g.bw; slot.bh = g.bh; slot.g = g;
+                slot.left = !g.flip;
+                holder.setPosition(g.x0, g.y0);
+                var gb = stretch(bottom ? art.down : art.side, g.bw, g.bh);
+                if (g.flip) gb.setScale(-gb.getScaleX(), gb.getScaleY());
+                holder.addChild(gb, 0);
+                av = avatarOf(seat, g.avD);
+                av.setPosition(g.avX, g.avY);
+                if (!L.dress) {
+                    nm = TonkUi.text(st.names[seat], bottom ? 20 : 16, { color: TgKit.seatColor(seat) });
+                    nm.setPosition(g.avX, g.avY - g.avD / 2 - 10);
+                    slot.nmH = bottom ? 28 : 24;
+                }
+                slot.lo = -g.bw / 2; slot.hi = g.bw / 2; slot.wm = 0; slot.wy = 0; slot.capH = g.bh;
+                holder.runAction(cc.moveTo(0.3, g.x, g.y).easing(cc.easeBackOut()));
+            } else if (bottom) {
                 // Giu DUNG ti le anh goc - keo cao len la mang beo ra, vien xuoc.
                 slot.bw = W + 8; slot.bh = Math.round(slot.bw * aDown.h / aDown.w);
                 var bx = W / 2, by = slot.bh / 2;
@@ -234,6 +264,10 @@ var TongitsFightPanel = {
                 holder.runAction(cc.moveTo(0.3, sx, sy).easing(cc.easeBackOut()));
             }
             holder.addChild(av, 1);
+            if (g && L.dress) {
+                // 03/11 (ao FIESTA, show): vong avatar + bang ten theo ao.
+                L.dress(table, seat, holder, g, st.names[seat]);
+            } else {
             // 15/09 (anh soi): ten phai co DE LOT DEN nhu bang ten luc dang choi -
             // chu tran tren nen mang sang (mang vang cua nguoi ho) doc rat met.
             // Dung dung cach TgKit dung cho ghe: pill 9-slice 'plate', rong bang be
@@ -243,6 +277,7 @@ var TongitsFightPanel = {
             np.setPosition(nm.getPositionX(), nm.getPositionY() - 1);
             holder.addChild(np, 1);
             holder.addChild(nm, 2);
+            }
 
             if (isCaller) {
                 // 15/09 (anh chot): chu art da to va ro, khong can dong "CALLS THE
@@ -272,6 +307,7 @@ var TongitsFightPanel = {
             // 14/09 (anh soi: "slot FOLD de len CHALLENGE"): moi ghe DUNG MOT cau
             // tra loi - lan goi thu hai cho cung ghe bi bo qua.
             if (st.answers[seat] !== undefined) return;
+            st.thinking(seat, false);
             st.answers[seat] = !!isTake;
             var kind = isTake ? 'take' : (mode === 'BURNED' ? 'burned' : 'fold');
             if (st.slot[seat] && st.slot[seat].holder.getParent()) st.slot[seat].holder.removeFromParent(true);
@@ -297,15 +333,37 @@ var TongitsFightPanel = {
             word.runAction(cc.sequence(cc.delayTime(0.3),
                 cc.spawn(cc.fadeIn(0.1), cc.scaleTo(0.28, wk).easing(cc.easeBackOut()))));
             if (sub) {
-                var t2 = TonkUi.text(sub, 13, { color: subCol, font: TonkUi.FONT });
+                // 03/11 (ao FIESTA, show): LOOK.sub(table, text, sd) tra node chu ly do (da dat cho) - khong co thi nhu cu.
+                var t2 = (L && L.sub) ? L.sub(table, sub, sd) : TonkUi.text(sub, 13, { color: subCol, font: TonkUi.FONT });
                 // Dong ly do nam NGAY DUOI chu art (art gio to hon o trong nen phai
                 // do theo chinh no, khong do theo o nua).
-                t2.setPosition(sd.ax, sd.ay - sd.ah / 2 - 10);
+                if (!(L && L.sub)) t2.setPosition(sd.ax, sd.ay - sd.ah / 2 - 10);
                 t2.setOpacity(0);
-                sd.holder.addChild(t2, 2);
+                sd.holder.addChild(t2, (L && L.subZ) || 2);
                 t2.runAction(cc.sequence(cc.delayTime(0.5), cc.fadeIn(0.15)));
             }
-            if (!isTake) sd.holder.runAction(cc.sequence(cc.delayTime(0.6), cc.tintTo(0.2, 170, 170, 170)));
+            // 03/11 (ao FIESTA, anh chot "moi state 1 mau"): ao dat DIM_ANSWERED = false de mang FOLD / BURNED giu mau.
+            if (!isTake && TongitsFightPanel.DIM_ANSWERED !== false) {
+                sd.holder.runAction(cc.sequence(cc.delayTime(0.6), cc.tintTo(0.2, 170, 170, 170)));
+            }
+        };
+
+        /**
+         * 03/11 (anh chot): bong "..." canh ghe BOT dang nghi cau tra loi FIGHT. Chi hien khi ao co
+         * `TongitsFightPanel.thinkMaker(table, seat, root)` (tra node da gan vao root); ban live khong co -> khong gi.
+         * Tat khi ghe do tra loi (answer) hoac dong bang.
+         */
+        st._think = {};
+        st.thinking = function (seat, on) {
+            var n = st._think[seat];
+            if (!on) {
+                if (n && !TonkUi.gone(n)) n.removeFromParent(true);
+                st._think[seat] = null;
+                return;
+            }
+            if (n || !TongitsFightPanel.thinkMaker || !root.getParent()) return;
+            try { st._think[seat] = TongitsFightPanel.thinkMaker(table, seat, root); }
+            catch (e) { cc.log('TONGITS: bong nghi loi ' + e); }
         };
 
         /**
@@ -327,24 +385,35 @@ var TongitsFightPanel = {
                 if (st.lbWhy) st.lbWhy.setVisible(false);
                 cb(v);
             };
-            var by = 70;
+            // 03/11 (ao FIESTA, show): LOOK.btn = { y, y1, dx, w, w1, h, whyDY } (hinh hoc hai nut / mot nut), LOOK.why(table,
+            // text) tra node dong ly do do. Khong co thi so cu.
+            var BT = (L && L.btn) || {};
+            var by = BT.y || 70, bh = BT.h || 54;
             // Chon theo trang thai (anh chot 12/09): co quyen fight -> CHALLENGE /
             // FOLD; chay (khong bo, khong bo dac biet) -> mot nut BURNED (tra gap
             // doi); co bo dac biet hoac bi khoa -> mot nut FOLD. Het gio he thong
             // tu chon nut mac dinh (FOLD / BURNED).
             var single = !canTake;
             var defLabel = single ? (mode === 'BURNED' ? 'BURNED' : 'FOLD') : 'FOLD';
+            // 03/11 (ao FIESTA): ao dat `TongitsFightPanel.btnMaker(table, kind, label, w, h, cb, root)` de ve nut theo
+            // MAU TRANG THAI (kind 'take' | 'fold' | 'burned'); khong co thi nut TgKit nhu ban live.
+            var mkBtn = function (kind, label, w, cb, skin) {
+                if (TongitsFightPanel.btnMaker) return TongitsFightPanel.btnMaker(table, kind, label, w, bh, cb, root);
+                return TgKit.button(table, label, w, 54, cb, root, { skin: skin, size: 21 });
+            };
+            var bdx = BT.dx || 110, bw2 = BT.w || 200, bw1 = BT.w1 || 240;
             if (!single) {
-                st.btnTake = TgKit.button(table, 'CHALLENGE', 200, 54, function () { pick(true); },
-                                          root, { skin: 'orange', size: 21 });
-                st.btnTake.setPosition(W / 2 - 110, by);
+                st.btnTake = mkBtn('take', 'CHALLENGE', bw2, function () { pick(true); }, 'orange');
+                st.btnTake.setPosition(W / 2 - bdx, by);
             }
-            st.btnFold = TgKit.button(table, defLabel, single ? 240 : 200, 54, function () { pick(false); },
-                                      root, { skin: single && mode === 'BURNED' ? 'orange' : 'blue', size: 21 });
-            st.btnFold.setPosition(single ? W / 2 : W / 2 + 110, by);
+            st.btnFold = mkBtn(single && mode === 'BURNED' ? 'burned' : 'fold', defLabel, single ? bw1 : bw2,
+                               function () { pick(false); }, single && mode === 'BURNED' ? 'orange' : 'blue');
+            if (single && BT.y1) by = BT.y1;
+            st.btnFold.setPosition(single ? W / 2 : W / 2 + bdx, by);
             if (why) {
-                st.lbWhy = TonkUi.text(why, 13, { color: cc.color(255, 120, 110), font: TonkUi.FONT });
-                st.lbWhy.setPosition(W / 2, by + 44);
+                st.lbWhy = (L && L.why) ? L.why(table, why)
+                         : TonkUi.text(why, 13, { color: cc.color(255, 120, 110), font: TonkUi.FONT });
+                st.lbWhy.setPosition(W / 2, by + (BT.whyDY || 44));
                 root.addChild(st.lbWhy, 4);
             }
             var left = TongitsDefs.FIGHT_ASK_SEC | 0;
@@ -448,3 +517,18 @@ var TongitsFightPanel = {
         return cc.color(a[0], a[1], a[2], (a[3] === undefined) ? 255 : a[3]);
     }
 };
+
+/*
+ * 03/11 (ao FIESTA, show): moc giao dien cho ao (TongitsFiestaShow.js dat luc nap file; ban live khong dat gi):
+ *   TongitsFightPanel.LOOK = {
+ *     dim,                                        // do toi man (mac dinh 175)
+ *     band(table, seat, kind, W, H) -> { bw, bh, x, y, x0, y0, flip, avX, avY, avD },   // co / cho mang + avatar
+ *     dress(table, seat, holder, g, name),        // vong avatar + bang ten (thay pill 'plate')
+ *     word(key, sd) -> { x, y, w, h },            // hop dat chu art (FIGHT!! / CHALLENGE! / FOLD! / BURNED)
+ *     sub(table, text, sd) -> node,               // dong ly do duoi BURNED (da dat cho)
+ *     subZ,                                       // z dong ly do trong mang (mac dinh 2, duoi chu art)
+ *     btn: { y, y1, dx, w, w1, h, whyDY },        // hinh hoc nut khi hoi minh (y1 = mot nut)
+ *     why(table, text) -> node                    // dong ly do do tren nut
+ *   };
+ *   cung cac moc da co: btnMaker, thinkMaker, DIM_ANSWERED.
+ */

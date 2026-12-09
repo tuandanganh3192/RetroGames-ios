@@ -1869,11 +1869,11 @@
 		<key>format</key>
 		<integer>2</integer>
 		<key>realTextureFileName</key>
-		<string>rm_atlas.png</string>
+		<string>rm_atlas.webp</string>
 		<key>size</key>
 		<string>{2048,1024}</string>
 		<key>textureFileName</key>
-		<string>rm_atlas.png</string>
+		<string>rm_atlas.webp</string>
 	</dict>
 </dict>
 </plist>

@@ -41,6 +41,10 @@ var TriPeaksGameScene = cc.Scene.extend({
         // người chơi vừa bấm vào game và còn đang chờ. Để tới lúc bấm PLAY thì
         // cùng ngần ấy mili-giây lại thành một cú khựng giữa hai màn hình.
         CardAssets.preload();
+        // 06/11 (reskin JAZZ AGE SKYLINE 1929): theme doi mat / lung bai, ten + gia 8 lung / 5 ban, nen trong van theo
+        // ban dang chon - SAU preload (atlas CardKit da nap, theme chi ghi de ham doc khung) va TRUOC khi dung sanh. Ban
+        // live khong co file TriPeaksJazz.js -> bo qua, game y nhu cu.
+        if (typeof TriPeaksJazz !== 'undefined') TriPeaksJazz.install();
 
         this._swap(new TriPeaksLobby(this));
     },
@@ -49,6 +53,8 @@ var TriPeaksGameScene = cc.Scene.extend({
         // Chốt sổ rồi mới trả bộ nhớ. Ngược lại thì nếu unload ném lỗi (atlas đã
         // bị scene khác gỡ chẳng hạn) là mất luôn tiến độ vừa chơi.
         CardProfile.flush();
+        // tra lai do dung chung (gia / ten / anh lung + ban, mat bai, nen) cho 8 game ngang + Klondike
+        if (typeof TriPeaksJazz !== 'undefined') TriPeaksJazz.uninstall();
         CardAssets.unload();
         cc.log('TP: roi nhom bai, da go atlas');
         this._super();

@@ -17,6 +17,10 @@ var KlondikeGameScene = cc.Scene.extend({
     onEnter: function () {
         this._super();
         CardAssets.preload();
+        // 06/11 (reskin KLONDIKE GOLD RUSH): theme doi mat / lung bai, ten + gia + anh 8 lung / 5 ban, nen ban - SAU
+        // preload (atlas CardKit da nap, theme chi ghi de ham doc khung) va TRUOC khi dung sanh. Ban live khong co file
+        // KlondikeGold.js -> bo qua, game y nhu cu.
+        if (typeof KlondikeGold !== 'undefined') KlondikeGold.install();
         this._swap(new KlondikeLobby(this));
     },
 
@@ -55,6 +59,8 @@ var KlondikeGameScene = cc.Scene.extend({
 
     onExit: function () {
         CardProfile.flush();
+        // tra lai do dung chung (gia / ten / anh lung + ban, mat bai) cho 8 game ngang + TriPeaks
+        if (typeof KlondikeGold !== 'undefined') KlondikeGold.uninstall();
         this._super();
     }
 });

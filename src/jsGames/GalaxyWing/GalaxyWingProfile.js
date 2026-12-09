@@ -208,6 +208,8 @@ var GWProfile = (function () {
         // Cờ BOOST vào ván: bật ở Sảnh khi xem quảng cáo, GameLayer tiêu lúc bắt đầu
         // ván. Lưu vào localStorage nên sống qua bước đổi scene Sảnh -> GameLayer.
         if (typeof p.boost !== 'boolean') p.boost = false;
+        // CHEAT gói test "mở hết bản đồ": cờ riêng, không bịa sao / mốc màn (thành tựu REACH STAGE khỏi tự nhảy).
+        if (typeof p.unlockAll !== 'boolean') p.unlockAll = false;
         // Bộ đếm cộng dồn + số mốc ĐÃ NHẬN của từng nhánh thành tựu. Máy đã chơi
         // bản trước vào đây với stats = 0: họ mất công cày trước đó, nhưng bịa số
         // cho họ thì mốc đầu tự nhảy sẵn và cả cơ chế mất buổi ra mắt.
@@ -487,6 +489,14 @@ var GWProfile = (function () {
             if (changed) _save();
         },
 
+        /** Số coin thưởng của loại nhiệm vụ (sảnh ghi lên nút "CLAIM +70"). */
+        missionReward: function (type) {
+            for (var i = 0; i < GW_MISSION_POOL.length; i++) {
+                if (GW_MISSION_POOL[i].type === type) return GW_MISSION_POOL[i].reward;
+            }
+            return 50;
+        },
+
         /** Nhiệm vụ đã đạt target và chưa nhận thì phát thưởng. Trả coin nhận, 0 nếu không. */
         claimMission: function (index) {
             var p = _load();
@@ -501,6 +511,47 @@ var GWProfile = (function () {
             p.coins += reward;
             _save();
             return reward;
+        },
+
+        /**
+         * CHEAT (chỉ gói test, xem GW_CHEAT_PKGS ở Lobby): đẩy mọi nhiệm vụ hôm nay
+         * chưa nhận lên đủ target, và bộ đếm của từng nhánh AWARDS lên đúng mốc đang
+         * làm — bảng nhiệm vụ hiện CLAIM ngay để thử luồng nhận thưởng. Không phát
+         * coin: người thử vẫn phải bấm CLAIM như người chơi thật.
+         */
+        cheatCompleteMissions: function () {
+            this.ensureMissions();
+            var p = _load(), i;
+            for (i = 0; i < p.missions.items.length; i++) {
+                var it = p.missions.items[i];
+                if (!it.claimed) it.prog = it.target;
+            }
+            for (i = 0; i < GW_ACHI.length; i++) {
+                var a = GW_ACHI[i], tier = p.achi[a.id];
+                if (tier >= a.steps.length) continue;
+                var need = a.steps[tier];
+                if (a.stat === 'stage') { if (p.stage < need) p.stage = need; }
+                else if (typeof p.stats[a.stat] === 'number' && p.stats[a.stat] < need) p.stats[a.stat] = need;
+            }
+            _save();
+        },
+
+        // ── CHEAT gói test (bảng CHEAT ở sảnh, gwCheatOn) ───────────────
+        /** Mọi nhánh nâng cấp lên kịch trần. */
+        cheatMaxUpgrades: function () {
+            var p = _load();
+            for (var i = 0; i < GW_UP_ORDER.length; i++) p.up[GW_UP_ORDER[i]] = GW_UP[GW_UP_ORDER[i]].max;
+            _save();
+        },
+        /** Mở hết bản đồ (cờ unlockAll, RESET ALL DATA mới tắt). */
+        cheatUnlockAll: function () {
+            _load().unlockAll = true;
+            _save();
+        },
+        /** Xoá sạch hồ sơ Galaxy Wing như máy mới cài: ví 0, nâng cấp 0, bản đồ khoá, điểm danh từ ngày 1. */
+        cheatReset: function () {
+            _p = _norm(null);
+            _save();
         },
 
         // ── thành tích (thay _loadCareer/_saveCareer cũ của GameLayer) ────
@@ -640,6 +691,8 @@ var GWProfile = (function () {
                 return Math.max(1, Math.min(GW_LAST_STAGE, GW_CHEAT.unlocked));
             }
             var p = _load();
+            var last0 = (typeof GW_LAST_STAGE !== 'undefined') ? GW_LAST_STAGE : 8;
+            if (p.unlockAll) return last0;
             var st = p.stars, top = 0;
             for (var k in st) {
                 if (!st.hasOwnProperty(k)) continue;

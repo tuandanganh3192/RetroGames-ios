@@ -24,6 +24,7 @@
 
 #include "AppDelegate.h"
 #include "BootCdn.h"
+#include "CdnNative.h"
 #include "RgFileUtils.h"
 
 //#include "scripting/js-bindings/auto/jsb_cocos2dx_3d_auto.hpp"
@@ -208,6 +209,10 @@ bool AppDelegate::applicationDidFinishLaunching()
 #elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS || CC_TARGET_PLATFORM == CC_PLATFORM_MAC)
     sc->addRegisterCallback(JavaScriptObjCBridge::_js_register);
 #endif
+    // jsb.cdnNative: bộ tải phần game trên luồng nền (Classes/CdnNative.h). Đăng ký
+    // SAU register_all_cocos2dx để `jsb` đã có sẵn. JS dò bằng typeof, APK cũ không
+    // có thì CdnUpdater đi đường JS.
+    sc->addRegisterCallback(register_cdn_native);
     sc->start();
     sc->runScript("script/jsb_boot.js");
 #if defined(COCOS2D_DEBUG) && (COCOS2D_DEBUG > 0)
