@@ -27,5 +27,7 @@
 
 /** YES khi một màn chơi (kể cả luồng giả lập đang dọn) còn sống — phiên libretro là duy nhất. */
 + (BOOL)isBusy;
+/** Nhả cờ bận khi màn chơi không lên được (RGEmulatorBridge.presentEmulator). */
+- (void)releaseBusy;
 
 @end

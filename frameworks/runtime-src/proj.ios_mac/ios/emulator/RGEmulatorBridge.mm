@@ -93,8 +93,7 @@ static UIViewController *rgTopViewController(void)
         if (!top || [top isKindOfClass:[RGEmulatorViewController class]]) return;
         RGEmulatorViewController *vc = [[RGEmulatorViewController alloc] initWithSystem:sys romName:rom];
         vc.modalPresentationStyle = UIModalPresentationFullScreen;
-        [self suspendCocos];
-        [top presentViewController:vc animated:NO completion:nil];
+        [self presentEmulator:vc tries:25];
     });
     return YES;
 }
@@ -125,8 +124,7 @@ static UIViewController *rgTopViewController(void)
         if (!top || [top isKindOfClass:[RGEmulatorViewController class]]) return;
         RGEmulatorViewController *vc = [[RGEmulatorViewController alloc] initWithSystem:sys romPath:path saveName:save];
         vc.modalPresentationStyle = UIModalPresentationFullScreen;
-        [self suspendCocos];
-        [top presentViewController:vc animated:NO completion:nil];
+        [self presentEmulator:vc tries:25];
     });
     return YES;
 }
@@ -145,6 +143,34 @@ static UIViewController *rgTopViewController(void)
     // luồng chính trước (luồng chính = luồng cocos trên iOS).
     if ([NSThread isMainThread]) run();
     else dispatch_async(dispatch_get_main_queue(), run);
+}
+
+/**
+ * Mở màn chơi khi cây màn hình đã YÊN (anh 09/12, TestFlight 2: bấm game -> quảng cáo -> tắt -> quảng cáo thu về góc rồi
+ * biến mất -> app treo). LevelPlay báo đóng lúc màn quảng cáo CÒN đang thu lại: present đè lên chính màn sắp bị gỡ thì màn
+ * chơi bị gỡ theo, còn cocos đã dừng (suspendCocos) -> đứng hình. Màn trên cùng đang hiện / đang gỡ -> chờ 0,12 s rồi thử
+ * lại (tối đa tries lần ~3 s); hiện xong mà màn chơi không nằm trên cửa sổ -> trả cocos chạy lại.
+ */
++ (void)presentEmulator:(RGEmulatorViewController *)vc tries:(int)tries
+{
+    UIViewController *top = rgTopViewController();
+    if (!top || [top isKindOfClass:[RGEmulatorViewController class]]) return;
+    BOOL moving = top.isBeingDismissed || top.isBeingPresented || top.transitionCoordinator != nil;
+    if (moving && tries > 0) {
+        NSLog(@"RGEmulatorBridge: %@ dang chuyen canh, cho mo man choi", NSStringFromClass([top class]));
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [self presentEmulator:vc tries:tries - 1];
+        });
+        return;
+    }
+    [self suspendCocos];
+    [top presentViewController:vc animated:NO completion:nil];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (vc.view.window || vc.presentingViewController) return;
+        NSLog(@"RGEmulatorBridge: man choi khong len duoc (bi go cung man duoi) -> chay lai cocos");
+        [vc releaseBusy];
+        [self emulatorDidClose];
+    });
 }
 
 + (void)suspendCocos
