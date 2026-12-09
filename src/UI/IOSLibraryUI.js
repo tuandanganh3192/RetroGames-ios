@@ -1503,7 +1503,8 @@ var IOSLibraryGui = cc.Layer.extend({
         this._emptyMeasure = { decoScale: g };
         RGL.log("man trong: chu + nut 100 % khuon; robot + canh co " + Math.round(g * 100) + " % (khe " + Math.round(room / S.s(1)) + " / " + (713 - 488) + " px khuon)");
         if (anim) {
-            RGL.reveal(scene, 0.3, 0.9);
+            // cảnh nền ĐỨNG YÊN (anh 09/12: loading vào sảnh thấy cả mảng vuông sau robot bật lên cùng robot — cảnh
+            // giữa phóng còn dải nối hai bên thì không); chỉ robot + chữ có hoạt cảnh
             RGL.reveal(robot, 0.4, 0.5);
             RGL.reveal(t, 0.55, 0.6);
             RGL.reveal(body, 0.65, 0.8);
