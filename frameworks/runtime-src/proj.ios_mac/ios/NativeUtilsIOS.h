@@ -89,6 +89,10 @@
 + (BOOL)isPremiumSupported;
 /** Đọc nhanh (cache). YES = không interstitial / banner. */
 + (BOOL)isPremium;
+/** Chế độ thử "giả user thường" (chỉ Simulator / TestFlight; JS cho phép bằng IOSPremiumUI.CFG.TEST_FREE_SWITCH). */
++ (BOOL)isPremiumTestEnv;
++ (void)setPremiumDebugAllowed:(NSString *)on;
++ (void)setPremiumDebugFree:(NSString *)on;
 /** Chuỗi JSON trạng thái (premium, plan, expiresMs, inGrace, isTrial, willRenew, checked, supported). */
 + (NSString *)getPremiumState;
 /** Tiền tố mã sản phẩm (rỗng = mặc định Info.plist / "<bundle>.premium."). */

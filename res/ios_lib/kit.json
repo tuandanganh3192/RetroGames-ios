@@ -435,5 +435,69 @@
  "btn_browse_all": {
   "w": 640,
   "h": 160
+ },
+ "prem_panel": {
+  "w": 720,
+  "h": 1094
+ },
+ "prem_robot_crown": {
+  "w": 440,
+  "h": 564
+ },
+ "prem_robot_key": {
+  "w": 440,
+  "h": 445
+ },
+ "prem_rays": {
+  "w": 520,
+  "h": 521
+ },
+ "prem_title_welcome": {
+  "w": 760,
+  "h": 227
+ },
+ "prem_title_restored": {
+  "w": 760,
+  "h": 220
+ },
+ "btn_lets_play": {
+  "w": 640,
+  "h": 138
+ },
+ "conf_pink": {
+  "w": 72,
+  "h": 50
+ },
+ "conf_cyan": {
+  "w": 72,
+  "h": 53
+ },
+ "conf_yellow": {
+  "w": 56,
+  "h": 36
+ },
+ "conf_green": {
+  "w": 48,
+  "h": 47
+ },
+ "fw_gold": {
+  "w": 360,
+  "h": 363
+ },
+ "fw_pink": {
+  "w": 360,
+  "h": 363
+ },
+ "fw_cyan": {
+  "w": 360,
+  "h": 365
+ },
+ "prem_crown": {
+  "w": 360,
+  "h": 205
+ },
+ "prem_member": {
+  "w": 560,
+  "h": 140
  }
 }

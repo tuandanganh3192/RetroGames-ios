@@ -388,6 +388,10 @@ RP.rebuildMenu = function () {
  * + dòng THEME  < AUTO >  (chạm bất kỳ đâu trong dòng = lựa chọn kế của RP.DAY.PICK, ghi DAY.FILE; khung đổi thì dựng lại
  * menu rồi mở lại bảng). Ảnh Codex k_menu / l_menu cắt bằng tools/rp_d_assets.py menu_kit (2x). Số đo đơn vị màn.
  */
+// iOS Premium trên menu thường (rpSyncPremium, anh 09/12): vương miện rộng 176 đv (~0,2 chữ "RETRO GAMES" ~880 như mockup), đáy
+// cách đỉnh chữ 6 đv (không chạm), đỉnh <= đáy Dynamic Island (0,82 vùng an toàn trên); ruy băng rộng = nút GO PREMIUM.
+RP.PREM = { CROWN_W: 176, CROWN_GAP: 6, ISLAND_K: 0.82, RIBBON_W: 1.0 };
+
 RP.MENU = {
     BTN: 80,            // nút ≡: đường kính thân (ảnh menu_btn thân BTN_IMG px)
     BTN_IMG: 176,
@@ -2308,6 +2312,86 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         return !!((this.btnSearch && this.btnSearch.isVisible()) || (this.panelSearching && this.panelSearching.isVisible()));
     },
 
+    /** iOS: nút GO PREMIUM chỉ hiện khi đã có danh sách game — màn TAP TO SEARCH / đang tìm thì giấu (anh 09/12: "thừa, gây rối"). */
+    rpSyncPremHold: function () {
+        var b = this._iosPremBtn;
+        if (b && b.setHold) b.setHold(this.rpIsSearchScreen());
+        this.rpSyncPremium(false);
+    },
+
+    /**
+     * iOS Premium trên menu thường (anh 09/12 duyệt demo + "theo đề xuất"): đã Premium thì vương miện pixel (prem_crown, cùng
+     * ảnh Thư viện) giữa trên logo — cả màn tìm game; ruy băng PREMIUM MEMBER (prem_member) đúng chỗ nút GO PREMIUM — CHỈ khi
+     * đã có danh sách game (màn TAP TO SEARCH / đang tìm thì không, như nút mua). Gọi: dựng đầu trang, đổi màn tìm / danh
+     * sách (rpSyncPremHold), quyền Premium đổi (IOSPremiumUI._onPremiumState).
+     */
+    rpSyncPremium: function (animate) {
+        if (cc.sys.os !== cc.sys.OS_IOS || typeof IOSPremium === "undefined" || typeof RGL === "undefined") return;
+        var on = IOSPremium.isPremium(), rib = on && !this.rpIsSearchScreen();
+        if (!on && this.rpPremCrown) {
+            this.rpPremCrown.removeFromParent();
+            this.rpPremCrown = null;
+        }
+        if (on && !this.rpPremCrown && this.rpTitleHolder) this.rpBuildPremCrown(animate);
+        if (!rib && this.rpPremRibbon) {
+            this.rpPremRibbon.removeFromParent();
+            this.rpPremRibbon = null;
+        }
+        if (rib && !this.rpPremRibbon) this.rpBuildPremRibbon(animate);
+    },
+
+    /**
+     * Vương miện giữa trên logo: đáy cách đỉnh chữ CROWN_GAP (không chạm), cỡ mockup ~0,2 bề ngang "RETRO GAMES"; trên chỉ tới
+     * đáy Dynamic Island (~0,82 vùng an toàn trên) — thiếu chỗ thì co, dưới 55 % thì bỏ. Quầng tia xoay + sao loé (như Thư viện).
+     */
+    rpBuildPremCrown: function (animate) {
+        var holder = this.rpTitleHolder, P = RP.PREM;
+        var cs = RGL.sprite("prem_crown"), cw0 = P.CROWN_W, k = cw0 / cs.getContentSize().width, full = cs.getContentSize().height * k;
+        var base = this.RP_TITLE_H / 2 + P.CROWN_GAP;                       // đáy vương miện (toạ độ holder, tâm logo)
+        var room = this.RP_LOGO_Y - (this.rpSafeTop || 0) * P.ISLAND_K - base;
+        var crh = Math.min(full, room);
+        if (crh < full * 0.55) return;
+        k *= crh / full;
+        cs.setScale(k);
+        var cw = cs.getContentSize().width * k, cn = new cc.Node();
+        cn.setPosition(0, base + crh / 2);
+        cn.setCascadeOpacityEnabled(true);
+        var halo = RGL.fit("prem_rays", cw * 1.45, null);
+        halo.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        halo.setOpacity(150);
+        cn.addChild(halo, 0);
+        halo.runAction(cc.repeatForever(cc.rotateBy(12, 360)));
+        var fl = new cc.Sprite(RGL.SPARK), fk = cw * 0.8 / Math.max(1, fl.getContentSize().width);
+        fl.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        fl.setColor(cc.color(255, 220, 140));
+        fl.setScale(fk);
+        cn.addChild(fl, 1);
+        fl.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.0, 100), cc.fadeTo(1.0, 210))));
+        cn.addChild(cs, 2);
+        RGL.twinkle(cn, cw * 0.44, crh * 0.42, cw * 0.2, 0.8, 1.8, 3);
+        RGL.twinkle(cn, -cw * 0.42, crh * 0.2, cw * 0.15, 1.7, 2.3, 3);
+        holder.addChild(cn, 0);                                             // sau chữ (ảnh chữ z 1)
+        this.rpPremCrown = cn;
+        if (animate) RGL.reveal(cn, 0.1, 0.3);
+    },
+
+    /** Ruy băng PREMIUM MEMBER đúng tâm nút GO PREMIUM (cùng cha, cùng khoảng trái Dynamic Island), bề ngang = nút. */
+    rpBuildPremRibbon: function (animate) {
+        var btn = this._iosPremBtn, parent = btn && btn.getParent();
+        if (!parent) return;
+        var B = IOSPremiumUI.CFG.BTN_BIG, bw = B.W * btn.getScaleX(), bh = B.H * btn.getScaleY();
+        var img = RGL.sprite("prem_member"), sz = img.getContentSize(), k = Math.min(bw * RP.PREM.RIBBON_W / sz.width, bh / sz.height);
+        img.setScale(k);
+        var bd = new cc.Node();
+        bd.setPosition(btn.getPosition());
+        bd.addChild(img, 1);
+        parent.addChild(bd, B.Z);
+        RGL.shine(bd, img, 4.2, 1.4, 3);
+        RGL.twinkle(bd, sz.width * k * 0.3, -sz.height * k * 0.3, sz.height * k * 0.5, 0.8, 2.4, 5);
+        this.rpPremRibbon = bd;
+        if (animate) RGL.reveal(bd, 0.05, 0.3);
+    },
+
     rpSyncArtMode: function () {
         var full = this.rpIsSearchScreen(), D = RP.D, W = cc.winSize.width, H = cc.winSize.height;
         var sets = [this.rpBgSet, this.rpBgFadeSet];
@@ -2332,6 +2416,7 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         if (this.rpFadeTop) this.rpFadeTop.setVisible(!full);
         if (this.rpFadeBot) this.rpFadeBot.setVisible(!full);
         if (full && this.rpFadeSolid) this.rpFadeSolid.setVisible(false);
+        this.rpSyncPremHold();
     },
 
     /** Mép trên lưới `top` (y gốc đáy màn): tranh mờ dần trong ART_FADE ngay trên đó, dưới là BASE đặc. */
@@ -3010,6 +3095,7 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
     onBtnSearchClicked: function () {
         this._super();
         this.rpStartScan();
+        this.rpSyncPremHold();
     },
 
     // Phản hồi ấn của nút SEARCH. BaseGui đã giữ listener chạm DUY NHẤT của nút (gọi

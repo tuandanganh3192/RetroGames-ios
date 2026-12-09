@@ -26,6 +26,10 @@
 if (typeof GuiId !== "undefined" && GuiId.POPUP_PREMIUM_IOS === undefined) GuiId.POPUP_PREMIUM_IOS = 70;
 
 var IOSPremiumUI = {
+    // ⚠ CHẾ ĐỘ THỬ "giả user thường" (anh 09/12): true = Settings có dòng [TEST] bật / tắt (chỉ Simulator / TestFlight).
+    // PHẢI ĐẶT false TRƯỚC KHI NỘP APP REVIEW (máy reviewer cũng là sandbox -> vẫn thấy dòng [TEST]). Xem docs checklist nộp.
+    TEST_FREE_SWITCH: true,
+
     CFG: {
         BTN: {
             FILE: "res/ios_lib/btn_go_premium.webp",  // 608 x 151, thân 600 x 144 (icon AD gạch + chữ vẽ sẵn)
@@ -177,6 +181,7 @@ var IOSPremiumUI = {
         this.log("init: phien thu " + st.sessions + ", ngay " + this._dayIndex(Date.now()) + " tu luc cai");
         this.applyConfig();
         IOSPremium.addListener(function (s) { self._onPremiumState(s); });
+        IOSPremium.setDebugAllowed(this.TEST_FREE_SWITCH);                // native tự gác môi trường thử
         this._hookGuiMgr();
     },
 
@@ -447,6 +452,7 @@ var IOSPremiumUI = {
         var cy = room > 0 ? top - B.H * k / 2 : menu.getPositionY();
         this.log("nut GO PREMIUM lon: room " + Math.round(room) + " k " + k.toFixed(2));
         gui._iosPremBtn = this.attachButton(parent, x + B.W * k / 2, cy, B.Z, k, B);
+        if (gui._iosPremBtn && gui.rpSyncPremHold) gui.rpSyncPremHold();
         return gui._iosPremBtn;
     },
 
@@ -503,7 +509,19 @@ var IOSPremiumUI = {
     _onPremiumState: function (st) {
         var on = !!(st && st.premium);
         this.log("quyen Premium doi: premium = " + on + (st && st.plan ? " (" + st.plan + ")" : ""));
+        // soi máy thật (anh 09/12): mỗi lần native tính lại quyền -> PostHog premium_state_on/off, item = gói + lý do hết
+        try {
+            if (typeof Analytics !== "undefined") Analytics.logEvent("premium_state_" + (on ? "on" : "off"),
+                String((st && (st.productId || st.plan)) || "-") + (st && st.inGrace ? " grace" : "") + (st && st.isTrial ? " trial" : ""));
+        } catch (e) { /* bỏ */ }
         for (var i = 0; i < this._buttons.length; i++) this._buttons[i].syncPremium();
+        try {
+            var g = typeof IOSLibraryUI !== "undefined" ? IOSLibraryUI.gui() : null;   // huy hiệu PREMIUM MEMBER + vương miện
+            if (g && g._syncPremBadge) g._syncPremBadge(true);
+            var st0 = typeof gv !== "undefined" && gv.guiMgr ? gv.guiMgr.getGuiById(GuiId.START) : null;   // menu thường
+            var hosts = [st0 && st0.guiRetroGames, gv.guiMgr && GuiId.CASUAL_GAMES !== undefined ? gv.guiMgr.getGuiById(GuiId.CASUAL_GAMES) : null];
+            for (var h = 0; h < hosts.length; h++) if (hosts[h] && hosts[h].rpSyncPremium) hosts[h].rpSyncPremium(true);
+        } catch (e2) { /* bỏ */ }
         if (on && this._popup && !this._popup._closing) this._popup.closeNow();
     },
 
@@ -535,8 +553,28 @@ var IOSPremiumUI = {
                 self._load().streak = 0;
                 self._save();
             }
-            self.toast(r.message || (r.status === "restored" ? T.OK_RESTORE : r.status === "nothing" ? T.NOTHING : T.FAIL));
+            if (r.status === "restored") self.celebrate("restored", r.message || T.OK_RESTORE);
+            else self.toast(r.message || (r.status === "nothing" ? T.NOTHING : T.FAIL));
         });
+    },
+
+    /** Dòng [TEST] trong Settings: bật cờ + đang ở Simulator / TestFlight. */
+    testSwitchOn: function () {
+        return this.TEST_FREE_SWITCH && this.active() && IOSPremium.isSupported() && IOSPremium.isTestEnv();
+    },
+
+    /** Bật / tắt giả user thường; toast báo trạng thái mới (quyền đổi -> _onPremiumState cập nhật mọi màn). */
+    toggleTestFree: function () {
+        var on = !IOSPremium.isDebugFree();
+        IOSPremium.setDebugFree(on);
+        this._event("premium_test_free_" + (on ? "on" : "off"));
+        this.toast(on ? "TEST: acting as a FREE user (ads, GO PREMIUM)" : "TEST: real Premium status restored");
+    },
+
+    /** Mua / khôi phục thành công: popup mừng (RGLPremiumCelebrate, anh 09/12) — chưa có (Android / web) thì toast cũ. */
+    celebrate: function (kind, msg) {
+        if (typeof RGLPremiumCelebrate !== "undefined" && RGLPremiumCelebrate.show(kind)) return;
+        this.toast(msg);
     },
 
     manage: function () {
@@ -634,15 +672,18 @@ var IOSPremiumUI = {
                 row.face.addChild(gui.rpMenuChev(1, w / 2 - RM.CHEV_X), 2);
             };
         };
+        // [TEST] giả user thường — chỉ TestFlight / Simulator khi TEST_FREE_SWITCH (tắt trước khi nộp review)
+        var test = this.testSwitchOn() ? [{ label: "[TEST] FREE-USER MODE: " + (IOSPremium.isDebugFree() ? "ON" : "OFF"),
+            build: build("Pretend not Premium (TestFlight only)", "upd"), onTap: function () { self.toggleTestFree(); } }] : [];
         if (IOSPremium.isPremium()) {
-            return [{ label: "PREMIUM ACTIVE", build: build("Manage subscription", "crown"),
-                      onTap: function () { self._event("premium_menu_manage"); self.manage(); } }];
+            return test.concat([{ label: "PREMIUM ACTIVE", build: build("Manage subscription", "crown"),
+                      onTap: function () { self._event("premium_menu_manage"); self.manage(); } }]);
         }
-        return [
+        return test.concat([
             { label: "PREMIUM – NO ADS", build: build(null, "crown"), onTap: function () { self.open("menu"); } },
             { label: "RESTORE PURCHASES", build: build(null, "upd"),
               onTap: function () { self._event("premium_menu_restore"); self.restore(); } }
-        ];
+        ]);
     },
 
     menuExtraWidth: function () { return this.CFG.MENU.EXTRA_W; },
@@ -834,9 +875,15 @@ var IOSPremiumButton = cc.Node.extend({
         this._super();
     },
 
-    /** Đã Premium thì ẩn (IOSPremiumUI._onPremiumState gọi lại mỗi lần quyền đổi). */
+    /** Đã Premium thì ẩn (IOSPremiumUI._onPremiumState gọi lại mỗi lần quyền đổi); màn chủ đang giữ (setHold) cũng ẩn. */
     syncPremium: function () {
-        this.setVisible(!IOSPremium.isPremium());
+        this.setVisible(!IOSPremium.isPremium() && !this._hold);
+    },
+
+    /** Màn chủ tạm giấu nút (menu thường: đang ở màn TAP TO SEARCH / đang tìm — anh 09/12 "chỉ hiện khi có list game"). */
+    setHold: function (hold) {
+        this._hold = !!hold;
+        this.syncPremium();
     },
 
     /** Mọi vòng lặp: repeatForever NGOÀI CÙNG. Gọi lại an toàn (dừng rồi chạy lại). */
@@ -1294,10 +1341,11 @@ var IOSPremiumPopup = BasePopup.extend({
             r = r || {};
             IOSPremiumUI.log("mua " + plan + ": " + r.status);
             IOSPremiumUI._event("premium_buy_" + r.status);
+            // mừng TRƯỚC khi xét _alive: tin quyền Premium về cùng lúc có thể đã đóng màn mua (_onPremiumState)
+            if (r.status === "success") IOSPremiumUI.celebrate("bought", r.message || T.OK_BUY);
             if (!self._alive) return;
             self._busy = false;
             if (r.status === "success") {
-                IOSPremiumUI.toast(r.message || T.OK_BUY);
                 self.closeNow("bought");
                 return;
             }
@@ -1315,10 +1363,10 @@ var IOSPremiumPopup = BasePopup.extend({
             r = r || {};
             IOSPremiumUI.log("restore: " + r.status);
             IOSPremiumUI._event("premium_restore_" + r.status);
+            if (r.status === "restored") IOSPremiumUI.celebrate("restored", r.message || T.OK_RESTORE);
             if (!self._alive) return;
             self._busy = false;
             if (r.status === "restored") {
-                IOSPremiumUI.toast(r.message || T.OK_RESTORE);
                 self.closeNow("restored");
                 return;
             }
