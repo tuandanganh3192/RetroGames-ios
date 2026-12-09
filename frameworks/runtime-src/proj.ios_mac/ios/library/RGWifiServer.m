@@ -627,7 +627,7 @@ static NSUInteger rgFind(NSData *hay, NSData *needle)
 static NSString *rgPage(void)
 {
     return @"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Retro Library - Wi-Fi Transfer</title>"
+"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Retro Console - Wi-Fi Transfer</title>"
 "<style>"
 ":root{--bg:#0d0b1a;--card:#17142b;--line:#2c2750;--txt:#ece9ff;--dim:#9d97c7;--acc:#ff4fa3;--acc2:#38e1ff;--ok:#3ddc84;--bad:#ff6b6b;--dup:#ffc24b}"
 "*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2a1850 0,var(--bg) 60%);"
@@ -649,7 +649,7 @@ static NSString *rgPage(void)
 ".bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .1s}"
 ".empty{color:var(--dim);font-size:14px}"
 "</style></head><body><div class=\"wrap\">"
-"<h1><span>Retro Library</span> Wi-Fi Transfer</h1>"
+"<h1><span>Retro Console</span> Wi-Fi Transfer</h1>"
 "<p class=\"sub\">Send game files from this computer to your iPhone. Keep the app open while files upload.</p>"
 "<div id=\"drop\"><b>Drop game files here</b><small>or</small><br><button class=\"btn\" id=\"pick\">Choose files</button>"
 "<input type=\"file\" id=\"f\" multiple hidden>"

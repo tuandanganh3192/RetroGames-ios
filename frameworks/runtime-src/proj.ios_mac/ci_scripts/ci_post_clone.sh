@@ -107,7 +107,7 @@ plist_set() {  # plist_set <khoa> <kieu> <gia tri>: Set neu co, Add neu chua
 }
 if [ -n "${CI_BUILD_NUMBER:-}" ]; then plist_set CFBundleVersion string "$CI_BUILD_NUMBER"; fi
 if [ -n "${RG_MARKETING_VERSION:-}" ]; then plist_set CFBundleShortVersionString string "$RG_MARKETING_VERSION"; fi
-plist_set CFBundleDisplayName string "${RG_DISPLAY_NAME:-Retro Library}"
+plist_set CFBundleDisplayName string "${RG_DISPLAY_NAME:-Retro Console}"   # app "Retro Console - Game Emulator" (anh 09/12)
 # RGLibrary.mm dung UIImagePickerController (iOS 13) -> App Store doi chuoi xin quyen anh (ITMS-90683).
 # Info.plist trong repo da co (08/12); dong duoi chi la luoi an toan neu ai xoa mat.
 "$PB" -c "Print :NSPhotoLibraryUsageDescription" "$PL" >/dev/null 2>&1 || \
