@@ -1128,8 +1128,11 @@ var IOSLibraryGui = cc.Layer.extend({
         ui.addChild(box, 2);
         this._searchBox = box;
         var tx = F.x(80) - x0, size = F.s(10) / RGL.CAP[RGL.F.PIXSB];
+        // chữ + con trỏ hạ 2 px so với tâm khung (anh 09/12 "text và con trỏ hơi cao"): viền dưới search_box dày hơn
+        // viền trên nên lòng ô thấp hơn tâm ảnh; đo sim: thân chữ cao hơn tâm lòng ~1 px
+        var ty = y - F.s(2);
         var ph = RGL.text("Search your games.", RGL.F.PIXSB, size, RGL.C.SOFT, { ax: 0 });
-        ph.setPosition(F.x(80), y);
+        ph.setPosition(F.x(80), ty);
         ui.addChild(ph, 3);
         this._ph = ph;
         this._searchY = y;
@@ -1139,7 +1142,7 @@ var IOSLibraryGui = cc.Layer.extend({
             var S9 = RGL._S9(), bg = new S9(RGL.path("search_box"));
             bg.setOpacity(0);                              // nền thật là search_box 9-slice ở trên; ô nhập trong suốt
             var eb = new cc.EditBox(cc.size(x1 - F.x(70), h), bg);
-            eb.setPosition((F.x(70) + x1) / 2, y);
+            eb.setPosition((F.x(70) + x1) / 2, ty);
             eb.setFontName && eb.setFontName(RGL.EDIT_FONT);
             eb.setFontColor && eb.setFontColor(RGL.C.WHITE);
             eb.setFontSize && eb.setFontSize(Math.round(size));
@@ -1262,6 +1265,57 @@ var IOSLibraryGui = cc.Layer.extend({
         return out;
     },
 
+    /**
+     * Vừa nhập game: gỡ mọi lọc có thể che nó (yêu thích, ô tìm, chip hệ khác), rồi lượt dựng lưới kế tiếp cuộn tới thẻ đó
+     * và cho nó nháy (anh 09/12: "đang ở favorite, import được nhưng ko hiện nên tưởng lỗi ... khi tắt phải thấy game
+     * import gần nhất ngay"). Native luôn emit "changed" sau "import" có game -> refresh ở đó; ở đây không dựng lưới thêm.
+     */
+    _revealAdded: function (id) {
+        if (!id) return;
+        this._lastAdded = { id: id, t: Date.now() };
+        this._focusId = id;
+        this._focusUntil = Date.now() + 4000;
+        if (this._favOnly) this._setFavOnly(false);
+        if (this._query) {
+            this._query = "";
+            if (this._edit && this._edit.setString) this._edit.setString("");
+            if (this._ph) this._ph.setVisible(true);
+        }
+        var sys = String(id).split("/")[0], idx = this._chipIndex(this._chip);
+        var cs = idx ? RGL.CHIPS[idx - 1].systems : null;
+        if (cs && cs.indexOf(sys) < 0) this.selectChip("all");
+        this.refresh(false);
+    },
+
+    /** Đóng bảng ADD GAMES: game vừa nhập (trong 2 phút) cuộn tới + nháy lại cho chắc người chơi thấy. */
+    _pulseAdded: function () {
+        var a = this._lastAdded;
+        if (!a || Date.now() - a.t > 120000) return;
+        this._lastAdded = null;
+        this._focusId = a.id;
+        this._focusUntil = Date.now() + 1500;
+        this._renderGrid(false);
+    },
+
+    /** Gọi cuối _renderGrid: có thẻ cần chỉ thì cuộn cho thẻ nằm trong khung + nháy sáng. */
+    _focusCard: function (list, padTop, pitch, ch) {
+        if (!this._focusId) return;
+        if (Date.now() > (this._focusUntil || 0)) { this._focusId = null; return; }
+        var sc = this._scroller, i, at = -1;
+        for (i = 0; i < list.length; i++) if (list[i].id === this._focusId) { at = i; break; }
+        if (at < 0) return;
+        var r = Math.floor(at / 2);
+        sc.scrollTo(r * pitch - pitch * 0.35);
+        var it = sc._items[at];
+        if (!it || !it.node) return;
+        var node = it.node, F = this._F;
+        node.runAction(cc.sequence(cc.delayTime(0.35),
+            cc.scaleTo(0.14, 1.08), cc.scaleTo(0.18, 1).easing(cc.easeBackOut()),
+            cc.scaleTo(0.12, 1.05), cc.scaleTo(0.16, 1)));
+        var p = node.getPosition();
+        RGL.burst(sc.content(), p.x, p.y, RGL.SPARK, 8, F.s(90), F.s(14), 20);
+    },
+
     _renderGrid: function (anim) {
         var F = this._F, sc = this._scroller, list = this._filtered(), self = this;
         sc.clear();
@@ -1318,6 +1372,7 @@ var IOSLibraryGui = cc.Layer.extend({
         }
         var rows = Math.ceil(list.length / 2);
         sc.setContentHeight(padTop + (rows - 1) * pitch + ch + this._gridFoot);
+        this._focusCard(list, padTop, pitch, ch);
     },
 
     /** Thẻ game (neo giữa, cw x ch): bìa (riêng / mặc định) + card_frame 9-slice + tên + chip hệ + lần chơi + tim. */
@@ -1400,14 +1455,18 @@ var IOSLibraryGui = cc.Layer.extend({
         scene.setPosition(0, -(923 - 908) * ks + 923 * ks / 2);
         deco.addChild(scene, 0);
         // co < 100 %: dải núi + cỏ nối tiếp ra hai bên bằng bản LẬT của chính dải đó (mép lật liền mạch, không trăng / mây)
+        // Ảnh scene_empty: cột 0..3 và 1471..1474 trong suốt -> ghép nguyên khổ là lộ 2 vạch dọc (anh 09/12 "cắt 1
+        // mảng vuông"). Chỉ lấy cột đặc 4..1470, đặt sát mép đặc của cảnh giữa và chồng 1,5 px che vạch lọc tuyến tính.
         if (g < 0.999) {
-            var bandTop = 600, bandH = 923 - bandTop;
+            var bandTop = 600, bandH = 923 - bandTop, cx0 = 4, cw0 = 1467, bw = cw0 * ks, ov = 1.5 * ks;
+            var edgeR = -F.W / 2 + (cx0 + cw0) * ks, edgeL = -F.W / 2 + cx0 * ks;
             for (var sd = -1; sd <= 1; sd += 2) {
-                for (var rep2 = 1; rep2 <= 2; rep2++) {
-                    var band = new cc.Sprite(RGL.path("scene_empty"), cc.rect(0, bandTop, 1475, bandH));
+                for (var rep2 = 1; rep2 <= 3; rep2++) {
+                    var band = new cc.Sprite(RGL.path("scene_empty"), cc.rect(cx0, bandTop, cw0, bandH));
                     band.setScale(ks);
                     band.setFlippedX(rep2 % 2 === 1);
-                    band.setPosition(sd * rep2 * F.W, -(923 - 908) * ks + bandH * ks / 2);
+                    var bx = sd > 0 ? edgeR + (rep2 - 0.5) * (bw - ov) - ov : edgeL - (rep2 - 0.5) * (bw - ov) + ov;
+                    band.setPosition(bx, -(923 - 908) * ks + bandH * ks / 2);
                     deco.addChild(band, 0);
                 }
             }
@@ -1454,6 +1513,7 @@ var IOSLibraryGui = cc.Layer.extend({
         if (this._chip === id) return;
         if (!dir) dir = this._chipIndex(id) > this._chipIndex(this._chip) ? 1 : -1;
         this._chip = id;
+        this._setFavOnly(false);
         this._swapHero(id, dir);
         RGL.save(RGL.KEY_CHIP, id);
         this._syncChips(true);
@@ -1487,14 +1547,54 @@ var IOSLibraryGui = cc.Layer.extend({
     },
 
     toggleFavorites: function () {
-        this._favOnly = !this._favOnly;
+        // Thư viện trống: không có gì để lọc -> không dựng lại robot (anh 09/12 "ấn favorite thấy load lại ô vuông")
+        if (!this._data.games.length) { this.toast("Add games first, then tap a heart to save favorites."); return; }
+        this._setFavOnly(!this._favOnly);
+    },
+
+    /**
+     * Bật / tắt lọc yêu thích. Đang lọc thì có dải "Favorites only · Show all" trên hình to, bấm là về đủ danh sách
+     * (anh 09/12: "bấm vào favorite xong ko biết mình ở đâu, làm sao để về gui thường"). Thêm game / đổi chip cũng thoát lọc.
+     */
+    _setFavOnly: function (on) {
+        on = !!on;
+        if (on === this._favOnly) return;
+        this._favOnly = on;
         var img = this._btnFav._img;
         img.stopAllActions();
         if (!img._base) img._base = img.getScale();
         img.setScale(img._base);
-        if (this._favOnly) RGL.breathe(img, 1.05, 1.2, 0);
-        this.toast(this._favOnly ? "Showing favorites" : "Showing all games");
+        if (on) RGL.breathe(img, 1.05, 1.2, 0);
+        this._favBanner(on);
         this._renderGrid(true);
+    },
+
+    _favBanner: function (on) {
+        var F = this._F, self = this;
+        if (this._favBar && cc.sys.isObjectValid(this._favBar)) this._favBar.removeFromParent();
+        this._favBar = null;
+        if (!on) return;
+        var w = F.W - 2 * F.s(40), h = F.s(34);
+        var bar = RGL.button(this._ui, w, h, function () { self._setFavOnly(false); });
+        bar.setPosition(F.W / 2, F.t(this._L.heroC + 34));
+        bar._face.addChild(RGL.s9("hint_pill", w, h, Math.min(1, h / 108)), 0);
+        var ht = RGL.fit("heart_full", F.s(18), null);
+        ht.setPosition(-w / 2 + F.s(22), 0);
+        bar._face.addChild(ht, 1);
+        var size = F.s(10) / RGL.CAP[RGL.F.BODY];
+        var t = RGL.text("Favorites only", RGL.F.BODY, size, RGL.C.WHITE, { ax: 0 });
+        t.setPosition(-w / 2 + F.s(38), 0);
+        bar._face.addChild(t, 1);
+        var sa = RGL.text("SHOW ALL", RGL.F.BODY, size, RGL.C.YELLOW, { ax: 1 });
+        sa.setPosition(w / 2 - F.s(40), 0);
+        bar._face.addChild(sa, 1);
+        var x = RGL.fit("btn_close", null, F.s(22));
+        x.setPosition(w / 2 - F.s(22), 0);
+        bar._face.addChild(x, 1);
+        bar.setLocalZOrder(150);
+        bar._face.setScale(0.6);
+        bar._face.runAction(cc.scaleTo(0.2, 1).easing(cc.easeBackOut()));
+        this._favBar = bar;
     },
 
     _toggleFav: function (g, node) {
@@ -1536,7 +1636,7 @@ var IOSLibraryGui = cc.Layer.extend({
                     : "No game files found.");
             }
             this.toast(parts.join(" · "));
-            if (add) this.refresh(true);
+            if (add) this._revealAdded(d.added[d.added.length - 1]);
         } else if (ev === "changed") {
             this.refresh(false);
         } else if (ev === "cover") {
@@ -1607,11 +1707,13 @@ var IOSLibraryGui = cc.Layer.extend({
         var bg = RGL.s9("hint_pill", W - 2 * F.s(28), h, Math.min(1, F.s(37) / 108));
         n.addChild(bg, 0);
         RGL.lines(n, msg, RGL.F.BODY, size, RGL.C.WHITE, F.s(20), (ls.length - 1) * F.s(8), F.s(16), maxW, { lines: ls });
-        n.setPosition(W / 2, F.b(860) + h / 2);
+        // đặt đè lên hình to đầu Thư viện (chỉ trang trí), không che lưới game / nút dưới (anh 09/12: "đặt dưới che hết
+        // chỗ đang cần xem, phải chờ tắt rất phiền"); hiện ngắn 1,2 s
+        n.setPosition(W / 2, F.t(this._L.heroC));
         this.addChild(n, 200);
         RGL.cascade(n);
         n.setOpacity(0);
-        n.runAction(cc.sequence(cc.fadeIn(0.15), cc.delayTime(2.4), cc.fadeOut(0.35),
+        n.runAction(cc.sequence(cc.fadeIn(0.12), cc.delayTime(1.2), cc.fadeOut(0.25),
             cc.callFunc(function () { if (self._toastNode === n) self._toastNode = null; }), cc.removeSelf()));
         this._toastNode = n;
         RGL.log("toast: " + msg);
@@ -1643,7 +1745,7 @@ var IOSLibraryGui = cc.Layer.extend({
  * ==================================================================================================================== */
 var RGLAddSheet = RGLOverlay.extend({
     ctor: function (host) {
-        this._super(host, "sheet", { tapOut: true, onClose: function () { IOSLibrary.wifiStop(); } });
+        this._super(host, "sheet", { tapOut: true, onClose: function () { IOSLibrary.wifiStop(); host._pulseAdded(); } });
         var F = RGL.frame(RGL.FR.LIB), root = this.body(), self = this, W = F.W;
         this._F = F;
         var top = F.b(548);
@@ -1702,7 +1804,7 @@ var RGLAddSheet = RGLOverlay.extend({
             ic.setScale(ic.getScale() * maxIh / ih);
             ih = maxIh;
         }
-        ic.setPosition(0, top - F.s(36));
+        ic.setPosition(d.id === "wifi" ? -F.s(8) : 0, top - F.s(36));   // wifi: lùi trái nhường chỗ công tắc
         hit._face.addChild(ic, 1);
         var t = RGL.text(d.title, RGL.F.PIX, F.s(11) / RGL.CAP[RGL.F.PIX], RGL.C.WHITE, { maxW: cw - F.s(14), shadow: true });
         t.setPosition(0, top - F.s(81));
@@ -1714,9 +1816,10 @@ var RGLAddSheet = RGLOverlay.extend({
         hit._def = d;
         this._cards[d.id] = hit;
         if (d.id === "wifi") {
-            var tw = F.s(44);
-            var tg = RGL.button(hit._face, tw, tw * 0.5, function () { self._toggleWifi(); }, 8);
-            tg.setPosition(F.s(325) - F.s(d.cx), top - F.s(20));
+            // công tắc nằm TRONG lòng ô, cách viền phải 13 px, viền trên 25 px (anh 09/12 "ô wifi cần gạt bị đè")
+            var tw = F.s(36);
+            var tg = RGL.button(hit._face, tw, tw * 0.5, function () { self._toggleWifi(); }, 10);
+            tg.setPosition(cw / 2 - F.s(13) - tw / 2, top - F.s(25));
             var on = RGL.fit("toggle_on", tw, null), off = RGL.fit("toggle_off", tw, null);
             tg._face.addChild(on);
             tg._face.addChild(off);
@@ -1747,8 +1850,9 @@ var RGLAddSheet = RGLOverlay.extend({
                 { maxW: cw - F.s(12), shadow: true });
             u.setPosition(0, top - F.s(99));
             c._desc.addChild(u);
-            var s = RGL.text("Open this in your computer's browser", RGL.F.BODY, F.s(7.2) / RGL.CAP[RGL.F.BODY], RGL.C.LILAC,
-                { maxW: cw - F.s(12) });
+            // dòng phụ ngắn, cùng cỡ chữ mô tả các ô khác, chừa lề 2 bên (anh 09/12 "dòng text dưới dài đè ra 2 bên")
+            var s = RGL.text("Open in a computer browser", RGL.F.BODY, F.s(8.2) / RGL.CAP[RGL.F.BODY], RGL.C.LILAC,
+                { maxW: cw - F.s(30) });
             s.setPosition(0, top - F.s(115));
             c._desc.addChild(s);
             this._url = st.url;
