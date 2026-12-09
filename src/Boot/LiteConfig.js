@@ -6,7 +6,8 @@
  * mạng. Trường IOSPremiumUI không có ở đây thì nó tự lấy DEF của nó. Khoá LevelPlay TẠM là của app thử
  * com.app.test.portrait (cùng tài khoản LevelPlay) - PHẢI thay bằng app LevelPlay của nes.snes.gba.fcemulator.classic.ios
  * trước khi nộp (để trống = AdsIOS lấy khoá Info.plist RGLevelPlay*).
- * Analytics: bản lite không gửi số liệu - chỉ là hàm rỗng cho code dùng chung gọi vào.
+ * Analytics (anh 09/12 "thông báo giữ chân, analytics: thêm vào nhé"): PostHog cùng project các app (tách theo
+ * package_name), khoá ghi-chỉ nằm sẵn ở đây vì không có remote config.
  */
 var LITE_CONFIG = {
     // quảng cáo (cùng số đang chạy trên app thử 09/12)
@@ -21,7 +22,11 @@ var LITE_CONFIG = {
     levelPlayInterstitialIdIOS: "6efhyu8h5xlq7x1z",
     levelPlayRewardedIdIOS: "r9aurx5we5c0n7tt",
     levelPlayBannerIdIOS: "nmq6rrkthmumu3ox",
-    levelPlayTestSuiteIOS: false
+    levelPlayTestSuiteIOS: false,
+    // analytics (PostHog, khoá loại chỉ ghi)
+    analyticsKey: "phc_C3cNABvYNdPkZT3PkeAHN2X9of8L8bNi6LNcU8utHKsR",
+    analyticsHost: "https://us.i.posthog.com",
+    loaded: true
 };
 
 var JsonRemoteConfig = (function () {
@@ -46,8 +51,5 @@ var JsonRemoteConfig = (function () {
     return { getInstance: function () { return inst || (inst = make()); } };
 })();
 
-var Analytics = Analytics || {
-    init: function () {},
-    logEvent: function () {},
-    logEventWithParams: function () {}
-};
+/** Analytics.js đọc CdnUpdater.cdnVersion(): bản lite không có CDN -> 0. */
+var CdnUpdater = CdnUpdater || { cdnVersion: function () { return 0; }, cdnBooted: function () {} };

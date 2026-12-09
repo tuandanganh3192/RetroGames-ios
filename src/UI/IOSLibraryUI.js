@@ -1524,6 +1524,27 @@ var IOSLibraryGui = cc.Layer.extend({
     onBackFromGame: function () {
         this.refresh(false);
         if (typeof IOSPremiumUI !== "undefined") IOSPremiumUI.onMenuReturn("native");
+        // Thông báo giữ chân: lần thoát game đầu tiên mới xin quyền (RetentionIOS.onFirstGameExit, tự chỉ hỏi 1 lần) —
+        // như GuiRetroGames.backToGameMenu của portal.
+        if (typeof NativeUtils !== "undefined" && NativeUtils.onGameExitIOS && !RGL.webMock()) {
+            try { NativeUtils.onGameExitIOS(); } catch (e) { /* bỏ */ }
+        }
+    },
+
+    /** Bấm thông báo giữ chân "<game> đang chờ": rom = tên lưu = tên tệp bỏ đuôi (RGLibrary.saveNameForFile). */
+    openFromNotification: function (systemId, romName) {
+        var all = IOSLibrary.games(), list = all.games || all, i, g, base;
+        for (i = 0; i < list.length; i++) {
+            g = list[i];
+            base = String(g.file || "").replace(/\.[^.]*$/, "");
+            if (g.system === systemId && base === romName) {
+                cc.log("IOSLibrary: mo tu thong bao " + g.id);
+                IOSLibrary.play(g.id);
+                return true;
+            }
+        }
+        cc.log("IOSLibrary: thong bao tro toi " + systemId + "/" + romName + " - khong con trong Thu vien");
+        return false;
     },
 
     _onBack: function () {

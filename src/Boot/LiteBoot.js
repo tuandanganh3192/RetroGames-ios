@@ -3,7 +3,7 @@
  * thư viện import game, loading cũng ko request remote config gì, hoàn toàn offline").
  *
  * Màn loading ngắn rồi vào thẳng Thư viện (IOSLibraryUI). Không remote config (cấu hình cố định: LiteConfig.js), không
- * CDN, không analytics, không thông báo. Có quảng cáo + gói Premium (anh 09/12: "vẫn cần có ads và các gói mua"). Ảnh dùng lại kit thư viện (res/ios_lib): nền lưới, máy cầm tay, chữ
+ * CDN. Có quảng cáo + gói Premium + analytics + thông báo giữ chân (anh 09/12). Ảnh dùng lại kit thư viện (res/ios_lib): nền lưới, máy cầm tay, chữ
  * RETRO LIBRARY — vào thư viện không đổi phong cách.
  */
 var LiteBoot = cc.Layer.extend({
@@ -51,6 +51,7 @@ LiteBoot.TIME = 1.2;
  *  Mỗi dịch vụ một try: một cái hỏng không kéo cái kia (như GuiSplash.bootServices bản đủ). */
 LiteBoot.services = function () {
     var boot = [
+        function () { Analytics.init(); },
         function () { MyGameAds.getInstance().init(); },
         function () { IOSPremiumUI.onConfig(); }
     ];

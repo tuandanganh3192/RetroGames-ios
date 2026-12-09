@@ -11,7 +11,7 @@
         "cocos2d"
     ],
     "_jsListComment": [
-        "Bản iOS LITE (nhánh ios-lite-no-games): loading + Thư viện nhập game + quảng cáo + Premium. Thứ tự = thứ tự nạp.",
+        "Bản iOS LITE (nhánh ios-lite-no-games): loading + Thư viện nhập game + quảng cáo + Premium + analytics + thông báo. Thứ tự = thứ tự nạp.",
         "LiteConfig.js đứng ĐẦU: thay JsonRemoteConfig (cấu hình cố định, không mạng) + Analytics rỗng."
     ],
     "jsList": [
@@ -19,6 +19,7 @@
         "src/Utils/CacheUtils.js",
         "src/Utils/NativeUtils.js",
         "src/Utils/GameUtils.js",
+        "src/Analytics/Analytics.js",
         "src/UI/UIMgr.js",
         "src/UI/BaseUI.js",
         "src/Ads/MyGameAds.js",

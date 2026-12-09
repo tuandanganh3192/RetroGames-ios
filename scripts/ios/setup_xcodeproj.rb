@@ -12,8 +12,8 @@ require 'xcodeproj'
 ROOT = File.expand_path('../..', __dir__)
 PROJ = File.join(ROOT, 'frameworks/runtime-src/proj.ios_mac/ClientJS.xcodeproj')
 WITH_ADS = ENV['RG_WITH_ADS'] == '1'
-# Ban LITE (nhanh ios-lite-no-games, 09/12/2026): co quang cao + Premium, KHONG thong bao giu chan / analytics native.
-LITE_DROP = %w[RetentionIOS.h RetentionIOS.mm NativeAnalyticsIOS.h NativeAnalyticsIOS.mm]
+# Ban LITE (nhanh ios-lite-no-games, 09/12/2026): co quang cao + Premium + thong bao giu chan + analytics (anh 09/12),
+# KHONG remote config / CDN (link de trong).
 
 project = Xcodeproj::Project.open(PROJ)
 target = project.targets.find { |t| t.name == 'ClientJS-mobile' } or abort 'thieu target ClientJS-mobile'
@@ -53,12 +53,9 @@ add_src(target, find_or_ref(xx, 'xxtea.cpp'), false)
 ios = main.children.find { |g| g.display_name == 'ios' } or abort 'thieu nhom ios'
 find_or_ref(ios, 'ios/NativeUtilsIOS.h')
 add_src(target, find_or_ref(ios, 'ios/NativeUtilsIOS.mm'), false) # viết cho cả ARC lẫn MRC
-# LITE: go tham chieu file da xoa (thong bao giu chan, analytics native) khoi moi target + nhom.
-project.files.select { |f| LITE_DROP.include?(File.basename(f.path.to_s)) }.each do |f|
-  project.targets.each do |t|
-    t.build_phases.each { |ph| ph.files.select { |bf| bf.file_ref == f }.each { |bf| ph.remove_build_file(bf) } }
-  end
-  f.remove_from_project
+%w[RetentionIOS NativeAnalyticsIOS].each do |n|
+  find_or_ref(ios, "ios/#{n}.h")
+  add_src(target, find_or_ref(ios, "ios/#{n}.mm"), true)
 end
 find_or_ref(ios, 'ios/AdsIOS.h')
 ads_refs = [find_or_ref(ios, 'ios/AdsIOS.mm'), find_or_ref(ios, 'ios/RGEmulatorAds.mm')]
@@ -208,14 +205,9 @@ end
 have = phase.files.map { |bf| bf.file_ref && File.basename(bf.file_ref.path.to_s) }.compact
 fw = %w[
   CoreText GameController Security MediaPlayer CoreMotion QuartzCore OpenGLES OpenAL AudioToolbox
-  AVFoundation UIKit Foundation CoreGraphics Network StoreKit Metal MetalKit
+  AVFoundation UIKit Foundation CoreGraphics Network StoreKit UserNotifications Metal MetalKit
 ].reject { |n| have.include?("#{n}.framework") }
 target.add_system_frameworks(fw) unless fw.empty?
-# LITE: bo UserNotifications (thong bao giu chan).
-phase.files.dup.each do |bf|
-  phase.remove_build_file(bf) if bf.file_ref && File.basename(bf.file_ref.path.to_s) == 'UserNotifications.framework'
-end
-project.files.select { |f| File.basename(f.path.to_s) == 'UserNotifications.framework' }.each(&:remove_from_project)
 # PhotosUI (PHPicker, iOS 14+) link YẾU: app chạy từ iOS 13 (RGLibrary dùng UIImagePickerController ở iOS 13).
 unless have.include?('PhotosUI.framework')
   target.add_system_frameworks(['PhotosUI'])

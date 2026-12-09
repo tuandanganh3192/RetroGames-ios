@@ -18,6 +18,7 @@
 
 #import "AdsIOS.h"
 #import "premium/RGPremium.h"
+#import "RetentionIOS.h"
 #import "emulator/RGEmulatorAdsHook.h"
 #import "emulator/RGEmulatorBridge.h"
 
@@ -53,6 +54,20 @@
         dispatch_async(dispatch_get_main_queue(), ^{ finish(YES); });
     }];
     if (shown == 0) finish(NO);
+}
+
+// Thông báo giữ chân: bên Android AppActivity.openGame gọi RetentionScheduler.recordGamePlayed;
+// bên iOS RGEmulatorBridge đăng RGEmulatorGameRequestedNotification ở đúng chỗ đó, ta nghe ở đây.
++ (void)load
+{
+    [[NSNotificationCenter defaultCenter]
+        addObserverForName:RGEmulatorGameRequestedNotification object:nil
+                     queue:[NSOperationQueue mainQueue]
+                usingBlock:^(NSNotification *n) {
+        NSString *sys = n.userInfo[@"system"];
+        NSString *rom = n.userInfo[@"rom"];
+        if (sys.length && rom.length) [RetentionIOS recordGamePlayed:sys romName:rom];
+    }];
 }
 
 @end

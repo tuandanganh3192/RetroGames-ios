@@ -11,6 +11,7 @@
 
 #import "NativeUtilsIOS.h"
 #import "AdsIOS.h"
+#import "RetentionIOS.h"
 #import "emulator/RGEmulatorBridge.h"
 #import "library/RGLibrary.h"
 #import "premium/RGPremium.h"
@@ -327,7 +328,9 @@ std::string rgIosBundleId()
 
 + (void)openPendingGameIfAny
 {
-    // Ban LITE: khong co thong bao giu chan -> khong co luot mo game nao bi hoan.
+    // P2: lượt mở game từ thông báo giữ chân bấm lúc JS chưa boot xong (RetentionIOS
+    // giữ lại, như extras trong Intent bên AppActivity). P3 thêm lượt hoãn của màn giả lập.
+    [RetentionIOS openPendingGameIfAny];
 }
 
 // ── Máy giả lập (P3) ─────────────────────────────────────────────────────────

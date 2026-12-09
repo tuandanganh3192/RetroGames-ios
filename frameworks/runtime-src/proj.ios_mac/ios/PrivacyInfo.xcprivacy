@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Privacy manifest ban iOS LITE (nhanh ios-lite-no-games, 09/12/2026): KHONG analytics, KHONG thong bao ->
-  CODE CUA MINH khong thu thap du lieu, khong theo doi. Quang cao (IronSourceSDK, UnityAds) + Premium (StoreKit)
+  Privacy manifest ban iOS LITE (nhanh ios-lite-no-games, 09/12/2026). Analytics (PostHog qua JS + NativeAnalyticsIOS,
+  them lai 09/12): ProductInteraction, OtherDiagnosticData, DeviceID (distinct_id app tu sinh, KHONG phai IDFA) - muc
+  dich Analytics, khong gan danh tinh, khong theo doi. Thong bao giu chan = thong bao CUC BO (khong thu gi). Quang cao (IronSourceSDK, UnityAds) + Premium (StoreKit)
   co tu 09/12 (anh: "van can co ads va cac goi mua"): SDK quang cao tu kem manifest rieng trong pod (tracking / IDFA),
   Xcode gop khi Archive. CHUA CHAC: doi chieu Privacy Report luc Archive voi "App Privacy" tren App Store Connect.
   API "required reason" cua code minh (cocos2d-x + Classes/ + ObjC):
@@ -51,6 +52,43 @@
 		</dict>
 	</array>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherDiagnosticData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
