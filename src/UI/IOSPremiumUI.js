@@ -62,6 +62,7 @@ var IOSPremiumUI = {
             TITLE_GAP: 8,                             // đáy nút cách đỉnh tiêu đề
             TOP_SAFE: 0.55,                           // đỉnh nút = 0,55 x vùng an toàn trên (ngang đảo, né góc bo)
             ISLAND_L: 0.33,                           // mép phải nút <= 0,33 bề ngang màn (trái Dynamic Island)
+            PILL_DY: 0.14,                            // tâm viên vàng thấp hơn tâm ảnh 0,14 H (đầu robot nhô trên; đo ảnh 85..275 / 281)
             Z: 4,
             BREATH: 1.035, BREATH_T: 1.8,
             SHINE_EVERY: 3.6, SHINE_T: 0.8, SHINE_W: 70, SHINE_ROT: 20, SHINE_A: 200, SHINE_DELAY: 1.0,
@@ -436,8 +437,11 @@ var IOSPremiumUI = {
     attachPortalButton: function (gui) {
         if (!this.active() || !gui || !gui.rpMenuBtn) return null;
         this._init();
-        if (gui._iosPremBtn && gui._iosPremBtn.getParent()) return gui._iosPremBtn;   // dựng đầu trang lần hai
         var menu = gui.rpMenuBtn, parent = menu.getParent(), B = this.CFG.BTN_BIG;
+        if (gui._iosPremBtn && gui._iosPremBtn.getParent()) {                       // dựng đầu trang lần hai
+            if (gui._iosPremCy !== undefined) menu.setPositionY(gui._iosPremCy);    // nút ≡ mới dựng lại: cùng hàng
+            return gui._iosPremBtn;
+        }
         if (!parent) return null;
         // Khoảng cho nút (toạ độ parent = khung tiêu đề): góc trên trái NGANG Dynamic Island (phần màn trống bên trái đảo):
         // đỉnh = TOP_SAFE x vùng an toàn trên (tránh góc bo màn), đáy = đỉnh tiêu đề + TITLE_GAP; ngang tới ISLAND_L x màn
@@ -451,6 +455,12 @@ var IOSPremiumUI = {
         var k = room > 0 ? Math.min(1, room / B.H, maxW / B.W) : 0.6;
         var cy = room > 0 ? top - B.H * k / 2 : menu.getPositionY();
         this.log("nut GO PREMIUM lon: room " + Math.round(room) + " k " + k.toFixed(2));
+        // nút ≡ lên cùng tâm dọc với GO PREMIUM (anh 10/12 "btn menu nên thẳng btn go premium cho cân đối"); giữ khi nút
+        // mua ẩn (màn tìm game / ruy băng Premium) cho đầu trang không nhảy. Bảng menu neo theo góc nút nên đi theo.
+        if (room > 0) {
+            gui._iosPremCy = cy - B.H * k * B.PILL_DY;          // tâm viên vàng (không tính đầu robot)
+            menu.setPositionY(gui._iosPremCy);
+        }
         gui._iosPremBtn = this.attachButton(parent, x + B.W * k / 2, cy, B.Z, k, B);
         if (gui._iosPremBtn && gui.rpSyncPremHold) gui.rpSyncPremHold();
         return gui._iosPremBtn;

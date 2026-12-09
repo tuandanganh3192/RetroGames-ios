@@ -2383,7 +2383,8 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         var img = RGL.sprite("prem_member"), sz = img.getContentSize(), k = Math.min(bw * RP.PREM.RIBBON_W / sz.width, bh / sz.height);
         img.setScale(k);
         var bd = new cc.Node();
-        bd.setPosition(btn.getPosition());
+        // tâm dọc = hàng nút ≡ / viên vàng GO PREMIUM (_iosPremCy, anh 10/12 cân đối đầu trang), không phải tâm khung có đầu robot
+        bd.setPosition(btn.getPositionX(), this._iosPremCy !== undefined ? this._iosPremCy : btn.getPositionY());
         bd.addChild(img, 1);
         parent.addChild(bd, B.Z);
         RGL.shine(bd, img, 4.2, 1.4, 3);

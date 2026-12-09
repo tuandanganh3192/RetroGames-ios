@@ -1,6 +1,6 @@
 {
-  "version": 12,
-  "builtFrom": "e521c2cd",
+  "version": 15,
+  "builtFrom": "6e9eae1f",
   "files": [
     {
       "path": "main.jsc",
@@ -24,8 +24,8 @@
     },
     {
       "path": "src/Utils/NativeUtils.jsc",
-      "sha256": "e14d698071592f5b4d0137b609fa96eb5ad706edf63ea8254a2bfbb4b72a1226",
-      "size": 17436
+      "sha256": "25c92f07acd1e4de8efc846da782788b6007ccd3eb804d9cffca5ec7e418e984",
+      "size": 17640
     },
     {
       "path": "src/Utils/GameUtils.jsc",
@@ -54,8 +54,8 @@
     },
     {
       "path": "src/Ads/MyGameAds.jsc",
-      "sha256": "f4a4fb0cdd8a2b234d0821c367919ed0811d0f756a685bacf263f29d3edd6190",
-      "size": 30116
+      "sha256": "4179c967f9d1efd7bd764591bb3169112b8fa7a51e2a2bed4335141e134eff2a",
+      "size": 31088
     },
     {
       "path": "src/Ads/CasualAds.jsc",
@@ -114,18 +114,18 @@
     },
     {
       "path": "src/UI/GUIsPortrait.jsc",
-      "sha256": "e4c03381d2c6ba68aa530a8cd218e29fcdb1fbdd47f63a01752fedb25b30202f",
-      "size": 329732
+      "sha256": "2150484625c42aec284156430ce0ed058f4a2125beea59383c9c7cd6004efbe0",
+      "size": 334696
     },
     {
       "path": "src/UI/IOSPremiumUI.jsc",
-      "sha256": "54ffbeac3695b2cae2ef0e7eb27fb65b63f237a9e8138ba351e169cf84e6dd0d",
-      "size": 82048
+      "sha256": "096759728a8ccd4d0121421af1c8230587cc8d06273d9b3ecc86b612f6c43bbc",
+      "size": 85624
     },
     {
       "path": "src/UI/IOSLibraryUI.jsc",
-      "sha256": "0c9468ab5e59e559f1f6b7bbb76cfdacf1458714ac518841c7a18012b8e06b28",
-      "size": 161220
+      "sha256": "ffe20753f03bfb03ffe4eb5b5756c6426c69e12d535d8cbd4a1e6eea67bc74c5",
+      "size": 202044
     },
     {
       "path": "src/Boot/GuiSplash.jsc",
