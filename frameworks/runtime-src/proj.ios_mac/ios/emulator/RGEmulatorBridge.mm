@@ -93,7 +93,7 @@ static UIViewController *rgTopViewController(void)
         if (!top || [top isKindOfClass:[RGEmulatorViewController class]]) return;
         RGEmulatorViewController *vc = [[RGEmulatorViewController alloc] initWithSystem:sys romName:rom];
         vc.modalPresentationStyle = UIModalPresentationFullScreen;
-        [self presentEmulator:vc tries:25];
+        [self presentEmulator:vc tries:50];
     });
     return YES;
 }
@@ -124,7 +124,7 @@ static UIViewController *rgTopViewController(void)
         if (!top || [top isKindOfClass:[RGEmulatorViewController class]]) return;
         RGEmulatorViewController *vc = [[RGEmulatorViewController alloc] initWithSystem:sys romPath:path saveName:save];
         vc.modalPresentationStyle = UIModalPresentationFullScreen;
-        [self presentEmulator:vc tries:25];
+        [self presentEmulator:vc tries:50];
     });
     return YES;
 }
@@ -155,9 +155,17 @@ static UIViewController *rgTopViewController(void)
 {
     UIViewController *top = rgTopViewController();
     if (!top || [top isKindOfClass:[RGEmulatorViewController class]]) return;
+    // Vòng 2 (anh 09/12, build 3: quảng cáo xong không vào game, mép phải loé "Cannot open this game", lúc bị lúc không):
+    // LevelPlay có lúc báo đóng TRƯỚC khi màn quảng cáo bắt đầu gỡ -> màn trên cùng vẫn là màn quảng cáo, chưa "đang chuyển
+    // cảnh" -> present đè lên nó, rồi nó tự gỡ kéo theo màn chơi đang dựng. Chỉ mở khi màn GỐC của app đã nằm trên cùng
+    // (không còn màn nào khác đè) và không chuyển cảnh; chờ tối đa tries x 0,12 s rồi mới đành mở đè.
+    UIViewController *root = top;
+    while (root.presentingViewController) root = root.presentingViewController;
     BOOL moving = top.isBeingDismissed || top.isBeingPresented || top.transitionCoordinator != nil;
-    if (moving && tries > 0) {
-        NSLog(@"RGEmulatorBridge: %@ dang chuyen canh, cho mo man choi", NSStringFromClass([top class]));
+    BOOL covered = top != root;
+    if ((moving || covered) && tries > 0) {
+        NSLog(@"RGEmulatorBridge: %@ %@, cho mo man choi", NSStringFromClass([top class]),
+              moving ? @"dang chuyen canh" : @"con de tren man goc");
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             [self presentEmulator:vc tries:tries - 1];
         });
