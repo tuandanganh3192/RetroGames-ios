@@ -435,6 +435,12 @@ NativeUtils.openGameFromNotification = function (systemId, romName) {
             guiStart.guiRetroGames.openGameFromNotification(systemId, romName);
             return;
         }
+        // iOS: Thư viện game (bản review / bản lite) — game mở bằng tệp người dùng nhập, tìm theo tên lưu.
+        var lib = (typeof IOSLibraryUI !== "undefined" && IOSLibraryUI.gui) ? IOSLibraryUI.gui() : null;
+        if (lib && lib.openFromNotification) {
+            lib.openFromNotification(systemId, romName);
+            return;
+        }
         cc.log("openGameFromNotification: chưa dựng màn game, bỏ lượt mở này");
     }, 0);
 };

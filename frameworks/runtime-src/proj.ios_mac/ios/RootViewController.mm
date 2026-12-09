@@ -132,15 +132,17 @@
     return YES;
 }
 
-// Controls the application's preferred home indicator auto-hiding when this view controller is shown.
+// Anh 09/12 (doi chieu Shuffle / SDL): an vach Home thi iOS BO QUA preferredScreenEdgesDeferringSystemGestures ->
+// vuot day 1 lan la thoat (loi TestFlight ban 7). De vach Home hien (mo khi choi) + hoan moi mep: lan 1 vach sang,
+// lan 2 moi ve Home. Hai co nay loai tru nhau (SDL_HINT_IOS_HIDE_HOME_INDICATOR = 2).
 - (BOOL)prefersHomeIndicatorAutoHidden {
-    return YES;
+    return NO;
 }
 
 // Anh 08/12 (TestFlight ban 6): "keo nham tu day lam bay app ra ngoai" -> hoan cu chi he thong o mep duoi: lan vuot
 // dau chi hien vach home, vuot lan nua moi ve man hinh chinh (man choi gia lap RGEmulatorViewController da lam vay).
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
-    // Moi canh nhu Godot (Shuffle Now anh thu: van an vach home, vuot lan 1 hien vach, lan 2 moi thoat).
+    // Moi canh nhu Godot (Shuffle Now: vach home KHONG an, vuot lan 1 vach sang, lan 2 moi thoat).
     return UIRectEdgeAll;
 }
 

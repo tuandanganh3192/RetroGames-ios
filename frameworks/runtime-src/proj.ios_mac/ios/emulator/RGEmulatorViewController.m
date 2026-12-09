@@ -86,7 +86,7 @@ static void rgLog(int level, const char *msg)
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations { return _orientations; }
 - (BOOL)prefersStatusBarHidden { return YES; }
-- (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
+- (BOOL)prefersHomeIndicatorAutoHidden { return NO; }   // KHONG an: an thi bo qua deferral (RootViewController.mm)
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeAll; }
 
 static UIColor *rgPmHex(uint32_t c, CGFloat a)
@@ -569,7 +569,7 @@ static void rgWriteThumb(NSString *path)
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation { return UIInterfaceOrientationLandscapeRight; }
 - (BOOL)shouldAutorotate { return YES; }
 - (BOOL)prefersStatusBarHidden { return YES; }
-- (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
+- (BOOL)prefersHomeIndicatorAutoHidden { return NO; }   // KHONG an: an thi bo qua deferral (RootViewController.mm)
 /** Vuốt mép là chuyện thường khi chơi (ngón cái quẹt mép): bắt vuốt hai lần mới ra
  *  thanh hệ thống — cùng ý IMMERSIVE_STICKY bên Android. */
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeAll; }
