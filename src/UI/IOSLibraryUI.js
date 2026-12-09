@@ -110,6 +110,30 @@ RGL.webMock = function () {
 RGL.on = function () { return RGL.ios() || RGL.webMock(); };
 RGL.log = function (s) { cc.log("IOSLibrary: " + s); };
 
+/**
+ * Quảng cáo MỞ GAME rồi mới chạy launch — chép đúng GuiCasualGames.showOpenAdThen của portal (anh 09/12, TestFlight 1:
+ * "bật game thoát ra vào lại mấy lần k thấy quảng cáo"). Thư viện trước gọi thẳng IOSLibrary.play nên KHÔNG ai gọi
+ * canShowAdOnGameOpen -> bộ đếm lượt chơi (firstFreePlays) đứng 0 mãi -> mọi quảng cáo (mở game, START x3, Restart)
+ * bị chặn "lượt miễn phí". Thứ tự: isGameAdsReady TRƯỚC (canShowAdOnGameOpen vừa tăng đếm vừa đóng dấu giờ, hỏi khi
+ * chắc chắn không chiếu là tiêu mất lượt), đồng hồ 15 s phòng quảng cáo không báo đóng, launch rào chạy 1 lần.
+ */
+RGL.openAdThen = function (launch) {
+    var ads = (typeof MyGameAds !== "undefined") ? MyGameAds.getInstance() : null;
+    var ready = false;
+    try { ready = !!(ads && ads.isGameAdsReady()); } catch (e) { ready = false; }
+    if (!ready || !ads.canShowAdOnGameOpen()) { launch(); return; }
+    var done = false, tid = null;
+    var fire = function () {
+        if (done) return;
+        done = true;
+        if (tid) clearTimeout(tid);
+        launch();
+    };
+    tid = setTimeout(function () { RGL.log("openAdThen: qua 15 s chua dong quang cao -> mo game"); fire(); }, 15000);
+    if (typeof Analytics !== "undefined" && Analytics.logEvent) Analytics.logEvent("show_ads_by_open_game", "count");
+    ads.showGameAds(fire);
+};
+
 RGL.load = function (key, def) {
     try {
         if (typeof CacheUtils !== "undefined") return CacheUtils.getStringFromKey(key, def);
@@ -1128,11 +1152,11 @@ var IOSLibraryGui = cc.Layer.extend({
         ui.addChild(box, 2);
         this._searchBox = box;
         var tx = F.x(80) - x0, size = F.s(10) / RGL.CAP[RGL.F.PIXSB];
-        // chữ + con trỏ hạ 2 px so với tâm khung (anh 09/12 "text và con trỏ hơi cao"): viền dưới search_box dày hơn
-        // viền trên nên lòng ô thấp hơn tâm ảnh; đo sim: thân chữ cao hơn tâm lòng ~1 px
+        // anh 09/12 (TestFlight 1): chữ GÕ + con trỏ (UITextField) hơi cao -> ô nhập hạ 2 px (ty); chữ mờ "Search your
+        // games." lại trông thấp (chữ thường có chân y/g, gốc RGL.text = tâm chữ HOA) -> nâng 1,5 px cho thân chữ giữa ô
         var ty = y - F.s(2);
         var ph = RGL.text("Search your games.", RGL.F.PIXSB, size, RGL.C.SOFT, { ax: 0 });
-        ph.setPosition(F.x(80), ty);
+        ph.setPosition(F.x(80), y + F.s(1.5));
         ui.addChild(ph, 3);
         this._ph = ph;
         this._searchY = y;
@@ -1620,7 +1644,8 @@ var IOSLibraryGui = cc.Layer.extend({
 
     _play: function (g) {
         RGL.log("play " + g.id);
-        if (!IOSLibrary.play(g.id)) this.toast("Couldn't open this game.");
+        var self = this;
+        RGL.openAdThen(function () { if (!IOSLibrary.play(g.id)) self.toast("Couldn't open this game."); });
     },
 
     _onNative: function (ev, d) {
@@ -2058,7 +2083,8 @@ var RGLFreeScreen = RGLOverlay.extend({
             p._b = b;
             p.runAction(cc.sequence(cc.scaleTo(0.08, b * 0.9), cc.scaleTo(0.16, b).easing(cc.easeBackOut())));
         }
-        if (!IOSLibrary.playFree(g.id)) this._host.toast("Couldn't open " + (g.name || "this game") + ".");
+        var host = this._host;
+        RGL.openAdThen(function () { if (!IOSLibrary.playFree(g.id)) host.toast("Couldn't open " + (g.name || "this game") + "."); });
     }
 });
 
@@ -2291,7 +2317,9 @@ var RGLSaveSheet = RGLOverlay.extend({
             var s = slots[i];
             (function (s, yy) {
                 var hit = RGL.button(root, rw, rh, function () {
-                    self.close(function () { if (!IOSLibrary.playSlot(g.id, s.slot | 0)) host.toast("Couldn't load this save."); });
+                    self.close(function () {
+                        RGL.openAdThen(function () { if (!IOSLibrary.playSlot(g.id, s.slot | 0)) host.toast("Couldn't load this save."); });
+                    });
                 }, 2);
                 hit.setPosition(W / 2, yy);
                 hit._face.addChild(RGL.s9("menu_row", rw, rh, rh / 103 * 0.97), 0);
