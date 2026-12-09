@@ -504,7 +504,16 @@ var IOSPremiumUI = {
     _onPremiumState: function (st) {
         var on = !!(st && st.premium);
         this.log("quyen Premium doi: premium = " + on + (st && st.plan ? " (" + st.plan + ")" : ""));
+        // soi máy thật (anh 09/12): mỗi lần native tính lại quyền -> PostHog premium_state_on/off, item = gói + lý do hết
+        try {
+            if (typeof Analytics !== "undefined") Analytics.logEvent("premium_state_" + (on ? "on" : "off"),
+                String((st && (st.productId || st.plan)) || "-") + (st && st.inGrace ? " grace" : "") + (st && st.isTrial ? " trial" : ""));
+        } catch (e) { /* bỏ */ }
         for (var i = 0; i < this._buttons.length; i++) this._buttons[i].syncPremium();
+        try {
+            var g = typeof IOSLibraryUI !== "undefined" ? IOSLibraryUI.gui() : null;   // huy hiệu PREMIUM MEMBER + vương miện
+            if (g && g._syncPremBadge) g._syncPremBadge(true);
+        } catch (e2) { /* bỏ */ }
         if (on && this._popup && !this._popup._closing) this._popup.closeNow();
     },
 
@@ -536,8 +545,15 @@ var IOSPremiumUI = {
                 self._load().streak = 0;
                 self._save();
             }
-            self.toast(r.message || (r.status === "restored" ? T.OK_RESTORE : r.status === "nothing" ? T.NOTHING : T.FAIL));
+            if (r.status === "restored") self.celebrate("restored", r.message || T.OK_RESTORE);
+            else self.toast(r.message || (r.status === "nothing" ? T.NOTHING : T.FAIL));
         });
+    },
+
+    /** Mua / khôi phục thành công: popup mừng (RGLPremiumCelebrate, anh 09/12) — chưa có (Android / web) thì toast cũ. */
+    celebrate: function (kind, msg) {
+        if (typeof RGLPremiumCelebrate !== "undefined" && RGLPremiumCelebrate.show(kind)) return;
+        this.toast(msg);
     },
 
     manage: function () {
@@ -1295,10 +1311,11 @@ var IOSPremiumPopup = BasePopup.extend({
             r = r || {};
             IOSPremiumUI.log("mua " + plan + ": " + r.status);
             IOSPremiumUI._event("premium_buy_" + r.status);
+            // mừng TRƯỚC khi xét _alive: tin quyền Premium về cùng lúc có thể đã đóng màn mua (_onPremiumState)
+            if (r.status === "success") IOSPremiumUI.celebrate("bought", r.message || T.OK_BUY);
             if (!self._alive) return;
             self._busy = false;
             if (r.status === "success") {
-                IOSPremiumUI.toast(r.message || T.OK_BUY);
                 self.closeNow("bought");
                 return;
             }
@@ -1316,10 +1333,10 @@ var IOSPremiumPopup = BasePopup.extend({
             r = r || {};
             IOSPremiumUI.log("restore: " + r.status);
             IOSPremiumUI._event("premium_restore_" + r.status);
+            if (r.status === "restored") IOSPremiumUI.celebrate("restored", r.message || T.OK_RESTORE);
             if (!self._alive) return;
             self._busy = false;
             if (r.status === "restored") {
-                IOSPremiumUI.toast(r.message || T.OK_RESTORE);
                 self.closeNow("restored");
                 return;
             }

@@ -1036,6 +1036,12 @@ var IOSLibraryGui = cc.Layer.extend({
             // >= 0,075 W (~81 đv, chữ đọc rõ như dải khuôn). Không đè hero (hero bắt đầu dưới đáy viên). Vùng chạm cao
             // >= 44 pt: nới 2 px lên (đáy ô "?" 199), phần còn lại nới xuống nhưng dừng trên đỉnh mũi tên phải.
             var L = this._L, B = IOSPremiumUI.CFG.BTN, bh = F.s(L.pillH), sc = bh / B.H, bw = B.W * sc;
+            var maxW = F.x(356) - (F.W / 2 + F.s(L.memberGap));             // đầu trái không lấn tới dây tay cầm (giữa màn)
+            if (bw > maxW) {
+                sc *= maxW / bw;
+                bh = B.H * sc;
+                bw = maxW;
+            }
             var px = F.x(356) - bw / 2, py = F.t(L.pillC);
             this._prem = IOSPremiumUI.attachButton(ui, px, py, 6, sc);
             var minTouch = 44 * F.W / 375, up = F.s(2);
@@ -1046,9 +1052,124 @@ var IOSLibraryGui = cc.Layer.extend({
                 this._prem._slopBot = down / sc;
             }
             this._barMeasure = { premX: px, premY: F.H - py, premW: bw, premH: bh, touchH: bh + up + down, hs: L.hs };
+            this._premPos = { F: F, ui: ui, px: px, py: py, bw: bw, bh: bh, title: title };
+            this._syncPremBadge(false);
             RGL.log("GO PREMIUM: tam (" + Math.round(px) + ", " + Math.round(F.H - py) + " tu dinh) dv, than " + Math.round(bw) +
                 " x " + Math.round(bh) + " dv (" + (bh / F.W).toFixed(3) + " W), vung cham cao " + Math.round(bh + up + down) +
                 " dv; hero " + Math.round(L.hs * 100) + " %");
+        }
+    },
+
+    /**
+     * Hình máy: đỉnh nội dung (đo alpha 8 ảnh hero, kể cả trôi 2,6) phải >= T (px khuôn), ĐÁY giữ 343,6 (trên viền chip chọn
+     * 348,5): co + hạ _heroFit. T nhỏ (0 / <= 239,5) = cỡ thường (90 %, tâm 293). Hàng chưa có hình máy thì nhớ T, dựng xong áp.
+     */
+    _fitHero: function (T, animate) {
+        this._heroT = T;
+        var fit = this._heroFit;
+        if (!fit) return;
+        var F = RGL.frame(RGL.FR.LIB), L = this._L, HH0 = 115.2 * L.hs, HH = Math.min(HH0, (341 - T) / 0.98);
+        var k = HH / HH0, y = F.t(343.6 - 0.988 * HH + HH / 2);
+        fit.stopActionByTag(78);
+        if (!animate) {
+            fit.setScale(k);
+            fit.setPositionY(y);
+            return;
+        }
+        var a = cc.spawn(cc.scaleTo(0.3, k), cc.moveTo(0.3, fit.getPositionX(), y)).easing(cc.easeSineOut());
+        a.setTag(78);
+        fit.runAction(a);
+    },
+
+    /** Hạ hàng tiêu đề + dải PREMIUM MEMBER xuống `dy` (đv màn) so với chỗ dựng; 0 = về chỗ cũ. */
+    _shiftBar: function (dy, animate) {
+        var cur = this._barShift || 0, d = cur - dy, list = this._bar ? this._bar.slice() : [];
+        if (!d) return;
+        if (this._premBadgeBody) list.push(this._premBadgeBody);
+        for (var i = 0; i < list.length; i++) {
+            if (animate) list[i].runAction(cc.moveBy(0.3, 0, d).easing(cc.easeSineOut()));
+            else list[i].setPositionY(list[i].getPositionY() + d);
+        }
+        this._barShift = dy;
+    },
+
+    /**
+     * Thành viên Premium (anh 09/12: "giống 100% mockup"): chỗ nút GO PREMIUM thay bằng ruy băng vàng "PREMIUM MEMBER" (ảnh
+     * Codex prem_member, cong sẵn, 2 đầu đuôi xẻ) đứng im, vệt sáng lướt nhẹ + sao loé; vương miện prem_crown trên chữ RETRO
+     * CONSOLE.
+     * Gọi lúc dựng thanh trên + mỗi lần quyền Premium đổi (IOSPremiumUI._onPremiumState).
+     */
+    _syncPremBadge: function (animate) {
+        var P = this._premPos;
+        if (!P) return;
+        var on = typeof IOSPremium !== "undefined" && IOSPremium.isPremium();
+        if (!on) {
+            this._shiftBar(0);
+            this._fitHero(0, true);
+            if (this._premBadge) this._premBadge.removeFromParent();
+            if (this._premCrown) this._premCrown.removeFromParent();
+            this._premBadge = this._premCrown = this._premBadgeBody = null;
+            return;
+        }
+        if (this._premBadge) return;
+        // mép phải lố mép "?" L.memberDx (đuôi ruy băng); đầu trái cách tâm tay cầm (hero) >= L.memberGap -> không chạm dây tay
+        // cầm (anh 09/12), màn hẹp thì co
+        var F = P.F, L = this._L, right = P.px + P.bw / 2 + F.s(L.memberDx), bw = F.s(L.memberW);
+        bw = Math.min(bw, right - (F.W / 2 + F.s(L.memberGap)));          // tay cầm (hero) luôn giữa màn; thanh dựng trước hero
+        var img = RGL.fit("prem_member", bw, null);
+        var w = img.getContentSize().width * img.getScale(), h = img.getContentSize().height * img.getScale();
+        var bd = new cc.Node();
+        bd.setPosition(right - w / 2, P.py - F.s(L.memberDy));
+        bd.setCascadeOpacityEnabled(true);
+        bd.addChild(img, 1);
+        P.ui.addChild(bd, 6);
+        RGL.shine(bd, img, 4.2, 1.4, 3);                                   // vệt sáng lướt nhẹ, chỉ trong hình dải
+        RGL.twinkle(bd, w * 0.3, -h * 0.3, h * 0.5, 0.8, 2.4, 5);
+        this._premBadge = bd;
+        this._premBadgeBody = bd;
+        var ribbonBot = 221 + h / F.k / 2;                                  // px khuôn, chỗ gốc (chưa hạ hàng)
+        var tt = P.title, th = tt.getContentSize().height * tt.getScale(), tw = tt.getContentSize().width * tt.getScale();
+        // Vương miện (Codex vẽ lại theo mockup: pixel, dẹt ngang ~2,1 : 1, viền nâu đỏ, quầng hồng) giữa trên chữ, ĐÁY NẰM TRÊN mép
+        // nét chữ (ảnh tiêu đề: nét bắt đầu 9,3 % từ đỉnh; ảnh vương miện: nét tới sát đáy) — không đè chữ (anh 09/12).
+        // Trên chữ chỉ ~15 pt tới Dynamic Island (đáy ~0,82 ins.top) -> hạ cả hàng tiêu đề (bánh răng, chữ, "?", gạch hồng, dải
+        // PREMIUM MEMBER) tối đa L.crownMaxShift; vẫn thiếu (SE) thì co vương miện, co dưới 55 % thì bỏ (không hạ hàng).
+        var tTop = tt.getPositionY() + th / 2, lim = F.H - Math.max(F.s(4), F.ins.top * 0.82);
+        var base = tTop - th * 0.093 + F.s(1);                             // đáy vương miện (chỗ gốc của hàng)
+        var cs = RGL.fit("prem_crown", tw * L.crownW, null), full = cs.getContentSize().height * cs.getScale(), crh = full;
+        var maxShift = F.s(L.crownMaxShift), need = base + crh - lim;
+        if (need > maxShift) {
+            crh = lim + maxShift - base;
+            need = maxShift;
+        }
+        if (crh >= full * 0.55) {
+            cs.setScale(cs.getScale() * crh / full);
+            var sh = Math.max(0, need);
+            this._shiftBar(sh, animate);                                   // dựng lúc hàng ở chỗ gốc (bỏ Premium đã đưa về 0)
+            ribbonBot += sh / F.k;
+            var cw = cs.getContentSize().width * cs.getScale(), cn = new cc.Node();
+            cn.setPosition(tt.getPositionX(), base - sh + crh / 2);
+            cn.setCascadeOpacityEnabled(true);
+            var halo = RGL.fit("prem_rays", cw * 1.45, null);                // ánh sáng: tia xoay chậm + loé ấm sau vương miện
+            halo.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            halo.setOpacity(150);
+            cn.addChild(halo, 0);
+            halo.runAction(cc.repeatForever(cc.rotateBy(12, 360)));
+            var fl = new cc.Sprite(RGL.SPARK), fk = cw * 0.8 / Math.max(1, fl.getContentSize().width);
+            fl.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            fl.setColor(cc.color(255, 220, 140));
+            fl.setScale(fk);
+            cn.addChild(fl, 1);
+            fl.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.0, 100), cc.fadeTo(1.0, 210))));
+            cn.addChild(cs, 2);
+            RGL.twinkle(cn, cw * 0.44, crh * 0.42, cw * 0.2, 0.8, 1.8, 3);
+            RGL.twinkle(cn, -cw * 0.42, crh * 0.2, cw * 0.15, 1.7, 2.3, 3);
+            P.ui.addChild(cn, 2);                                          // sau chữ (z 3)
+            this._premCrown = cn;
+        }
+        this._fitHero(ribbonBot + 1, animate);                            // ruy băng hạ theo hàng -> hình máy co cho khỏi chạm
+        if (animate) {
+            RGL.reveal(bd, 0.05, 0.3);
+            if (this._premCrown) RGL.reveal(this._premCrown, 0.15, 0.3);
         }
     },
 
@@ -1058,26 +1179,37 @@ var IOSLibraryGui = cc.Layer.extend({
      * (dải mờ đáy che chân lưới). GO PREMIUM không chiếm hàng: viên nhỏ góc trên phải hero, căn phải thẳng mép "?".
      */
     _layout: function (F) {
-        var pillH = 0.058 * F.W / F.k, L = { hs: 1, pillH: pillH };
-        L.pillC = 216.5;                                   // giữa gạch hồng (đáy 202,7) và đỉnh mũi tên phải (~256)
-        L.heroC = 278.5;                                   // khuôn: tâm máy cầm tay
-        L.arrowC = 274;                                    // khuôn: tâm mũi tên
+        // GO PREMIUM to hơn (anh 09/12 "đảm bảo không chạm UI khác"; cũ 0,058 W ~ 20 px khuôn): cao 30, tâm 220 -> đỉnh 205
+        // dưới gạch hồng (đáy 202,7), đáy 235. Cho chỗ: hình máy 90 % + hạ 14,5 (tâm 293) — đo alpha 8 ảnh hero (+ trôi 2,6):
+        // đỉnh nội dung dưới nút / ruy băng thấp nhất 239,5 (GBA), đáy nội dung 343,6 < đỉnh viền chip chọn 348,5; mũi tên hạ theo
+        var L = { hs: 0.9, pillH: 30 };
+        L.pillC = 220;
+        L.heroC = 293;                                     // khuôn gốc 278,5
+        L.arrowC = 288.5;                                  // khuôn gốc 274
         L.chipC = 378.5;
         L.searchC = 443;
         L.gridTop = 468;
         L.chipDy = 0;
+        // Premium (mockup 09/12): ruy băng pixel PREMIUM MEMBER (Codex, chữ uốn theo, 2 đầu đuôi xẻ, đứng im) rộng 135 như mockup,
+        // mép phải lố mép "?" 8, đầu trái cách tâm tay cầm >= 28, tâm 221 (đỉnh 204 dưới gạch hồng, đáy 238); vương miện rộng 0,22 chữ (như mockup), hạ hàng tiêu đề <= 12 (hình máy co theo, _fitHero)
+        L.memberW = 135; L.memberDx = 8; L.memberGap = 28; L.memberDy = 1; L.crownW = 0.22; L.crownMaxShift = 12;
         return L;
     },
 
     _buildHero: function (ui, F) {
         var self = this, L = this._L;
         // _hero = khung giữ (vào / nảy / trôi chạy trên khung), ảnh hệ máy là con _heroSp, đổi theo chip (_swapHero)
+        // _heroFit bọc ngoài: co / hạ cả hình máy cho dải Premium (_fitHero) mà không đụng vào / nảy / trôi của _hero
+        var fit = new cc.Node();
+        fit.setPosition(F.W / 2, F.t(L.heroC));
+        ui.addChild(fit, 2);
+        this._heroFit = fit;
         var hero = new cc.Node();
         hero.setCascadeOpacityEnabled(true);
-        hero.setPosition(F.W / 2, F.t(L.heroC));
-        ui.addChild(hero, 2);
+        fit.addChild(hero);
         this._hero = hero;
-        this._heroW = F.s(212) * 584 / 576;
+        this._fitHero(this._heroT || 0, false);
+        this._heroW = F.s(212) * 584 / 576 * L.hs;
         this._heroSp = RGL.fit(this._heroName(this._chip), this._heroW, null);
         hero.addChild(this._heroSp);
         // màn hình máy GBA (ảnh hero_gba: vùng màn ~ giữa, rộng ~ 0,42 ảnh): lấp lánh khi vào — chỉ khi mở ở chip GBA
@@ -1251,7 +1383,16 @@ var IOSLibraryGui = cc.Layer.extend({
         }
         RGL.enter(this._btnAdd, 1.5, 0, -F.s(70), 0.42);
         RGL.enter(this._btnFav, 1.58, 0, -F.s(70), 0.42);
-        if (this._prem) RGL.enter(this._prem, 1.7, 0, 0, 0.36, 0.3);
+        // GO PREMIUM: RGL.enter ÉP hiện nút sau 1,7 s -> đã Premium vẫn thấy nút mua mỗi lần mở app (anh 09/12: "mua xong nút
+        // biến mất, tắt app vào lại vẫn thấy nút mua" mà Settings ghi Premium active). Đã Premium thì không cho bay vào;
+        // xong hoạt cảnh đồng bộ lại theo quyền (quyền có thể vừa đổi trong lúc chờ).
+        if (this._prem && !(typeof IOSPremium !== "undefined" && IOSPremium.isPremium())) {
+            var prem = this._prem;
+            RGL.enter(prem, 1.7, 0, 0, 0.36, 0.3);
+            prem.runAction(cc.sequence(cc.delayTime(1.75), cc.callFunc(function () { if (prem.syncPremium) prem.syncPremium(); })));
+        }
+        if (this._premBadgeBody) RGL.reveal(this._premBadgeBody, 1.7, 0.3);
+        if (this._premCrown) RGL.reveal(this._premCrown, 1.6, 0.3);
         var hero = this._hero, add = this._btnAdd, hs = this._heroScreen;
         // màn hình máy lấp lánh (3 sao so le, lặp nhẹ)
         if (hs) {
@@ -2616,6 +2757,227 @@ var RGLSettingsSheet = RGLOverlay.extend({
 /* ======================================================================================================================
  * CỬA VÀO
  * ==================================================================================================================== */
+/**
+ * Mừng Premium (anh 09/12 duyệt mockup, thay toast mua / khôi phục; "thêm effect ánh sáng, pháo hoa rơi cho đẹp mắt").
+ * kind "bought" | "restored". Ảnh Codex: khung prem_panel, tiêu đề, tia prem_rays (2 lớp xoay ngược, cộng sáng), robot đội
+ * vương miện / cầm chìa khoá, pháo hoa fw_* nổ quanh khung, giấy màu conf_* tung từ robot rồi rơi khắp màn. Toạ độ khung
+ * theo khuôn 360 x 547 (y tính từ đỉnh khung). Bấm LET'S PLAY! mới đóng (chặn chạm bên dưới).
+ */
+var RGLPremiumCelebrate = cc.Layer.extend({
+    K: {
+        PANEL_W: 360, PANEL_H: 547,
+        TITLE_Y: 72, TITLE_W: 312,
+        ROBOT_Y: 216, ROBOT_H: 172, RAYS: 250,
+        PERK_Y: [336, 372, 408], PERK_BOX_X: -138, PERK_TEXT_X: -114, PERK_CAP: 14.5,
+        BACK_Y: [344, 380], BACK_CAP: 17,
+        BTN_Y: 478, BTN_W: 268,
+        CONF: ["conf_pink", "conf_cyan", "conf_yellow", "conf_green"],
+        FW: ["fw_gold", "fw_pink", "fw_cyan"]
+    },
+
+    ctor: function (kind) {
+        this._super();
+        var W = cc.winSize.width, H = cc.winSize.height, K = this.K, self = this, restored = kind === "restored";
+        this._W = W;
+        this._H = H;
+        this._kind = restored ? "restored" : "bought";
+        this._closing = false;
+
+        var veil = new cc.LayerColor(RGL.C.VEIL, W, H);
+        veil.setOpacity(0);
+        veil.runAction(cc.fadeTo(0.25, 200));
+        this.addChild(veil, 0);
+        this._veil = veil;
+
+        var pw = Math.min(W * 0.86, H * 0.72 * K.PANEL_W / K.PANEL_H), k = pw / K.PANEL_W, ph = K.PANEL_H * k;
+        this._k = k;
+        this._robotC = cc.p(W / 2, H / 2 + ph / 2 - K.ROBOT_Y * k);     // pháo hoa né vùng robot + tia (anh 09/12)
+        this._robotR = K.RAYS * k * 0.5;
+        var root = new cc.Node();
+        root.setPosition(W / 2, H / 2);
+        root.setCascadeOpacityEnabled(true);
+        this.addChild(root, 5);
+        this._root = root;
+        var Y = function (v) { return ph / 2 - v * k; };
+
+        root.addChild(RGL.fit("prem_panel", pw, null), 1);
+
+        // ánh sáng sau robot: 2 lớp tia xoay ngược + sao loé lớn ở tâm, thở sáng
+        var ry = Y(K.ROBOT_Y);
+        var rays = RGL.fit("prem_rays", K.RAYS * k, null), rk = rays.getScale();
+        rays.setPosition(0, ry);
+        rays.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        rays.setOpacity(215);
+        root.addChild(rays, 2);
+        rays.runAction(cc.repeatForever(cc.rotateBy(9, 360)));
+        rays.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.9, rk * 1.08).easing(cc.easeSineInOut()),
+            cc.scaleTo(0.9, rk).easing(cc.easeSineInOut()))));
+        var rays2 = RGL.fit("prem_rays", K.RAYS * 0.72 * k, null);
+        rays2.setPosition(0, ry);
+        rays2.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        rays2.setOpacity(150);
+        rays2.setRotation(11);
+        root.addChild(rays2, 2);
+        rays2.runAction(cc.repeatForever(cc.rotateBy(6, -360)));
+        var flare = new cc.Sprite(RGL.SPARK), fk = 150 * k / Math.max(1, flare.getContentSize().width);
+        flare.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        flare.setColor(cc.color(255, 230, 150));
+        flare.setPosition(0, ry);
+        flare.setScale(fk);
+        root.addChild(flare, 2);
+        flare.runAction(cc.repeatForever(cc.spawn(cc.rotateBy(4, 90), cc.sequence(cc.scaleTo(0.7, fk * 1.25).easing(cc.easeSineInOut()),
+            cc.scaleTo(0.7, fk * 0.9).easing(cc.easeSineInOut())))));
+
+        var robot = RGL.fit(restored ? "prem_robot_key" : "prem_robot_crown", null, K.ROBOT_H * k);
+        robot.setPosition(0, ry - 6 * k);
+        root.addChild(robot, 4);
+        RGL.reveal(robot, 0.3, 0.3);
+        robot.runAction(cc.sequence(cc.delayTime(0.7), cc.callFunc(function () { RGL.float(robot, 5 * k, 1.8); })));
+        var tw = [[-96, 40, 22, 0.5], [92, 62, 18, 0.9], [-70, -58, 16, 1.3], [104, -30, 20, 1.7], [10, 86, 14, 2.1]];
+        for (var i = 0; i < tw.length; i++) RGL.twinkle(root, tw[i][0] * k, ry + tw[i][1] * k, tw[i][2] * k, tw[i][3], 1.2, 5);
+
+        var title = RGL.fit(restored ? "prem_title_restored" : "prem_title_welcome", K.TITLE_W * k, null);
+        title.setPosition(0, Y(K.TITLE_Y));
+        root.addChild(title, 6);
+        RGL.reveal(title, 0.15, 0.5);
+
+        var lines = restored ? ["Your Premium is back", "on this device"] :
+            ["No ads in all games", "Save & load anytime", "Thank you for your support!"];
+        for (i = 0; i < lines.length; i++) {
+            var t;
+            if (restored) {
+                t = RGL.text(lines[i], RGL.F.BOLD, K.BACK_CAP * k / RGL.CAP[RGL.F.BOLD], RGL.C.WHITE, { shadow: true, maxW: pw * 0.84 });
+                t.setPosition(0, Y(K.BACK_Y[i]));
+            } else {
+                var box = RGL.fit("check_box", 27 * k, null);
+                box.setPosition(K.PERK_BOX_X * k, Y(K.PERK_Y[i]));
+                root.addChild(box, 6);
+                RGL.reveal(box, 0.55 + i * 0.12, 0.3);
+                t = RGL.text(lines[i], RGL.F.BOLD, K.PERK_CAP * k / RGL.CAP[RGL.F.BOLD], RGL.C.WHITE,
+                    { shadow: true, ax: 0, maxW: pw / 2 - K.PERK_TEXT_X * k - 16 * k });
+                t.setPosition(K.PERK_TEXT_X * k, Y(K.PERK_Y[i]));
+            }
+            root.addChild(t, 6);
+            RGL.enter(t, 0.55 + i * 0.12, 24 * k, 0, 0.32);
+        }
+
+        var btn = RGL.imageButton(root, "btn_lets_play", K.BTN_W * k, null, function () { self.close(); });
+        btn.setPosition(0, Y(K.BTN_Y));
+        btn.setLocalZOrder(7);
+        RGL.reveal(btn, 0.9, 0.4);
+        RGL.breathe(btn._face, 1.05, 1.2, 1.3);
+        RGL.shine(btn._face, btn._img, 2.6, 1.4, 3);
+
+        root.setScale(0.55);
+        root.runAction(cc.scaleTo(0.4, 1).easing(cc.easeBackOut()));
+
+        // chặn chạm xuống Thư viện bên dưới
+        cc.eventManager.addListener(cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: true,
+            onTouchBegan: function () { return true; }
+        }), this);
+
+        // giấy màu tung từ robot, sau đó mưa giấy + pháo hoa (dày 2,5 s đầu rồi thưa, chạy tới lúc đóng)
+        this.runAction(cc.sequence(cc.delayTime(0.25), cc.callFunc(function () {
+            self._toss(W / 2, H / 2 + ry, 34);
+            self._fireAround(1);
+        })));
+        var t0 = Date.now();
+        this.runAction(cc.repeatForever(cc.sequence(cc.delayTime(0.09), cc.callFunc(function () {
+            var busy = Date.now() - t0 < 2600;
+            if (busy || Math.random() < 0.35) self._drop();
+        }))));
+        this.runAction(cc.repeatForever(cc.sequence(cc.delayTime(0.42), cc.callFunc(function () {
+            var busy = Date.now() - t0 < 2600;
+            if (!busy && Math.random() < 0.6) return;
+            self._fireAround(0.75 + Math.random() * 0.5);
+        }))));
+    },
+
+    _conf: function () {
+        var C = this.K.CONF, sp = RGL.sprite(C[Math.floor(Math.random() * C.length)]);
+        var k = (this._W * (0.03 + Math.random() * 0.025)) / Math.max(1, sp.getContentSize().width);
+        sp.setScale(k);
+        sp.setRotation(Math.random() * 360);
+        return sp;
+    },
+
+    /** Một mảnh giấy rơi từ trên đỉnh màn: lắc ngang, lật (scaleX), xoay, tự gỡ. */
+    _drop: function () {
+        if (this._closing) return;
+        var W = this._W, H = this._H, sp = this._conf(), k = sp.getScale(), d = 2.6 + Math.random() * 2;
+        var x = Math.random() * W, sway = W * (0.03 + Math.random() * 0.05) * (Math.random() < 0.5 ? -1 : 1);
+        sp.setPosition(x, H + 20);
+        this.addChild(sp, 8);
+        var n = Math.round(d / 0.5);
+        sp.runAction(cc.sequence(cc.spawn(cc.moveTo(d, x + sway * 1.5, -30),
+            cc.rotateBy(d, (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 360)),
+            cc.repeat(cc.sequence(cc.scaleTo(0.25, k * 0.25, k), cc.scaleTo(0.25, k, k)), n)), cc.removeSelf()));
+    },
+
+    /** Tung n mảnh giấy từ (x, y) lên thành vòng cung rồi rơi xuống. */
+    _toss: function (x, y, n) {
+        for (var i = 0; i < n; i++) {
+            var sp = this._conf(), d = 1.5 + Math.random() * 0.9;
+            sp.setPosition(x, y);
+            this.addChild(sp, 8);
+            var dx = (Math.random() - 0.5) * this._W * 1.1, dy = -this._H * (0.35 + Math.random() * 0.25);
+            sp.runAction(cc.sequence(cc.spawn(cc.jumpBy(d, cc.p(dx, dy), this._H * (0.18 + Math.random() * 0.2), 1),
+                cc.rotateBy(d, (Math.random() - 0.5) * 900), cc.sequence(cc.delayTime(d * 0.7), cc.fadeOut(d * 0.3))), cc.removeSelf()));
+        }
+    },
+
+    /** Pháo hoa CHỈ quanh viền (anh 09/12 "bắn xung quanh, đừng che robot"): chọn điểm ngoài vòng robot + tia. */
+    _fireAround: function (size) {
+        var W = this._W, H = this._H, c = this._robotC, fr = W * 0.17 * size;
+        for (var n = 0; n < 12; n++) {
+            var x = W * (0.06 + Math.random() * 0.88), y = H * (0.06 + Math.random() * 0.9);
+            if (cc.pDistance(cc.p(x, y), c) > this._robotR + fr) { this._firework(x, y, size); return; }
+        }
+    },
+
+    /** Một quả pháo hoa nổ (ảnh Codex, cộng sáng): bung nhanh rồi tàn, kèm sao loé. */
+    _firework: function (x, y, size) {
+        if (this._closing) return;
+        var F = this.K.FW, sp = RGL.sprite(F[Math.floor(Math.random() * F.length)]);
+        var k = (this._W * 0.34 * size) / Math.max(1, sp.getContentSize().width);
+        sp.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        sp.setPosition(x, y);
+        sp.setScale(k * 0.15);
+        sp.setRotation(Math.random() * 360);
+        this.addChild(sp, 7);
+        sp.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.55, k).easing(cc.easeExponentialOut()), cc.rotateBy(1.1, 25),
+            cc.moveBy(1.1, 0, -this._H * 0.03), cc.sequence(cc.delayTime(0.45), cc.fadeOut(0.65))), cc.removeSelf()));
+        RGL.burst(this, x, y, RGL.SPARK, 7, this._W * 0.14 * size, this._W * 0.04, 7);
+    },
+
+    close: function () {
+        if (this._closing) return;
+        this._closing = true;
+        var self = this;
+        IOSPremiumUI._event("premium_celebrate_close");
+        this._veil.runAction(cc.fadeOut(0.25));
+        this._root.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.22, 0.85).easing(cc.easeSineIn()), cc.fadeOut(0.22)),
+            cc.callFunc(function () {
+                if (RGLPremiumCelebrate._cur === self) RGLPremiumCelebrate._cur = null;
+                self.removeFromParent();
+            })));
+    }
+});
+
+RGLPremiumCelebrate.show = function (kind) {
+    var scene = cc.director.getRunningScene();
+    if (!scene) return null;
+    var old = RGLPremiumCelebrate._cur;
+    RGLPremiumCelebrate._cur = null;
+    try { if (old && old.getParent()) old.removeFromParent(); } catch (e) { /* đã gỡ */ }
+    var l = new RGLPremiumCelebrate(kind);
+    scene.addChild(l, 10000);
+    RGLPremiumCelebrate._cur = l;
+    IOSPremiumUI._event("premium_celebrate_" + l._kind);
+    return l;
+};
+
 var IOSLibraryUI = {
     /** iPhone + bản review + reviewTabs rỗng -> Thư viện thay lưới pixel (GuiSplash.enterApp, RP.rebuildMenu). */
     shouldUse: function () {
