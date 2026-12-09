@@ -1154,7 +1154,8 @@ var IOSLibraryGui = cc.Layer.extend({
         var tx = F.x(80) - x0, size = F.s(10) / RGL.CAP[RGL.F.PIXSB];
         // anh 09/12 (TestFlight 1): chữ GÕ + con trỏ (UITextField) hơi cao -> ô nhập hạ 2 px (ty); chữ mờ "Search your
         // games." lại trông thấp (chữ thường có chân y/g, gốc RGL.text = tâm chữ HOA) -> nâng 1,5 px cho thân chữ giữa ô
-        var ty = y - F.s(2);
+        // 09/12 vòng 2: ô nhập MỘT DÒNG (UITextField căn giữa dọc, nhãn lúc bỏ chọn cũng căn giữa) -> đặt đúng tâm ô
+        var ty = y;
         var ph = RGL.text("Search your games.", RGL.F.PIXSB, size, RGL.C.SOFT, { ax: 0 });
         ph.setPosition(F.x(80), y + F.s(1.5));
         ui.addChild(ph, 3);
@@ -1172,6 +1173,9 @@ var IOSLibraryGui = cc.Layer.extend({
             eb.setFontSize && eb.setFontSize(Math.round(size));
             eb.setPlaceHolder && eb.setPlaceHolder("");
             eb.setReturnType && eb.setReturnType(cc.KEYBOARD_RETURNTYPE_SEARCH);
+            // MỘT DÒNG (anh 09/12): mặc định ANY = nhiều dòng -> lúc bỏ chọn engine vẽ chữ đã gõ bám ĐỈNH ô (TextVAlignment
+            // TOP, EditBoxImplCommon::placeInactiveLabels) nên chữ nhảy lên; một dòng thì căn GIỮA như lúc đang gõ
+            if (eb.setInputMode) eb.setInputMode(cc.EDITBOX_INPUT_MODE_SINGLELINE !== undefined ? cc.EDITBOX_INPUT_MODE_SINGLELINE : 6);
             eb.setDelegate({
                 editBoxTextChanged: function (sender, text) { self._setQuery(text); },
                 editBoxEditingDidEnd: function (sender) { self._setQuery(sender.getString()); },
