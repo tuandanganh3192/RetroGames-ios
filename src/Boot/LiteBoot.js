@@ -3,8 +3,8 @@
  * thư viện import game, loading cũng ko request remote config gì, hoàn toàn offline").
  *
  * Màn loading ngắn rồi vào thẳng Thư viện (IOSLibraryUI). Không remote config (cấu hình cố định: LiteConfig.js), không
- * CDN. Có quảng cáo + gói Premium + analytics + thông báo giữ chân (anh 09/12). Ảnh dùng lại kit thư viện (res/ios_lib): nền lưới, máy cầm tay, chữ
- * RETRO LIBRARY — vào thư viện không đổi phong cách.
+ * CDN. Có quảng cáo + gói Premium + analytics + thông báo giữ chân (anh 09/12). Ảnh dùng lại kit thư viện (res/ios_lib): nền lưới, nhân vật
+ * tay cầm (hero_all = hình to chip ALL), chữ RETRO CONSOLE — vào thư viện không đổi phong cách.
  */
 var LiteBoot = cc.Layer.extend({
     ctor: function () {
@@ -13,12 +13,12 @@ var LiteBoot = cc.Layer.extend({
         var W = cc.winSize.width, H = cc.winSize.height, F = RGL.frame(RGL.FR.LIB);
         RGL.background(this);
 
-        var hero = RGL.sprite("hero_handheld"), hs = hero.getContentSize();
+        var hero = RGL.sprite("hero_all"), hs = hero.getContentSize();
         hero.setScale(Math.min(W * 0.46 / hs.width, H * 0.3 / hs.height));
         hero.setPosition(W / 2, H * 0.56);
         this.addChild(hero, 2);
 
-        var title = RGL.fit("title_retro_library", W * 0.62, null);
+        var title = RGL.fit("title_retro_console", W * 0.62 * 831 / 774, null);
         title.setPosition(W / 2, H * 0.56 - hero.getBoundingBox().height / 2 - F.s(36));
         this.addChild(title, 3);
 

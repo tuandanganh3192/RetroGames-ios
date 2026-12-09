@@ -74,14 +74,15 @@ var RGL = {
     SYS_LABEL: { nes: "NES", snes: "SNES", gb: "GB", gbc: "GBC", gba: "GBA", genesis: "GENESIS", sms: "SMS", gg: "GG", ps1: "PS1" },
     // dải chip: id chip -> hệ gom (GENESIS/SMS gom genesis + sms + gg)
     CHIPS: [
-        { id: "all", label: "ALL", icon: "sys_all", systems: null },
-        { id: "nes", label: "NES", icon: "sys_nes", systems: ["nes"] },
-        { id: "snes", label: "SNES", icon: "sys_snes", systems: ["snes"] },
-        { id: "gb", label: "GB", icon: "sys_gb", systems: ["gb"] },
-        { id: "gbc", label: "GBC", icon: "sys_gbc", systems: ["gbc"] },
-        { id: "gba", label: "GBA", icon: "sys_gba", systems: ["gba"] },
-        { id: "genesis", label: "GENESIS", icon: "sys_genesis", systems: ["genesis", "sms", "gg"] },
-        { id: "ps1", label: "PS1", icon: "sys_ps1", systems: ["ps1"] }
+        // hero = hinh to dau Thu vien cua chip (anh 09/12: bam chip / mui ten thi hinh chuyen); 8 anh cung khung 584 x 313
+        { id: "all", label: "ALL", icon: "sys_all", hero: "hero_all", systems: null },
+        { id: "nes", label: "NES", icon: "sys_nes", hero: "hero_nes", systems: ["nes"] },
+        { id: "snes", label: "SNES", icon: "sys_snes", hero: "hero_snes", systems: ["snes"] },
+        { id: "gb", label: "GB", icon: "sys_gb", hero: "hero_gb", systems: ["gb"] },
+        { id: "gbc", label: "GBC", icon: "sys_gbc", hero: "hero_gbc", systems: ["gbc"] },
+        { id: "gba", label: "GBA", icon: "sys_gba", hero: "hero_gba", systems: ["gba"] },
+        { id: "genesis", label: "GENESIS", icon: "sys_genesis", hero: "hero_genesis", systems: ["genesis", "sms", "gg"] },
+        { id: "ps1", label: "PS1", icon: "sys_ps1", hero: "hero_ps1", systems: ["ps1"] }
     ],
     // font_menu.ttf (Inter, dùng chung Android) là bản cắt: ASCII + 11 ký tự dưới. Chữ thân có ký tự ngoài bộ này (tên tác giả
     // "Niño Díaz", giấy phép, tên tệp người dùng...) thì CẢ đoạn vẽ bằng Noto Sans (đủ Latin/Hy Lạp) thay vì ô "NO GLYPH".
@@ -998,7 +999,7 @@ var IOSLibraryGui = cc.Layer.extend({
         var self = this, y = F.t(182.5);
         var gear = RGL.imageButton(ui, "btn_gear", F.s(39), null, function () { self.openSettings(); });
         gear.setPosition(F.x(52), y);
-        var title = RGL.fit("title_retro_library", F.s(187) * 774 / 766, null);
+        var title = RGL.fit("title_retro_console", F.s(187) * 831 / 766, null);   // chu cung cao "RETRO LIBRARY" cu (774 x 118)
         title.setPosition(F.x(196), y);
         ui.addChild(title, 3);
         var help = RGL.imageButton(ui, "btn_help", F.s(38), null, function () { self.openGuide(); });
@@ -1046,12 +1047,17 @@ var IOSLibraryGui = cc.Layer.extend({
 
     _buildHero: function (ui, F) {
         var self = this, L = this._L;
-        var hero = RGL.fit("hero_handheld", F.s(212) * 584 / 576, null);
+        // _hero = khung giữ (vào / nảy / trôi chạy trên khung), ảnh hệ máy là con _heroSp, đổi theo chip (_swapHero)
+        var hero = new cc.Node();
+        hero.setCascadeOpacityEnabled(true);
         hero.setPosition(F.W / 2, F.t(L.heroC));
         ui.addChild(hero, 2);
         this._hero = hero;
-        // màn hình máy (ảnh hero: vùng màn ~ giữa, rộng ~ 0,42 ảnh): lấp lánh khi vào
-        this._heroScreen = { x: F.W / 2 + F.s(4), y: F.t(L.heroC - 6), w: F.s(80), h: F.s(48) };
+        this._heroW = F.s(212) * 584 / 576;
+        this._heroSp = RGL.fit(this._heroName(this._chip), this._heroW, null);
+        hero.addChild(this._heroSp);
+        // màn hình máy GBA (ảnh hero_gba: vùng màn ~ giữa, rộng ~ 0,42 ảnh): lấp lánh khi vào — chỉ khi mở ở chip GBA
+        this._heroScreen = this._chip === "gba" ? { x: F.W / 2 + F.s(4), y: F.t(L.heroC - 6), w: F.s(80), h: F.s(48) } : null;
         var ah = F.s(33) * 138 / 132, ax = F.x(55.5) - 6;
         var al = RGL.imageButton(ui, "arrow_left", null, ah, function () { self.stepChip(-1); });
         al.setPosition(ax, F.t(L.arrowC));
@@ -1422,9 +1428,33 @@ var IOSLibraryGui = cc.Layer.extend({
     },
 
     /* -- thao tác -- */
-    selectChip: function (id) {
+    /** Tên ảnh hình to của chip id (chip lạ -> ALL). */
+    _heroName: function (id) {
+        var i = this._chipIndex(id);
+        return i ? RGL.CHIPS[i - 1].hero : RGL.CHIPS[0].hero;
+    },
+
+    /** Đổi hình to sang chip mới: hình cũ trượt + mờ ra theo chiều dir, hình mới trượt vào từ phía kia. */
+    _swapHero: function (id, dir) {
+        var old = this._heroSp, d = (dir || 1) * this._heroW * 0.35;
+        var sp = RGL.fit(this._heroName(id), this._heroW, null);
+        sp.setPosition(d, 0);
+        sp.setOpacity(0);
+        this._hero.addChild(sp);
+        this._heroSp = sp;
+        sp.runAction(cc.spawn(cc.moveTo(0.22, 0, 0).easing(cc.easeBackOut()), cc.fadeIn(0.16)));
+        if (old) {
+            old.stopAllActions();
+            old.runAction(cc.sequence(cc.spawn(cc.moveBy(0.16, -d, 0).easing(cc.easeSineIn()), cc.fadeOut(0.16)),
+                cc.removeSelf(true)));
+        }
+    },
+
+    selectChip: function (id, dir) {
         if (this._chip === id) return;
+        if (!dir) dir = this._chipIndex(id) > this._chipIndex(this._chip) ? 1 : -1;
         this._chip = id;
+        this._swapHero(id, dir);
         RGL.save(RGL.KEY_CHIP, id);
         this._syncChips(true);
         this._swapGrid();
@@ -1453,7 +1483,7 @@ var IOSLibraryGui = cc.Layer.extend({
         var i = this._chipIndex(this._chip) - 1, n = RGL.CHIPS.length;
         if (i < 0) i = 0;
         i = (i + dir + n) % n;
-        this.selectChip(RGL.CHIPS[i].id);
+        this.selectChip(RGL.CHIPS[i].id, dir);
     },
 
     toggleFavorites: function () {
