@@ -1525,17 +1525,18 @@ var IOSLibraryGui = cc.Layer.extend({
             card.setPosition(cx, cy);
             card._pressBase = 1;
             sc.content().addChild(card, 1);
-            (function (g, node) {
-                sc.addItem(cc.rect(cx - cw / 2, cy - ch / 2, cw, ch), {
+            // x / y truyền vào (anh 10/12: cx / cy là var của vòng lặp -> mọi thẻ đọc toạ độ thẻ CUỐI, chỉ thẻ cuối bấm được tim)
+            (function (g, node, x, y) {
+                sc.addItem(cc.rect(x - cw / 2, y - ch / 2, cw, ch), {
                     node: node,
                     tap: function (p) {
                         var hp = node._heartRect;
-                        if (hp && cc.rectContainsPoint(hp, cc.p(p.x - cx, p.y - cy))) self._toggleFav(g, node);
+                        if (hp && cc.rectContainsPoint(hp, cc.p(p.x - x, p.y - y))) self._toggleFav(g, node);
                         else self._play(g);
                     },
                     long: function () { self.openGameMenu(g); }
                 });
-            })(list[i], card);
+            })(list[i], card, cx, cy);
             if (anim && r < 4) RGL.reveal(card, (this._introDone ? 0.04 : 1.25) + i * 0.07, 0.55);
         }
         var rows = Math.ceil(list.length / 2);

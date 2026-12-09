@@ -28,7 +28,7 @@ if (typeof GuiId !== "undefined" && GuiId.POPUP_PREMIUM_IOS === undefined) GuiId
 var IOSPremiumUI = {
     // ⚠ CHẾ ĐỘ THỬ "giả user thường" (anh 09/12): true = Settings có dòng [TEST] bật / tắt (chỉ Simulator / TestFlight).
     // PHẢI ĐẶT false TRƯỚC KHI NỘP APP REVIEW (máy reviewer cũng là sandbox -> vẫn thấy dòng [TEST]). Xem docs checklist nộp.
-    TEST_FREE_SWITCH: true,
+    TEST_FREE_SWITCH: false,
 
     CFG: {
         BTN: {
