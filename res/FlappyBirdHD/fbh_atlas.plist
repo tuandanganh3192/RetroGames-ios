@@ -4,538 +4,343 @@
 <dict>
 	<key>frames</key>
 	<dict>
-		<key>tw_0.png</key>
+		<key>0.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1931,725},{89,140}}</string>
+			<string>{{538,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{89,140}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{89,140}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_1.png</key>
+		<key>1.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1836,726},{70,140}}</string>
+			<string>{{790,518},{16,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{70,140}}</string>
+			<string>{{0,0},{16,36}}</string>
 			<key>sourceSize</key>
-			<string>{70,140}</string>
+			<string>{16,36}</string>
 		</dict>
-		<key>tw_2.png</key>
+		<key>2.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1933,581},{93,140}}</string>
+			<string>{{566,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{93,140}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{93,140}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_3.png</key>
+		<key>3.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1836,582},{91,140}}</string>
+			<string>{{594,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{91,140}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{91,140}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_4.png</key>
+		<key>4.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1933,437},{102,140}}</string>
+			<string>{{622,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{102,140}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{102,140}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_5.png</key>
+		<key>5.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1836,437},{93,141}}</string>
+			<string>{{650,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{93,141}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{93,141}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_6.png</key>
+		<key>6.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1836,292},{96,141}}</string>
+			<string>{{678,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{96,141}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{96,141}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_7.png</key>
+		<key>7.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1919,2},{97,141}}</string>
+			<string>{{706,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{97,141}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{97,141}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_8.png</key>
+		<key>8.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1919,147},{97,141}}</string>
+			<string>{{734,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{97,141}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{97,141}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_9.png</key>
+		<key>9.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1936,292},{95,141}}</string>
+			<string>{{762,518},{24,36}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{95,141}}</string>
+			<string>{{0,0},{24,36}}</string>
 			<key>sourceSize</key>
-			<string>{95,141}</string>
+			<string>{24,36}</string>
 		</dict>
-		<key>tw_back.png</key>
+		<key>background-day.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1910,869},{111,112}}</string>
+			<string>{{2,2},{288,512}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{111,112}}</string>
+			<string>{{0,0},{288,512}}</string>
 			<key>sourceSize</key>
-			<string>{111,112}</string>
+			<string>{288,512}</string>
 		</dict>
-		<key>tw_base-day.png</key>
+		<key>background-night.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1113},{891,256}}</string>
+			<string>{{294,2},{288,512}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{891,256}}</string>
+			<string>{{0,0},{288,512}}</string>
 			<key>sourceSize</key>
-			<string>{891,256}</string>
+			<string>{288,512}</string>
 		</dict>
-		<key>tw_base-eve.png</key>
+		<key>base.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{897,1113},{891,256}}</string>
+			<string>{{2,518},{336,112}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{891,256}}</string>
+			<string>{{0,0},{336,112}}</string>
 			<key>sourceSize</key>
-			<string>{891,256}</string>
+			<string>{336,112}</string>
 		</dict>
-		<key>tw_bluebird-dizzy.png</key>
+		<key>bluebird-downflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1555,1600},{246,159}}</string>
+			<string>{{810,518},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{246,159}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{246,159}</string>
+			<string>{34,24}</string>
 		</dict>
-		<key>tw_bluebird-downflap.png</key>
+		<key>bluebird-midflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1312,1373},{258,223}}</string>
+			<string>{{848,518},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{258,223}</string>
+			<string>{34,24}</string>
 		</dict>
-		<key>tw_bluebird-midflap.png</key>
+		<key>bluebird-upflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1050,1373},{258,223}}</string>
+			<string>{{886,518},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{258,223}</string>
+			<string>{34,24}</string>
 		</dict>
-		<key>tw_bluebird-upflap.png</key>
+		<key>gameover.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{788,1373},{258,223}}</string>
+			<string>{{342,518},{192,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
+			<string>{{0,0},{192,42}}</string>
 			<key>sourceSize</key>
-			<string>{258,223}</string>
+			<string>{192,42}</string>
 		</dict>
-		<key>tw_board.png</key>
+		<key>message.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{728,731},{784,378}}</string>
+			<string>{{698,2},{184,267}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{784,378}}</string>
+			<string>{{0,0},{184,267}}</string>
 			<key>sourceSize</key>
-			<string>{784,378}</string>
+			<string>{184,267}</string>
 		</dict>
-		<key>tw_hint.png</key>
+		<key>pipe-green.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{524,1849},{437,39}}</string>
+			<string>{{586,2},{52,320}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{437,39}}</string>
+			<string>{{0,0},{52,320}}</string>
 			<key>sourceSize</key>
-			<string>{437,39}</string>
+			<string>{52,320}</string>
 		</dict>
-		<key>tw_message.png</key>
+		<key>pipe-red.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{728,2},{645,725}}</string>
+			<string>{{642,2},{52,320}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{645,725}}</string>
+			<string>{{0,0},{52,320}}</string>
 			<key>sourceSize</key>
-			<string>{645,725}</string>
+			<string>{52,320}</string>
 		</dict>
-		<key>tw_music-off.png</key>
+		<key>redbird-downflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1836,1096},{107,107}}</string>
+			<string>{{924,518},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{107,107}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{107,107}</string>
+			<string>{34,24}</string>
 		</dict>
-		<key>tw_music-on.png</key>
+		<key>redbird-midflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1836,985},{107,107}}</string>
+			<string>{{962,518},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{107,107}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{107,107}</string>
+			<string>{34,24}</string>
 		</dict>
-		<key>tw_newbest.png</key>
+		<key>redbird-upflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1555,1763},{475,104}}</string>
+			<string>{{2,634},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{475,104}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{475,104}</string>
+			<string>{34,24}</string>
 		</dict>
-		<key>tw_over-title.png</key>
+		<key>yellowbird-downflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{526,1600},{775,178}}</string>
+			<string>{{40,634},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{775,178}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{775,178}</string>
+			<string>{34,24}</string>
 		</dict>
-		<key>tw_pipe-day-top.png</key>
+		<key>yellowbird-midflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{547,2},{177,962}}</string>
+			<string>{{78,634},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{177,962}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{177,962}</string>
+			<string>{34,24}</string>
 		</dict>
-		<key>tw_pipe-day.png</key>
+		<key>yellowbird-upflap.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{366,2},{177,962}}</string>
+			<string>{{116,634},{34,24}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{177,962}}</string>
+			<string>{{0,0},{34,24}}</string>
 			<key>sourceSize</key>
-			<string>{177,962}</string>
-		</dict>
-		<key>tw_pipe-eve-top.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{184,2},{178,962}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{178,962}}</string>
-			<key>sourceSize</key>
-			<string>{178,962}</string>
-		</dict>
-		<key>tw_pipe-eve.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{2,2},{178,962}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{178,962}}</string>
-			<key>sourceSize</key>
-			<string>{178,962}</string>
-		</dict>
-		<key>tw_redbird-dizzy.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1305,1763},{246,159}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{246,159}}</string>
-			<key>sourceSize</key>
-			<string>{246,159}</string>
-		</dict>
-		<key>tw_redbird-downflap.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{264,1600},{258,223}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
-			<key>sourceSize</key>
-			<string>{258,223}</string>
-		</dict>
-		<key>tw_redbird-midflap.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{2,1600},{258,223}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
-			<key>sourceSize</key>
-			<string>{258,223}</string>
-		</dict>
-		<key>tw_redbird-upflap.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1574,1373},{258,223}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
-			<key>sourceSize</key>
-			<string>{258,223}</string>
-		</dict>
-		<key>tw_tx-again.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{2,1827},{518,59}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{518,59}}</string>
-			<key>sourceSize</key>
-			<string>{518,59}</string>
-		</dict>
-		<key>tw_tx-best.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{717,1782},{158,63}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{158,63}}</string>
-			<key>sourceSize</key>
-			<string>{158,63}</string>
-		</dict>
-		<key>tw_tx-score.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{526,1782},{187,63}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{187,63}}</string>
-			<key>sourceSize</key>
-			<string>{187,63}</string>
-		</dict>
-		<key>tw_vine-l.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1836,2},{38,209}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{38,209}}</string>
-			<key>sourceSize</key>
-			<string>{38,209}</string>
-		</dict>
-		<key>tw_vine-r.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1878,2},{37,209}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{37,209}}</string>
-			<key>sourceSize</key>
-			<string>{37,209}</string>
-		</dict>
-		<key>tw_yellowbird-dizzy.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1305,1600},{246,159}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{246,159}}</string>
-			<key>sourceSize</key>
-			<string>{246,159}</string>
-		</dict>
-		<key>tw_yellowbird-downflap.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{526,1373},{258,223}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
-			<key>sourceSize</key>
-			<string>{258,223}</string>
-		</dict>
-		<key>tw_yellowbird-midflap.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{264,1373},{258,223}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
-			<key>sourceSize</key>
-			<string>{258,223}</string>
-		</dict>
-		<key>tw_yellowbird-upflap.png</key>
-		<dict>
-			<key>frame</key>
-			<string>{{2,1373},{258,223}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{258,223}}</string>
-			<key>sourceSize</key>
-			<string>{258,223}</string>
+			<string>{34,24}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -543,11 +348,11 @@
 		<key>format</key>
 		<integer>2</integer>
 		<key>realTextureFileName</key>
-		<string>fbh_atlas.webp</string>
+		<string>fbh_atlas.png</string>
 		<key>size</key>
-		<string>{2048,2048}</string>
+		<string>{1024,1024}</string>
 		<key>textureFileName</key>
-		<string>fbh_atlas.webp</string>
+		<string>fbh_atlas.png</string>
 	</dict>
 </dict>
 </plist>

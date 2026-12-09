@@ -26,10 +26,6 @@
  * 4. Chết vì đâm ô vuông và chết vì để lọt vòng tròn là HAI tiếng khác nhau, và
  *    bảng kết thúc nói rõ lý do. Hai lỗi này sửa ngược nhau (một cái phải tránh,
  *    một cái phải lao vào), người chơi đoán nhầm là tập sai suốt.
- *
- * 5. Reskin 31/10/2026 (anh duyệt mockup): đường là ẢNH cuộn theo tốc độ rơi (TC_ROAD_ART), xe / vật ăn / vật né là
- *    sprite của chủ đề đang chọn (BEACH / NEON / SPACE / CANDY), HUD + popup khoác khung Beach. Không còn DrawNode
- *    vẽ lại mỗi khung hình (rác native mỗi khung = SIGSEGV trên arm64): mỗi vật có sprite riêng, dời vị trí là xong.
  */
 
 var TwoCarsGameLayer = cc.Layer.extend({
@@ -41,64 +37,50 @@ var TwoCarsGameLayer = cc.Layer.extend({
         var size = cc.winSize;
         this._W = size.width;
         this._H = size.height;
-        this._uiFont = TC_FONT;
+        this._uiFont = TC_FONT;  // back + popup hồi sinh dùng chung (Popups.js)
 
         // Chiều cao dải banner ở mép trên, đơn vị thiết kế. Phải có sẵn trước
         // _initHUD vì HUD đặt vị trí theo nó ngay từ khung hình đầu.
         this._bannerH = 0;
 
-        this._theme = tcThemeUse(TCProfile.theme());
-        this._fx = TC_THEME_FX[this._theme];
-
-        // Bốn tâm làn, trái sang phải, đo trên ảnh đường của chủ đề (mặt đường là khúc giữa, hai bên là lề cát /
-        // neon / thiên thạch). Đường phân giới trái/phải là vạch giữa.
-        var ra = TC_ROAD_ART[this._theme], rk = this._W / 500;
-        this._laneW = (ra.r - ra.l) / 4 * rk;
+        // Bốn tâm làn, trái sang phải. Bốn làn chia đều hết bề ngang, không lề,
+        // không khe giữa — đường phân giới trái/phải là vạch giữa chứ không phải
+        // một khoảng trống.
+        this._laneW = this._W / 4;
         this._laneX = [];
-        for (var i = 0; i < 4; i++) this._laneX.push(ra.l * rk + this._laneW * (i + 0.5));
+        for (var i = 0; i < 4; i++) this._laneX.push(this._laneW * (i + 0.5));
         this._carY = this._H * TC_CAR_Y_FRAC;
 
-        this._scroll = 0;
-        this._clock  = 0;
-        this._buildRoad();
+        this._bgDn = new cc.DrawNode();
+        this.addChild(this._bgDn, -20);
 
-        // _play bị rung lúc chết nên là node riêng, không dùng chung với HUD. Trong nó: vật thể < bóng mờ xe < xe <
-        // hạt bắn.
-        this._play = new cc.Node();
-        this.addChild(this._play, 0);
-        this._objLayer = new cc.Node();
-        this._play.addChild(this._objLayer, 1);
-        this._carSp = [];
-        this._ghosts = [];
-        for (var c = 0; c < 2; c++) {
-            var g = [];
-            for (var j = 0; j < 3; j++) {
-                var gs = tcObjSp(c === 0 ? 'car_l' : 'car_r');
-                gs.setVisible(false);
-                this._play.addChild(gs, 2);
-                g.push(gs);
-            }
-            this._ghosts.push(g);
-            var cs = tcObjSp(c === 0 ? 'car_l' : 'car_r');
-            this._play.addChild(cs, 3);
-            this._carSp.push(cs);
-        }
-        this._fxLayer = new cc.Node();
-        this._play.addChild(this._fxLayer, 4);
-        this._parts = [];
+        // playDn bị rung lúc chết nên phải là node riêng, không dùng chung với HUD.
+        this._playDn = new cc.DrawNode();
+        this.addChild(this._playDn, 0);
 
-        this._flashL = new cc.LayerColor(cc.color(255, 255, 255), this._W, this._H);
-        this._flashL.setOpacity(0);
-        this.addChild(this._flashL, 60);
+        this._fxDn = new cc.DrawNode();
+        this.addChild(this._fxDn, 5);
+
+        this._flashDn = new cc.DrawNode();
+        this.addChild(this._flashDn, 60);
 
         TwoCarsSoundEngine.init();
-        TwoCarsSoundEngine.music('play');
 
         this._best   = this._loadInt(TC_BEST_KEY, 0);
         this._career = this._loadCareer();
 
         this._initHUD();
         this._initInput();
+        // Giữ tay nắm lại chứ không bỏ giá trị trả về: banner neo TRÊN đè đúng góc
+        // trên trái, _layoutTopHud phải đẩy nút xuống. Không đẩy thì hình nút nằm
+        // dưới banner mà ô chạm vẫn ở chỗ cũ — người chơi không thoát được game,
+        // đổi lại app ăn một lượt click quảng cáo rác.
+        // Tham số thứ hai: bấm BACK là về SẢNH Two Cars, không bật popup "LEAVE
+        // GAME?". Popup ấy hỏi "có rời game không" trong khi nút này chỉ lùi một
+        // nấc về sảnh của chính game — không mất điểm cao, không mất coin, không
+        // ra khỏi game. Hỏi ở đây là hỏi sai câu.
+        var self = this;
+        this._backBtn = _addBackButton(this, function () { self._toLobby(); });
 
         this._reset();
         this.scheduleUpdate();
@@ -122,7 +104,6 @@ var TwoCarsGameLayer = cc.Layer.extend({
         // người chơi bấm BACK trong lúc quảng cáo đang che màn thì lúc callback về,
         // _reset() sẽ dựng lại HUD của một cảnh không còn được vẽ nữa.
         this._leaving = true;
-        TwoCarsSoundEngine.playClick();
 
         var sc = cc.director.getRunningScene();
         if (sc && typeof sc.toLobby === 'function') { sc.toLobby(); return; }
@@ -140,38 +121,36 @@ var TwoCarsGameLayer = cc.Layer.extend({
         this._level   = 0;
         this._runT    = 0;    // giây đã chơi trong ván này (cho đoạn mở màn dịu)
         this._speed   = TC_SPEED_0;
+        this._scroll  = 0;
         this._shake   = 0;
         this._flash   = 0;
         this._deathBy = '';
+        this._parts   = [];
         this._banner  = '';
         this._bannerT = 0;
         // Guard `if`: _reset còn chạy từ ctor, lúc đó HUD chưa dựng nên nhãn này
         // chưa tồn tại.
         if (this._cntLbl) this._cntLbl.setVisible(false);
-        if (this._bannerLbl) this._bannerLbl.setString('');
 
-        // Sprite của ván trước (vật thể còn trên đường, hạt bắn dở) dọn sạch.
-        this._objLayer.removeAllChildren();
-        this._fxLayer.removeAllChildren();
-        this._parts = [];
-
-        // Hai bên: 0 = trái, 1 = phải. Xe bắt đầu ở làn TRONG của mỗi bên — đối
-        // xứng, và là chỗ mắt đang nhìn sẵn.
+        // Hai bên: 0 = trái (đỏ), 1 = phải (xanh). Xe bắt đầu ở làn TRONG của mỗi
+        // bên — đối xứng, và là chỗ mắt đang nhìn sẵn.
+        // Màu hai xe lấy từ SKIN đang chọn (TCProfile). Mặc định 'classic' đúng bằng
+        // TC_RED/TC_TEAL nên bản chưa mua skin nào nhìn y như cũ.
+        var _sk = TCProfile.selectedColors();
         this._sides = [
-            this._makeSide(0, [0, 1], 1),
-            this._makeSide(1, [2, 3], 0)
+            this._makeSide([0, 1], 1, _sk.left),
+            this._makeSide([2, 3], 0, _sk.right)
         ];
 
         this._updateHUD();
         this._showReady();
-        this._sync();
     },
 
-    _makeSide: function (idx, lanes, startLane) {
+    _makeSide: function (lanes, startLane, color) {
         return {
-            idx:   idx,
             lanes: lanes,
             lane:  startLane,
+            color: color,
             // Trượt đổi làn: t chạy 0->1 trong TC_SWITCH_T giây.
             fromX: this._laneX[lanes[startLane]],
             toX:   this._laneX[lanes[startLane]],
@@ -193,7 +172,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
     // ── input ───────────────────────────────────────────────────────
 
     /**
-     * Một chạm = một lần đổi làn cho ĐÚNG một bên, chọn theo nửa màn hình (trừ chạm trúng nút BACK).
+     * Một chạm = một lần đổi làn cho ĐÚNG một bên, chọn theo nửa màn hình.
      *
      * Dùng TOUCH_ALL_AT_ONCE chứ không TOUCH_ONE_BY_ONE: người chơi khá thường
      * chạm hai ngón cùng lúc để đảo cả hai xe trong một nhịp. ONE_BY_ONE có
@@ -204,16 +183,6 @@ var TwoCarsGameLayer = cc.Layer.extend({
         cc.eventManager.addListener({
             event: cc.EventListener.TOUCH_ALL_AT_ONCE,
             onTouchesBegan: function (touches) {
-                // Nút BACK góc trên trái bắt TRƯỚC mọi thứ, ở mọi trạng thái: về SẢNH Two Cars, không hỏi "LEAVE
-                // GAME?" — nút này chỉ lùi một nấc về sảnh của chính game, không mất điểm cao, không mất coin.
-                var br = self._backRect;
-                for (var b = 0; br && b < touches.length; b++) {
-                    var bp = touches[b].getLocation();
-                    if (bp.x >= br.x && bp.x <= br.x + br.w && bp.y >= br.y && bp.y <= br.y + br.h) {
-                        self._toLobby();
-                        return;
-                    }
-                }
                 if (self._state === 'ready') { self._start(); return; }
                 // 'over' -> KHÔNG _reset() thẳng nữa (#442): xin quảng cáo chèn
                 // trước, ván mới dựng trong callback. Xem _replayFromOverlay.
@@ -224,6 +193,8 @@ var TwoCarsGameLayer = cc.Layer.extend({
 
                 for (var i = 0; i < touches.length; i++) {
                     var l = touches[i].getLocation();
+                    // Nút BACK nằm góc trên trái và có listener riêng bắt trước;
+                    // chỗ này chỉ còn phần màn hình trống.
                     self._swap(l.x < self._W / 2 ? 0 : 1);
                 }
             }
@@ -295,7 +266,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
         // Hàng ĐẦU TIÊN mỗi bên: một vòng tròn NGAY làn xe đang đứng — một lượt ăn
         // "miễn phí" để dạy luật "phải ăn vòng tròn" mà chưa bắt đổi làn.
         if (s.lastY < -1e8) {
-            s.objs.push(this._makeObj(i, s.lane, 'c', top));
+            s.objs.push(this._makeObj(s.lane, 'c', top));
             s.lastY = top;
             return;
         }
@@ -309,24 +280,20 @@ var TwoCarsGameLayer = cc.Layer.extend({
         var circleShare = warm ? 0.8 : 0.62;
 
         if (r < pairChance) {
-            s.objs.push(this._makeObj(i, lane,     'c', top));
-            s.objs.push(this._makeObj(i, 1 - lane, 's', top));
+            s.objs.push(this._makeObj(lane,     'c', top));
+            s.objs.push(this._makeObj(1 - lane, 's', top));
         } else if (r < pairChance + (1 - pairChance) * circleShare) {
-            s.objs.push(this._makeObj(i, lane, 'c', top));
+            s.objs.push(this._makeObj(lane, 'c', top));
         } else {
-            s.objs.push(this._makeObj(i, lane, 's', top));
+            s.objs.push(this._makeObj(lane, 's', top));
         }
         s.lastY = top;
     },
 
-    // `miss` chỉ dành cho vật ăn: đã đi qua tầm xe mà không ai ăn, đang rơi nốt
+    // `miss` chỉ dành cho vòng tròn: đã đi qua tầm xe mà không ai ăn, đang rơi nốt
     // quãng còn lại xuống mép dưới — chạm mép là hết ván (xem _stepPlay).
-    // Mỗi vật một sprite riêng, gắn ngay vào lớp vật thể; gỡ lúc vật rơi khỏi mép dưới.
-    _makeObj: function (side, lane, kind, y) {
-        var sp = tcObjSp((kind === 'c' ? 'coin_' : 'box_') + (side === 0 ? 'l' : 'r'));
-        sp.setPosition(this._laneX[this._sides[side].lanes[lane]], y);
-        this._objLayer.addChild(sp);
-        return { lane: lane, kind: kind, y: y, done: false, miss: false, pop: 0, sp: sp };
+    _makeObj: function (lane, kind, y) {
+        return { lane: lane, kind: kind, y: y, done: false, miss: false, pop: 0 };
     },
 
     // ── vòng lặp ────────────────────────────────────────────────────
@@ -336,7 +303,6 @@ var TwoCarsGameLayer = cc.Layer.extend({
         // dt cả giây, đủ để vật thể nhảy qua hết dải va chạm mà không ai chạm ai.
         if (dt > 0.05) dt = 0.05;
 
-        this._clock += dt;
         this._stepFx(dt);
 
         if (this._state === 'playing') {
@@ -350,13 +316,13 @@ var TwoCarsGameLayer = cc.Layer.extend({
             this._tickCount(dt);
         }
 
-        this._sync();
+        this._draw();
     },
 
     _stepPlay: function (dt) {
         this._runT += dt;
         var move = this._speed * dt;
-        this._scroll += move;   // đường cuộn đúng tốc độ vật rơi (_placeRoad)
+        this._scroll += move;
 
         for (var i = 0; i < 2; i++) {
             var s = this._sides[i];
@@ -380,9 +346,8 @@ var TwoCarsGameLayer = cc.Layer.extend({
                 if (o.pop > 0) o.pop = Math.max(0, o.pop - dt * 4);
 
                 if (!o.done) {
-                    var hh = (o.kind === 'c') ? TC_HIT_H_C : TC_HIT_H;
-                    var inBand = (o.y <= this._carY + hh &&
-                                  o.y >= this._carY - hh);
+                    var inBand = (o.y <= this._carY + TC_HIT_H &&
+                                  o.y >= this._carY - TC_HIT_H);
                     // Hỏi VỊ TRÍ THẬT của xe (s.x), không hỏi số hiệu làn (s.lane):
                     // s.lane lật ngay lúc chạm màn còn s.x thì trượt TC_SWITCH_T
                     // giây mới tới nơi. Chi tiết ở chỗ khai báo TC_HIT_DX_* trong
@@ -394,7 +359,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
                         o.done = true;
                         if (o.kind === 'c') this._collect(i, o);
                         else               { this._die('CRASHED'); return; }
-                    } else if (o.y < this._carY - hh) {
+                    } else if (o.y < this._carY - TC_HIT_H) {
                         // Ra khỏi dải mà chưa ai chạm. Ô vuông là né thành công,
                         // xong việc. Vòng tròn thì HỎNG rồi, nhưng CHƯA thua ngay:
                         // đánh dấu là "lọt" và để nó rơi tiếp cho tới lúc chạm mép
@@ -416,7 +381,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
                 // Vòng tròn lọt đã chạm mép dưới màn: hết ván.
                 if (o.miss && o.y <= TC_OBJ_R) { this._die('MISSED'); return; }
 
-                if (o.y < -TC_OBJ_SQ) { o.sp.removeFromParent(); s.objs.splice(k, 1); }
+                if (o.y < -TC_OBJ_SQ) s.objs.splice(k, 1);
             }
         }
     },
@@ -428,7 +393,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
         this._chain++;
         o.pop = 1;
 
-        this._burst(s.x, o.y, i === 0 ? 'coin_l' : 'coin_r', 10);
+        this._burst(s.x, o.y, s.color, 10);
 
         if (this._score % TC_LEVEL_EVERY === 0) {
             this._level++;
@@ -460,8 +425,8 @@ var TwoCarsGameLayer = cc.Layer.extend({
         // Nổ ở CẢ HAI xe chứ không riêng xe gây lỗi: ván kết thúc cho cả hai, và
         // ở nhịp này người chơi chưa kịp biết mình hỏng bên nào — bảng kết thúc
         // nói việc đó, hiệu ứng chỉ cần nói "hết".
-        this._burst(this._sides[0].x, this._carY, 'box_l', 8);
-        this._burst(this._sides[1].x, this._carY, 'box_r', 8);
+        this._burst(this._sides[0].x, this._carY, TC_WHITE, 8);
+        this._burst(this._sides[1].x, this._carY, TC_WHITE, 8);
     },
 
     /**
@@ -498,7 +463,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
         var onEnd    = function () { self._toGameOver(); };
 
         if (CasualAds.canRevive()) {
-            tcRevivePopup(this,
+            _showRevivePopup(this,
                 function () { CasualAds._playRevive(onRevive, onEnd); },
                 onEnd);
             return;
@@ -542,17 +507,13 @@ var TwoCarsGameLayer = cc.Layer.extend({
         for (var i = 0; i < 2; i++) {
             var s = this._sides[i];
             for (var k = s.objs.length - 1; k >= 0; k--) {
-                if (s.objs[k].y < this._carY + TC_REVIVE_CLEAR) {
-                    s.objs[k].sp.removeFromParent();
-                    s.objs.splice(k, 1);
-                }
+                if (s.objs[k].y < this._carY + TC_REVIVE_CLEAR) s.objs.splice(k, 1);
             }
         }
 
         this._chain = 0;
         this._shake = 0;
         this._flash = 0;
-        this._fxLayer.removeAllChildren();
         this._parts = [];
 
         // KHÔNG chạy tiếp ngay. Người chơi vừa ngồi xem 30 giây quảng cáo: mắt rời
@@ -609,37 +570,27 @@ var TwoCarsGameLayer = cc.Layer.extend({
         else                             this._career.misses++;
         this._saveCareer();
 
-        // Quy điểm ra coin, gửi vào ví bền (tiêu ở sảnh mua chủ đề).
+        // Quy điểm ra coin, gửi vào ví bền (tiêu ở sảnh mua skin).
         var earned = TCProfile.runCoins(this._score, isBest);
         TCProfile.addCoins(earned);
 
         var why = (this._deathBy === 'CRASHED')
             ? 'YOU HIT A BLOCK'
             : 'YOU MISSED A CIRCLE';
-        this._showGameOver(isBest, this._score, why, earned);
+        this._showGameOver((isBest ? 'NEW BEST  ' : '') + this._score, why, earned);
         this._updateHUD();
     },
 
     // ── hiệu ứng ────────────────────────────────────────────────────
 
-    /**
-     * Hạt bắn: n mảnh nhỏ của chính vật vừa ăn / vật né của bên đó (vỏ sò, cục neon, quả cầu, kẹo). Mỗi hạt một
-     * sprite, sống ~0,5 giây rồi gỡ — không vẽ lại DrawNode mỗi khung.
-     */
-    _burst: function (x, y, frame, n) {
+    _burst: function (x, y, color, n) {
         for (var i = 0; i < n; i++) {
             var a = Math.random() * Math.PI * 2;
             var v = 90 + Math.random() * 170;
-            var sp = tcObjSp(frame);
-            var s = (0.15 + Math.random() * 0.14) / TC_ART_SC;
-            sp.setScale(s);
-            sp.setRotation(Math.random() * 360);
-            sp.setPosition(x, y);
-            this._fxLayer.addChild(sp);
             this._parts.push({
-                sp: sp, x: x, y: y, s: s,
+                x: x, y: y,
                 vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-                vr: (Math.random() * 2 - 1) * 540, life: 1
+                life: 1, r: 2 + Math.random() * 3, c: color
             });
         }
     },
@@ -652,15 +603,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
             p.vx *= 0.90;
             p.vy = p.vy * 0.90 - 260 * dt;
             p.life -= dt * 1.9;
-            if (p.life <= 0) {
-                p.sp.removeFromParent();
-                this._parts.splice(i, 1);
-                continue;
-            }
-            p.sp.setPosition(p.x, p.y);
-            p.sp.setScale(p.s * (0.5 + 0.5 * p.life));
-            p.sp.setRotation(p.sp.getRotation() + p.vr * dt);
-            p.sp.setOpacity(Math.round(235 * p.life));
+            if (p.life <= 0) this._parts.splice(i, 1);
         }
         if (this._shake > 0) this._shake = Math.max(0, this._shake - dt * 2.4);
         if (this._flash > 0) this._flash = Math.max(0, this._flash - dt * 3.2);
@@ -676,96 +619,104 @@ var TwoCarsGameLayer = cc.Layer.extend({
         this._bannerLbl.setString(text);
     },
 
-    // ── đường cuộn ──────────────────────────────────────────────────
+    // ── vẽ ──────────────────────────────────────────────────────────
 
-    /**
-     * Đường: ảnh của chủ đề (864 px rộng = cả bề ngang màn), xếp chồng đủ phủ màn + 1 khúc, cuộn xuống ĐÚNG tốc độ
-     * vật rơi — vật nằm yên trên mặt đường, xe mới là cái đang chạy. Ảnh nối liền trên-dưới (tools/tc_art.py
-     * seamless); hai khúc chồng nhau 1 đv để giấu vệt lọc texture ở mép.
-     */
-    _buildRoad: function () {
-        var file = tcRoadFile(this._theme);
-        var first = new cc.Sprite(file), cs = first.getContentSize();
-        var sc = cs.width > 0 ? this._W / cs.width : 1 / TC_ROAD_K;
-        this._roadH = (cs.height > 0 ? cs.height * sc : TC_ROAD_ART[this._theme].h) - 1;
-        var n = Math.ceil(this._H / this._roadH) + 1;
-        this._roadTiles = [];
-        for (var i = 0; i < n; i++) {
-            var sp = i === 0 ? first : new cc.Sprite(file);
-            sp.setAnchorPoint(cc.p(0, 0));
-            sp.setScale(sc);
-            this.addChild(sp, -20);
-            this._roadTiles.push(sp);
-        }
-        this._placeRoad();
-    },
+    _draw: function () {
+        this._drawBg();
 
-    _placeRoad: function () {
-        var off = this._scroll % this._roadH;
-        for (var i = 0; i < this._roadTiles.length; i++) {
-            this._roadTiles[i].setPosition(0, i * this._roadH - off);
-        }
-    },
+        var dn = this._playDn;
+        dn.clear();
 
-    // ── đồng bộ sprite theo trạng thái ──────────────────────────────
-
-    _sync: function () {
-        this._placeRoad();
-
-        // Rung màn lúc chết: dịch cả node chơi, đường + HUD đứng yên.
+        // Rung màn lúc chết: dịch cả node chơi, HUD đứng yên.
         var sx = 0, sy = 0;
         if (this._shake > 0) {
             var m = this._shake * 13;
             sx = (Math.random() * 2 - 1) * m;
             sy = (Math.random() * 2 - 1) * m;
         }
-        this._play.setPosition(sx, sy);
+        dn.setPosition(sx, sy);
+        this._fxDn.setPosition(sx, sy);
 
-        var base = 1 / TC_ART_SC;
         for (var i = 0; i < 2; i++) {
             var s = this._sides[i];
 
             for (var k = 0; k < s.objs.length; k++) {
-                var o = s.objs[k], sp = o.sp;
-                sp.setPosition(this._laneX[s.lanes[o.lane]], o.y);
-                if (o.kind !== 'c') continue;
-                if (o.done) {
-                    // Vật vừa ăn: phình ra và mờ đi trong ~0,25 s rồi ẩn.
-                    if (o.pop > 0) {
-                        sp.setScale(base * (1 + (1 - o.pop) * 1.1));
-                        sp.setOpacity(Math.round(o.pop * 200));
-                    } else {
-                        sp.setVisible(false);
+                var o = s.objs[k];
+                var x = this._laneX[s.lanes[o.lane]];
+                if (o.kind === 'c') {
+                    if (o.done && o.pop > 0) {
+                        // Vòng tròn vừa ăn: phình ra và mờ đi trong ~0.25s.
+                        var g = 1 - o.pop;
+                        tcDrawRing(dn, x, o.y, TC_OBJ_R * (1 + g * 1.1),
+                                   s.color, Math.round(o.pop * 200));
+                    } else if (o.miss) {
+                        // Vòng tròn đã lọt, đang rơi nốt xuống mép dưới. Quầng đỏ
+                        // bao ngoài: người chơi phải thấy NGAY cái sắp giết mình,
+                        // chứ không phải đoán ra sau khi màn hình đã nổ.
+                        dn.drawDot(cc.p(x, o.y), TC_OBJ_R * 1.35,
+                                   cc.color(255, 70, 60, 90));
+                        tcDrawRing(dn, x, o.y, TC_OBJ_R, s.color, 190);
+                    } else if (!o.done) {
+                        tcDrawRing(dn, x, o.y, TC_OBJ_R, s.color);
                     }
-                } else if (o.miss) {
-                    // Vật ăn đã lọt, đang rơi nốt xuống mép dưới: nhuộm đỏ + đập nhịp. Người chơi phải thấy NGAY cái
-                    // sắp giết mình, chứ không phải đoán ra sau khi màn hình đã nổ.
-                    var w = 0.5 + 0.5 * Math.sin(this._clock * 18);
-                    sp.setColor(cc.color(255, Math.round(90 + 70 * w), Math.round(80 + 60 * w)));
-                    sp.setScale(base * (1.06 + 0.1 * w));
+                } else {
+                    tcDrawBlock(dn, x, o.y, TC_OBJ_SQ, s.color);
                 }
             }
 
-            // Xe nghiêng theo cú trượt: lên rồi về thẳng (sin), không giữ nghiêng suốt cú trượt như bản cũ.
-            var rot = 0;
-            if (s.t < 1) rot = (s.toX - s.fromX) / this._laneW * Math.sin(Math.PI * s.t) * 12;
-            var car = this._carSp[i];
-            car.setPosition(s.x, this._carY);
-            car.setRotation(rot);
+            tcDrawTrail(dn, s.trail, s.x, this._carY, s.color);
 
-            // Bóng mờ: 3 vị trí cũ của xe (vệt đuôi lúc đổi làn); đứng yên thì ẩn.
-            var gs = this._ghosts[i];
-            for (var j = 0; j < 3; j++) {
-                var tx = s.trail[(j + 1) * 2];
-                if (tx === undefined || Math.abs(tx - s.x) < 2) { gs[j].setVisible(false); continue; }
-                gs[j].setVisible(true);
-                gs[j].setPosition(tx, this._carY);
-                gs[j].setRotation(rot);
-                gs[j].setOpacity([95, 60, 30][j]);
-            }
+            var tilt = (s.t < 1) ? (s.toX - s.fromX) / this._laneW : 0;
+            tcDrawCar(dn, s.x, this._carY, s.color, tilt);
         }
 
-        this._flashL.setOpacity(Math.round(this._flash * 130));
+        this._drawParts();
+        this._drawFlash();
+    },
+
+    /**
+     * Nền: một mặt đường chàm phẳng và ba vạch chia làn liền, đứng yên.
+     *
+     * Bản trước có vạch đứt trôi xuống để người chơi cảm được tốc độ. Bản gốc
+     * không có, và bỏ đi vẫn không mất gì: bốn làn lúc nào cũng có vật rơi, chưa
+     * bao giờ có khung hình nào đứng hình để mà phải hỏi "mình có đang chạy không".
+     * Cái mốc ngang chỗ xe đứng cũng bỏ, cùng lý do — bản gốc không có.
+     *
+     * Vì nền giờ tĩnh hoàn toàn nên vẽ một lần lúc vào là đủ; hàm này vẫn giữ
+     * nguyên chỗ cũ trong vòng vẽ để khỏi phải đi sửa chuỗi gọi, và nó rẻ.
+     */
+    _drawBg: function () {
+        var dn = this._bgDn;
+        dn.clear();
+        dn.drawSolidRect(cc.p(0, 0), cc.p(this._W, this._H), TC_ROAD);
+
+        var L = TC_LANE_LINE;
+        for (var i = 1; i <= 3; i++) {
+            // Vạch giữa đậm hơn hai vạch kia: nó chia phần việc của xe trái với
+            // phần việc của xe phải, hai vạch còn lại chỉ chia làn trong cùng một bên.
+            var a = (i === 2) ? 130 : 85;
+            var x = this._laneW * i;
+            dn.drawSolidRect(cc.p(x - 1.5, 0), cc.p(x + 1.5, this._H),
+                             cc.color(L.r, L.g, L.b, a));
+        }
+    },
+
+    _drawParts: function () {
+        var dn = this._fxDn;
+        dn.clear();
+        for (var i = 0; i < this._parts.length; i++) {
+            var p = this._parts[i];
+            dn.drawDot(cc.p(p.x, p.y), p.r * p.life,
+                       cc.color(p.c.r, p.c.g, p.c.b, Math.round(220 * p.life)));
+        }
+    },
+
+    _drawFlash: function () {
+        var dn = this._flashDn;
+        dn.clear();
+        if (this._flash <= 0) return;
+        dn.drawSolidRect(cc.p(0, 0), cc.p(this._W, this._H),
+                         cc.color(255, 255, 255, Math.round(this._flash * 130)));
     },
 
     // ── HUD ─────────────────────────────────────────────────────────
@@ -773,39 +724,67 @@ var TwoCarsGameLayer = cc.Layer.extend({
     _initHUD: function () {
         var H = this._H, W = this._W;
 
-        // Nút BACK: viên thuốc đen của mockup. Không dùng _addBackButton chung (chỉ vẽ được hộp phẳng); chạm bắt
-        // ngay trong onTouchesBegan, trước mọi việc khác.
-        this._backSp = tcSpH('backpill', 36);
-        this.addChild(this._backSp, 50);
-
         // Điểm nằm góc phải trên như bản gốc. Giữa màn là chỗ vật thể rơi xuống,
         // đặt số to ở đó thì mỗi lần liếc điểm là một lần rời mắt khỏi làn.
-        this._scoreLbl = tcTxt('0', 56, TC_INK, 4, TC_OUT);
-        this._scoreLbl.setAnchorPoint(cc.p(1, 0.5));
+        this._scoreLbl = new ccui.Text('0', TC_FONT_TITLE, 46);
+        this._scoreLbl.setAnchorPoint(cc.p(1, 1));
+        this._scoreLbl.setColor(TC_WHITE);
         this.addChild(this._scoreLbl, 50);
 
         // Nép trái, dưới nút BACK.
-        this._infoLbl = tcTxt('', 17, TC_INK, 2, TC_OUT);
-        this._infoLbl.setAnchorPoint(cc.p(0, 0.5));
+        this._infoLbl = new ccui.Text('', TC_FONT, 15);
+        this._infoLbl.setAnchorPoint(cc.p(0, 1));
+        this._infoLbl.setColor(cc.color(178, 184, 236));
         this.addChild(this._infoLbl, 50);
 
         this._layoutTopHud();
 
-        this._bannerLbl = tcTxt('', 38, TC_GOLD, 3, TC_OUT);
+        this._bannerLbl = new ccui.Text('', TC_FONT_TITLE, 26);
+        this._bannerLbl.setAnchorPoint(cc.p(0.5, 0.5));
         this._bannerLbl.setPosition(cc.p(W / 2, H * 0.62));
+        this._bannerLbl.setColor(cc.color(255, 226, 120));
         this.addChild(this._bannerLbl, 50);
 
         // Số đếm ngược sau khi hồi sinh. Nằm ở lớp 80 — TRÊN cả bảng kết thúc và
         // trên vùng chơi, vì lúc nó hiện thì cả màn hình phải là nó.
-        this._cntLbl = tcTxt('', 120, [255, 240, 170], 6, TC_OUT);
+        this._cntLbl = new ccui.Text('', TC_FONT_TITLE, 120);
+        this._cntLbl.setAnchorPoint(cc.p(0.5, 0.5));
         this._cntLbl.setPosition(cc.p(W / 2, H * 0.5));
+        this._cntLbl.setColor(cc.color(255, 240, 170));
         this._cntLbl.setVisible(false);
         this.addChild(this._cntLbl, 80);
 
-        // Bảng giữa màn (chờ / kết thúc). Node riêng, không nằm trong _play: _play rung lúc chết, bảng phải đứng
-        // yên để đọc được.
-        this._ov = new cc.Node();
-        this.addChild(this._ov, 65);
+        // ── Bảng giữa màn ────────────────────────────────────────────────
+        // Nền của bảng kết thúc. Phải là DrawNode riêng chứ không vẽ vào _playDn:
+        // _playDn bị rung lúc chết, mà bảng thì phải đứng yên để đọc được.
+        this._ovDn = new cc.DrawNode();
+        this.addChild(this._ovDn, 65);
+
+        this._bigLbl = new ccui.Text('', TC_FONT_TITLE, 46);
+        this._bigLbl.setAnchorPoint(cc.p(0.5, 0.5));
+        this._bigLbl.setColor(TC_WHITE);
+        this.addChild(this._bigLbl, 70);
+
+        // Lý do thua. To hẳn (26) chứ không còn là dòng phụ 19: đây là câu trả lời
+        // cho "vì sao tôi chết", và hai lý do của game này sửa NGƯỢC nhau — đọc
+        // nhầm là tập sai suốt.
+        this._whyLbl = new ccui.Text('', TC_FONT, 26);
+        this._whyLbl.setAnchorPoint(cc.p(0.5, 0.5));
+        this._whyLbl.setColor(cc.color(255, 236, 200));
+        this.addChild(this._whyLbl, 70);
+
+        this._coinLbl = new ccui.Text('', TC_FONT, 20);
+        this._coinLbl.setAnchorPoint(cc.p(0.5, 0.5));
+        this._coinLbl.setColor(cc.color(255, 214, 110));
+        this.addChild(this._coinLbl, 70);
+
+        // TAP TO RETRY đứng riêng, có nút riêng, nằm DƯỚI bảng. Trước nó bị nhét
+        // chung một dòng với "+N COINS" ở cuối khối chữ, cỡ 19, đè lên đúng chỗ
+        // vòng tròn và ô vuông vẫn đang nằm — vừa khó đọc vừa khó tin là bấm được.
+        this._retryLbl = new ccui.Text('', TC_FONT_TITLE, 28);
+        this._retryLbl.setAnchorPoint(cc.p(0.5, 0.5));
+        this._retryLbl.setColor(TC_WHITE);
+        this.addChild(this._retryLbl, 70);
     },
 
     _updateHUD: function () {
@@ -815,150 +794,80 @@ var TwoCarsGameLayer = cc.Layer.extend({
 
     /** Dọn sạch bảng giữa màn (vào ván mới, hoặc bắt đầu chơi). */
     _clearOverlay: function () {
-        this._ov.removeAllChildren();
+        this._ovDn.clear();
+        this._bigLbl.setString('');
+        this._whyLbl.setString('');
+        this._coinLbl.setString('');
+        this._retryLbl.stopAllActions();
+        this._retryLbl.setOpacity(255);
+        this._retryLbl.setString('');
     },
 
-    /**
-     * Biển tên TWO CARS + vương miện / BEST trên tấm ván dưới (tấm ván để trống sẵn trong ảnh). Cả cụm là một node tâm
-     * (x, y) — this._logoHold — để rơi vào cùng nhau (hoạt cảnh 05/11).
-     */
-    _logo: function (x, y, w) {
-        var hold = new cc.Node();
-        hold.setPosition(x, y);
-        this._ov.addChild(hold, 0);
-        this._logoHold = hold;
-        var logo = tcSpW('logo', w);
-        hold.addChild(logo, 0);
-        var lh = logo.getContentSize().height * logo.getScale();
-        var by = -lh * 0.303, str = 'BEST ' + this._best;
-        var sz = Math.round(22 * w / 385);
-        var tw = str.length * sz * 0.5, cw = 26 * w / 385;
-        var crown = tcSpH('crown', 20 * w / 385);
-        crown.setPosition(-(tw + cw) / 2 + cw / 2 - 2, by + 1);
-        hold.addChild(crown, 1);
-        var t = tcTxt(str, sz, TC_INK, 2, TC_OUT);
-        t.setAnchorPoint(cc.p(0, 0.5));
-        t.setPosition(-(tw + cw) / 2 + cw + 2, by);
-        hold.addChild(t, 1);
-        return lh;
-    },
-
-    /**
-     * Màn chờ trước ván: biển tên + nút mời chạm phập phồng. Hoạt cảnh (TC_FX): biển tên rơi xuống kéo bóng mờ, phanh
-     * nảy; nút TAP TO START bung rồi mới phập phồng. Chạm bắt đầu ván được ngay (không chờ hoạt cảnh).
-     */
+    /** Màn chờ trước ván: tên game + lời mời chạm. Không cần nền, chưa có gì để đè. */
     _showReady: function () {
         this._clearOverlay();
-        var W = this._W, H = this._H, F = TC_FX;
-        var lw = Math.min(360, W - 60);
-        var lh = this._logo(W / 2, H * 0.6, lw);
-        var hold = new cc.Node();
-        hold.setPosition(W / 2, H * 0.6 - lh / 2 - 62);
-        hold.addChild(tcNine('btn_g', 262, 60), 0);
-        var t = tcTxt('TAP TO START', 26, TC_INK, 2, TC_OUT_G);
-        t.setPosition(0, 2);
-        hold.addChild(t, 1);
-        this._ov.addChild(hold, 2);
-
-        var lg = this._logoHold, dy = F.logoDy * 0.7;
-        tcFxGhosts(this._ov, -1, function () { return tcSpW('logo', lw); }, W / 2, H * 0.6 + dy, W / 2, H * 0.6, 0,
-                   F.logoDur);
-        tcFxSlide(lg, 0, 0, dy, F.logoDur);
-        var at = F.bestAt - 0.06;
-        tcFxPop(hold, at, F.popFrom, F.pop);
-        tcFxLater(hold, at + F.pop + 0.02, function () {
-            hold.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.55, 1.06), cc.scaleTo(0.55, 1))));
-        });
+        var W = this._W, H = this._H;
+        this._bigLbl.setString('TWO CARS');
+        this._bigLbl.setPosition(cc.p(W / 2, H * 0.56));
+        this._retryLbl.setString('TAP TO START');
+        this._retryLbl.setPosition(cc.p(W / 2, H * 0.46));
+        this._pulse(this._retryLbl);
     },
 
     /**
-     * BẢNG KẾT THÚC — khung cát của mockup NEW BEST: điểm, vạch gỗ, lý do thua, coin kiếm được; nút TAP TO RETRY
-     * nằm riêng DƯỚI bảng. Bảng ghim ở 0.585H, đáy nút vào khoảng 0.37H — còn cách hai chiếc xe (0.17H) một quãng
-     * rộng, nên không nuốt mất hình xe.
+     * BẢNG KẾT THÚC.
      *
-     * Lý do thua to (21) chứ không là dòng phụ: hai lý do của game này sửa NGƯỢC nhau (một cái phải tránh, một
-     * cái phải lao vào) — đọc nhầm là tập sai suốt.
+     * Có NỀN ĐẶC, không phải chữ trần. Chữ trần rơi trúng vòng tròn và ô vuông
+     * đang đứng đầy màn — chúng cùng cỡ, cùng độ tương phản với chữ, nên câu quan
+     * trọng nhất của ván lại là câu khó đọc nhất.
      *
-     * Hoạt cảnh (TC_FX, anh 05/11): khung + chữ + nút là con của MỘT khối (tâm khung) bung 0,55 -> 1; rồi dòng điểm
-     * bung + đếm lên, vạch gỗ kéo ra từ giữa, lý do thua bung, dòng coin bung + đếm lên (đồng coin lật mãi), nút RETRY
-     * bung rồi phập phồng. NEW BEST thì thêm hạt chủ đề toé ra từ dòng điểm + lấp lánh hai bên. Không có lớp tối (bảng
-     * đứng trên mặt đường như mockup). Chạm thử lại vẫn nhận ngay như cũ.
+     * Bảng ghim ở 0.60H và nút retry nằm dưới nó, đáy nút vào khoảng 0.39H — vẫn
+     * còn cách hai chiếc xe (0.17H) một quãng rộng, nên không nuốt mất hình xe.
      */
-    _showGameOver: function (isBest, score, why, earned) {
+    _showGameOver: function (big, why, earned) {
         this._clearOverlay();
-        var W = this._W, H = this._H, cx = W / 2, F = TC_FX;
-        var k = Math.min(1, (W - 24) / 450);
-        var pw = 441 * k, ph = 236 * k, cy = H * 0.585;
+        var W = this._W, H = this._H, cx = W / 2;
 
-        var body = new cc.Node();
-        body.setPosition(cx, cy);
-        this._ov.addChild(body, 0);
+        var pw = Math.min(W - 44, 420), ph = 196;
+        var cy = H * 0.60;
+        var dn = this._ovDn;
 
-        var panel = tcNine('panel', pw, ph);
-        body.addChild(panel, 0);
+        tcRoundRect(dn, cx, cy - 5, pw, ph, 22, cc.color(10, 13, 38, 190));
+        tcRoundRect(dn, cx, cy,     pw, ph, 22, cc.color(20, 26, 62, 248),
+                    2, cc.color(150, 172, 235, 210));
 
-        var pre = isBest ? 'NEW BEST  ' : 'SCORE  ', big = pre + score;
-        var bl = tcTxt(big, tcFitSize(big, pw - 90 * k, 42, 22), TC_PANEL, 0);
-        bl.setPosition(0, 60 * k);
-        body.addChild(bl, 1);
+        // Vạch ngăn giữa điểm và lý do: hai thứ đọc theo hai nhịp khác nhau.
+        dn.drawSolidRect(cc.p(cx - pw / 2 + 26, cy + 18),
+                         cc.p(cx + pw / 2 - 26, cy + 19.5),
+                         cc.color(120, 140, 210, 130));
 
-        var dv = tcSpW('divider', 300 * k);
-        dv.setPosition(0, 22 * k);
-        body.addChild(dv, 1);
+        this._bigLbl.setString(big);
+        this._bigLbl.setPosition(cc.p(cx, cy + ph / 2 - 46));
+        this._whyLbl.setString(why);
+        this._whyLbl.setPosition(cc.p(cx, cy - 14));
+        this._coinLbl.setString('+' + earned + ' COINS');
+        this._coinLbl.setPosition(cc.p(cx, cy - 56));
 
-        var wl = tcTxt(why, tcFitSize(why, pw - 80 * k, 22, 14), TC_PANEL, 0);
-        wl.setPosition(0, -8 * k);
-        body.addChild(wl, 1);
+        // Nút retry: cùng công thức ba lớp của xe/vòng tròn/ô vuông nên nó trông
+        // là một mảnh của game này chứ không phải một nút mượn từ app khác.
+        var rw = Math.min(pw * 0.82, 320), rh = 64;
+        var ry = cy - ph / 2 - 26 - rh / 2;
+        var g  = cc.color(46, 186, 118);
+        tcRoundRect(dn, cx, ry - 4, rw, rh, 20, cc.color(10, 13, 38, 170));
+        tcRoundRect(dn, cx, ry, rw,      rh,      20, g);
+        tcRoundRect(dn, cx, ry, rw -  7, rh -  7, 17, TC_WHITE);
+        tcRoundRect(dn, cx, ry, rw - 18, rh - 18, 12, g);
+        this._retryLbl.setString('TAP TO RETRY');
+        this._retryLbl.setPosition(cc.p(cx, ry));
+        this._pulse(this._retryLbl);
+    },
 
-        // Coin + chữ thành một cụm canh giữa. Bề ngang chữ ƯỚC theo số ký tự (Lilita ~0,5 cỡ chữ): font tải từ CDN,
-        // lần dựng đầu đo chưa chắc có số.
-        var cs = '+' + earned + ' COINS', csz = 21;
-        var tw = cs.length * csz * 0.5, iw = 30 * k, gx = -(tw + iw + 6) / 2;
-        var coin = tcSpH('coin', iw);
-        coin.setPosition(gx + iw / 2, -54 * k);
-        body.addChild(coin, 1);
-        var cl = tcTxt(cs, csz, TC_PANEL, 0);
-        cl.setAnchorPoint(cc.p(0, 0.5));
-        cl.setPosition(gx + iw + 6, -54 * k);
-        body.addChild(cl, 1);
-
-        var rh = 66 * k, hold = new cc.Node();
-        hold.setPosition(0, -ph / 2 - 24 * k - rh / 2);
-        hold.addChild(tcNine('btn_retry', 290 * k, rh), 0);
-        var rl = tcTxt('TAP TO RETRY', Math.round(26 * k), TC_INK, 2, TC_OUT_G);
-        rl.setPosition(0, 2);
-        hold.addChild(rl, 1);
-        body.addChild(hold, 2);
-
-        // ── hoạt cảnh ──
-        body.setScale(F.openFrom);
-        body.runAction(cc.scaleTo(F.open, 1).easing(cc.easeBackOut()));
-        var at = F.itemAt;
-        tcFxPop(bl, at, 0.5, F.pop);
-        tcFxCount(bl, 0, score, at, F.countDur, function (v) { return pre + v; });
-        var dsx = dv.getScaleX(), dsy = dv.getScaleY();
-        dv.setScale(dsx * 0.02, dsy);
-        dv.runAction(cc.sequence(cc.delayTime(at + 0.08), cc.scaleTo(0.28, dsx, dsy).easing(cc.easeOut(2.5))));
-        tcFxPop(wl, at + 0.16, 0.5, F.pop);
-        var ck = coin.getScale();                             // cỡ cuối — đọc TRƯỚC khi tcFxPop thu nhỏ
-        tcFxPop(coin, at + 0.26, 0.2, F.pop);
-        tcFxPop(cl, at + 0.3, 0.5, F.pop);
-        tcFxCount(cl, 0, earned, at + 0.3, F.countDur, function (v) { return '+' + v + ' COINS'; });
-        tcFxLater(coin, at + 0.26 + F.pop + 0.1, function () {
-            coin.runAction(cc.repeatForever(cc.sequence(cc.delayTime(F.spin - 0.3),
-                cc.scaleTo(0.15, ck * 0.08, ck).easing(cc.easeSineIn()),
-                cc.scaleTo(0.15, ck, ck).easing(cc.easeSineOut()))));
-        });
-        var hAt = at + 0.42;
-        tcFxPop(hold, hAt, F.popFrom, F.pop);
-        tcFxLater(hold, hAt + F.pop + 0.02, function () {
-            hold.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.55, 1.06), cc.scaleTo(0.55, 1))));
-        });
-        if (isBest) {
-            tcFxLater(bl, at + 0.08, function () { tcFxBurst(body, 3, 0, 60 * k, 14, 150 * k, 0.55); });
-            tcFxTwinkle(body, 3, -pw * 0.4, 66 * k, 0.45, at + 0.3, 0);
-            tcFxTwinkle(body, 3, pw * 0.4, 54 * k, 0.45, at + 1.1, 1);
-        }
+    /** Nhấp nháy chậm — dấu hiệu "chạm được", không phải cảnh báo. */
+    _pulse: function (node) {
+        node.stopAllActions();
+        node.setOpacity(255);
+        node.runAction(cc.repeatForever(cc.sequence(
+            cc.fadeTo(0.55, 120), cc.fadeTo(0.55, 255))));
     },
 
     // ── lưu trữ ─────────────────────────────────────────────────────
@@ -1008,15 +917,12 @@ var TwoCarsGameLayer = cc.Layer.extend({
      * ------------------------------------------------------------------- */
     _layoutTopHud: function () {
         var W = this._W, H = this._H, b = this._bannerH || 0;
-        // Toạ độ đo trên mockup bàn chơi (500 x 889): BACK tâm (80, H-33), dòng BEST/SPEED mép trái 52 ở H-65, điểm
-        // mép phải W-37 ở H-39. Banner neo TRÊN đẩy cả cụm xuống — ô chạm BACK đi theo (_backRect), không thì hình
-        // nút nằm dưới banner mà ô chạm vẫn ở chỗ cũ: người chơi không thoát được, app ăn một lượt click rác.
-        if (this._backSp) {
-            this._backSp.setPosition(cc.p(80, H - 33 - b));
-            this._backRect = { x: 80 - 62, y: H - 33 - b - 30, w: 124, h: 60 };
-        }
-        if (this._scoreLbl) this._scoreLbl.setPosition(cc.p(W - 37, H - 39 - b));
-        if (this._infoLbl)  this._infoLbl.setPosition(cc.p(52, H - 65 - b));
+        if (this._scoreLbl) this._scoreLbl.setPosition(cc.p(W - 18, H - 16 - b));
+        if (this._infoLbl)  this._infoLbl.setPosition(cc.p(10, H - 52 - b));
+        // Nút "< BACK" ngồi ở góc trên TRÁI, cùng dải với banner. Nó không phải
+        // node của layer này nên không dời bằng setPosition được — phải đi qua tay
+        // nắm _addBackButton trả về, vì chỉ tay nắm đó mới dời được cả ô chạm.
+        if (this._backBtn) this._backBtn.setTopInset(b);
     },
 
     onEnter: function () {
@@ -1033,8 +939,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
 
     onExit: function () {
         CasualAds.detachBanner(this);
-        // chỉ tiếng: về sảnh thì nhạc đổi bài ở sảnh; rời hẳn Two Cars thì TwoCarsGameScene.onExit tắt nhạc
-        TwoCarsSoundEngine.stopEffects();
+        TwoCarsSoundEngine.stopAll();
         this._super();
     }
 });

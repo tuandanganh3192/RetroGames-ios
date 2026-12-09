@@ -1,23 +1,27 @@
 /**
  * TwoCarsProfile.js
- * Kho dữ liệu BỀN của Two Cars: ví coin, điểm danh, và CHỦ ĐỀ (bộ đường + xe + vật).
+ * Kho dữ liệu BỀN của Two Cars: ví coin, điểm danh, và SKIN (cặp màu hai xe).
  *
- * Vì sao Two Cars KHÔNG có nâng cấp sức mạnh như Galaxy Wing: đây là game kỹ năng thuần — chia đôi chú ý, phản xạ
- * đổi làn. Cắm meta-power (chậm lại, thêm mạng, hút xa) vào là phá đúng cái làm nên game, và biến nó thành
- * trả-tiền-để-thắng. Nên coin để mở khoá CHỦ ĐỀ — đổi hình chứ không đổi luật.
+ * Vì sao Two Cars KHÔNG có nâng cấp sức mạnh như Galaxy Wing: đây là game kỹ năng
+ * thuần — chia đôi chú ý, phản xạ đổi làn. Cắm meta-power (chậm lại, thêm mạng, hút
+ * xa) vào là phá đúng cái làm nên game, và biến nó thành trả-tiền-để-thắng. Bản gốc
+ * cũng chỉ bán MÀU XE, không bán sức mạnh. Nên ở đây coin để mở khoá skin — đổi màu
+ * chứ không đổi luật.
  *
- * Reskin 31/10/2026: bảng CAR SKINS (5 cặp màu) thay bằng 4 chủ đề có ảnh riêng — BEACH mặc định + NEON / SPACE /
- * CANDY mua bằng coin (anh chốt). Dữ liệu skin cũ (p.skins) GIỮ NGUYÊN trong kho, không xoá: bản live (chưa reskin)
- * cùng app vẫn đọc nó. Lần đầu mở bản mới, skin đã mua quy sang chủ đề (_migrate).
+ * "Dùng art gốc": Two Cars vẽ toàn bộ bằng cc.DrawNode (xem TwoCarsDefs), màu là
+ * hằng số trong code. Skin vì thế chỉ là bảng cặp màu, không thêm một file ảnh nào.
  *
- * Khoá lưu RIÊNG 'tc_profile', KHÔNG dùng chung TC_CAREER_KEY: GameLayer ghi đè cả cục career mỗi ván, để chung khoá
- * là coin / chủ đề bị xoá sạch mỗi lần thua. Ba khoá tách bạch: best ở TC_BEST_KEY, thống kê ở TC_CAREER_KEY,
- * ví / chủ đề / điểm danh ở đây.
+ * Khoá lưu RIÊNG 'tc_profile', KHÔNG dùng chung TC_CAREER_KEY: GameLayer vẫn ghi đè
+ * cả cục career {games,picks,crashes,misses} mỗi ván (TwoCarsGameLayer._saveCareer),
+ * để chung khoá là coin/skin bị xoá sạch mỗi lần thua. Ba khoá tách bạch: best ở
+ * TC_BEST_KEY, thống kê ở TC_CAREER_KEY, ví/skin/điểm danh ở đây.
  */
 
 var TCProfile = (function () {
 
-    // ── Chủ đề: BEACH mặc định, ba chủ đề còn lại mua bằng coin ─────────
+    // ── Skin: cặp màu [trái, phải] cho hai xe ───────────────────────────
+    // 'classic' là màu gốc (TC_RED / TC_TEAL), giá 0, luôn mở sẵn. Số còn lại mua
+    // bằng coin. Đổi màu áp cho CẢ xe lẫn vòng tròn/ô vuông bên đó, nên nhìn đồng bộ.
     //
     // ── #360: BẢNG GIÁ TÍNH LẠI THEO SỐ VÁN, KHÔNG BỐC SỐ TRÒN ─────────────
     //
@@ -31,36 +35,36 @@ var TCProfile = (function () {
     //     q = 0,05 (chơi tàm tạm) điểm TB 25,3   trung vị 18    ~15  giây/ván
     //     q = 0,03 (khá)          điểm TB 42,4   trung vị 29    ~22  giây/ván
     //
-    // Người đang tiết kiệm mua CHỦ ĐỀ ĐẦU TIÊN nằm ở quãng q 0,12 → 0,05, tức điểm TB
+    // Người đang tiết kiệm mua SKIN ĐẦU TIÊN nằm ở quãng q 0,12 → 0,05, tức điểm TB
     // khoảng 18-25. Cộng TC_COIN_BEST_BONUS: hai chục ván đầu phá kỷ lục chừng 3-4 lần
     // (kỷ lục càng cao càng khó phá — dãy điều hoà), tức thêm ~5 coin/ván khi chia đều.
     //
     //     => LẤY TRÒN 30 COIN MỘT VÁN cho quãng đầu.
     //
-    // Anh chốt: 15-20 ván mới mua nổi món đầu → 30 x 15..20 = 450..600 → CHỌN 500.
-    // Các món sau nhân dần ~1,7 lần, giá TĂNG NGHIÊM NGẶT. Reskin giữ đúng ba bậc đầu
-    // của bảng skin cũ cho ba chủ đề mua:
+    // Anh chốt: 15-20 ván mới mua nổi skin đầu → 30 x 15..20 = 450..600 → CHỌN 500.
+    // Các skin sau nhân dần ~1,7 lần, và giá phải TĂNG NGHIÊM NGẶT — bản cũ để SUNSET
+    // và MONO cùng 250, tức skin thứ hai không hề đắt hơn skin thứ nhất, nhìn như lỗi
+    // sao chép chứ không phải bậc thang.
     //
-    //     chủ đề   giá    số ván (ở mức 30 coin/ván)
-    //     NEON     500    ~17
-    //     SPACE    900    ~30
-    //     CANDY   1500    ~50
+    //     skin     CŨ    MỚI    số ván (ở mức 30 coin/ván)
+    //     SUNSET   250   500    ~17     (cũ ~8)
+    //     MONO     250   900    ~30     (cũ ~8 — TRÙNG GIÁ SUNSET)
+    //     TOXIC    450  1500    ~50     (cũ ~15)
+    //     ROYAL    700  2500    ~83     (cũ ~23)
     //
     // Điểm danh 7 ngày (TC_DAILY_REWARDS, tổng 1.110 coin một tuần) vẫn là đường tắt cố
-    // ý để lại: người chơi đều đặn mở app có thể mua chủ đề đầu mà không cần cày 17 ván.
-    var TC_THEME_DEFS = [
-        { id: 'beach', name: 'BEACH', cost: 0 },
-        { id: 'neon',  name: 'NEON',  cost: 500 },
-        { id: 'space', name: 'SPACE', cost: 900 },
-        { id: 'candy', name: 'CANDY', cost: 1500 }
+    // ý để lại: người chơi đều đặn mở app có thể mua skin đầu mà không cần cày 17 ván.
+    var TC_SKINS = [
+        { id: 'classic', name: 'CLASSIC', cost: 0,    left: [228, 60, 92],   right: [56, 176, 192] },
+        { id: 'sunset',  name: 'SUNSET',  cost: 500,  left: [255, 140, 60],  right: [255, 90, 150] },
+        { id: 'mono',    name: 'MONO',    cost: 900,  left: [235, 235, 245], right: [120, 130, 155] },
+        { id: 'toxic',   name: 'TOXIC',   cost: 1500, left: [160, 240, 80],  right: [80, 200, 255] },
+        { id: 'royal',   name: 'ROYAL',   cost: 2500, left: [180, 120, 255], right: [255, 200, 80] }
     ];
-
-    // Skin cũ -> chủ đề (cùng bậc giá). ROYAL (2500, đắt nhất) mở cả ba.
-    var TC_SKIN_TO_THEME = { sunset: ['neon'], mono: ['space'], toxic: ['candy'], royal: ['neon', 'space', 'candy'] };
 
     // ── Nguồn coin ──────────────────────────────────────────────────────
     // Two Cars không có vật phẩm trong ván; coin quy từ ĐIỂM lúc kết ván (điểm =
-    // số vật ăn được). 1 điểm = 1 coin, cộng thưởng nếu lập kỷ lục.
+    // số vòng tròn ăn được). 1 điểm = 1 coin, cộng thưởng nếu lập kỷ lục.
     var TC_COIN_PER_SCORE = 1;
     var TC_COIN_BEST_BONUS = 30;
 
@@ -78,23 +82,7 @@ var TCProfile = (function () {
         if (!p.skins.owned || !p.skins.owned.length) p.skins.owned = ['classic'];
         if (!p.skins.sel) p.skins.sel = 'classic';
         if (!p.daily || typeof p.daily !== 'object') p.daily = { last: '', streak: 0 };
-        if (!p.themes || typeof p.themes !== 'object') _migrate(p);
-        if (!p.themes.owned || !p.themes.owned.length) p.themes.owned = ['beach'];
-        if (!p.themes.sel || p.themes.owned.indexOf(p.themes.sel) < 0) p.themes.sel = 'beach';
         return p;
-    }
-
-    /** Lần đầu mở bản có chủ đề: skin đã mua quy sang chủ đề cùng bậc giá; đang dùng skin nào thì dùng chủ đề đó. */
-    function _migrate(p) {
-        var owned = ['beach'], sel = 'beach';
-        var old = (p.skins && p.skins.owned) || [];
-        for (var i = 0; i < old.length; i++) {
-            var m = TC_SKIN_TO_THEME[old[i]] || [];
-            for (var j = 0; j < m.length; j++) if (owned.indexOf(m[j]) < 0) owned.push(m[j]);
-        }
-        var cur = p.skins && TC_SKIN_TO_THEME[p.skins.sel];
-        if (cur) sel = cur[0];
-        p.themes = { owned: owned, sel: sel };
     }
 
     function _load() {
@@ -125,6 +113,7 @@ var TCProfile = (function () {
     }
 
     return {
+        SKINS: TC_SKINS,
         COIN_PER_SCORE: TC_COIN_PER_SCORE,
         COIN_BEST_BONUS: TC_COIN_BEST_BONUS,
 
@@ -142,29 +131,41 @@ var TCProfile = (function () {
             return score * TC_COIN_PER_SCORE + (isBest ? TC_COIN_BEST_BONUS : 0);
         },
 
-        // ── chủ đề ───────────────────────────────────────────────────────
-        THEMES: TC_THEME_DEFS,
-        themeDef: function (id) {
-            for (var i = 0; i < TC_THEME_DEFS.length; i++) if (TC_THEME_DEFS[i].id === id) return TC_THEME_DEFS[i];
-            return TC_THEME_DEFS[0];
+        // ── skin ─────────────────────────────────────────────────────────
+        skinDef: function (id) {
+            for (var i = 0; i < TC_SKINS.length; i++) if (TC_SKINS[i].id === id) return TC_SKINS[i];
+            return TC_SKINS[0];
         },
-        ownsTheme: function (id) { return _load().themes.owned.indexOf(id) >= 0; },
-        theme: function () { return _load().themes.sel; },
+        owns: function (id) {
+            var o = _load().skins.owned;
+            for (var i = 0; i < o.length; i++) if (o[i] === id) return true;
+            return false;
+        },
+        selected: function () { return _load().skins.sel; },
 
-        /** Mua chủ đề nếu đủ coin. Trả true nếu vừa mua được. */
-        buyTheme: function (id) {
-            if (this.ownsTheme(id)) return false;
-            var def = this.themeDef(id);
-            if (def.id !== id || !this.spend(def.cost)) return false;
-            _load().themes.owned.push(id);
+        /** Mua skin nếu đủ coin. Trả true nếu vừa mua được. */
+        buySkin: function (id) {
+            if (this.owns(id)) return false;
+            var def = this.skinDef(id);
+            if (!this.spend(def.cost)) return false;
+            _load().skins.owned.push(id);
             _save();
             return true;
         },
 
-        /** Chọn chủ đề đã sở hữu. */
-        selectTheme: function (id) {
-            if (!this.ownsTheme(id)) return false;
-            _load().themes.sel = id; _save(); return true;
+        /** Chọn skin đã sở hữu. */
+        selectSkin: function (id) {
+            if (!this.owns(id)) return false;
+            _load().skins.sel = id; _save(); return true;
+        },
+
+        /** Cặp màu {left, right} của skin đang chọn, dạng cc.color. */
+        selectedColors: function () {
+            var def = this.skinDef(this.selected());
+            return {
+                left:  cc.color(def.left[0],  def.left[1],  def.left[2]),
+                right: cc.color(def.right[0], def.right[1], def.right[2])
+            };
         },
 
         // ── điểm danh ─────────────────────────────────────────────────────

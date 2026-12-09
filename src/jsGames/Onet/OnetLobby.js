@@ -31,92 +31,6 @@
  * cùng một cách chặn chạm xuyên, khỏi phải sửa bốn nơi khi có bẫy mới.
  */
 
-/**
- * ═══ SẢNH CẮT THẲNG TỪ MOCKUP (anh 01/11) ═══
- *
- * Anh: "các button ở lobby tràn ra khỏi khung, text không đẹp như mockup" + "Tuyệt đối tuân thủ phải làm giống hệt
- * mockup". Bản trước ghép mảnh của tờ ui_lobby_<t> (Codex vẽ riêng, tỉ lệ khác mockup: PLAY Trại / Biển / Kẹo rộng
- * hơn ô của nó nên lòi khỏi khung, nút độ khó mỗi thế giới một cỡ) theo số đo của RIÊNG mockup Rừng.
- * Giờ mọi mảnh sảnh lấy từ mockup của chính thế giới đó (tools/on_lobby.py -> res/Onet/on_<t>_lobby.webp), đặt
- * đúng toạ độ mockup. 01/11 tối: anh chê bản cắt GrabCut "cắt nham nhở" -> mảnh tách từ "tấm tách" Codex (chính
- * mockup, nền thay magenta, chữ động xoá; trùng toạ độ mockup 0-1 px), ruột mảnh giữ đúng màu mockup.
- * Bảng dưới do tool in ra — chạy lại tool thì dán lại:
- *   at  = tâm từng mảnh (đv thiết kế 889x500, y từ DƯỚI); minus / plus = mảnh nút -/+; _minus / _plus = tâm vùng
- *         chạm -/+;
- *   d   = tâm 4 ô độ khó (mảnh on<i> = đang chọn, off<i> = không chọn);
- *   txt = chữ động đo trên mockup: fill / out = màu ruột / viền, dk = 1 khi mặt nền tối (hộp đo là RUỘT chữ),
- *         0 khi mặt sáng (hộp đo gồm cả viền); ln = [tâm x, tâm y, cao, rộng] từng dòng.
- */
-var ON_LOBBY_ART = {
-    jungle: {
-        at: { _minus: [98.2, 203.8], _plus: [389.2, 203.8], back: [77.6, 462.1], coin: [791.8, 457.7], daily: [225.4, 46.0], dot: [204.3, 67.1], logo: [438.1, 454.9], lv: [243.7, 203.4], mbody: [625.9, 316.2], minus: [98.1, 203.4], mped: [650.3, 219.6], panel: [241.9, 253.4], play: [241.1, 128.1], plus: [388.6, 203.4], row: [638.1, 151.3], shop: [665.3, 46.0], tasks: [447.4, 51.7], world: [246.3, 397.6] },
-        d: [[154.8, 340.0], [335.7, 338.5], [154.8, 270.5], [335.7, 270.5]],
-        txt: { world: { fill: [252, 246, 202], out: [41, 6, 0], dk: 1, ln: [[249.2, 397.3, 19.1, 210.1]] },
-               lv: { fill: [251, 251, 245], out: [5, 53, 2], dk: 1, ln: [[246.3, 204.2, 20.8, 138.3]] },
-               coin: { fill: [252, 251, 247], out: [50, 5, 1], dk: 1, ln: [[812.3, 459.5, 18.5, 28.4]] },
-               d: [{ fill: [251, 251, 245], out: [3, 37, 1], dk: 1, ln: [[158.0, 340.5, 19.1, 127.3]] },
-                   { fill: [250, 220, 61], out: [51, 7, 1], dk: 0, ln: [[337.7, 340.3, 25.5, 66.6]] },
-                   { fill: [250, 208, 60], out: [48, 6, 0], dk: 0, ln: [[157.1, 272.0, 25.5, 101.3]] },
-                   { fill: [250, 132, 97], out: [53, 3, 1], dk: 0, ln: [[335.4, 272.0, 25.5, 72.3]] }] } },
-    farm: {
-        at: { _minus: [133.2, 182.5], _plus: [408.0, 182.5], back: [72.1, 455.4], coin: [791.5, 455.1], daily: [289.7, 35.8], dot: [359.7, 53.2], logo: [446.2, 448.8], lv: [269.4, 182.5], mbody: [629.1, 285.9], minus: [132.5, 182.8], mped: [617.0, 196.4], panel: [273.5, 243.6], play: [269.1, 110.2], plus: [406.9, 182.8], row: [647.4, 128.7], shop: [602.2, 36.1], tasks: [446.5, 35.5], world: [268.6, 385.1] },
-        d: [[191.9, 324.1], [355.1, 322.6], [192.4, 249.7], [355.1, 249.7]],
-        txt: { world: { fill: [251, 248, 229], out: [52, 4, 1], dk: 1, ln: [[268.6, 385.4, 17.4, 186.4]] },
-               lv: { fill: [251, 249, 243], out: [51, 8, 1], dk: 1, ln: [[271.4, 183.4, 20.8, 136.6]] },
-               coin: { fill: [251, 249, 246], out: [50, 10, 2], dk: 1, ln: [[815.5, 459.2, 20.3, 32.4]] },
-               d: [{ fill: [252, 252, 250], out: [4, 18, 1], dk: 1, ln: [[195.0, 324.3, 17.9, 118.1]] },
-                   { fill: [252, 250, 241], out: [57, 8, 2], dk: 0, ln: [[358.8, 323.2, 23.7, 62.5]] },
-                   { fill: [251, 249, 241], out: [58, 8, 2], dk: 0, ln: [[193.6, 250.5, 22.0, 92.0]] },
-                   { fill: [252, 250, 237], out: [61, 8, 2], dk: 0, ln: [[359.4, 250.5, 23.2, 66.0]] }] } },
-    ocean: {
-        at: { _minus: [114.5, 196.2], _plus: [384.5, 196.2], back: [68.3, 454.3], coin: [815.5, 457.2], daily: [287.9, 50.0], dot: [331.3, 68.5], logo: [436.7, 440.1], lv: [248.9, 196.4], mbody: [643.6, 303.2], minus: [113.7, 196.7], mped: [639.8, 216.7], panel: [238.7, 246.5], play: [248.6, 131.3], plus: [383.7, 196.7], row: [639.5, 153.0], shop: [640.7, 48.3], tasks: [458.4, 50.3], world: [224.9, 402.5] },
-        d: [[165.2, 336.5], [329.9, 334.5], [166.7, 263.0], [330.2, 262.7]],
-        txt: { world: { fill: [251, 252, 253], out: [1, 28, 83], dk: 1, ln: [[231.5, 402.5, 15.6, 165.5]] },
-               lv: { fill: [251, 252, 253], out: [1, 38, 104], dk: 1, ln: [[249.5, 197.6, 17.9, 112.3]] },
-               coin: { fill: [253, 253, 252], out: [47, 17, 2], dk: 1, ln: [[831.1, 458.6, 15.6, 25.5]] },
-               d: [{ fill: [251, 253, 252], out: [2, 83, 18], dk: 1, ln: [[167.3, 346.3, 15.6, 106.5], [167.3, 320.6, 10.4, 48.6]] },
-                   { fill: [252, 253, 254], out: [2, 45, 132], dk: 0, ln: [[330.2, 345.5, 20.8, 55.0], [331.1, 320.6, 13.9, 55.6]] },
-                   { fill: [252, 253, 254], out: [1, 48, 135], dk: 0, ln: [[167.0, 274.0, 20.3, 83.9], [168.4, 248.8, 13.9, 56.7]] },
-                   { fill: [252, 253, 254], out: [1, 48, 136], dk: 0, ln: [[330.2, 274.0, 20.3, 59.6], [333.4, 248.8, 13.9, 53.2]] }] } },
-    candy: {
-        at: { _minus: [111.2, 203.8], _plus: [378.8, 203.8], back: [59.3, 456.0], coin: [805.4, 457.5], daily: [321.2, 49.7], dot: [381.4, 62.2], logo: [442.2, 449.6], lv: [244.8, 204.2], mbody: [630.0, 301.8], minus: [111.7, 204.2], mped: [639.3, 217.0], panel: [250.6, 252.3], play: [245.4, 135.4], plus: [378.8, 204.2], row: [641.6, 175.9], shop: [625.7, 45.1], tasks: [469.1, 49.7], world: [246.3, 392.3] },
-        d: [[165.5, 333.3], [329.9, 333.3], [166.7, 266.5], [329.3, 266.5]],
-        txt: { world: { fill: [252, 250, 240], out: [73, 17, 2], dk: 1, ln: [[248.0, 390.3, 17.9, 189.3]] },
-               lv: { fill: [253, 252, 250], out: [73, 18, 3], dk: 1, ln: [[246.0, 204.0, 20.3, 135.4]] },
-               coin: { fill: [254, 254, 254], out: [60, 14, 2], dk: 1, ln: [[827.9, 457.5, 20.3, 30.7]] },
-               d: [{ fill: [252, 254, 251], out: [3, 75, 4], dk: 1, ln: [[168.4, 334.2, 19.1, 127.3]] },
-                   { fill: [254, 254, 253], out: [115, 30, 2], dk: 0, ln: [[332.8, 334.2, 23.7, 64.8]] },
-                   { fill: [254, 253, 251], out: [106, 15, 1], dk: 1, ln: [[167.6, 265.9, 17.9, 93.2]] },
-                   { fill: [253, 251, 248], out: [133, 7, 8], dk: 1, ln: [[330.5, 266.8, 18.5, 64.8]] }] } }
-};
-
-var ON_LB_K = 1536 / 889;     // px mảnh / đv thiết kế (cỡ mockup)
-// Nâng linh vật (đv) cho đáy thú đứng TRÊN mặt bệ (anh 05/11 "Gui candy: Thỏ bị thấp, chân ko đặt đúng vào bệ"): hộp
-// mảnh thỏ Kẹo đáy trùng ĐÁY bệ (196,2 đv) -> thỏ đứng trước cả bệ, dãy thú che chân. Ba thế giới kia đáy thú ở
-// 42-46 % cao bệ tính từ đáy; Kẹo 18 đv = 43 % bệ 41,7 đv. Bảng ON_LOBBY_ART do tool in ra nên chỉnh để riêng ở đây.
-var ON_LB_LIFT = { candy: 18 };
-var ON_COIN_GROW = 120;        // chip ví sảnh dãn tối đa (đv) theo số xu, quá nữa mới ép ngang chữ
-var ON_CAP_K = 0.70;          // cao chữ hoa / cỡ font của Lilita One (on_font.ttf: 70 / 100)
-// Nút độ khó ĐANG CHỌN (anh 01/11: "khi chọn độ khó, màu btn đều là xanh lá, phải đổi theo màu độ khó"): mảnh on<i>
-// là nút VERY EASY đang chọn của mockup đổi sắc sang màu độ khó (đo trên ba nút của mockup Kẹo); chữ trắng, viền
-// tối cùng sắc nút (cũng đo trên mockup Kẹo).
-// Anh 01/11 tối: "Easy và medium đang cùng màu, đổi màu text và nút" -> 4 màu tách hẳn: VERY EASY xanh lá, EASY XANH
-// DƯƠNG, MEDIUM cam, HARD đỏ (cả nút đang chọn lẫn chữ trên nút kem không chọn).
-var ON_LB_SEL_FILL = [252, 252, 246];
-var ON_LB_SEL_OUT  = [[3, 73, 4], [10, 46, 112], [104, 14, 1], [131, 6, 7]];
-// Chữ độ khó KHÔNG chọn trên nút kem (Rừng / Trại): màu của độ khó, viền tối của mockup.
-var ON_LB_VE_INK   = [98, 196, 50];
-var ON_LB_D_INK    = [[98, 196, 50], [58, 150, 245], [255, 146, 34], [244, 96, 78]];
-
-/** Nút CHEAT ở sảnh: CHỈ hai gói test (như SS_CHEAT_PKGS / AL_CHEAT_PKGS) — gói khác dùng chung CDN không thấy. */
-var ON_CHEAT_PKGS = ['com.app.test', 'com.app.test.portrait'];
-var ON_CHEAT_COINS = [100, 1000, -100, -1000];
-
-function onCheatOn() {
-    var pkg = (typeof NativeUtils !== 'undefined' && NativeUtils.getPackageNameJS) ? NativeUtils.getPackageNameJS() : '';
-    return ON_CHEAT_PKGS.indexOf(pkg) >= 0;
-}
-
 var OnetLobby = cc.Layer.extend({
 
     ctor: function (scene) {
@@ -138,18 +52,35 @@ var OnetLobby = cc.Layer.extend({
         // đầu không đọc phải undefined.
         this._coinShown = ONProfile.coins();
         this._coinPending = false;
-        // Xem chú thích _dead ở OnetPopup. Ảnh thế giới nay nạp đồng bộ (onSkinUse) nên khe "bấm BACK lúc đang tải"
-        // của bản 72 ảnh cũ đã đóng, giữ cờ phòng khi đổi lại nạp bất đồng bộ.
+        // Xem chú thích _dead ở OnetPopup. Sảnh cần cờ này vì lý do RIÊNG: nó vẽ
+        // sau một lần preload ảnh bất đồng bộ, mà preload 72 ảnh trên máy yếu mất
+        // vài giây — thừa thời gian để người chơi bấm BACK về danh sách game.
         this._dead = false;
-        // Popup thẻ đang mở (DAILY/TASKS/SHOP), để phím back cứng biết phải
+        // Popup thẻ đang mở (DAILY/TASKS/SHOP/ICONS), để phím back cứng biết phải
         // đóng nó thay vì hỏi thoát game. Xem _initKeyBack.
         this._pop = null;
 
-        // Nền cảnh của thế giới (onBgSprite) dựng trong _buildUI, vì thế giới đổi theo màn đang chọn.
-        this._bg = null;
-        this._theme = null;
-        this._spr = new cc.Node();
-        this.addChild(this._spr, 0);
+        // ═══ NỀN SẢNH: TRẮNG, ĐÚNG BẢN GỐC ═══
+        //
+        // layout/start_view.xml, thẻ RelativeLayout gốc:
+        //     android:background="@color/white"
+        //
+        // Ngược hẳn màn chơi (@color/black) — đó là ý đồ của bản gốc chứ không
+        // phải nhầm lẫn, và giờ clone làm theo cả hai. Xem chú thích bảng màu
+        // trong OnetDefs.js.
+        //
+        // Vẫn đi qua LayerGradient dù hai đầu chỉ chênh 3 bậc: một mảng trắng
+        // tuyệt đối trên màn 500 đơn vị nhìn ra "chưa vẽ xong", còn 3 bậc thì đủ
+        // để có chiều sâu mà chưa đủ để mắt đọc ra đường cắt (lỗi #256 cũ).
+        //
+        // BẪY JSB: đổi màu dải này về sau phải qua setStartColor/setEndColor.
+        // setColor trên cc.LayerGradient là phép NHÂN, ra màu sai.
+        var base = new cc.LayerGradient(
+            cc.color(ON_C_BG_TOP[0], ON_C_BG_TOP[1], ON_C_BG_TOP[2]),
+            cc.color(ON_C_BG_BOT[0], ON_C_BG_BOT[1], ON_C_BG_BOT[2]),
+            cc.p(0, -1));
+        base.setContentSize(cc.size(this._W, this._H));
+        this.addChild(base, -10);
 
         this._dn = new cc.DrawNode();
         this.addChild(this._dn, 1);
@@ -164,25 +95,21 @@ var OnetLobby = cc.Layer.extend({
         // Sảnh khoe ảnh con vật thật, nên phải đợi ảnh xong mới vẽ được — giống
         // GalaxyWingLobby và BlockBlastLobby.
         var self = this;
-        var top0 = ONProfile.level(ONProfile.mode());
-        var lv0 = Math.min(ONProfile.lastLevel() || top0, top0, ON_LEVEL_COUNT);   // thế giới của màn sảnh sắp hiện
         ONAssets.preload(function () {
+            // Rời sảnh trong lúc còn đang nạp ảnh: bỏ hết, đừng dựng giao diện lên
+            // một layer đã bị gỡ (xem chú thích _dead). addChild vào node chết
+            // cũng sập y như vẽ vào DrawNode chết.
             if (self._dead) return;
+            ONProfile.applyIconSet();
             self._ready = true;
             self._buildUI();
-            // Điểm danh tự bật SAU khi sảnh hiện xong (ON_FX.lbDaily, anh 05/11 "wow"): bật ngay thì cả màn hoạt cảnh
-            // vào của sảnh nằm sau lớp mờ. Trong lúc chờ người chơi đã mở popup khác / hỏi rời game / vào bàn thì thôi
-            // (lần vào sảnh sau sẽ bật lại - hôm nay vẫn chưa nhận).
             if (ONProfile.dailyStatus().canClaim) {
-                self.runAction(cc.sequence(cc.delayTime(ON_FX.lbDaily), cc.callFunc(function () {
-                    if (self._dead || self._pop || self._onLeave || !ONProfile.dailyStatus().canClaim) return;
-                    self._pop = new OnetDaily(function () {
-                        self._pop = null; self._buildUI();
-                    });
-                    self.addChild(self._pop, 200);
-                })));
+                self._pop = new OnetDaily(function () {
+                    self._pop = null; self._buildUI();
+                });
+                self.addChild(self._pop, 200);
             }
-        }, lv0);
+        });
 
         this._initTouch();
         this._initKeyBack();
@@ -195,7 +122,7 @@ var OnetLobby = cc.Layer.extend({
      * Màn chơi bật banner đáy (xem onEnter của OnetGameLayer). Thoát về sảnh thì
      * CasualAds.detachBanner chỉ gỡ cái listener báo chiều cao — nó KHÔNG ẩn
      * banner. Không có dòng dưới đây thì banner của màn chơi nằm lại đè lên hàng
-     * DAILY / TASKS / SHOP của sảnh.
+     * DAILY / TASKS / SHOP / ICONS của sảnh.
      *
      * Vì sao sảnh không tự bày banner luôn cho tiện: hàng liên kết ở y 16..62,
      * mà banner cao chừng 69 đơn vị thiết kế thì phủ trọn hàng đó và còn đội lên
@@ -249,345 +176,455 @@ var OnetLobby = cc.Layer.extend({
         while (s > lo && this._measure(str, s) > maxW) s--;
         return s;
     },
-    /**
-     * ═══ SẢNH THEO MOCKUP (reskin 31/10/2026) ═══
-     *
-     * Số đo lấy từ mockup Rừng (16:9, W = 889, H = 500): nút back (74, 466), logo giữa trên (444, 462), chip coin neo
-     * mép phải; tấm panel trái (238, 251) chứa biển WORLD, lưới độ khó 2x2, hàng - LEVEL n / 100 +, nút PLAY; bên phải
-     * linh vật thế giới trên bệ (625, 305) và hàng 5 con vật (646, 143); đáy DAILY / TASKS / SHOP.
-     * Máy hẹp hơn 16:9 thì cả cụm co theo k = W / 889 quanh tâm màn (4:3 ra 0,75); máy rộng hơn thì cụm đứng giữa,
-     * back và chip coin vẫn bám hai mép.
-     *
-     * Thế giới của sảnh = thế giới của MÀN ĐANG CHỌN: bấm +/- qua ranh 25/50/75 là đổi bộ ảnh (onSkinUse, đồng bộ).
-     * Dựng lại toàn bộ mỗi lần đổi (bấm +/-, đổi độ khó, đóng popup) — vài chục sprite, không phải mỗi khung.
-     * Nút ICONS đã bỏ: mỗi thế giới có bộ con vật riêng nên không còn chọn bộ (anh duyệt mockup chỉ có 3 nút đáy).
-     */
+
     _buildUI: function () {
-        // Đích của callback bất đồng bộ (đóng popup) — layer đã rời scene thì thôi.
+        // Cùng lý do với OnetPopup._rebuild: hàm này là đích của hai callback bất
+        // đồng bộ (preload ảnh, onClose của popup) và nó mở đầu bằng _dn.clear().
         if (this._dead) return;
 
-        var W = this._W, H = this._H, i, self = this;
-
-        var mode = ONProfile.mode();
-        var unlocked = ONProfile.level(mode);
-        if (unlocked > ON_LEVEL_COUNT) unlocked = ON_LEVEL_COUNT;
-        // Lần dựng ĐẦU của sảnh (this._pick chưa có): hiện màn vừa chơi ở độ khó này - chưa xong thì đúng màn đó, thắng
-        // rồi thì màn kế, kẹp 100 (anh 05/11, ONProfile.lastLevel); chưa chơi màn nào -> màn mới mở nhất; không quá màn
-        // đã mở. Bộ đếm đi được vào vùng CHƯA MỞ để xem trước (trần là ON_LEVEL_COUNT = 100), PLAY mới chặn.
-        if (!this._pick) this._pick = Math.min(ONProfile.lastLevel(mode) || unlocked, unlocked);
-        if (this._pick > ON_LEVEL_COUNT) this._pick = ON_LEVEL_COUNT;
-        if (this._pick < 1) this._pick = 1;
-        var locked = (this._pick > unlocked);
-
-        var world = onWorldOf(this._pick);
-        // Hoạt cảnh VÀO (anh 05/11 "wow") chỉ khi vào sảnh / đổi thế giới (nền đổi = "sang trang"); dựng lại vì +/-, đổi độ
-        // khó, đóng popup thì mọi thứ đứng sẵn đúng chỗ (vòng lặp nhẹ vẫn chạy). Ví đếm từ 0 chỉ ở lần vào sảnh đầu.
-        var intro = false, first = !this._introDone;
-        var selFx = this._fxSel, lvFx = this._fxLv;
-        this._fxSel = false; this._fxLv = false;
-        if (ON_THEMES[world] !== this._theme || !this._bg) {
-            intro = true;
-            this._introDone = true;
-            this._theme = ON_THEMES[world];
-            onSkinUse(this._theme);
-            if (this._bg) this._bg.removeFromParent(true);
-            this._bg = onBgSprite('bgl', W, H);
-            this.addChild(this._bg, -10);
-        }
-        var pal = onPal();
-        OnetSoundEngine.music(this._theme);
-
+        var W = this._W, H = this._H, i;
         this._dn.clear();
-        this._spr.removeAllChildren();
         this._txt.removeAllChildren();
         this._icons.removeAllChildren();
         this._hit = [];
 
-        var k = Math.min(1, W / 889);
-        var ox = W / 2 - 444.5 * k, oy = H / 2 - 250 * k;
-        var X = function (x) { return ox + x * k; };
-        var Y = function (y) { return oy + y * k; };
-        var put = function (node, x, y, z, parent) {
-            node.setPosition(x, y);
-            node.setScale(node.getScale() * k);
-            (parent || self._spr).addChild(node, z || 0);
-            return node;
-        };
-        var label = function (str, size, col, out, x, y, outCol) {
-            var t = onTxt(str, Math.max(10, Math.round(size * k)), col, out, outCol);
-            t.setPosition(x, y);
-            self._txt.addChild(t);
-            return t;
-        };
-        var hitAt = function (x, y, w, h, act) {
-            self._hit.push({ x: x - w * k / 2, y: y - h * k / 2, w: w * k, h: h * k, act: act });
-        };
+        var mode = ONProfile.mode();
+        var unlocked = ONProfile.level(mode);
+        if (unlocked > ON_LEVEL_COUNT) unlocked = ON_LEVEL_COUNT;
+        // Màn đang chọn. MẶC ĐỊNH là màn mới mở nhất (chỗ người chơi đang đứng),
+        // nhưng bộ đếm được phép đi tiếp vào vùng CHƯA MỞ để xem trước — nên trần
+        // ở đây là ON_LEVEL_COUNT chứ không phải unlocked nữa.
+        //
+        // this._pick = 0 là quy ước "chưa chọn gì / vừa đổi độ khó" -> nhảy về
+        // màn mới mở nhất của độ khó vừa chọn.
+        if (!this._pick) this._pick = unlocked;
+        if (this._pick > ON_LEVEL_COUNT) this._pick = ON_LEVEL_COUNT;
+        if (this._pick < 1) this._pick = 1;
 
-        // Mảnh cắt từ mockup (ON_LOBBY_ART): đặt đúng tâm mockup, co theo k. Máy hẹp hơn 16:9 co cả cụm, máy rộng
-        // hơn thì cụm đứng giữa, back và ví bám hai mép (đúng khoảng cách tới mép như mockup).
-        var A = ON_LOBBY_ART[this._theme], at = A.at, T = A.txt;
-        var k = Math.min(1, W / 889);
-        var ox = W / 2 - 444.5 * k, oy = H / 2 - 250 * k;
-        var X = function (x) { return ox + x * k; };
-        var Y = function (y) { return oy + y * k; };
-        var lb = function (name, x, y, z, parent) {
-            var f = cc.spriteFrameCache.getSpriteFrame('on_' + self._theme + '_lb_' + name);
-            if (!f) cc.log('Onet: thieu frame ' + self._theme + '_lb_' + name);
-            var sp = f ? new cc.Sprite(f) : new cc.Sprite();
-            sp.setScale(k / ON_LB_K);
-            sp.setPosition(x, y);
-            (parent || self._spr).addChild(sp, z || 0);
-            return sp;
-        };
-        var dim = function (sp) {              // cỡ mảnh theo đv thiết kế (chưa nhân k)
-            var c = sp.getContentSize();
-            return { w: c.width / ON_LB_K, h: c.height / ON_LB_K };
-        };
-        var hitAt = function (x, y, w, h, act) {
-            self._hit.push({ x: x - w * k / 2, y: y - h * k / 2, w: w * k, h: h * k, act: act });
-        };
-        // Chữ đặt vào hộp chữ đo trên mockup. Mặt tối: hộp đo là ruột chữ = cao chữ hoa; mặt sáng: hộp gồm cả viền
-        // (~19% cao chữ mỗi bên). Cỡ font = cao chữ hoa / ON_CAP_K, viền = 19% cao chữ (mockup viền dày).
-        var text = function (str, st, li, fill, out, maxW, cx, cy) {
-            var ln = st.ln[li || 0];
-            var cap = st.dk ? ln[2] : ln[2] / 1.38;
-            var t = onTxt(str, Math.max(9, Math.round(cap / ON_CAP_K * k)), fill || st.fill,
-                          Math.max(2, Math.round(cap * 0.19 * k)), out || st.out);
-            t.setPosition(cx !== undefined ? cx : X(ln[0]), cy !== undefined ? cy : Y(ln[1]));
-            var w = t.getContentSize().width;
-            if (maxW && w > maxW * k) t.setScaleX(maxW * k / w);
-            self._txt.addChild(t);
-            return t;
-        };
-        // Hoạt cảnh vào (ON_FX.lb*): cụm hiện LẦN LƯỢT ~0,85 s - logo rơi nảy + sao toé, back / ví trượt từ mép, nút bung
-        // so le 0,6 -> 1,06 -> 1, linh vật rơi xuống bệ, hàng con vật trượt vào, DAILY / TASKS / SHOP trồi lên. Mảnh +
-        // chữ của một cụm cùng nhịp (cùng d). Không có intro thì hai hàm này không làm gì (node đứng sẵn đúng chỗ).
-        var F = ON_FX;
-        var pop = function (n, d, from, over) {
-            if (intro && n) onFxPop(n, d, { from: from === undefined ? F.lbBtnFrom : from, over: over || F.lbBtnOver, t: F.lbIn });
-            return n;
-        };
-        var slide = function (n, d, dx, dy, t) { if (intro && n) onFxSlide(n, d, dx * k, dy * k, t); return n; };
+        var txt  = cc.color(ON_C_TEXT[0], ON_C_TEXT[1], ON_C_TEXT[2]);
+        var dim  = cc.color(ON_C_TEXT_DIM[0], ON_C_TEXT_DIM[1], ON_C_TEXT_DIM[2]);
+        var main = cc.color(ON_C_MAIN[0], ON_C_MAIN[1], ON_C_MAIN[2]);
+        var coinC = cc.color(ON_C_COIN[0], ON_C_COIN[1], ON_C_COIN[2]);
+        var white = cc.color(255, 255, 255);
 
-        // ── dải trên: back (bám mép trái) | logo | ví (bám mép phải) ─
-        var bkX = at.back[0] * k, bkY = Y(at.back[1]);
-        var bkS = lb('back', bkX, bkY, 1), bd = dim(bkS);
-        slide(bkS, 0.05, -F.lbSlide, 0);
-        hitAt(bkX, bkY, bd.w + 12, bd.h + 12, 'back');
-        if (onCheatOn()) {
-            // Nút CHEAT (gói test): mảnh nút cam của thế giới, ngay phải nút back. onNine trả node ĐÃ co (cỡ màn) —
-            // không setScale lại (bản trước setScale(k) đè mất tỉ lệ của onNine: nút to ~1,8 lần, đè lên back).
-            var chW = 80, chH = 32, chX = bkX + (bd.w / 2 + 10 + chW / 2) * k;
-            var fo = onFrame('btn_o'), ro = fo ? fo.getOriginalSize() : cc.size(1, 1);
-            var ch = onNine('btn_o', chW * k, chH * k, chH * k / ro.height);
-            ch.setPosition(chX, bkY);
-            this._spr.addChild(ch, 1);
-            var cht = onTxt('CHEAT', Math.round(16 * k), [255, 255, 255], 2, [90, 40, 10]);
-            cht.setPosition(chX, bkY + 1 * k);
-            this._txt.addChild(cht);
-            slide(ch, 0.05, -F.lbSlide, 0);
-            slide(cht, 0.05, -F.lbSlide, 0);
-            hitAt(chX, bkY, chW, chH + 8, 'cheat');
-        }
-        // logo rơi từ trên xuống, nảy nhẹ (easeBackOut) + hai chùm sao toé ở hai đầu lúc chạm chỗ
-        var lg = lb('logo', X(at.logo[0]), Y(at.logo[1]), 1), lgd = dim(lg);
-        slide(lg, 0, 0, F.lbLogoDY, F.lbLogoT);
-        if (intro) {
-            onFxBurst(this._icons, X(at.logo[0]) - lgd.w * 0.36 * k, Y(at.logo[1]), 48 * k, 20 * k, F.lbLogoT * 0.7, 0, 3);
-            onFxBurst(this._icons, X(at.logo[0]) + lgd.w * 0.36 * k, Y(at.logo[1]), 48 * k, 20 * k, F.lbLogoT * 0.7 + 0.06, 0, 3);
-        }
+        // ═══ BỐ CỤC LẤY THẲNG TỪ layout/start_view.xml ═══
+        //
+        // Bản gốc, đọc từ file:
+        //   - nền trắng;
+        //   - GIỮA MÀN là một cặp NẰM NGANG: bên trái một CỘT DỌC ba FButton
+        //     (PLAY NOW / CONTINUE / SETTINGS), bên phải là @drawable/img_start
+        //     — con linh vật, bọc trong ShimmerFrameLayout cho nó lấp lánh;
+        //   - trên cùng giữa: một dòng chữ màu @color/main;
+        //   - dưới cùng giữa: một HÀNG BỐN CHỮ LIÊN KẾT màu @color/main
+        //     (rank / rate / share / feedback), không khung nút.
+        //
+        // Bản trước ở đây xếp mọi thứ thành một cột dọc căn giữa màn, nên chiều
+        // cao 500 chật cứng còn hai bên trống hoác, và bỏ hẳn linh vật.
+        //
+        // Bố cục mới bám đúng khung xương đó, chỉ thay nội dung ba nút vì clone
+        // có nhiều lựa chọn hơn (độ khó, chọn màn):
+        //   trái  = cột điều khiển  (độ khó 2x2, chọn màn, PLAY)
+        //   phải  = linh vật on_hero.png + dải con vật của bộ đang chọn
+        //   đáy   = bốn chữ liên kết DAILY / TASKS / SHOP / ICONS
+        //
+        // Hai tâm cột theo TỈ LỆ bề ngang chứ không phải số cứng: W chạy từ 667
+        // tới 1111, đóng cứng là ở máy 4:3 hai cột chồng lên nhau.
+        var colCX  = Math.round(W * 0.30);
+        var heroCX = Math.round(W * 0.73);
 
-        // Ví: chip mockup (đồng xu vẽ sẵn bên trái), số căn giữa phần trống bên phải đồng xu — đúng tâm số "40" của
-        // mockup (anh 01/11: "text tiền chưa vào giữa"). Số dài hơn khe thì chip DÃN sang trái (mép phải giữ khoảng
-        // cách tới mép màn, cột kéo nằm giữa phần trống) thay vì ép chữ (anh 01/11 tối "slot gold bị co"); quá
-        // ON_COIN_GROW mới ép ngang. Đo theo số lớn hơn giữa số đang hiện và số trong ví (xu đang bò lên).
+        // ── dải trên: BACK | tên game | ví ──────────────────────────
+        //
+        // Ba khối trên một hàng, và đây chính là hàng từng đè nhau. Cách chữa:
+        // hai khối hai bên có bề rộng ĐO ĐƯỢC, tên game lấy phần giữa còn lại
+        // rồi tự co cỡ chữ cho vừa. Ở mọi tỉ lệ máy, ba khối không thể chạm.
+        // ═══ CỠ CHỮ VÀ CỠ NÚT: ĐÃ PHÓNG TO HAI ĐỢT, ĐỪNG HẠ LẠI ═══
+        //
+        // Đợt 1 — "lobby: các button to ra, text to ra, hiện đang nhỏ quá".
+        // Đợt 2 — "lobby để các button và text to hơn, các nút bên trái căn vuông
+        //          vức hơn (4 button mode đang hơi bé), bỏ text 4 pairs 3 kinds,
+        //          4 btn tab bên dưới cũng cho to hơn".
+        //
+        // Đợt 2 làm hai việc, và việc thứ hai mới là việc chính:
+        //
+        //  1. Mọi cỡ chữ/nút lên thêm một bậc nữa.
+        //  2. BA KHỐI CỦA CỘT TRÁI (lưới độ khó 2x2, hàng chọn màn, nút PLAY) từ
+        //     nay DÙNG CHUNG MỘT BỀ RỘNG colW. Trước đó mỗi khối tự tính bề rộng
+        //     theo chữ bên trong nó nên ba khối lệch mép trái phải nhau vài chục
+        //     đơn vị — đó chính là cái "chưa vuông vức" mà chủ dự án nhìn ra.
+        //     colW lấy bề rộng LỚN NHẤT trong ba nhu cầu rồi ép ngược lại cho cả
+        //     ba, nên không khối nào bị chữ tràn.
+        //
+        // Bỏ luôn dòng "N PAIRS  M KINDS  m:ss" dưới hàng chọn màn (chủ dự án bảo
+        // bỏ) — chỗ trống đó chia cho ba khối cao lên.
+        //
+        // Mốc dọc mới của cột trái (H = 500 cố định ở khung ngang):
+        //     dải trên      442..490    (cao 48)
+        //     chip độ khó   356 / 284   (cao 60, khe 12)
+        //     chọn màn      208..260    (cao 52)
+        //     PLAY          106..186    (cao 80)
+        //     dòng dưới nút 82
+        //     hàng liên kết 14..70      (cao 56)
+        // Khe hẹp nhất còn 12 đơn vị (dòng dưới nút -> hàng liên kết). Nâng cỡ
+        // nào lên nữa là phải tính lại cả cột chứ không chỉ đổi một số.
+        var barY = H - 58, barH = 48;
+
+        // Nút BACK mang ảnh gốc on_btn_exit.png LẬT NGANG: ảnh vẽ mũi tên chạy ra
+        // khỏi khung (hướng phải), lật lại thành chạy vào (hướng trái) — đúng
+        // nghĩa "quay lại" mà không phải xin thêm file ảnh.
+        var backW = this._measure('BACK', 20) + 58;
+        this._btn(12, barY, backW, barH, 'back');
+        this._icon('btn_exit', 12 + 26, barY + barH / 2, 23, true);
+        this._label('BACK', 12 + 45, barY + barH / 2, 20, main, 0);
+
+        // ═══ VÍ ĐỢI XU HẠ CÁNH MỚI NHẢY SỐ ═══
+        //
+        // Trước đây chỗ này đọc thẳng ONProfile.coins(), nên khi nhận thưởng ở
+        // popup điểm danh thì con số đã cộng xong NGAY lúc bấm CLAIM: bầy xu bay
+        // về một ô đã hiện sẵn số mới, mắt không nối được hai việc với nhau và cả
+        // hiệu ứng thành ra vô nghĩa. Trong lúc _coinPending còn dựng, ví giữ
+        // nguyên số cũ; _coinLand() mới hạ cờ và cho số bò lên.
+        //
+        // Bề rộng ô thì tính theo số ĐÍCH (số thật), không theo số đang hiện: nếu
+        // không thì ô phình ra đúng lúc số đang chạy và cả dải trên giật một cái.
         if (!this._coinPending) this._coinShown = ONProfile.coins();
-        var cdx = W - (889 - at.coin[0]) * k, cdy = Y(at.coin[1]), cl = T.coin.ln[0];
-        var cf = cc.spriteFrameCache.getSpriteFrame('on_' + this._theme + '_lb_coin');
-        var cr = cf ? cf.getOriginalSize() : cc.size(1, 1), cd = { w: cr.width / ON_LB_K, h: cr.height / ON_LB_K };
-        this._coinMaxW = 2 * (at.coin[0] + cd.w / 2 - 16 - cl[0]);
-        this._coinLbl = text('' + Math.max(this._coinShown, ONProfile.coins()), T.coin, 0, null, null, 0);
-        var cext = Math.max(0, Math.min(ON_COIN_GROW, this._coinLbl.getContentSize().width / k + 4 - this._coinMaxW));
-        this._coinLbl.setString('' + this._coinShown);
-        var chip = onChip(cf, (cd.w + cext) * ON_LB_K, k / ON_LB_K, cdx - cext * k / 2, cdy, this._spr, 1);
-        this._coinMaxW += cext;
-        var cw = this._coinLbl.getContentSize().width;
-        if (cw > this._coinMaxW * k) this._coinLbl.setScaleX(this._coinMaxW * k / cw);
-        this._coinLbl.setPosition(cdx + (cl[0] - at.coin[0] - cext / 2) * k, Y(cl[1]));
-        this._coinPos = cc.p(cdx + (cl[0] - at.coin[0] - cext / 2) * k, Y(cl[1]));   // chỗ CUỐI (xem _rollCoinTo)
-        this._coinSX = this._coinLbl.getScaleX();
-        this._coinSlot = cc.p(cdx - (cext + cd.w * 0.27) * k, cdy);
-        // ví trượt từ mép phải vào; lần vào sảnh đầu số đếm từ 0 lên (xu đang bay về thì để _rollCoinTo lo)
-        slide(chip, 0.1, F.lbSlide, 0);
-        slide(this._coinLbl, 0.1, F.lbSlide, 0);
-        if (intro && first && !this._coinPending && this._coinShown > 0) {
-            onFxCount(this._coinLbl, 0, this._coinShown, 0.1 + F.lbIn, '', '', 0.6);
-        }
+        var coinStr = '' + this._coinShown;
+        var coinW = this._measure('' + ONProfile.coins(), 23) + 56;
+        var coinX = W - 12 - coinW;
+        this._panel(coinX, barY, coinW, barH);
+        this._dn.drawDot(cc.p(coinX + 24, barY + barH / 2), 12, coinC);
+        this._coinLbl = this._label(coinStr, coinX + 41, barY + barH / 2, 23, txt, 0);
+        // Đích của bầy xu: đúng cái chấm vàng trong ví.
+        this._coinSlot = cc.p(coinX + 24, barY + barH / 2);
 
-        // ── khung trái + biển WORLD (khung hiện dần + phóng nhẹ, biển bung đầu tiên) ───────────
-        var pn = lb('panel', X(at.panel[0]), Y(at.panel[1]), 0);
-        if (intro) onFxFadeGrow(pn, 0, 0.26);
-        var wsp = lb('world', X(at.world[0]), Y(at.world[1]), 1), wd = dim(wsp);
-        var wtx = text('WORLD ' + (world + 1) + ' - ' + ON_THEME_NAMES[world], T.world, 0, null, null, wd.w - 30);
-        pop(wsp, 0.12); pop(wtx, 0.12);
+        // Tên game màu @color/main, đúng textViewMessage của start_view.xml.
+        var midX = 12 + backW, midW = coinX - midX;
+        var titleSize = this._fit('ANIMAL CONNECT', midW - 24, 40, 20);
+        this._label('ANIMAL CONNECT', midX + midW / 2, barY + barH / 2, titleSize, main);
 
-        // ── lưới độ khó 2x2: đang chọn = màu của độ khó đó ───────────
-        for (i = 0; i < ON_MODES.length; i++) {
-            var md = ON_MODES[i], on = (md.id === mode), st = T.d[i];
-            var dx = X(A.d[i][0]), dy = Y(A.d[i][1]), dAt = 0.18 + i * F.lbGap;
-            var dsp = lb((on ? 'on' : 'off') + i, dx, dy, 1), dd = dim(dsp);
-            pop(dsp, dAt);
-            if (on && selFx && !intro) onFxBump(dsp);          // vừa chọn độ khó: nút phồng một nhịp
-            hitAt(dx, dy, on ? dd.w - 10 : dd.w, on ? dd.h - 10 : dd.h, 'mode:' + md.id);
-            var fill = null, out = null;
-            if (on && i > 0) {
-                fill = ON_LB_SEL_FILL; out = ON_LB_SEL_OUT[i];
-            } else if (!on && i === 0) {
-                var s1 = (this._theme === 'candy') ? T.d[0] : T.d[1];
-                fill = (this._theme === 'jungle' || this._theme === 'farm') ? ON_LB_VE_INK : s1.fill;
-                out = s1.out;
-            } else if (!on && (this._theme === 'jungle' || this._theme === 'farm')) {
-                fill = ON_LB_D_INK[i];          // nút kem: chữ mang màu độ khó (EASY / MEDIUM / HARD không trùng màu)
-            } else if (!on && i === 1 && this._theme === 'candy') {
-                out = ON_LB_SEL_OUT[1];         // mặt EASY Kẹo đã đổi xanh dương: viền chữ xanh đậm
-            }
-            // bộ Codex: tên vẽ sẵn trong nút - trừ thế giới có dòng phụ (Biển: nút trống, code viết cả hai dòng)
-            var dt1 = null, dt2 = null;
-            if (!ON_KIT[this._theme] || st.ln.length > 1) dt1 = text(md.name, st, 0, fill, out, dd.w - 26);
-            // Biển (mockup): dòng phụ "N TILES" = số ô của màn đang chọn ở độ khó đó
-            if (st.ln.length > 1) dt2 = text(onLevelDef(this._pick, md.id).cells + ' TILES', st, 1, fill, out, dd.w - 26);
-            pop(dt1, dAt); pop(dt2, dAt);
-            if (on && selFx && !intro) { if (dt1) onFxBump(dt1); if (dt2) onFxBump(dt2); }
-        }
-
-        // ── - LEVEL n / 100 + (nút -/+ là mảnh riêng: khung trái của tấm tách Codex để rỗng) ──────
-        var lvAt = 0.18 + ON_MODES.length * F.lbGap;
-        if (at.minus) pop(lb('minus', X(at.minus[0]), Y(at.minus[1]), 1), lvAt);
-        if (at.plus) pop(lb('plus', X(at.plus[0]), Y(at.plus[1]), 1), lvAt);
-        var lvp = lb('lv', X(at.lv[0]), Y(at.lv[1]), 1);
-        if (locked) lvp.setColor(cc.color(150, 150, 150));
-        var lvd = dim(lvp), ll = T.lv.ln[0];
-        var lvT = text('LEVEL ' + this._pick + ' / ' + ON_LEVEL_COUNT, T.lv, 0, locked ? [220, 220, 220] : null, null,
-                       lvd.w - 28 - (locked ? 30 : 0), X(ll[0]) + (locked ? 12 * k : 0), Y(ll[1]));
-        this._lvT = lvT;
-        this._lvMaxW = (lvd.w - 28 - (locked ? 30 : 0)) * k;
-        var lk = null;
-        if (locked) {
-            // Ổ khoá tự vẽ (on_ic_lock.png) — một trong hai icon tự vẽ anh đã duyệt giữ lại.
-            lk = new cc.Sprite('res/Onet/on_ic_lock.png');
-            lk.setScale(24 * k / Math.max(1, lk.getContentSize().height));
-            lk.setPosition(X(ll[0]) + 12 * k - lvT.getContentSize().width * lvT.getScaleX() / 2 - 16 * k, Y(ll[1]));
-            this._icons.addChild(lk);
-        }
-        // bung SAU khi đặt ổ khoá (ổ khoá đọc scale cuối của nhãn); vừa bấm +/- thì nhãn phồng một nhịp
-        pop(lvp, lvAt); pop(lvT, lvAt); pop(lk, lvAt);
-        if (lvFx && !intro) onFxBump(lvT);
-        hitAt(X(at._minus[0]), Y(at._minus[1]), 60, 58, 'lv:-1');
-        hitAt(X(at._plus[0]), Y(at._plus[1]), 60, 58, 'lv:1');
-
-        // ── PLAY: màn chưa mở thì xám, bấm chỉ kêu deny (vẫn đăng ký vùng chạm) ─
-        // màu nút theo độ khó đang chọn (anh 01/11 tối): RẤT DỄ = nút xanh lá gốc, DỄ / VỪA / KHÓ = lb_play1..3 đổi
-        // sắc từ chính nút gốc sang màu nút độ khó (tools/on_lobby.py)
-        var mi = 0;
-        for (i = 0; i < ON_MODES.length; i++) if (ON_MODES[i].id === mode) mi = i;
-        var pl = lb(mi ? 'play' + mi : 'play', X(at.play[0]), Y(at.play[1]), 1);
-        if (locked) pl.setColor(cc.color(140, 140, 140));
-        var pd = dim(pl);
-        hitAt(X(at.play[0]), Y(at.play[1]), pd.w, pd.h, 'play');
-        // PLAY bung cuối cụm trái (vượt 1,1), rồi "thở" 1 <-> 1,05 hai nhịp + một cú nảy squash, lặp (màn khoá: đứng im,
-        // không mời bấm nút xám). Đọc scale TRƯỚC khi bung.
-        var ps = pl.getScale(), playAt = lvAt + 0.08, playEnd = playAt + F.lbIn;
-        pop(pl, playAt, F.lbBtnFrom, 1.1);
-        if (!locked) {
-            var B2 = F.breathT, bk2 = F.breathK;
-            pl.runAction(cc.sequence(cc.delayTime(intro ? playEnd + 0.1 : 0), cc.callFunc(function () {
-                pl.runAction(cc.repeatForever(cc.sequence(
-                    cc.scaleTo(B2, ps * bk2).easing(cc.easeSineInOut()), cc.scaleTo(B2, ps).easing(cc.easeSineInOut()),
-                    cc.scaleTo(B2, ps * bk2).easing(cc.easeSineInOut()), cc.scaleTo(B2, ps).easing(cc.easeSineInOut()),
-                    cc.scaleTo(0.09, ps * 1.09, ps * 0.93), cc.scaleTo(0.1, ps * 0.97, ps * 1.05),
-                    cc.scaleTo(0.14, ps).easing(cc.easeBackOut()), cc.delayTime(F.lbPlayBounce))));
-            })));
-        }
-
-        // ── phải: linh vật trên bệ + hàng con vật (nguyên mockup) ────
-        // Bệ đứng yên, thú (mảnh rời lb_mbody) thở neo CHÂN và lâu lâu NHẢY lên (anh 01/11 tối "Thú chính ở lobby lâu
-        // lâu có action nhảy lên cho sinh động"): mỗi vòng thở 3 nhịp rồi một cú nhảy (nhún - bật - rơi - nảy nhẹ), ~6 s.
-        // Hàng con vật vẽ SAU để đè phần bệ chồng lên nó.
-        // Vào sảnh (05/11): bệ bung, thú RƠI xuống bệ (nảy nhẹ), hàng con vật trượt từ phải vào; vòng thở / nhảy của thú
-        // chỉ bắt đầu SAU cú rơi (moveBy của cú nhảy là tương đối - chạy chồng lên cú rơi là lệch chỗ).
-        pop(lb('mped', X(at.mped[0]), Y(at.mped[1]), 0), 0.1, 0.7, 1.04);
-        var ms = lb('mbody', X(at.mbody[0]), 0, 0);
-        var md0 = dim(ms);
-        ms.setAnchorPoint(cc.p(0.5, 0));
-        ms.setPosition(X(at.mbody[0]), Y(at.mbody[1] + (ON_LB_LIFT[this._theme] || 0) - md0.h / 2));
-        var s0 = ms.getScale(), jh = Math.round(md0.h * 0.16 * k);
-        var breathe = function () { return cc.sequence(cc.scaleTo(0.75, s0 * 1.025), cc.scaleTo(0.75, s0)); };
-        var msLoop = function () {
-            // RepeatForever phải là action ngoài cùng (nằm trong Sequence là chết im trên JSB)
-            ms.runAction(cc.repeatForever(cc.sequence(
-                breathe(), breathe(), breathe(),
-                cc.scaleTo(0.12, s0 * 1.08, s0 * 0.9),
-                cc.spawn(cc.moveBy(0.28, 0, jh).easing(cc.easeOut(2)), cc.scaleTo(0.28, s0 * 0.95, s0 * 1.07)),
-                cc.spawn(cc.moveBy(0.24, 0, -jh).easing(cc.easeIn(2)), cc.scaleTo(0.24, s0)),
-                cc.scaleTo(0.08, s0 * 1.07, s0 * 0.92),
-                cc.scaleTo(0.14, s0).easing(cc.easeBackOut())
+        // ── CỘT PHẢI: LINH VẬT ──────────────────────────────────────
+        //
+        // ═══ img_start.png QUAY LẠI SẢNH ═══
+        // Bản trước CỐ Ý bỏ ảnh này, và chú thích trong OnetAssets.js còn ghi lý
+        // do "sảnh mới không có chỗ cho một linh vật to". Quyết định đó bị đảo
+        // ngược theo yêu cầu mới ("lấy resource từ bản gốc... tận dụng hết những
+        // gì resource gốc có"), và chỗ thì có sẵn: nửa phải của màn ngang vốn
+        // đang bỏ trống, đúng chỗ bản gốc đặt nó.
+        //
+        // Ảnh nằm ở res/Onet/on_hero.png (chép từ drawable/img_start.png).
+        //
+        // Bản gốc bọc nó trong ShimmerFrameLayout (quét một vệt sáng qua ảnh mỗi
+        // 1500 ms). JSB không có shimmer, mà tự dựng thì phải cắt mặt nạ theo
+        // từng khung — quá đắt cho một sảnh. Thay bằng nhịp THỞ: phóng to thu nhỏ
+        // 4% trong 1,5 giây, ĐÚNG chu kỳ shimmer_duration của bản gốc. Cùng mục
+        // đích (ảnh không đứng chết), cùng nhịp, rẻ hơn nhiều bậc.
+        //
+        // ═══ LINH VẬT GIỜ LÀ MỘT CON TRONG BỘ ĐANG CHỌN, BỐC NGẪU NHIÊN ═══
+        //
+        // img_start.png là một con vật CỐ ĐỊNH, và nó không thuộc bộ nào cả: người
+        // chơi chọn bộ POKEMON xong nhìn lên vẫn thấy đúng con của bản gốc đứng
+        // đó. Chủ dự án chốt: con to bên cạnh cột nút phải bốc ngẫu nhiên TRONG BỘ
+        // ĐANG DÙNG, đổi bộ là đổi theo.
+        //
+        // Bốc ở _pickHero() (một lần mỗi lượt vào sảnh, và thêm một lần nữa mỗi
+        // khi bộ đổi) chứ KHÔNG bốc ngay tại đây: _buildUI chạy lại sau mỗi cú
+        // bấm +/- chọn màn, bốc trong này là con vật nhấp nháy đổi liên tục dưới
+        // ngón tay.
+        //
+        // Ảnh gốc 128 px kéo lên 190 thì mềm nét, nên chỉ lấy 168 — ở cỡ đó nó
+        // vẫn là khối lớn nhất nửa phải màn hình mà chưa lộ răng cưa.
+        //
+        // on_hero.png KHÔNG xoá khỏi res/Onet và vẫn nằm trong ONAssets.UI: nó là
+        // ảnh gốc, còn được nạp trước cùng lượt, và chỗ nào cần một hình "của
+        // game" chứ không phải "của bộ icon" thì lấy lại được ngay. Xoá đi là mọi
+        // bản clone đang chạy phải tải lại blob chỉ để bớt 36 KB.
+        var heroCY = Math.round(H * 0.50);
+        this._pickHero();
+        try {
+            var hero = ONAssets.makeTileAt(this._heroType, 168);
+            var hs = hero.getScale();
+            hero.setPosition(heroCX, heroCY + 26);
+            hero.stopAllActions();
+            hero.runAction(cc.repeatForever(cc.sequence(
+                cc.scaleTo(0.75, hs * 1.04),
+                cc.scaleTo(0.75, hs)
             )));
-        };
-        if (intro) {
-            var msEnd = onFxSlide(ms, 0.16, 0, F.lbMascotDY * k, 0.45);
-            ms.runAction(cc.sequence(cc.delayTime(msEnd + 0.1), cc.callFunc(msLoop)));
-        } else msLoop();
-        slide(lb('row', X(at.row[0]), Y(at.row[1]), 0), 0.26, F.lbRowDX, 0, 0.34);
+            this._icons.addChild(hero);
+        } catch (exh) {}
 
-        // ── đáy: DAILY / TASKS / SHOP; chấm đỏ ở góc trên phải ICON của nút (ON_KIT_ART[t].dot, đo trên mảnh Codex - anh
-        // 02/11 "nút alert ở button để cạnh icon hơn và nhấp nháy nhẹ"; thế giới chưa đo: chỗ mockup, TASKS cùng độ lệch) ─
-        // Vào sảnh: ba nút trồi từ dưới lên so le, chấm đỏ bung sau nút của nó rồi mới thở.
-        var KD = ON_KIT_ART[this._theme] && ON_KIT_ART[this._theme].dot, ds = k / ON_LB_K;
-        var KB = (ON_KIT_ART[this._theme] && ON_KIT_ART[this._theme].btn) || {};   // nút vẽ to hơn: co + dời tâm
-        var acts = [['daily', 'pop:daily', ONProfile.dailyStatus().canClaim],
-                    ['tasks', 'pop:task', this._hasClaimable()],
-                    ['shop', 'pop:shop', false]];
-        var dotLoop = function (dot) {
-            // thở nhẹ: phồng 15 % + mờ bớt rồi về, 1,1 s một nhịp
-            dot.runAction(cc.repeatForever(cc.sequence(
-                cc.spawn(cc.scaleTo(0.55, ds * 1.15).easing(cc.easeSineInOut()), cc.fadeTo(0.55, 150)),
-                cc.spawn(cc.scaleTo(0.55, ds).easing(cc.easeSineInOut()), cc.fadeTo(0.55, 255)))));
-        };
-        for (i = 0; i < acts.length; i++) {
-            var n = acts[i][0], bk = KB[n] ? KB[n][0] : 1, by = KB[n] ? KB[n][1] : at[n][1], nAt = 0.36 + i * F.lbGap;
-            var bs = lb(n, X(at[n][0]), Y(by), 1), ad = dim(bs);
-            if (bk !== 1) bs.setScale(bs.getScale() * bk);
-            slide(bs, nAt, 0, -F.lbRise);
-            hitAt(X(at[n][0]), Y(by), ad.w * bk, ad.h * bk + 6, acts[i][1]);
-            if (acts[i][2]) {
-                var dd = (KD && KD[n]) || [at.dot[0] - at.daily[0], at.dot[1] - at.daily[1]];
-                var dot = lb('dot', X(at[n][0] + dd[0] * bk), Y(by + dd[1] * bk), 3, this._icons);
-                if (intro) {
-                    var dEnd = onFxPop(dot, nAt + F.lbIn, { over: 1.3, t: 0.22 });
-                    dot.runAction(cc.sequence(cc.delayTime(dEnd + 0.05), cc.callFunc((function (d0) {
-                        return function () { dotLoop(d0); };
-                    })(dot))));
-                } else dotLoop(dot);
+        // Dải con vật dưới linh vật: đây là chỗ DUY NHẤT ở sảnh cho thấy bộ ảnh
+        // đang chọn trông ra sao. Đổi bộ ở popup xong quay ra là thấy đổi ngay.
+        var heroes = ONAssets.heroIcons(5, this._pick);
+        for (i = 0; i < heroes.length; i++) {
+            try {
+                var sp = ONAssets.makeTileAt(heroes[i], 38);
+                sp.setPosition(heroCX + (i - 2) * 46, heroCY - 108);
+                sp.stopAllActions();
+                this._icons.addChild(sp);
+            } catch (ex) {}
+        }
+
+        // ── CỘT TRÁI: điều khiển ────────────────────────────────────
+        //
+        // Chọn độ khó xếp LƯỚI 2x2 chứ không một hàng bốn chip như bản trước.
+        // Một hàng bốn chip rộng ~376 đơn vị, mà cột trái ở máy 4:3 chỉ có ~300 —
+        // nó tràn sang cả linh vật. 2x2 rộng bằng nửa và cao thêm 40, mà chiều
+        // cao thì cột này đang thừa.
+        // ═══ BA KHỐI DÙNG CHUNG MỘT BỀ RỘNG colW ═══
+        // Lưới độ khó, hàng chọn màn và nút PLAY phải TRÙNG mép trái/phải. Trước
+        // đây mỗi khối tự tính bề rộng theo chữ bên trong nên ba mép lệch nhau —
+        // đúng cái "chưa vuông vức" chủ dự án nhìn ra. Nên đo cả ba nhu cầu ở đây,
+        // lấy cái lớn nhất, rồi ép ngược lại cho cả ba.
+        var chipH = 60, chipGap = 12, nameW = 0;
+        for (i = 0; i < ON_MODES.length; i++) {
+            var w = this._measure(ON_MODES[i].name, 20);
+            if (w > nameW) nameW = w;
+        }
+        var stepH = 52;
+        var locked = (this._pick > unlocked);
+        var lvStr = 'LEVEL ' + this._pick + ' / ' + ON_LEVEL_COUNT;
+        var lvTxtW = Math.ceil(this._measure(lvStr, 24));
+        // +36 đệm hai bên chữ; +30 là chỗ CHỪA SẴN cho ổ khoá, chừa cả khi màn
+        // đang mở: thiếu nó thì hàng phình ra rồi co lại mỗi lần bấm +/- qua ranh
+        // giới đã-mở/chưa-mở, và chữ nhảy chỗ theo.
+        var lvW = lvTxtW + 36 + 30;
+
+        var colW = Math.max(
+            2 * (Math.ceil(nameW) + 34) + chipGap,   // lưới độ khó 2x2
+            lvW + 2 * (stepH + 6),                   // hàng  -  LEVEL n / 60  +
+            320                                      // sàn thị giác của nút PLAY
+        );
+        // Trần an toàn: ở máy 4:3 (W = 667) cột trái không được lấn sang linh vật
+        // ở heroCX = 0,73W. Với ba nhu cầu hiện tại colW ra ~342 nên trần này
+        // không bao giờ chạm — nó chỉ đứng đó phòng khi đổi chữ dài hơn.
+        colW = Math.min(colW, Math.round(W * 0.56));
+        var colX = colCX - Math.floor(colW / 2);
+
+        var chipW = Math.floor((colW - chipGap) / 2);
+        var chipY0 = H - 144;
+        for (i = 0; i < ON_MODES.length; i++) {
+            var md = ON_MODES[i];
+            var on = (md.id === mode);
+            var cx = colX + (i % 2) * (chipW + chipGap);
+            var cy = chipY0 - Math.floor(i / 2) * (chipH + chipGap);
+            // Chữ căn giữa MẶT nút, không phải giữa cả khối: mặt bị gờ đẩy lên
+            // lipH nên tâm mặt cao hơn tâm khối đúng lipH/2. Bỏ qua thì chữ
+            // trên chip đang chọn tụt thấp hơn chữ trên chip không chọn.
+            //
+            // ═══ MỖI CHIP MỘT MÀU THEO ĐỘ KHÓ ═══
+            // Trước đây bốn chip cùng một màu xanh #3eadeb, chỉ khác nhau ở chỗ
+            // cái nào đang được chọn — tức màu không nói gì về việc HARD khó hơn
+            // EASY. Giờ bốn chip lấy bốn màu FButton của chính bản gốc theo thang
+            // xanh lá -> vàng -> cam -> đỏ (xem ON_TIER_COLORS trong OnetDefs.js).
+            // Chip ĐANG CHỌN tô đặc màu đó; ba chip kia vẫn là tấm trắng nhẹ,
+            // nhưng CHỮ mang màu của mình nên thang màu đọc được cả khi không
+            // chọn — không thì mỗi lúc chỉ nhìn thấy một mắt xích của thang.
+            var mc = onModeColor(md.id);
+            var mcol = cc.color(mc[0], mc[1], mc[2]);
+            var lip = 0;
+            if (on) {
+                var sh = onShade(mc);
+                lip = this._btnF(cx, cy, chipW, chipH, 'mode:' + md.id,
+                                 mcol, cc.color(sh[0], sh[1], sh[2]));
+            } else {
+                this._btn(cx, cy, chipW, chipH, 'mode:' + md.id);
+            }
+            // Chữ trên nền vàng #f1c40f mà để trắng thì gần như tàng hình — hỏi
+            // onInkOn() thay vì đóng cứng màu trắng.
+            var ink = onInkOn(mc);
+            var cmid = cy + chipH / 2 + lip / 2;
+            this._label(md.name, cx + chipW / 2, cmid + 10, 20,
+                        on ? cc.color(ink[0], ink[1], ink[2]) : mcol);
+            // Dòng nhỏ dưới tên: BAO NHIÊU Ô ở màn đang chọn nếu bấm chế độ này.
+            // Chip cao 60 nên có chỗ cho nó, và đây là chỗ DUY NHẤT ở sảnh nói
+            // cho người chơi biết bốn nút này khác nhau cái gì — trước đó bốn chip
+            // chỉ khác nhau ở đồng hồ, mà đồng hồ thì không nhìn thấy từ sảnh.
+            this._label(onLevelDef(this._pick, md.id).cells + ' TILES',
+                        cx + chipW / 2, cmid - 13, 14,
+                        on ? cc.color(ink[0], ink[1], ink[2], 215) : dim);
+        }
+
+        // ── chọn màn ────────────────────────────────────────────────
+        //
+        // Bản gốc KHÔNG cho chọn màn (GameActivity.java:985 chỉ có K++). Ở đây
+        // cho, vì clone này mỗi màn một hình dáng: chơi lại đúng cái hình mình
+        // thích là lý do chính để quay lại game, mà ép tuyến tính thì hình ở màn
+        // 12 người chơi chỉ gặp đúng một lần trong đời.
+        //
+        // ═══ MẪU SỐ LÀ 60, KHÔNG PHẢI SỐ MÀN ĐÃ MỞ ═══
+        // Bản trước ghi 'LEVEL 1 / ' + unlocked, tức người chơi mới vào đọc được
+        // đúng dòng "LEVEL 1 / 1" và hiểu thành "game này có một màn". Chủ dự án
+        // đã hỏi thẳng "có bao nhiêu level?" — chính là triệu chứng của lỗi này.
+        // Chữ luôn nằm giữa colCX, ổ khoá lấn vào phần chừa 30 đơn vị nói trên.
+        // Hàng này rộng ĐÚNG colW nên hai nút -/+ thẳng mép với lưới chip trên và
+        // nút PLAY dưới.
+        var stepY = chipY0 - (chipH + chipGap) - 24 - stepH;
+        var stepX = colX, stepW = colW;
+        this._btn(stepX, stepY, stepH, stepH, 'lv:-1');
+        this._label('-', stepX + stepH / 2, stepY + stepH / 2, 32, main);
+
+        // ═══ Ô "LEVEL n / 60" MANG ĐÚNG MÀU ĐỘ KHÓ Ở TRÊN ═══
+        //
+        // Bản trước nhuộm ô này theo NẤC MẶT NẠ của chính màn (onLevelTier), tức
+        // một thang màu THỨ HAI: chip HARD đỏ mà ô ngay dưới nó ra vàng, vì màn 1
+        // của HARD chỉ 20 ô. Lý lẽ "ô này nói độ khó THẬT của màn" thì đúng trên
+        // giấy, nhưng trên máy hai khối màu dán sát nhau lệch màu chỉ đọc được
+        // thành lỗi — chủ dự án nhìn vào là báo ngay.
+        //
+        // Nên bỏ thang thứ hai: ô này gọi đúng onModeColor(mode), CÙNG hàm mà
+        // chip độ khó ở trên dùng (OnetDefs.js), nên bấm sang độ khó khác là cả
+        // cụm đổi màu theo một nhịp. Độ khó riêng của từng màn không mất thông
+        // tin: số ô vẫn nằm ở dòng "N TILES" trên từng chip.
+        //
+        // Màn CHƯA MỞ thì xám hết, kể cả khi độ khó của nó là đỏ: lúc đó thứ
+        // người chơi cần đọc là "chưa vào được", không phải "khó cỡ nào".
+        var lvC = onModeColor(mode);
+        var lvBoxW = lvW, lvBoxX = colCX - Math.floor(lvBoxW / 2);
+        var lvInk;
+        if (locked) {
+            // Vẽ thẳng bằng _dn chứ không qua _btnFilled: ô này KHÔNG phải nút,
+            // nó chỉ là cái nhãn có nền. Đăng ký vùng chạm cho nó là nuốt mất cú
+            // chạm rơi vào khoảng giữa hai nút -/+ mà chẳng làm gì.
+            var lvGrey = cc.color(206, 213, 224);
+            this._dn.drawPoly(onRoundRect(lvBoxX, stepY, lvBoxW, stepH,
+                                          this._radius(lvBoxW, stepH)),
+                              lvGrey, 1, lvGrey);
+            lvInk = cc.color(255, 255, 255, 235);
+        } else {
+            var tsh = onShade(lvC);
+            this._btnF(lvBoxX, stepY, lvBoxW, stepH, null,
+                       cc.color(lvC[0], lvC[1], lvC[2]), cc.color(tsh[0], tsh[1], tsh[2]));
+            var ti = onInkOn(lvC);
+            lvInk = cc.color(ti[0], ti[1], ti[2]);
+        }
+        // Chữ căn giữa MẶT nút chứ không giữa cả khối — mặt bị gờ đẩy lên, cùng
+        // lý do đã ghi ở chip độ khó.
+        var lvMidY = stepY + stepH / 2 + (locked ? 0 : Math.max(3, Math.round(stepH * 0.09)) / 2);
+        this._label(lvStr, colCX, lvMidY, 24, lvInk);
+        if (locked) {
+            this._icon('ic_lock', colCX - lvTxtW / 2 - 22, lvMidY, 26);
+        }
+        this._btn(stepX + stepW - stepH, stepY, stepH, stepH, 'lv:1');
+        this._label('+', stepX + stepW - stepH / 2, stepY + stepH / 2, 32, main);
+
+        // ═══ ĐÃ BỎ DÒNG "N PAIRS  M KINDS  m:ss" ═══
+        // Chủ dự án bảo bỏ. Nó nằm ngay dưới hàng chọn màn, và ba con số nhồi vào
+        // một dòng cỡ 15 thì không ai đọc — riêng số ô thì giờ đã có trên từng
+        // chip độ khó (dòng "N TILES"), tức thông tin không mất, chỉ chuyển sang
+        // chỗ nó có ích: ngay trên cái nút quyết định con số đó.
+        // Chỗ trống thu được chia cho ba khối cột trái cao lên.
+
+        // ── PLAY ────────────────────────────────────────────────────
+        //
+        // Nút chính, kiểu FButton của bản gốc (mặt #3eadeb + gờ dưới #3493c8).
+        //
+        // Mang ảnh gốc on_btn_play.png. Ảnh là vòng tròn XANH LÁ với tam giác
+        // rỗng ở giữa, mà nút thì nền xanh dương -> đặt thẳng lên là hai màu
+        // đánh nhau và cái tam giác rỗng biến mất vào nền. Nên có một ĐĨA TRẮNG
+        // vẽ dưới ảnh: vòng xanh lá nổi trên đĩa trắng, tam giác rỗng lại đọc
+        // được. Không tô lại màu ảnh được — setColor trên sprite là phép NHÂN,
+        // chỉ làm tối đi chứ không đổi xanh lá thành trắng.
+        var playW = colW, playH = 80;
+        var playY = stepY - 22 - playH;
+        var playX = colX;
+        // Màn chưa mở thì nút xám và bấm vào chỉ kêu "deny" — vẫn ĐĂNG KÝ vùng
+        // chạm chứ không bỏ hẳn: nút chết im là người chơi tưởng máy đơ.
+        var playLip = 0;
+        if (locked) {
+            this._btnFilled(playX, playY, playW, playH, 'play', cc.color(176, 186, 200));
+        } else {
+            playLip = this._btnF(playX, playY, playW, playH, 'play');
+        }
+        var playMidY = playY + playH / 2 + playLip / 2;
+        this._dn.drawDot(cc.p(playX + 60, playMidY), 23, cc.color(255, 255, 255, 235));
+        this._icon('btn_play', playX + 60, playMidY, 38);
+        this._label('PLAY', playX + 60 + (playW - 60) / 2, playMidY, 38, white);
+
+        // Dòng dưới nút: khoá thì nói RÕ phải làm gì để mở, không thì khoe sao.
+        if (locked) {
+            this._label('LOCKED  -  CLEAR LEVEL ' + unlocked + ' FIRST',
+                        colCX, playY - 24, 17, dim);
+        } else {
+            var stars = ONProfile.stars();
+            if (stars > 0) {
+                this._label(stars + ' STARS COLLECTED', colCX, playY - 24, 17, dim);
             }
         }
 
-        // ── vòng lặp nhẹ: 4 sao lấp lánh lệch pha (hai đầu logo, góc PLAY, cạnh linh vật) + 3 hạt sáng trôi chậm lên sau
-        // khung (nền cảnh bên phải). Mảnh sao của thế giới cộng sáng - không vẽ bằng DrawNode.
-        var tw0 = intro ? 1.0 : 0.2, tws = [
-            [X(at.logo[0]) - lgd.w * 0.42 * k, Y(at.logo[1]) + lgd.h * 0.22 * k, 22],
-            [X(at.logo[0]) + lgd.w * 0.43 * k, Y(at.logo[1]) - lgd.h * 0.18 * k, 17],
-            [X(at.play[0]) + pd.w * 0.40 * k, Y(at.play[1]) + pd.h * 0.30 * k, 19],
-            [X(at.mbody[0]) + md0.w * 0.36 * k, Y(at.mbody[1] + (ON_LB_LIFT[this._theme] || 0)) + md0.h * 0.30 * k, 16]];
-        for (i = 0; i < tws.length; i++) {
-            onFxTwinkle(this._icons, tws[i][0], tws[i][1], tws[i][2] * k, tw0 + i * 0.55, F.lbTwPer[i], 4);
+        // ── hàng chữ liên kết ở đáy ─────────────────────────────────
+        //
+        // Bản gốc: một LinearLayout ngang bốn TextView màu @color/main, KHÔNG có
+        // khung nút nào (style start_textViewFunction chỉ đặt màu + hiệu ứng nhấn
+        // của hệ thống). Bản trước ở đây vẽ bốn cái hộp viền có icon — đó là bốn
+        // khối nặng ở đáy, cạnh tranh thẳng với nút PLAY.
+        //
+        // Giờ chỉ còn CHỮ, nhưng vẫn giữ hai thứ bản gốc không có và mình cần:
+        //   - icon nhỏ trước chữ, vì bốn nhãn này (DAILY/TASKS/SHOP/ICONS) là
+        //     tính năng của repo chứ không phải liên kết ngoài, người chơi cần
+        //     nhận ra chúng nhanh hơn đọc chữ;
+        //   - CHẤM ĐỎ trên nhãn nào đang có thứ để nhận. Không có nó thì người
+        //     chơi phải mở từng popup để kiểm tra, và sẽ không mở cái nào.
+        //
+        // Ảnh của từng nhãn:
+        //   DAILY -> on_gift.png     (hộp quà)
+        //   TASKS -> on_ic_check.png (dấu tích)
+        //   SHOP  -> on_score.png    (huy chương vàng — TẠM. Bộ ảnh gốc không có
+        //            ảnh nào ra nghĩa "cửa hàng"; đây là chỗ chủ dự án nên xem
+        //            lại nếu thấy vàng-huy-chương đọc thành "thành tích")
+        //   ICONS -> chính CON VẬT của bộ đang dùng. Đổi bộ là nhãn đổi theo.
+        var acts = [
+            { act: 'pop:daily', name: 'DAILY', ico: 'gift',     dot: ONProfile.dailyStatus().canClaim },
+            { act: 'pop:task',  name: 'TASKS', ico: 'ic_check', dot: this._hasClaimable() },
+            { act: 'pop:shop',  name: 'SHOP',  ico: 'score',    dot: false },
+            { act: 'pop:set',   name: 'ICONS', ico: null,       dot: false }
+        ];
+        var bw = 0;
+        for (i = 0; i < acts.length; i++) {
+            var lw = this._measure(acts[i].name, 21);
+            if (lw > bw) bw = lw;
         }
-        var drs = [[560, 110, 22, 170, 12], [760, 80, -28, 190, 10], [838, 240, -16, 150, 13]];
-        for (i = 0; i < drs.length; i++) {
-            onFxDrift(this._spr, X(drs[i][0]), Y(drs[i][1]), drs[i][2] * k, drs[i][3] * k, drs[i][4] * k,
-                      (intro ? 0.9 : 0) + i * 1.9, F.lbDrift + i * 0.7, -1);
+        // Bề rộng vùng CHẠM, không phải bề rộng hộp vẽ — không còn hộp nào nữa.
+        // 42 là chỗ cho icon, 24 là đệm hai bên để ngón tay không hụt.
+        bw = Math.ceil(bw) + 42 + 24;
+        var bh = 56, bgap = 24;
+        var bTotal = bw * acts.length + bgap * (acts.length - 1);
+        var bx0 = Math.floor((W - bTotal) / 2), by0 = 14;
+        for (i = 0; i < acts.length; i++) {
+            var bx = bx0 + i * (bw + bgap);
+            // Chỉ đăng ký vùng chạm, KHÔNG vẽ khung.
+            this._hit.push({ x: bx, y: by0, w: bw, h: bh, act: acts[i].act });
+            if (acts[i].ico) {
+                this._icon(acts[i].ico, bx + 25, by0 + bh / 2, 28);
+            } else {
+                try {
+                    var av = ONAssets.makeTileAt(heroes[0], 32);
+                    av.setPosition(bx + 25, by0 + bh / 2);
+                    av.stopAllActions();
+                    this._icons.addChild(av);
+                } catch (ex2) {}
+            }
+            this._label(acts[i].name, bx + 46, by0 + bh / 2, 21, main, 0);
+            if (acts[i].dot) {
+                this._dn.drawDot(cc.p(bx + bw - 13, by0 + bh - 12), 7, cc.color(255, 94, 94));
+            }
         }
     },
 
+    /**
+     * Bốc con vật làm linh vật sảnh — một lần mỗi lượt vào sảnh, bốc lại khi
+     * người chơi đổi bộ.
+     *
+     * Nhớ luôn BỘ đã bốc theo (_heroSet) chứ không chỉ nhớ số hiệu con: hai bộ
+     * dùng chung dải số 1..36, giữ nguyên số thì đổi bộ vẫn ra ảnh khác — nhưng
+     * ra đúng "con thứ 12 của bộ kia", tức người chơi đổi bộ hai lần là quay về
+     * đúng con cũ. Bốc lại thì mỗi lần đổi bộ là một con mới, đúng thứ chủ dự án
+     * muốn thấy khi bấm nút ICONS.
+     */
+    _pickHero: function () {
+        var set = ONProfile.iconSet();
+        if (this._heroType && this._heroSet === set) return;
+        this._heroSet = set;
+        this._heroType = 1 + Math.floor(Math.random() * ONAssets.iconCount());
+    },
 
     /** Có nhiệm vụ nào xong mà chưa nhận? Chỉ để chấm đỏ trên nút TASKS. */
     _hasClaimable: function () {
@@ -608,13 +645,141 @@ var OnetLobby = cc.Layer.extend({
         var m = Math.floor(sec / 60), s = sec % 60;
         return m + ':' + (s < 10 ? '0' + s : s);
     },
-    /** Một đồng xu bay: sprite coin của thế giới (DrawNode cũ nướng màu sẵn nên không mờ được; sprite thì được). */
-    _coinDot: function (r, alpha) {
-        var sp = onSpH('pp_coin', r * 2.2);
-        if (alpha < 255) sp.setOpacity(alpha);
-        return sp;
+
+    // ── vẽ ──────────────────────────────────────────────────────────
+
+    /**
+     * ═══ BÁN KÍNH BO GÓC = 5, LẤY TỪ FButton ═══
+     *
+     * Mọi nút của start_view.xml là info.hoang8f.widget.FButton. Thư viện đó bo
+     * góc mặc định fbutton_default_corner_radius = 5dp trên nút cao 48dp, tức
+     * ~10% chiều cao — góc "mềm" chứ vẫn đọc ra là hình chữ nhật.
+     *
+     * Bản trước dùng min(14, cạnh ngắn * 0,34): trên chip cao 32 ra bán kính 10,
+     * gần thành viên con nhộng, không còn giống nút bản gốc nữa.
+     */
+    _radius: function (w, h) {
+        return Math.max(3, Math.min(6, Math.min(w, h) * 0.14));
     },
 
+    /**
+     * Tấm nền TRẮNG viền xanh — kiểu "nút phụ" của sảnh.
+     *
+     * Bản gốc chỉ có một kiểu nút (FButton đặc màu). Kiểu viền nhẹ này là của
+     * clone, dành cho những chỗ bản gốc không có: BACK, +/- chọn màn, chip độ
+     * khó chưa chọn. Chúng phải NHẸ HƠN nút PLAY về mặt thị giác, nếu cũng đặc
+     * màu thì cả sảnh có sáu nút xanh và mắt không biết bấm cái nào.
+     *
+     * drawPoly, KHÔNG drawSolidPoly: drawSolidPoly chết im trong bản release
+     * của JSB này (Two Cars đã mất xe vì nó).
+     */
+    _panel: function (x, y, w, h, fill) {
+        this._dn.drawPoly(onRoundRect(x, y, w, h, this._radius(w, h)),
+                          fill || cc.color(255, 255, 255, 240), 1.5,
+                          cc.color(ON_C_CELL_STROKE[0], ON_C_CELL_STROKE[1],
+                                   ON_C_CELL_STROKE[2], 210));
+    },
+
+    _btn: function (x, y, w, h, act) {
+        this._panel(x, y, w, h);
+        this._hit.push({ x: x, y: y, w: w, h: h, act: act });
+    },
+
+    /**
+     * ═══ NÚT KIỂU FButton — ĐÚNG NÚT CỦA BẢN GỐC ═══
+     *
+     * info.hoang8f.widget.FButton vẽ hai lớp: một MẶT phẳng màu chính, và một
+     * GỜ cùng màu nhưng tối hơn chạy dọc ĐÁY nút (thư viện gọi là "shadow",
+     * mặc định fbutton_default_shadow_height = 4dp). Không đổ bóng mờ, không
+     * chuyển sắc — đó là toàn bộ ngôn ngữ nút của bản gốc.
+     *
+     * Cách vẽ: một hình bo góc màu GỜ ở dưới, rồi mặt nút bo góc đè lên trên,
+     * cao hơn đúng lipH. Nhìn ra khối dày chứ không phải mảng màu phẳng.
+     *
+     * Vùng CHẠM tính cả gờ — ngón tay chạm vào gờ vẫn phải ăn.
+     */
+    _btnF: function (x, y, w, h, act, face, lip) {
+        var r = this._radius(w, h);
+        var lipH = Math.max(3, Math.round(h * 0.09));
+        var f = face || cc.color(ON_C_FBTN[0], ON_C_FBTN[1], ON_C_FBTN[2]);
+        var l = lip  || cc.color(ON_C_FBTN_SHADOW[0], ON_C_FBTN_SHADOW[1],
+                                 ON_C_FBTN_SHADOW[2]);
+        // Viền vẽ CÙNG MÀU với ruột (dày 1) chứ không để dày 0: mép đa giác tô
+        // đặc bị răng cưa, và drawPoly với lineWidth 0 còn cho kết quả khác nhau
+        // giữa các bản JSB.
+        this._dn.drawPoly(onRoundRect(x, y, w, h, r), l, 1, l);
+        this._dn.drawPoly(onRoundRect(x, y + lipH, w, h - lipH, r), f, 1, f);
+        if (act) this._hit.push({ x: x, y: y, w: w, h: h, act: act });
+        return lipH;
+    },
+
+    /** Nút ĐẶC một màu, không gờ — chỉ dùng cho trạng thái CHẾT (màn bị khoá). */
+    _btnFilled: function (x, y, w, h, act, col) {
+        this._dn.drawPoly(onRoundRect(x, y, w, h, this._radius(w, h)), col, 1, col);
+        this._hit.push({ x: x, y: y, w: w, h: h, act: act });
+    },
+
+    /**
+     * Một ảnh UI gốc của res/Onet đặt vào sảnh.
+     *
+     * flip lật ngang bằng cách NHÂN vào scale sẵn có — ONAssets._make đã đặt
+     * scale để co ảnh 128 px về cỡ mong muốn, gán đè setScaleX(-1) là ảnh phình
+     * về nguyên cỡ gốc.
+     *
+     * Bọc try/catch vì đây là sảnh: thiếu một file ảnh thì mất một cái icon, chứ
+     * không được phép làm chết cả sảnh và chặn đường vào game.
+     */
+    _icon: function (name, x, y, size, flip) {
+        try {
+            var sp = ONAssets.makeUI(name, size || 20);
+            if (flip) sp.setScaleX(-sp.getScaleX());
+            sp.setPosition(x, y);
+            sp.stopAllActions();
+            this._icons.addChild(sp);
+            return sp;
+        } catch (ex) { return null; }
+    },
+
+    _label: function (str, x, y, size, color, anchorX) {
+        var t = new ccui.Text(str, ON_FONT, size);
+        t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
+        t.setPosition(x, y);
+        if (color) t.setColor(color);
+        this._txt.addChild(t);
+        return t;
+    },
+
+    // ── xu bay về ví ────────────────────────────────────────────────
+    //
+    // Chép lối của Galaxy Wing (GalaxyWingLobby._flyCoins) vì lối đó đã chạy
+    // thật và đã trả giá cho ba chi tiết mà bản đầu tiên nào cũng bỏ qua:
+    //
+    //   1. NHỊP ĐỨNG LẠI trước khi bay. Xu vọt đi ngay từ khung hình đầu thì mắt
+    //      còn đang ở chỗ ngón tay vừa bấm, nhìn lên chỉ kịp thấy vệt sáng đã ở
+    //      góc màn. Bung ra, nảy một cái, đứng nửa giây — rồi mới bay.
+    //   2. ĐUÔI MỜ bằng hai bản chậm pha, không phải bằng motion blur.
+    //   3. SỐ ĐỢI XU HẠ CÁNH mới nhảy (xem _coinShown ở _buildUI).
+    //
+    // Khác một chỗ so với bản Galaxy Wing, và khác vì JSB: bên đó xu là sprite
+    // nên mờ dần được bằng cc.fadeOut. Ở đây không có ảnh đồng xu (ví của sảnh vẽ
+    // bằng drawDot), mà cc.DrawNode thì KHÔNG nghe setOpacity — buffer màu của nó
+    // đã nướng sẵn lúc vẽ. Nên độ mờ nằm trong ALPHA CỦA MÀU lúc drawDot, và lúc
+    // biến mất thì thu nhỏ về 0 chứ không mờ dần.
+    //
+    // Mỗi xu là một DrawNode vẽ ĐÚNG MỘT LẦN lúc dựng, sau đó chỉ setPosition/
+    // setScale. Tuyệt đối không clear+vẽ lại theo khung hình: đó là con đường
+    // thẳng tới SIGSEGV trong SpiderMonkey (đã dính ở Two Cars).
+
+    /** Một đồng xu: chấm vàng ON_C_COIN + một vệt sáng lệch tâm cho ra khối tròn. */
+    _coinDot: function (r, alpha) {
+        var dn = new cc.DrawNode();
+        dn.drawDot(cc.p(0, 0), r,
+                   cc.color(ON_C_COIN[0], ON_C_COIN[1], ON_C_COIN[2], alpha));
+        if (alpha > 200) {
+            dn.drawDot(cc.p(-r * 0.3, r * 0.3), r * 0.3, cc.color(255, 248, 214, 210));
+        }
+        return dn;
+    },
 
     /**
      * Bầy xu bung ra ở (fromX,fromY), đứng một nhịp rồi bay về ví góc trên phải.
@@ -728,15 +893,11 @@ var OnetLobby = cc.Layer.extend({
         if (this._coinRoll) { this.unschedule(this._coinRoll); this._coinRoll = null; }
 
         if (this._coinLbl) {
-            var sx = this._coinSX || 1;
             this._coinLbl.stopAllActions();
-            // dừng giữa lúc ví còn trượt vào / số còn đếm (hoạt cảnh vào sảnh): về đúng chỗ cuối, hiện ra
-            if (this._coinPos) this._coinLbl.setPosition(this._coinPos);
-            this._coinLbl.setVisible(true);
-            this._coinLbl.setScale(sx, 1);
+            this._coinLbl.setScale(1);
             this._coinLbl.runAction(cc.sequence(
-                cc.scaleTo(0.08, sx * 1.32, 1.32),
-                cc.scaleTo(0.12, sx, 1.0).easing(cc.easeBackOut())
+                cc.scaleTo(0.08, 1.32),
+                cc.scaleTo(0.12, 1.0).easing(cc.easeBackOut())
             ));
         }
         OnetSoundEngine.playCoin();
@@ -767,24 +928,28 @@ var OnetLobby = cc.Layer.extend({
                 for (var i = 0; i < self._hit.length; i++) {
                     var b = self._hit[i];
                     if (loc.x >= b.x && loc.x <= b.x + b.w &&
-                        loc.y >= b.y && loc.y <= b.y + b.h) {
-                        if (b.act.indexOf('lv:') === 0) self._lvHoldStart(parseInt(b.act.slice(3), 10));
-                        else self._onButton(b.act);
-                        return true;
-                    }
+                        loc.y >= b.y && loc.y <= b.y + b.h) { self._onButton(b.act); return true; }
                 }
                 return false;
-            },
-            onTouchEnded: function () { self._lvHoldEnd(); },
-            onTouchCancelled: function () { self._lvHoldEnd(); }
+            }
         });
         cc.eventManager.addListener(this._listener, this);
     },
+
     /**
      * ═══ PHÍM BACK CỨNG ═══
-     * AppActivity không nạp chồng onBackPressed: phím JS không ăn rơi xuống finish() = ĐÓNG HẲN APP. Nên: đang mở
-     * popup thì lùi một nấc, popup rời game đang mở thì đóng nó (onLeavePopup tự bật/tắt), ở sảnh trần mới hỏi rời.
-     * Gắn theo node: tự gỡ khi sảnh rời cây node.
+     *
+     * Animal Connect là game casual DUY NHẤT từng thiếu đoạn này, và cái giá của
+     * nó không phải "phím back không làm gì": AppActivity không nạp chồng
+     * onBackPressed, nên phím nào JS không ăn thì rơi xuống mặc định của
+     * Activity = finish() = ĐÓNG HẲN APP. Trên máy test thì cái hiện ra ngay sau
+     * đó là app đang nằm dưới trong ngăn xếp, nhìn y như app tự nhảy sang game
+     * khác. Chép đúng nếp của BlockBlastLobby: đang mở thẻ thì lùi một nấc, ở
+     * sảnh trần mới hỏi rời game.
+     *
+     * Gắn theo node (addListener(l, this)) chứ không phải fixed-priority: kiểu
+     * này tự gỡ khi sảnh rời cây node, khỏi để lại listener trỏ vào node đã giải
+     * phóng khi vào bàn chơi.
      */
     _initKeyBack: function () {
         var self = this;
@@ -794,55 +959,14 @@ var OnetLobby = cc.Layer.extend({
                 if (code !== cc.KEY.back && code !== cc.KEY.backspace &&
                     code !== cc.KEY.escape) return;
                 if (self._dead) return;
-                if (self._pop && !self._pop._dead && !self._onLeave) { self._pop._finish(); return; }
-                onLeavePopup(self);
+                // Popup hỏi thoát (Popups.js) dừng director khi mở. Bấm back thêm
+                // lần nữa lúc nó đang hiện thì không được chồng popup thứ hai lên.
+                if (cc.director.isPaused()) return;
+                if (self._pop && !self._pop._dead) { self._pop._finish(); return; }
+                _showExitPopup(self);
             }
         });
         cc.eventManager.addListener(this._keyListener, this);
-    },
-
-    /**
-     * Giữ -/+ (anh 01/11 tối "giữ trừ/cộng level thì số tăng tốc chạy nhanh"): chạm = một bước + vẽ lại như cũ; giữ
-     * quá 0,4 s thì lặp, nhịp nhanh dần 8 -> ~30 bước/s. Khi đang lặp CHỈ đổi chuỗi nhãn LEVEL (dựng lại cả sảnh
-     * 30 lần/s là rác native - xem chú thích _buildUI); thả tay mới vẽ lại một lần (khoá / số ô / thế giới theo màn).
-     */
-    _lvHoldStart: function (dir) {
-        var self = this;
-        this._lvHoldEnd();
-        var v = this._pick + dir;
-        if (v < 1 || v > ON_LEVEL_COUNT) { OnetSoundEngine.playDeny(); return; }
-        this._onButton('lv:' + dir);
-        var h = { dir: dir, t: 0, next: 0.4, n: 0, moved: false };
-        this._lvHold = h;
-        this._lvTick = function (dt) {
-            if (self._dead || self._lvHold !== h) return;
-            h.t += dt;
-            while (h.t >= h.next) {
-                h.t -= h.next;
-                h.n++;
-                h.next = Math.max(0.033, 0.12 * Math.pow(0.88, h.n));
-                var nv = self._pick + h.dir;
-                if (nv < 1 || nv > ON_LEVEL_COUNT) { self._lvHoldEnd(); return; }
-                self._pick = nv;
-                h.moved = true;
-                if (h.n % 3 === 1) OnetSoundEngine.playSelect();
-                var t = self._lvT;
-                if (t) {
-                    t.setString('LEVEL ' + nv + ' / ' + ON_LEVEL_COUNT);
-                    var w = t.getContentSize().width;
-                    t.setScaleX(self._lvMaxW && w > self._lvMaxW ? self._lvMaxW / w : 1);
-                }
-            }
-        };
-        this.schedule(this._lvTick);
-    },
-
-    _lvHoldEnd: function () {
-        var h = this._lvHold;
-        if (!h) return;
-        this._lvHold = null;
-        if (this._lvTick) { this.unschedule(this._lvTick); this._lvTick = null; }
-        if (h.moved && !this._dead) { this._fxLv = true; this._buildUI(); }
     },
 
     _onButton: function (act) {
@@ -850,47 +974,48 @@ var OnetLobby = cc.Layer.extend({
         var redraw = function () { self._pop = null; self._buildUI(); };
 
         if (act === 'play') {
-            // Chốt khoá ở ĐÂY chứ không chỉ ở nút xám: _pick đi được vào vùng chưa mở để xem trước.
+            // Chốt khoá ở ĐÂY chứ không chỉ ở chỗ vẽ nút xám: _pick đi được vào
+            // vùng chưa mở (để xem trước), nên nếu chỉ đổi màu nút thì người chơi
+            // vẫn vào chơi được màn 60 ngay từ đầu.
             var top = Math.min(ONProfile.level(ONProfile.mode()), ON_LEVEL_COUNT);
             if (this._pick > top) { OnetSoundEngine.playDeny(); return; }
             this._scene.startGame(ONProfile.mode(), this._pick);
             return;
         }
-        if (act === 'back') { onLeavePopup(this); return; }
-        if (act === 'cheat') {
-            OnetSoundEngine.playSelect();
-            this._pop = new OnetCheat(redraw);
-            this.addChild(this._pop, 200);
-            return;
-        }
+        if (act === 'back') { _showExitPopup(this); return; }
 
         if (act.indexOf('mode:') === 0) {
             ONProfile.setMode(parseInt(act.slice(5), 10));
-            // Giữ nguyên màn đang chọn (anh 01/11 tối "khi đổi độ khó, level bên dưới giữ nguyên"): độ khó mới chưa mở
-            // tới màn đó thì nhãn xám + khoá như khi bấm + đi quá, PLAY chặn (xem _buildUI).
+            // Bỏ màn đang chọn: mỗi độ khó có tiến độ riêng, giữ số cũ là mở
+            // được màn 40 ở độ khó dễ rồi nhảy thẳng sang HARD màn 40.
+            this._pick = 0;
             OnetSoundEngine.playSelect();
-            this._fxSel = true;            // _buildUI: nút độ khó vừa chọn phồng một nhịp
             redraw();
             return;
         }
         if (act.indexOf('lv:') === 0) {
-            var v = this._pick + parseInt(act.slice(3), 10);
+            var d = parseInt(act.slice(3), 10);
+            // Trần là 60, KHÔNG phải số màn đã mở: người chơi cuộn xem trước được
+            // cả 60 màn, chỉ không bấm PLAY vào màn chưa mở (chốt ở nhánh 'play').
+            var v = this._pick + d;
             if (v < 1 || v > ON_LEVEL_COUNT) { OnetSoundEngine.playDeny(); return; }
             this._pick = v;
             OnetSoundEngine.playSelect();
-            this._fxLv = true;             // _buildUI: nhãn LEVEL phồng một nhịp
             redraw();
             return;
         }
         if (act.indexOf('pop:') === 0) {
             var which = act.slice(4);
             OnetSoundEngine.playSelect();
-            // Nhớ popup vào this._pop để phím back cứng đóng được nó; redraw xoá lại về null khi popup tự đóng.
+            // Nhớ popup vào this._pop để phím back cứng đóng được nó (_initKeyBack);
+            // redraw đã lo xoá lại về null khi popup tự đóng.
             if (which === 'daily') this._pop = new OnetDaily(redraw);
             else if (which === 'task') this._pop = new OnetTasks(redraw);
             else if (which === 'shop') this._pop = new OnetShop(redraw);
+            else if (which === 'set')  this._pop = new OnetIconSet(redraw);
             else return;
             this.addChild(this._pop, 200);
+            return;
         }
     }
 });
@@ -926,59 +1051,6 @@ function _onWatchAd(cb) {
         function () { got = true; }, settle);
     if (!shown) settle();
 }
-
-/**
- * ═══ POPUP SẢNH THEO DEMO ANH DUYỆT 01/11 ═══
- * Demo: scratch-mh/onet-reskin-art/gen2/on_popups_concept.png (ô trên trái = Daily, dưới trái = Shop),
- * on_tasks_concept.png (ô trái = Tasks). Anh 01/11 tối: "Item phải giống nhau giữa các theme, title phải khớp slot bên
- * dưới, uốn cong,.. tất cả phải giống hệt mockup demo". Mảnh = tấm tách Codex của chính demo (tools/on_popup.py):
- *   - khung mỗi thế giới (kể cả biển tên trống + nút X, Tasks kể cả tấm lót + 3 hàng): ảnh rời on_<t>_pf_<kind>.webp;
- *   - item CHUNG 4 thế giới (thẻ ngày, CLAIM, x2, thẻ shop, huy hiệu, thanh, xu + nút nhiệm vụ): atlas on_pi.
- * Mọi toạ độ = đv quanh TÂM MÀN như demo (y lên), co theo this._s (màn hẹp / thấp thì co cả popup).
- *
- * ON_POP_ART (in bởi tools/on_popup.py): items = tâm từng mảnh item; f = [tâm x, tâm y, rộng, cao] khung; x = [tâm,
- * bán kính] nút X; p = [tâm, rộng, cao] ruột biển tên; title = lệch tâm chữ demo so với tâm ruột biển Rừng; fill = lề
- * ruột thanh [trái, phải, lệch y, cao]; bar = cỡ rãnh; btn / tcoin = [tâm, rộng, cao] nút / xu trong mảnh go (hàng 1);
- * dim = màu nhuộm ô đã nhận (thẻ ngày 1 tối / thẻ thường).
- */
-var ON_PI_K = 1536 / 889;          // px tấm Codex (on_pi, on_<t>_pf_*) / đv
-var ON_TITLE_CAP = 73;             // px cao ruột chữ hoa trong ảnh tiêu đề on_pi_t_* (on_kit.py TITLE_H 132)
-var ON_POP_ART = {
-    items: { b_chain: [-185.5, -9.3], b_fast: [-185.5, -115.2], b_level: [-185.5, 95.5], b_pairs: [-185.2, 94.6], b_play: [-185.5, -115.8], b_stars: [-185.8, -8.1], bar: [-12.2, -137.2], check: [-204.6, 74.6], claim: [-107.9, -172.5], d1: [-206.9, 77.2], d2: [-86.8, 76.9], d3: [32.1, 77.5], d4: [-207.2, -59.4], d5: [-87.1, -59.4], d6: [32.1, -59.4], d7: [179.7, 8.1], glow: [-86.8, 76.9], go: [177.4, 93.7], ok: [177.7, -10.2], s1: [-179.4, -2.6], s2: [5.5, -2.6], s3: [189.0, -2.6], sb1: [-180.0, -103.9], sb2: [4.9, -104.2], sb3: [188.7, -103.9], x2: [133.1, -172.5] },
-    fill: [2.3, 2.3, 0.0, 25.5], bar: [233.8, 30.1], btn: [177.4, 75.2, 109.4, 42.8], tcoin: [149.3, 115.1, 38.2, 38.2], dim: [188.0, 175.0, 175.0],
-    jungle: { f: { daily: [-3.8, 19.9, 633.8, 445.1], shop: [0.0, 21.4, 642.4, 442.2], tasks: [6.4, 7.5, 560.3, 450.3] }, x: { daily: [271.2, 165.8, 24.0], shop: [269.1, 165.8, 25.2], tasks: [245.1, 173.0, 20.8] }, p: { daily: [12.4, 192.4, 283.0, 52.7], shop: [9.8, 190.1, 178.3, 53.8], tasks: [0.6, 190.7, 257.0, 55.0] } },
-    farm: { f: { daily: [-0.3, 23.1, 634.9, 437.6], shop: [-0.3, 26.6, 645.3, 427.1], tasks: [6.7, 12.7, 562.0, 449.1] }, x: { daily: [268.0, 154.8, 28.6], shop: [271.4, 168.7, 27.2], tasks: [235.9, 176.2, 24.6] }, p: { daily: [15.3, 190.4, 260.9, 50.9], shop: [-2.0, 191.0, 173.1, 44.0], tasks: [8.4, 197.3, 250.6, 56.7] } },
-    ocean: { f: { daily: [-0.3, 19.9, 611.8, 446.2], shop: [-0.3, 25.4, 618.7, 410.9], tasks: [9.3, 13.9, 563.7, 448.0] }, x: { daily: [267.7, 155.4, 28.1], shop: [258.1, 169.6, 23.7], tasks: [240.5, 174.8, 23.7] }, p: { daily: [11.6, 181.4, 275.5, 55.0], shop: [1.9, 186.0, 171.7, 37.6], tasks: [3.8, 191.3, 243.7, 43.4] } },
-    candy: { f: { daily: [-0.9, 25.7, 616.4, 442.8], shop: [0.9, 23.4, 626.8, 435.8], tasks: [3.8, 12.1, 556.2, 443.3] }, x: { daily: [273.2, 149.6, 28.6], shop: [274.6, 158.0, 28.9], tasks: [244.8, 166.1, 23.7] }, p: { daily: [1.2, 180.0, 284.8, 49.8], shop: [1.4, 181.4, 197.4, 53.8], tasks: [7.5, 186.0, 241.9, 44.6] } },
-    title: { daily: [1.4, 6.1], shop: [-1.5, 5.5], tasks: [4.9, 3.3] }
-};
-// Co / dời khung popup Trại / Biển / Kẹo cho RUỘT khớp ruột khung Rừng (item chung 4 thế giới đặt theo Rừng): anh 05/11
-// "background có vẻ bé nên slot tràn ra ngoài (gui jungle thì vừa đẹp)". [sx, sy, ox, oy]: điểm đo trên khung thế giới
-// (đv quanh tâm màn, ON_POP_ART.<t>) -> (sx * x + ox, sy * y + oy). In bởi tools/on_popfit.py (Tasks: khớp 3 hàng kem;
-// Daily / Shop: khớp ruột tối), lệch tỉ lệ ngang / dọc <= 4%. Thế giới không có ở đây = giữ nguyên (Rừng).
-var ON_POP_FIT = {
-    farm: { daily: [1.0449, 1.0291, -0.7, 0.1], shop: [1.0139, 1.0077, -2.6, 12.2], tasks: [1.0368, 0.9969, 1.5, 0.9] },
-    ocean: { daily: [1.0563, 1.0561, 0.8, 11.2], shop: [1.0356, 1.0437, 0.0, -0.9], tasks: [1.0038, 1.0155, 0.3, -1.7] },
-    candy: { daily: [1.0569, 1.0992, 3.3, 9.5], shop: [1.0197, 1.0605, -3.8, 15.6], tasks: [1.0382, 1.0539, 3.6, 1.8] }
-};
-// chữ tối trên tấm sáng (số xu, OWNED, tên nhiệm vụ) - item chung theo Rừng
-var ON_POP_INK = [62, 36, 16];
-var ON_POP_BTN_OUT = { g: [24, 92, 14], o: [140, 56, 6] };   // viền chữ trắng trên nút xanh / cam
-/**
- * Chữ đo trên demo (scratchpad meas_txt.py: bbox nét chữ, đv; cap = cao chữ hoa). title = [cap, bề ngang tối đa,
- * bán kính cung]: demo uốn chữ tiêu đề theo cung tròn (hai đầu thấp hơn giữa: Daily ~11 đv ở chữ D cách giữa 129 đv).
- * Daily: tag / amt = [lệch x, lệch y so với tâm thẻ, cap]; claim / x2 = [tâm x, tâm y, cap] tuyệt đối.
- * Shop: [lệch x, lệch y so với tâm thẻ, cap]. Tasks: rows = tâm hàng; name = [mép trái, lệch y, cap], name2 = lệch y
- * hai dòng, nameR = mép phải; bar = lệch y thanh 1 dòng / 2 dòng; cnt = [tâm x, cap]; rew = [mép trái, lệch y, cap];
- * btnT = cap chữ nút.
- */
-var ON_POP_LAY = {
-    daily: { title: [37, 290, 750], tag: [0, 45.2, 15.5], amt: [-0.3, -44.2, 18.5], tag7: [2.5, 107.3, 17.5],
-             amt7: [0.1, -108.8, 19.5], claim: [-108.2, -169.5, 30], x2: [164.5, -170.1, 30] },
-    shop: { title: [38, 130, 430], name: [-1, -12.5, 19.6], own: [0.5, -48.4, 11.8], price: [26.4, -100.8, 22.5] },
-    tasks: { title: [26.5, 239, 850], rows: [93.6, -10.7, -115.0], name: [-128.6, 17.6, 14.5], name2: [25.3, 3.9],
-             nameR: 128, bar: [-17.1, -22.2], cnt: [-14.7, 13], rew: [178.2, 19.6, 19.5], btnT: 18 }
-};
 
 /**
  * OnetPopup — khung chung của bốn popup ở sảnh.
@@ -1023,10 +1095,9 @@ var OnetPopup = cc.Layer.extend({
         //
         // Vẽ đúng MỘT LẦN ở ctor, không đụng tới trong _rebuild: nó không bao giờ
         // đổi, mà DrawNode thì càng ít clear càng ít cửa cho cú sập GL.
-        var sc = onC(onPal().scrim);
-        this._scrim = new cc.LayerColor(sc, W, H);
+        this._scrim = new cc.DrawNode();
+        this._scrim.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(24, 32, 52, 165));
         this.addChild(this._scrim, -1);
-        onFadeIn(this._scrim, sc.a, ON_FX.scrim);   // hiện dần, không phóng theo ruột (anh 02/11)
 
         // ═══ NODE RUỘT, PHÓNG QUANH TÂM TẤM POPUP ═══
         //
@@ -1045,19 +1116,10 @@ var OnetPopup = cc.Layer.extend({
         this._content.setPosition(this._px + w / 2, this._py + h / 2);
         this.addChild(this._content, 0);
 
-        // Tầng: mảnh khung / nút (sprite) < DrawNode (thanh tiến độ) < chữ < icon.
-        this._spr = new cc.Node();   this._content.addChild(this._spr, 0);
         this._dn = new cc.DrawNode();
-        this._content.addChild(this._dn, 1);
-        this._txt = new cc.Node();   this._content.addChild(this._txt, 2);
-        this._icons = new cc.Node(); this._content.addChild(this._icons, 3);
-        // Tầng CỤM (05/11): mỗi ô ngày / hàng nhiệm vụ / thẻ shop là một node riêng chứa đủ mảnh + chữ + icon của nó
-        // (z trong cụm giữ thứ tự sprite < chữ < icon) -> cả ô nảy lên quanh tâm của nó, lần lượt. Nằm trên khung (_spr),
-        // dưới tiêu đề (_txt) và đĩa nút X phủ lại (_icons). Xem _grp / _put.
-        this._items = new cc.Node(); this._content.addChild(this._items, 1);
-        this._grps = [];
-        this._g = null;
-        this._fresh = true;            // lần dựng ĐẦU: nội dung hiện so le + số đếm lên (dựng lại sau nhận / mua thì không)
+        this._content.addChild(this._dn, 0);
+        this._txt = new cc.Node();   this._content.addChild(this._txt, 1);
+        this._icons = new cc.Node(); this._content.addChild(this._icons, 2);
 
         this._initTouch();
         this._popIn();
@@ -1065,10 +1127,9 @@ var OnetPopup = cc.Layer.extend({
     },
 
     /**
-     * Hiệu ứng bật ra: cả KHỐI (khung + tiêu đề + nội dung + nút) 0,55 -> 1,04 -> 1 (~0,23 s, ON_FX.box*); nội dung chính
-     * hiện so le SAU đó (_ppIntro).
+     * Hiệu ứng bật ra: nhỏ -> vọt quá cỡ một chút -> hụt lại -> về đúng cỡ.
      *
-     * Khối chỉ có SCALE, không có fade. ccui.Text trên JSB này không mờ được (đã ghi ở
+     * Chỉ có SCALE, không có fade. ccui.Text trên JSB này không mờ được (đã ghi ở
      * OnetGameLayer._buildToast), mà popup thì gần như toàn chữ — làm nửa vời
      * kiểu "khung mờ dần còn chữ hiện ngay" nhìn còn tệ hơn không có gì.
      *
@@ -1077,74 +1138,13 @@ var OnetPopup = cc.Layer.extend({
      * trong ctor là xong, không phải nhớ gọi thêm gì sau addChild.
      */
     _popIn: function () {
-        onFxBox(this._content);
-    },
-
-    /**
-     * Mở một CỤM tâm (sx, sy) toạ độ màn: mọi mảnh / chữ / icon vẽ sau đó (tới _grpEnd) vào cụm theo toạ độ tương đối
-     * (_put) -> cụm nảy lên / phồng quanh tâm của nó mà toạ độ cuối không đổi. _grp(x, y) = cùng thứ, đv quanh tâm màn.
-     */
-    _grpXY: function (sx, sy) {
-        var g = new cc.Node();
-        g.setPosition(sx, sy);
-        g._gx = sx; g._gy = sy;
-        this._items.addChild(g);
-        this._grps.push(g);
-        this._g = g;
-        return g;
-    },
-    _grp: function (x, y) { return this._grpXY(this._X(x), this._Y(y)); },
-    _grpEnd: function () { this._g = null; },
-    /** Gắn node (đã đặt toạ độ màn) vào cụm đang mở (đổi sang toạ độ tương đối, z theo tầng) hoặc vào tầng `layer`. */
-    _put: function (node, layer) {
-        var g = this._g;
-        if (!g) { layer.addChild(node); return node; }
-        var p = node.getPosition();
-        node.setPosition(p.x - g._gx, p.y - g._gy);
-        g.addChild(node, layer === this._txt ? 2 : (layer === this._icons ? 3 : 0));
-        return node;
-    },
-    /** Thời điểm cụm thứ i (mặc định: cụm vừa mở) bắt đầu nảy lên (_ppIntro). */
-    _gAt: function (i) {
-        if (i === undefined) i = this._grps.length - 1;
-        return ON_FX.itemAt + Math.max(0, i) * ON_FX.itemGap;
-    },
-    /** Lần dựng đầu: các cụm nảy lên lần lượt (0 -> 1,08 -> 1 + trồi lên), sau khi khối popup đã bung. */
-    _ppIntro: function () {
-        var rise = ON_FX.itemRise * (this._s || 1);
-        for (var i = 0; i < this._grps.length; i++) onFxPop(this._grps[i], this._gAt(i), { rise: rise });
-    },
-    /** Lúc cụm vừa mở đứng yên xong (lần dựng đầu), dùng cho vòng lặp / số đếm bắt đầu sau khi ô đã hiện. */
-    _gEnd: function () { return this._fresh ? this._gAt() + ON_FX.itemIn : 0; },
-    /** Sao lấp lánh trong cụm đang mở (toạ độ đv quanh tâm màn), cỡ h đv; lệch pha d, chu kỳ per giây. */
-    _ppTwinkle: function (x, y, h, d, per) {
-        var g = this._g, sx = this._X(x), sy = this._Y(y);
-        if (g) onFxTwinkle(g, sx - g._gx, sy - g._gy, h * this._s, d, per, 4);
-        else onFxTwinkle(this._icons, sx, sy, h * this._s, d, per, 4);
-    },
-    /**
-     * "Vệt sáng quét" quanh ô của cụm đang mở (ô hôm nay - anh 05/11): một sao cộng sáng chạy vòng theo viền ô w x h đv
-     * (tâm cụm), mỗi vòng ~1,6 s rồi nghỉ. Atlas không có mảnh vệt sáng nên dùng sao chạy viền thay vì dải sáng cắt theo ô.
-     */
-    _ppSweep: function (w, h, d) {
-        var g = this._g, f = onFxStarFrame();
-        if (!g || !f) return;
-        var s = this._s, hw = w * s / 2, hh = h * s / 2, T = 1.6, per = (w + h) * 2;
-        var sp = new cc.Sprite(f), k = 15 * s / Math.max(1, f.getOriginalSize().height);
-        onFxAdd(sp);
-        sp.setScale(0);
-        sp.setPosition(-hw, hh);
-        g.addChild(sp, 5);
-        var leg = function (x, y, len) { return cc.moveTo(T * len / per, cc.p(x, y)); };
-        sp.runAction(cc.sequence(cc.delayTime(d), cc.callFunc(function () {
-            sp.runAction(cc.repeatForever(cc.sequence(
-                cc.callFunc(function () { sp.setPosition(-hw, hh); }),
-                cc.scaleTo(0.12, k),
-                leg(hw, hh, w), leg(hw, -hh, h), leg(-hw, -hh, w), leg(-hw, hh, h),
-                cc.scaleTo(0.12, 0),
-                cc.delayTime(0.9))));
-            sp.runAction(cc.repeatForever(cc.rotateBy(1, 200)));
-        })));
+        var c = this._content;
+        c.setScale(0.62);
+        c.runAction(cc.sequence(
+            cc.scaleTo(0.11, 1.05).easing(cc.easeOut(2)),
+            cc.scaleTo(0.07, 0.98),
+            cc.scaleTo(0.05, 1.0)
+        ));
     },
 
     // Ba hàm đo/vẽ dưới đây trùng tên với bên OnetLobby và cố ý trùng: hai lớp
@@ -1160,190 +1160,39 @@ var OnetPopup = cc.Layer.extend({
         return s;
     },
 
-    /** Chữ của popup: màu chữ thế giới + viền đậm (đọc được trên cả bốn nền popup: nâu, kem, xanh đậm, hồng). */
     _label: function (str, x, y, size, color, anchorX) {
-        var t = onTxt(str, size, null, 2);
+        var t = new ccui.Text(str, ON_FONT, size);
         t.setAnchorPoint(cc.p(anchorX === undefined ? 0.5 : anchorX, 0.5));
         t.setPosition(x, y);
         if (color) t.setColor(color);
-        this._put(t, this._txt);
+        this._txt.addChild(t);
         return t;
     },
 
-    /** Mảnh UI của thế giới trong popup (đồng xu, nút vật phẩm...), cao `size`. */
+    /** Hộp bo góc — cùng hình dáng với nút ở sảnh và ở màn chơi. */
+    _box: function (x, y, w, h, fill) {
+        // drawPoly, không drawSolidPoly — xem chú thích cùng chỗ ở OnetLobby.
+        this._dn.drawPoly(onRoundRect(x, y, w, h, Math.min(14, Math.min(w, h) * 0.34)),
+                          fill || cc.color(ON_C_CELL_BG[0], ON_C_CELL_BG[1], ON_C_CELL_BG[2]),
+                          1.5,
+                          cc.color(ON_C_CELL_STROKE[0], ON_C_CELL_STROKE[1],
+                                   ON_C_CELL_STROKE[2], 200));
+    },
+
+    /** Ảnh UI gốc trong popup. Thiếu ảnh thì bỏ qua, không giết popup. */
     _icon: function (name, x, y, size) {
-        var sp = onSpH(name, size || 20);
-        sp.setPosition(x, y);
-        this._put(sp, this._icons);
-        return sp;
+        try {
+            var sp = ONAssets.makeUI(name, size || 20);
+            sp.setPosition(x, y);
+            sp.stopAllActions();
+            this._icons.addChild(sp);
+            return sp;
+        } catch (ex) { return null; }
     },
 
-    /** Nút kéo Scale9: kind 'g' xanh (mặc định) | 'o' cam | 'b' lam | 'off' xám (thiếu tiền — vẫn bấm được, kêu deny). */
-    _btn: function (x, y, w, h, act, kind) {
-        var b = onNine('btn_' + (kind === 'off' ? 'b' : (kind || 'g')), w, h);
-        b.setPosition(x + w / 2, y + h / 2);
-        if (kind === 'off') b.setColor(cc.color(150, 150, 150));
-        this._put(b, this._spr);
+    _btn: function (x, y, w, h, act, fill) {
+        this._box(x, y, w, h, fill);
         this._hit.push({ x: x, y: y, w: w, h: h, act: act });
-        return b;
-    },
-
-    // ── popup theo demo 01/11 (ON_POP_ART / ON_POP_LAY): toạ độ đv quanh tâm màn như demo, co theo this._s ──────────
-    /** Co + đặt popup `kind` theo khung của thế giới (gọi trong ctor lớp con, trước _rebuild). */
-    _ppSetup: function (kind) {
-        var W = this._W, H = this._H, A = ON_POP_ART[onSkinTheme()] || ON_POP_ART.jungle;
-        var ft = ON_POP_FIT[onSkinTheme()];
-        this._ppFitM = (ft && ft[kind]) || [1, 1, 0, 0];
-        var f = this._ppMap(A.f[kind]), x = this._ppMap(A.x[kind]);
-        // hộp khung + nút X (đv quanh tâm màn): ngang giữ tâm màn như demo, dọc được dịch cho lọt
-        var l = Math.min(f[0] - f[2] / 2, x[0] - x[2]), r = Math.max(f[0] + f[2] / 2, x[0] + x[2]);
-        var t = Math.max(f[1] + f[3] / 2, x[1] + x[2]), b = f[1] - f[3] / 2;
-        var s = Math.min(1, (W / 2 - 6) / Math.max(-l, r), (H - 8) / (t - b));
-        this._kind = kind;
-        this._L = ON_POP_LAY[kind];
-        this._s = s;
-        this._cx = W / 2;
-        this._cy = H / 2;
-        if (this._cy + t * s > H - 4) this._cy = H - 4 - t * s;
-        else if (this._cy + b * s < 4) this._cy = 4 - b * s;
-        this._pw = f[2] * s; this._ph = f[3] * s;
-        this._px = this._X(f[0]) - this._pw / 2; this._py = this._Y(f[1]) - this._ph / 2;
-        this._content.setAnchorPoint(cc.p(this._X(f[0]) / W, this._Y(f[1]) / H));
-        this._content.setPosition(this._X(f[0]), this._Y(f[1]));
-    },
-    _X: function (x) { return this._cx + x * this._s; },
-    _Y: function (y) { return this._cy + y * this._s; },
-    /**
-     * Hộp đo trên khung thế giới -> chỗ khung co theo ON_POP_FIT (this._ppFitM, _ppSetup): [x, y, w, h] (khung / ruột biển
-     * tên) hoặc [x, y, r] (nút X: bán kính theo trung bình hai trục).
-     */
-    _ppMap: function (b) {
-        var m = this._ppFitM || [1, 1, 0, 0];
-        if (b.length === 3) return [m[0] * b[0] + m[2], m[1] * b[1] + m[3], b[2] * (m[0] + m[1]) / 2];
-        return [m[0] * b[0] + m[2], m[1] * b[1] + m[3], b[2] * m[0], b[3] * m[1]];
-    },
-
-    /** Mảnh item chung on_pi_<name>, tâm (x, y) đv, đúng cỡ tấm (px / ON_PI_K). sp._w / sp._h = cỡ đv. */
-    _pi: function (name, x, y, parent) {
-        var f = cc.spriteFrameCache.getSpriteFrame('on_pi_' + name);
-        if (!f) cc.log('Onet: thieu frame on_pi_' + name);
-        var sp = f ? new cc.Sprite(f) : new cc.Sprite();
-        var cs = f ? f.getOriginalSize() : cc.size(0, 0);
-        sp.setScale(this._s / ON_PI_K);
-        sp.setPosition(this._X(x), this._Y(y));
-        sp._w = cs.width / ON_PI_K; sp._h = cs.height / ON_PI_K;
-        this._put(sp, parent || this._spr);
-        return sp;
-    },
-
-    /** Mảnh on_pi_<name> kéo Scale9 cỡ w x h đv (góc giữ `cap` px, mặc định 42% cạnh ngắn), tâm (x, y). */
-    _piNine: function (name, x, y, w, h, cap) {
-        var f = cc.spriteFrameCache.getSpriteFrame('on_pi_' + name);
-        if (!f) { cc.log('Onet: thieu frame on_pi_' + name); return new cc.Node(); }
-        var r = f.getOriginalSize(), c0 = Math.round(Math.min(r.width, r.height) * 0.42);
-        var cx = Math.min(cap ? cap[0] : c0, Math.floor(r.width / 2) - 1);
-        var cy = Math.min(cap ? cap[1] : c0, Math.floor(r.height / 2) - 1);
-        var n = new ccui.Scale9Sprite(f);
-        n.setCapInsets(cc.rect(cx, cy, Math.max(1, r.width - 2 * cx), Math.max(1, r.height - 2 * cy)));
-        n.setContentSize(cc.size(Math.max(2 * cx + 2, w * ON_PI_K), Math.max(2 * cy + 2, h * ON_PI_K)));
-        n.setScale(this._s / ON_PI_K);
-        n.setPosition(this._X(x), this._Y(y));
-        this._put(n, this._spr);
-        return n;
-    },
-
-    /**
-     * Chữ Lilita cao chữ hoa `cap` đv, tâm (x, y); out = màu viền (null = không viền); ax = neo ngang; ow = bề dày viền
-     * theo cao chữ (mặc định 0,19).
-     */
-    _ppTxt: function (str, x, y, cap, fill, out, ax, maxW, ow) {
-        var s = this._s;
-        var t = onTxt(str, Math.max(9, Math.round(cap / ON_CAP_K * s)), fill,
-                      out ? Math.max(1, Math.round(cap * (ow || 0.19) * s)) : 0, out || undefined);
-        t.setAnchorPoint(cc.p(ax === undefined ? 0.5 : ax, 0.5));
-        t.setPosition(this._X(x), this._Y(y));
-        var w = t.getContentSize().width;
-        if (maxW && w > maxW * s) t.setScaleX(maxW * s / w);
-        this._put(t, this._txt);
-        return t;
-    },
-
-    /**
-     * Tiêu đề UỐN CUNG như demo: từng chữ một đặt trên cung tròn bán kính R đv (tâm cung dưới chữ), xoay theo tiếp
-     * tuyến; tâm chữ giữa ở (x, y). Khoảng cách chữ lấy từ bề ngang chuỗi con (giữ kerning của font). Bề ngang chuỗi
-     * về đúng `maxW` như demo: dài hơn thì NÉN NGANG từng chữ (giữ cao chữ - chữ demo đặc, hẹp), ngắn hơn thì giãn
-     * khoảng cách tối đa 8%.
-     */
-    _ppArc: function (str, x, y, cap, maxW, R, fill, out) {
-        var s = this._s, fz = Math.max(9, Math.round(cap / ON_CAP_K * s));
-        var ow = Math.max(1, Math.round(cap * 0.14 * s)), i;
-        // tâm chữ i = bề ngang chuỗi con tới hết chữ i - nửa chữ i (JSB bỏ dấu cách cuối chuỗi khi đo: xem _eArc bảng
-        // kết màn, OnetGameLayer.js)
-        var mid = [];
-        for (i = 0; i < str.length; i++) {
-            mid.push(str.charAt(i) === ' ' ? 0 : this._measure(str.slice(0, i + 1), fz) - this._measure(str.charAt(i), fz) / 2);
-        }
-        var tot = this._measure(str, fz), k = maxW * s / Math.max(1, tot), Rp = R * s;
-        var gk = Math.min(1, k), sk = Math.min(1.08, k);     // nén chữ / dãn khoảng cách
-        for (i = 0; i < str.length; i++) {
-            var ch = str.charAt(i);
-            if (ch === ' ') continue;
-            var a = (mid[i] - tot / 2) * sk / Rp;         // góc (rad) theo độ dài cung
-            var t = onTxt(ch, fz, fill, ow, out);
-            t.setScaleX(gk);
-            t.setRotation(a * 180 / Math.PI);
-            t.setPosition(this._X(x) + Rp * Math.sin(a), this._Y(y) - Rp * (1 - Math.cos(a)));
-            this._txt.addChild(t);
-        }
-    },
-
-    _ppHit: function (x, y, w, h, act) {
-        var s = this._s;
-        var b = { x: this._X(x) - w * s / 2, y: this._Y(y) - h * s / 2, w: w * s, h: h * s, act: act };
-        this._hit.push(b);
-        return b;
-    },
-
-    /** Khung (ảnh rời của thế giới: biển tên + nút X vẽ sẵn) + ruột (_body) + tiêu đề uốn cung trên biển tên. */
-    _ppFrame: function () {
-        var t = onSkinTheme(), A = ON_POP_ART[t] || ON_POP_ART.jungle, k = this._kind, L = this._L, pal = onPal();
-        // khung (+ biển tên, nút X vẽ sẵn) co / dời theo ON_POP_FIT cho ruột khớp Rừng - item trong ruột giữ toạ độ Rừng
-        var f = this._ppMap(A.f[k]), fm = this._ppFitM || [1, 1, 0, 0];
-        var fr = new cc.Sprite('res/Onet/on_' + t + '_pf_' + k + '.webp');
-        fr.setScale(this._s / ON_PI_K * fm[0], this._s / ON_PI_K * fm[1]);
-        fr.setPosition(this._X(f[0]), this._Y(f[1]));
-        this._spr.addChild(fr);
-        this._body();
-        this._g = null;              // tiêu đề / nút X dưới đây vào tầng chung, không vào cụm cuối của ruột
-        // chữ: tâm = tâm ruột biển của thế giới + độ lệch chữ demo (Rừng); cao / bề ngang không tràn ruột biển
-        var p = this._ppMap(A.p[k]), o = ON_POP_ART.title[k], cap = Math.min(L.title[0], p[3] * 0.8), mw = Math.min(L.title[1], p[2]);
-        // ảnh chữ riêng thế giới (on_pi_t_<k>_<t>, Biển viền xanh navy) hoặc bộ chung
-        var tf = ON_KIT[t] ? (cc.spriteFrameCache.getSpriteFrame('on_pi_t_' + k + '_' + t) ||
-                              cc.spriteFrameCache.getSpriteFrame('on_pi_t_' + k)) : null;
-        var ta = ON_KIT_ART[t] && ON_KIT_ART[t].title && ON_KIT_ART[t].title[k];
-        if (tf) {
-            // ảnh chữ Codex (anh 01/11: "dùng codex gen luôn ảnh text thay vì dùng text"): rộng tối đa bề ngang chữ demo
-            // (+ viền) và 90% ruột biển, chữ hoa không cao quá chữ demo; tâm RUỘT chữ (bỏ khối 3D dưới chân) đặt đúng
-            // tâm ruột biển (anh 02/11: "title cho vào giữa slot nền")
-            var ts = tf.getOriginalSize(), tsp = new cc.Sprite(tf);
-            tsp.setScale(this._s * Math.min(Math.min(L.title[1] * 1.03, p[2] * 0.9) / ts.width, cap / ON_TITLE_CAP));
-            if (ta) tsp.setAnchorPoint(cc.p(ta[0], ta[1]));
-            tsp.setPosition(this._X(p[0]), this._Y(p[1]));
-            this._txt.addChild(tsp);
-        } else {
-            this._ppArc(this._title, p[0] + o[0], p[1] + o[1], cap, mw, L.title[2], pal.title, pal.out);
-        }
-        var x = this._ppMap(A.x[k]);
-        this._ppHit(x[0], x[1], 2 * x[2] + 16, 2 * x[2] + 16, 'close');
-        // nút X vẽ sẵn trong khung, thẻ / mảnh ruột vẽ SAU khung đè lên góc nút (Shop: thẻ 3) -> phủ lại đĩa nút cắt từ
-        // chính khung (on_popup.py x_piece) lên lớp trên cùng (anh 02/11: "btn close bị slot đè vào")
-        var xf = cc.spriteFrameCache.getSpriteFrame('on_' + t + '_pp_x_' + k);
-        if (xf) {
-            var xs = new cc.Sprite(xf);
-            xs.setScale(this._s / ON_PI_K * fm[0], this._s / ON_PI_K * fm[1]);
-            xs.setPosition(this._X(x[0]), this._Y(x[1]));
-            this._icons.addChild(xs);
-        }
     },
 
     _initTouch: function () {
@@ -1352,7 +1201,6 @@ var OnetPopup = cc.Layer.extend({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
             onTouchBegan: function (touch) {
-                if (self._closing) return true;     // đang rút (0,12 s): nuốt chạm, không bấm lại được
                 var loc = touch.getLocation();
                 for (var i = 0; i < self._hit.length; i++) {
                     var b = self._hit[i];
@@ -1396,35 +1244,26 @@ var OnetPopup = cc.Layer.extend({
         if (this._dead) return;
 
         this._dn.clear();
-        this._spr.removeAllChildren();
         this._txt.removeAllChildren();
         this._icons.removeAllChildren();
-        this._items.removeAllChildren();
-        this._grps = [];
-        this._g = null;
         this._hit = [];
 
-        if (this._L) this._ppFrame();     // popup theo mẫu 01/11 (Daily / Shop / Tasks)
-        else this._plainFrame();
-        this._g = null;
-        // lần dựng đầu: các cụm nội dung nảy lên lần lượt sau khi khối bung (dựng lại sau nhận / mua: đứng sẵn)
-        if (this._fresh) { this._fresh = false; this._ppIntro(); }
-    },
+        var x = this._px, y = this._py, w = this._pw, h = this._ph;
+        // Lớp mờ KHÔNG vẽ ở đây nữa — nó nằm ở _scrim, ngoài node ruột, vẽ một
+        // lần trong ctor. Xem chú thích ở đó.
+        // Tấm popup bo góc, cùng hàm với nút — xem _box.
+        this._dn.drawPoly(onRoundRect(x, y, w, h, 18, 5),
+                          cc.color(255, 255, 255, 250), 2,
+                          cc.color(ON_C_CELL_STROKE[0], ON_C_CELL_STROKE[1], ON_C_CELL_STROKE[2]));
 
-    /** Khung chung (popup không theo mẫu 01/11 - CHEAT): tấm popup của thế giới, tiêu đề, nút X, rồi ruột. */
-    _plainFrame: function () {
-        var x = this._px, y = this._py, w = this._pw, h = this._ph, pal = onPal();
-        // Khung popup của thế giới; tiêu đề ngồi trên biển tên giữa mép trên (ảnh vẽ sẵn trong khung).
-        var panel = onNine('popup', w, h);
-        panel.setPosition(x + w / 2, y + h / 2);
-        this._spr.addChild(panel);
-        var t = onTxt(this._title, onFitSize(this._title, w * 0.46, 26, 16), pal.title, 3);
-        t.setPosition(x + w / 2, y + h - h * 0.085);
-        this._txt.addChild(t);
-        // Nút đóng tròn ở góc trên phải, thò ra ngoài khung một nửa như mọi popup kiểu này.
-        var cs = 40;
-        this._icon('close', x + w - 14, y + h - 14, cs);
-        this._hit.push({ x: x + w - 14 - cs / 2 - 6, y: y + h - 14 - cs / 2 - 6, w: cs + 12, h: cs + 12, act: 'close' });
+        this._label(this._title, x + w / 2, y + h - 28, 24,
+                    cc.color(ON_C_TEXT[0], ON_C_TEXT[1], ON_C_TEXT[2]));
+        // Nút đóng dùng ảnh gốc on_ic_close.png (dấu X đen) thay cho chữ 'X' —
+        // chữ X của font và dấu X biểu tượng là hai thứ khác nhau, cái sau đọc ra
+        // "đóng" ngay cả khi liếc qua.
+        var cs = 34;
+        this._btn(x + w - cs - 8, y + h - cs - 8, cs, cs, 'close');
+        this._icon('ic_close', x + w - cs / 2 - 8, y + h - cs / 2 - 8, 16);
 
         this._body();
     },
@@ -1434,22 +1273,10 @@ var OnetPopup = cc.Layer.extend({
     _onAct: function () {},
 
     /**
-     * Đóng: RÚT nhanh (ON_FX.closeT 0,12 s - khối về 0,85 + mờ, lớp mờ tắt) rồi mới gỡ (_finishNow). Đang rút thì
-     * _closing nuốt mọi chạm; gọi lần hai (back cứng, xu hạ cánh) không làm gì.
-     */
-    _finish: function () {
-        if (this._closing || this._dead) return;
-        this._closing = true;
-        var self = this;
-        onFxClose(this._content, this._scrim, function () { self._finishNow(); });
-    },
-
-    /**
      * Gỡ listener TRƯỚC khi rời cây node. Ngược lại thì trên JSB còn một listener
      * trỏ vào node đã giải phóng, và cú chạm tiếp theo là "Invalid Native Object".
      */
-    _finishNow: function () {
-        if (this._dead) return;
+    _finish: function () {
         if (this._listener) { cc.eventManager.removeListener(this._listener); this._listener = null; }
         // Cắm bia mộ TRƯỚC removeFromParent, không phải sau: giữa hai lệnh đó
         // removeFromParent có thể thả nốt tham chiếu cuối và gọi cleanup, mà
@@ -1471,91 +1298,58 @@ var OnetPopup = cc.Layer.extend({
  */
 var OnetDaily = OnetPopup.extend({
     ctor: function (onClose) {
-        this._super('DAILY BONUS', 613, 388, onClose);
-        this._ppSetup('daily');
+        // Cao 300 chứ không 250: cả bốn popup của sảnh đã lên một cỡ theo yêu cầu
+        // "text to ra" (xem chú thích cỡ chữ trong OnetLobby._buildUI). Màn chỉ
+        // cao 500 nên 300 là mức còn chừa được lề 100 mỗi bên.
+        this._super('DAILY BONUS', 560, 300, onClose);
         this._rebuild();
         return true;
     },
 
-    /**
-     * Demo (anh 01/11): ngày 1-6 hai hàng ba thẻ bên trái, thẻ ngày 7 (rương) cao bằng hai hàng bên phải, dưới là CLAIM
-     * + x2 (xem quảng cáo). Thẻ = mảnh demo: ngày 1 đã nhận = d1 (tối + tích), ngày 2 hôm nay = d2 (viền xanh sáng),
-     * còn lại thẻ thường của ô (ngày 1 / 2 thường dùng thẻ ngày 3 - cùng đống xu nhỏ). Ngày khác đã nhận = thẻ thường
-     * nhuộm màu thẻ 1 + dấu tích; hôm nay = thẻ thường + viền sáng (thẻ 7: viền kéo Scale9 + nhịp phóng).
-     */
     _body: function () {
-        var L = this._L, P = ON_POP_ART.items, JP = ON_SKIN_PAL.jungle, dim = onC(ON_POP_ART.dim);
+        var x = this._px, y = this._py, w = this._pw, h = this._ph;
+        var txt = cc.color(ON_C_TEXT[0], ON_C_TEXT[1], ON_C_TEXT[2]);
+        var dim = cc.color(ON_C_TEXT_DIM[0], ON_C_TEXT_DIM[1], ON_C_TEXT_DIM[2]);
+        var coinC = cc.color(ON_C_COIN[0], ON_C_COIN[1], ON_C_COIN[2]);
+        var acc = cc.color(ON_C_ACCENT[0], ON_C_ACCENT[1], ON_C_ACCENT[2]);
+
         var st = ONProfile.dailyStatus();
         var rewards = ONProfile.dailyRewards();
-        var n = Math.min(7, rewards.length);
-        var col = [P.d1[0], P.d2[0], P.d3[0]], row = [P.d1[1], P.d4[1]];
+        var n = rewards.length;
+
+        var pad = 16, gap = 6;
+        var cw = Math.floor((w - pad * 2 - gap * (n - 1)) / n);
+        var ch = 98, cy = y + h - 164;
         for (var i = 0; i < n; i++) {
+            var cx = x + pad + i * (cw + gap);
             var day = i + 1;
             var taken = st.canClaim ? (day < st.day) : (day <= st.day);
-            var today = !taken && day === st.day;
-            var big = (i === 6);
-            var x = big ? P.d7[0] : col[i % 3], y = big ? P.d7[1] : row[Math.floor(i / 3)];
-            // mỗi thẻ ngày là một CỤM (thẻ + viền sáng + dấu tích + chữ) nảy lên lần lượt ngày 1 -> 7 (05/11)
-            this._grp(x, y);
-            var sp = this._pi(big ? 'd7' : 'd' + day, x, y);
-            if (taken) {
-                sp.setColor(dim);
-                var ck = big ? this._pi('check', x, y - 8, this._icons)
-                             : this._pi('check', x + P.check[0] - P.d1[0], y + P.check[1] - P.d1[1], this._icons);
-                if (big) ck.setScale(ck.getScale() * 1.6);
-            }
-            if (today) {
-                // viền sáng của thẻ 2 phủ lên thẻ thường; thẻ 7 to hơn -> kéo Scale9 cho ôm thẻ (+ phần viền thò ra)
-                var g = cc.spriteFrameCache.getSpriteFrame('on_pi_glow'), d3 = cc.spriteFrameCache.getSpriteFrame('on_pi_d3');
-                if (big && g && d3) {
-                    var gr = g.getOriginalSize(), dr = d3.getOriginalSize();
-                    var cap = Math.round(Math.min(gr.width, gr.height) * 0.3);
-                    this._piNine('glow', x, y, sp._w + (gr.width - dr.width) / ON_PI_K, sp._h + (gr.height - dr.height) / ON_PI_K,
-                                 [cap, cap]);
-                } else {
-                    // viền sáng là sprite thường -> sáng nhịp bằng độ mờ (Scale9 thẻ 7 thì không mờ tin được)
-                    var gl = this._pi('glow', x + P.glow[0] - P.d2[0], y + P.glow[1] - P.d2[1]);
-                    gl.runAction(cc.sequence(cc.delayTime(this._gEnd()), cc.callFunc((function (gl) {
-                        return function () {
-                            gl.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.55, 140).easing(cc.easeSineInOut()),
-                                                                      cc.fadeTo(0.55, 255).easing(cc.easeSineInOut()))));
-                        };
-                    })(gl))));
-                }
-                // ô hôm nay: cả cụm phồng nhịp (cũ: chỉ thẻ 7 phồng) + sao chạy vòng viền ô (thay vệt sáng quét)
-                onFxBreathe(this._g, this._gEnd() + 0.05, 1, 1, 1.04, 0.55);
-                this._ppSweep(sp._w * 0.94, sp._h * 0.94, this._gEnd() + 0.2);
-            }
-            var tg = big ? L.tag7 : L.tag, am = big ? L.amt7 : L.amt;
-            var tf = taken ? [200, 192, 180] : JP.ink;
-            this._ppTxt('DAY ' + day, x + tg[0], y + tg[1], tg[2], tf, JP.out, 0.5, (big ? 120 : 100) - 20);
-            var at = this._ppTxt('' + rewards[i], x + am[0], y + am[1], am[2], ON_POP_INK, null);
-            // số xu của thẻ đếm từ 0 lên khi thẻ vừa hiện (lần mở đầu)
-            if (this._fresh && rewards[i] > 0) onFxCount(at, 0, rewards[i], this._gAt() + 0.12, '', '', 0.42);
+            var today = (day === st.day);
+            // Ba trạng thái, ba màu nền, không thêm chữ nào: đã nhận / hôm nay /
+            // chưa tới. Nhét chữ "TAKEN" vào ô rộng 70 là chữ tràn ô.
+            this._box(cx, cy, cw, ch,
+                      taken ? cc.color(225, 240, 228)
+                            : (today ? cc.color(255, 246, 224) : null));
+            this._label('D' + day, cx + cw / 2, cy + ch - 18, 15, dim);
+            if (taken) this._label('OK', cx + cw / 2, cy + ch - 52, 15, cc.color(40, 120, 60));
+            else this._dn.drawDot(cc.p(cx + cw / 2, cy + ch - 52), 13, coinC);
+            this._label('' + rewards[i], cx + cw / 2, cy + 18, 17, taken ? dim : txt);
         }
 
+        this._label('STREAK ' + st.streak + ' DAYS', x + w / 2, y + 86, 16, dim);
+
         if (st.canClaim) {
-            // Nhận thẳng, hoặc xem quảng cáo lấy gấp đôi. Nút thường đứng TRƯỚC (bên trái): lựa chọn mặc định.
-            // CLAIM = nút chính "thở"; x2 lấp lánh nhẹ ở góc.
-            this._grp(P.claim[0], P.claim[1]);
-            var c = this._pi('claim', P.claim[0], P.claim[1]);
-            this._ppHit(P.claim[0], P.claim[1], c._w + 8, c._h + 8, 'claim');
-            onFxBreathe(this._g, this._gEnd() + 0.1, 1, 1);
-            this._grp(P.x2[0], P.x2[1]);
-            var x2 = this._pi('x2', P.x2[0], P.x2[1]);
-            this._ppHit(P.x2[0], P.x2[1], x2._w + 8, x2._h + 8, 'claim2');
-            this._ppTwinkle(P.x2[0] + x2._w * 0.4, P.x2[1] + x2._h * 0.3, 22, this._gEnd() + 0.3, 2.2);
-            this._grpEnd();
+            // Hai nút: nhận thẳng, hoặc xem quảng cáo lấy gấp đôi. Nút thường
+            // đứng TRƯỚC (bên trái) vì đó mới là lựa chọn mặc định; đảo lại là
+            // đang lùa người chơi vào quảng cáo.
+            var bw = 176, bh = 48, bgap = 16;
+            var bx = x + Math.floor((w - bw * 2 - bgap) / 2), by = y + 18;
+            this._btn(bx, by, bw, bh, 'claim');
+            this._label('CLAIM ' + st.reward, bx + bw / 2, by + bh / 2, 19, txt);
+            this._btn(bx + bw + bgap, by, bw, bh, 'claim2', acc);
+            this._label('AD  x2', bx + bw + bgap + bw / 2, by + bh / 2, 19, cc.color(255, 255, 255));
         } else {
-            this._grp((P.claim[0] + P.x2[0]) / 2, P.claim[1]);
-            // giữa khoảng nâu trống dưới hàng thẻ: đáy thẻ thấp nhất .. mép trên viền khung (~11 đv trên tâm nút CLAIM) -
-            // tâm nút CLAIM nằm trên viền (anh 02/11: "Come back tomorrow để cao lên vào khu nâu thừa bên trên")
-            var f4 = cc.spriteFrameCache.getSpriteFrame('on_pi_d4'), f7 = cc.spriteFrameCache.getSpriteFrame('on_pi_d7');
-            var cb = Math.min(P.d4[1] - (f4 ? f4.getOriginalSize().height / ON_PI_K : 130) / 2,
-                              P.d7[1] - (f7 ? f7.getOriginalSize().height / ON_PI_K : 270) / 2);
-            this._ppTxt('COME BACK TOMORROW', (P.claim[0] + P.x2[0]) / 2, (cb + P.claim[1] + 11) / 2, L.claim[2] * 0.75,
-                        JP.ink, JP.out, 0.5, P.x2[0] - P.claim[0] + 200);
-            this._grpEnd();
+            this._label('COME BACK TOMORROW', x + w / 2, y + 42, 18, txt);
         }
     },
 
@@ -1577,12 +1371,6 @@ var OnetDaily = OnetPopup.extend({
         var self = this;
         this._claiming = true;
         this._rebuild();
-        // ô vừa nhận (giờ đã có dấu tích) phồng một nhịp + chùm sao toé (05/11); cụm thứ day-1 = thẻ ngày đó
-        var dg = this._grps[ONProfile.dailyStatus().day - 1];
-        if (dg) {
-            onFxBump(dg, 1, 1);
-            onFxBurst(this._icons, dg.getPositionX(), dg.getPositionY(), 70 * this._s, 24 * this._s, 0, 0, 5);
-        }
         var lobby = this.getParent();
         if (!lobby || !lobby._flyCoins) { this._finish(); return; }
         var fx = hit ? hit.x + hit.w / 2 : this._W / 2;
@@ -1637,97 +1425,67 @@ var OnetDaily = OnetPopup.extend({
  */
 var OnetTasks = OnetPopup.extend({
     ctor: function (onClose) {
-        this._super('DAILY TASKS', 519, 363, onClose);
-        this._ppSetup('tasks');
+        this._super('DAILY TASKS', 520, 300, onClose);
         this._rebuild();
         return true;
     },
 
-    /**
-     * Demo A (anh 01/11): tấm lót + 3 hàng nằm sẵn trong khung của thế giới; mỗi hàng: huy hiệu theo loại nhiệm vụ,
-     * tên + thanh tiến độ (số đếm trên thanh), xu thưởng + nút (GO cam = chưa xong, CLAIM xanh = xong chờ nhận, DONE =
-     * đã nhận: nút xanh nhuộm tối). Xu + nút là MỘT mảnh (xu ngồi đè mép nút như demo).
-     */
     _body: function () {
-        var L = this._L, P = ON_POP_ART.items, JP = ON_SKIN_PAL.jungle, ink = ON_POP_INK, dim = onC(ON_POP_ART.dim);
-        // hàng của mỗi huy hiệu trên tấm (đo lệch dọc so với hàng đó)
-        var BR = { level: 0, stars: 1, fast: 2, pairs: 0, chain: 1, play: 2 };
-        var B = ON_POP_ART.btn, FB = ON_POP_ART.fill, BW = ON_POP_ART.bar;
+        var x = this._px, y = this._py, w = this._pw, h = this._ph;
+        var txt = cc.color(ON_C_TEXT[0], ON_C_TEXT[1], ON_C_TEXT[2]);
+        var dim = cc.color(ON_C_TEXT_DIM[0], ON_C_TEXT_DIM[1], ON_C_TEXT_DIM[2]);
+        var acc = cc.color(ON_C_ACCENT[0], ON_C_ACCENT[1], ON_C_ACCENT[2]);
+        var coinC = cc.color(ON_C_COIN[0], ON_C_COIN[1], ON_C_COIN[2]);
+
         var ms = ONProfile.missions();
-        for (var i = 0; i < ms.length && i < L.rows.length; i++) {
-            var m = ms[i], y = L.rows[i], done = (m.prog >= m.target);
-            // mỗi hàng nhiệm vụ là một CỤM nảy lên lần lượt (05/11); thanh chạy từ 0, số đếm lên khi hàng vừa hiện
-            this._grp(0, y);
-            var bp = P['b_' + m.type];
-            if (bp) {
-                var bd = this._pi('b_' + m.type, bp[0], y + bp[1] - L.rows[BR[m.type]]);
-                if (m.claimed) bd.setColor(dim);
+        var pad = 16, rowH = 68, gap = 8, top = y + h - 50;
+        for (var i = 0; i < ms.length; i++) {
+            var m = ms[i];
+            var ry = top - (i + 1) * rowH - i * gap;
+            var rx = x + pad, rw = w - pad * 2;
+            this._box(rx, ry, rw, rowH);
+
+            // Cột phải đo trước, chữ nhiệm vụ lấy đúng chỗ CÒN LẠI rồi tự co.
+            // Đây là chỗ dễ đè nhất popup này: nhãn dài tới "CLEAR A LEVEL WITH
+            // 60 SEC LEFT".
+            var done = (m.prog >= m.target);
+            var btnW = Math.ceil(this._measure('CLAIM', 16)) + 30, btnH = 40;
+            var bx = rx + rw - btnW - 10, by = ry + (rowH - btnH) / 2;
+            if (m.claimed) {
+                this._label('DONE', bx + btnW / 2, ry + rowH / 2, 16, cc.color(40, 120, 60));
+            } else if (done) {
+                this._btn(bx, by, btnW, btnH, 'claim:' + i, acc);
+                this._label('CLAIM', bx + btnW / 2, by + btnH / 2, 16, cc.color(255, 255, 255));
+            } else {
+                // Chưa xong thì hiện TIỀN THƯỞNG chứ không bỏ trống: cày mà không
+                // biết cày để lấy gì thì không ai cày.
+                this._dn.drawDot(cc.p(bx + 12, ry + rowH / 2), 9, coinC);
+                this._label('' + ONProfile.missionReward(m.type),
+                            bx + 28, ry + rowH / 2, 16, dim, 0);
             }
 
-            // tên: hơi dài thì ép ngang (tới 0,85 - demo viết "EARN 4 STARS IN A LEVEL" một dòng), dài hẳn thì xuống
-            // hai dòng như demo ("CLEAR A LEVEL WITH / 30 SEC LEFT"): dòng 1 lấy nhiều chữ nhất còn lọt, số không đứng
-            // cuối dòng 1 (đi cùng chữ sau nó: "30 SEC")
-            var maxW = L.nameR - L.name[0], s9 = this._s;
-            var t1 = this._ppTxt(m.label, L.name[0], y + L.name[1], L.name[2], ink, null, 0);
-            var w1 = t1.getContentSize().width, two = false;
-            if (w1 > maxW * s9 && w1 <= maxW * s9 / 0.85) t1.setScaleX(maxW * s9 / w1);
-            else if (w1 > maxW * s9) {
-                t1.removeFromParent();
-                var w = m.label.split(' '), j = w.length - 1, fz = Math.max(9, Math.round(L.name[2] / ON_CAP_K * s9));
-                while (j > 1 && this._measure(w.slice(0, j).join(' '), fz) > maxW * s9) j--;
-                if (j > 1 && /^[0-9]+$/.test(w[j - 1])) j--;
-                this._ppTxt(w.slice(0, j).join(' '), L.name[0], y + L.name2[0], L.name[2], ink, null, 0, maxW);
-                this._ppTxt(w.slice(j).join(' '), L.name[0], y + L.name2[1], L.name[2], ink, null, 0, maxW);
-                two = true;
-            }
+            // Trừ cả cột phải LẪN chỗ cho con số "12 / 40" nằm cuối thanh tiến độ:
+            // thiếu khoản trừ thứ hai thì ở máy 4:3 con số chạm vào nút CLAIM.
+            var textW = rw - btnW - 106;
+            var size = this._fit(m.label, textW, 17, 11);
+            this._label(m.label, rx + 12, ry + rowH - 24, size, txt, 0);
 
-            // thanh: rãnh (mảnh nguyên) + ruột xanh kéo Scale9 theo tiến độ (đầu tròn giữ nguyên), số đếm giữa thanh;
-            // tên hai dòng thì thanh tụt xuống như demo
-            var by = y + L.bar[two ? 1 : 0], bx = P.bar[0];
-            this._pi('bar', bx, by);
+            // Thanh tiến độ: con số trần ("12/40") không cho cảm giác gần xong hay
+            // chưa, mà đó mới là thứ khiến người chơi chơi thêm một màn.
+            var pw = textW, ph = 9, px = rx + 12, py = ry + 15;
+            this._dn.drawSolidRect(cc.p(px, py), cc.p(px + pw, py + ph), cc.color(226, 232, 244));
             var f = Math.min(1, m.prog / m.target);
             if (f > 0) {
-                var ff = cc.spriteFrameCache.getSpriteFrame('on_pi_fill');
-                var rf = ff ? ff.getOriginalSize() : cc.size(40, 40), capF = Math.round(rf.height * 0.5);
-                var inW = BW[0] - FB[0] - FB[1], fw = Math.max((2 * capF + 2) / ON_PI_K, inW * f);
-                var fn = this._piNine('fill', bx - BW[0] / 2 + FB[0] + fw / 2, by + FB[2], fw, FB[3], [capF, Math.round(rf.height * 0.4)]);
-                if (this._fresh) {
-                    // ruột chạy từ mép trái tới tiến độ: neo mép trái (vẽ y hệt neo giữa khi đủ scale) rồi kéo scale ngang
-                    var fp = fn.getPosition(), fsc = fn.getScaleX(), fcw = fn.getContentSize().width;
-                    fn.setAnchorPoint(cc.p(0, 0.5));
-                    fn.setPosition(fp.x - fcw * fsc / 2, fp.y);
-                    fn.setScale(fsc * 0.04, fsc);
-                    fn.runAction(cc.sequence(cc.delayTime(this._gEnd()), cc.scaleTo(0.45, fsc, fsc).easing(cc.easeOut(2))));
-                }
+                this._dn.drawSolidRect(cc.p(px, py), cc.p(px + pw * f, py + ph),
+                                       done ? cc.color(46, 196, 123) : acc);
             }
-            var ct = this._ppTxt(m.prog + '/' + m.target, L.cnt[0], by + 0.5, L.cnt[1], [255, 255, 255], JP.out);
-            if (this._fresh && m.prog > 0) onFxCount(ct, 0, m.prog, this._gEnd(), '', '/' + m.target, 0.45);
-
-            // xu thưởng + nút (một mảnh, đặt theo hàng 1 / 2 của tấm)
-            var ok = done && !m.claimed;
-            var gy = y + (ok ? P.ok[1] - L.rows[1] : P.go[1] - L.rows[0]);
-            var gb = this._pi(ok ? 'ok' : (m.claimed ? 'dn' : 'go'), ok ? P.ok[0] : P.go[0], gy);
-            var rw = ONProfile.missionReward(m.type);
-            var rt = this._ppTxt('' + rw, L.rew[0], y + L.rew[1], L.rew[2], ink, null, 0);
-            if (this._fresh && rw > 0) onFxCount(rt, 0, rw, this._gEnd() + 0.05, '', '', 0.4);
-            var ny = y + B[1] - L.rows[0];
-            if (ok) {
-                this._ppHit(B[0], ny, B[2] + 8, B[3] + 8, 'claim:' + i);
-                // nhiệm vụ xong chờ nhận: nút CLAIM "thở" + lấp lánh (nút chính của popup)
-                onFxBreathe(gb, this._gEnd() + 0.1);
-                this._ppTwinkle(B[0] + B[2] * 0.42, ny + B[3] * 0.35, 20, this._gEnd() + 0.3, 2.0);
-            }
-            else if (!done) this._ppHit(B[0], ny, B[2] + 8, B[3] + 8, 'go');
+            this._label(m.prog + ' / ' + m.target, px + pw + 8, py + ph / 2, 14, dim, 0);
         }
-        this._grpEnd();
     },
 
     _onAct: function (act, hit) {
-        // GO: chưa xong -> về sảnh chơi tiếp (nút PLAY ngay dưới popup)
-        if (act === 'go') { this._finish(); return; }
         if (act.indexOf('claim:') === 0) {
-            var ci = parseInt(act.slice(6), 10);
-            var got = ONProfile.claimMission(ci);
+            var got = ONProfile.claimMission(parseInt(act.slice(6), 10));
             if (got > 0) {
                 OnetSoundEngine.playCoin();
                 // Xu bay từ ĐÚNG nút CLAIM vừa bấm về ví ở góc, y như điểm danh —
@@ -1745,8 +1503,6 @@ var OnetTasks = OnetPopup.extend({
                 }
             }
             this._rebuild();
-            // hàng vừa nhận phồng một nhịp (05/11)
-            if (got > 0 && this._grps[ci]) onFxBump(this._grps[ci], 1, 1);
         }
     }
 });
@@ -1760,103 +1516,131 @@ var OnetTasks = OnetPopup.extend({
  */
 var OnetShop = OnetPopup.extend({
     ctor: function (onClose) {
-        this._super('SHOP', 612, 360, onClose);
-        this._ppSetup('shop');
+        this._super('SHOP', 520, 320, onClose);
         this._rebuild();
         return true;
     },
 
-    /**
-     * Demo 3 (anh 01/11): ba thẻ đứng (icon to, tên, "OWNED n", nút giá) = ba mảnh demo, thứ tự ON_BOOSTERS (gợi ý,
-     * xáo, +30s). KHÔNG hiện ví trong popup (anh: "ko cần hiển thị tiền như hiện tại") - ví ở góc sảnh, mua xong số ở
-     * đó bò xuống (_onAct). Thiếu tiền thì nút giá nhuộm tối nhưng vẫn BẤM ĐƯỢC (kêu deny): khoá hẳn là bấm không phản
-     * hồi, tưởng máy đơ.
-     */
     _body: function () {
-        var L = this._L, P = ON_POP_ART.items, JP = ON_SKIN_PAL.jungle;
+        var x = this._px, y = this._py, w = this._pw, h = this._ph;
+        var txt = cc.color(ON_C_TEXT[0], ON_C_TEXT[1], ON_C_TEXT[2]);
+        var dim = cc.color(ON_C_TEXT_DIM[0], ON_C_TEXT_DIM[1], ON_C_TEXT_DIM[2]);
+        var acc = cc.color(ON_C_ACCENT[0], ON_C_ACCENT[1], ON_C_ACCENT[2]);
+        var coinC = cc.color(ON_C_COIN[0], ON_C_COIN[1], ON_C_COIN[2]);
+
+        // Số dư đặt ngay dưới tiêu đề: giá thì nằm trên từng nút, người chơi phải
+        // so được hai con số mà không cần đóng popup ra xem ví.
         var coins = ONProfile.coins();
-        for (var i = 0; i < ON_BOOSTERS.length && i < 3; i++) {
-            var b = ON_BOOSTERS[i], c = P['s' + (i + 1)], pb = P['sb' + (i + 1)], x = c[0], y = c[1];
-            // mỗi thẻ (thẻ + nút giá + chữ) là một CỤM nảy lên lần lượt (05/11)
-            this._grp(x, y);
-            var card = this._pi('s' + (i + 1), x, y);
-            if (coins < b.cost) this._pi('sb' + (i + 1), pb[0], pb[1]).setColor(cc.color(150, 150, 150));
-            var bw = cc.spriteFrameCache.getSpriteFrame('on_pi_sb' + (i + 1));
-            var br = bw ? bw.getOriginalSize() : cc.size(150, 60);
-            this._ppHit(pb[0], pb[1], br.width / ON_PI_K + 8, br.height / ON_PI_K + 8, 'buy:' + b.id);
-            this._ppTxt('OWNED ' + ONProfile.propCount(b.id), x + L.own[0], y + L.own[1], L.own[2], ON_POP_INK, null, 0.5,
-                        card._w - 40);
-            this._ppTxt('' + b.cost, x + L.price[0], y + L.price[1], L.price[2], [255, 255, 255], ON_POP_BTN_OUT.g);
-            // icon vật phẩm lấp lánh lệch pha (nửa trên thẻ)
-            this._ppTwinkle(x + card._w * 0.22, y + card._h * 0.3, 20, this._gEnd() + 0.2 + i * 0.6, 2.4 + i * 0.3);
+        this._dn.drawDot(cc.p(x + w / 2 - 32, y + h - 62), 11, coinC);
+        this._label('' + coins, x + w / 2 - 16, y + h - 62, 19, txt, 0);
+
+        var pad = 16, rowH = 64, gap = 8, top = y + h - 84;
+        for (var i = 0; i < ON_BOOSTERS.length; i++) {
+            var b = ON_BOOSTERS[i];
+            var ry = top - (i + 1) * rowH - i * gap;
+            var rx = x + pad, rw = w - pad * 2;
+            this._box(rx, ry, rw, rowH);
+
+            // Icon THẬT của từng món. Đây đúng là chỗ lỗi cũ lộ ra: ba món hiện
+            // chung một ảnh mũi tên đỏ, vì tên ảnh trong ON_BOOSTERS có tiền tố
+            // 'on_' thừa nên makeUI trượt và rơi về ảnh thay thế btn_exit.
+            try {
+                var ic = ONAssets.makeUI(b.ico, 34);
+                ic.setPosition(rx + 30, ry + rowH / 2);
+                this._icons.addChild(ic);
+            } catch (ex) {}
+
+            this._label(b.name, rx + 60, ry + rowH / 2 + 11, 18, txt, 0);
+            this._label('OWNED ' + ONProfile.propCount(b.id), rx + 60, ry + rowH / 2 - 13, 14, dim, 0);
+
+            var enough = (coins >= b.cost);
+            var btnW = Math.ceil(this._measure('999', 17)) + 52, btnH = 42;
+            var bx = rx + rw - btnW - 10, by = ry + (rowH - btnH) / 2;
+            // Thiếu tiền thì nút vẫn BẤM ĐƯỢC, chỉ xám đi và kêu "deny". Khoá hẳn
+            // thì người chơi bấm mà không thấy phản hồi nào và tưởng máy đơ.
+            this._btn(bx, by, btnW, btnH, 'buy:' + b.id, enough ? acc : cc.color(232, 236, 244));
+            // Đồng xu LUÔN vàng, kể cả khi nút đang xanh. Trước đây nó trắng cho
+            // ăn nhập với chữ giá, nhưng chấm trắng trên nền xanh không đọc ra là
+            // TIỀN — nó chỉ là một cái chấm. Cả sảnh, điểm danh, nhiệm vụ đều lấy
+            // ON_C_COIN làm dấu hiệu "đây là xu", nút mua không được là ngoại lệ.
+            // Chữ giá thì giữ trắng: nó tựa vào hình đồng xu bên cạnh để có nghĩa,
+            // còn bản thân nó cần tương phản mạnh nhất với nền nút.
+            this._dn.drawDot(cc.p(bx + 18, by + btnH / 2), 9, coinC);
+            this._label('' + b.cost, bx + 34, by + btnH / 2, 17,
+                        enough ? cc.color(255, 255, 255) : dim, 0);
         }
-        this._grpEnd();
     },
 
-    /** Mua: trừ xu, vẽ lại thẻ (OWNED), và cho số ở ví góc sảnh BÒ xuống ngay (anh 01/11: "Shop khi mua ko thấy tiền ở
-     *  lobby thay đổi" - trước đây ví chỉ cập nhật khi đóng popup). */
     _onAct: function (act) {
         if (act.indexOf('buy:') === 0) {
-            var id = act.slice(4), bi = -1, ok = ONProfile.buyProp(id);
-            for (var i = 0; i < ON_BOOSTERS.length; i++) if (ON_BOOSTERS[i].id === id) bi = i;
-            if (ok) {
-                var lobby = this.getParent();
-                if (lobby && lobby._rollCoinTo) lobby._rollCoinTo(ONProfile.coins());
-                else OnetSoundEngine.playCoin();
-            } else OnetSoundEngine.playDeny();
+            if (ONProfile.buyProp(act.slice(4))) OnetSoundEngine.playCoin();
+            else OnetSoundEngine.playDeny();
             this._rebuild();
-            // mua được: thẻ phồng + chùm sao toé ở icon; thiếu xu: thẻ lắc ngang (05/11)
-            var g = this._grps[bi];
-            if (g) {
-                if (ok) {
-                    onFxBump(g, 1, 1);
-                    onFxBurst(this._icons, g.getPositionX(), g.getPositionY() + 40 * this._s, 60 * this._s, 22 * this._s, 0, 0, 5);
-                } else onFxShake(g, 6 * this._s);
-            }
         }
     }
 });
 
 /**
- * Bảng CHEAT (chỉ gói test, onCheatOn) — anh 01/11 "thêm nút cheat tiền và mở all level": cộng / trừ xu ngay vào ví
- * (không âm), mở hết ON_LEVEL_COUNT màn cho cả bốn độ khó. Đóng thì sảnh dựng lại (ví, số màn, khoá PLAY).
+ * OnetIconSet — chọn bộ con vật.
+ *
+ * MIỄN PHÍ, không bán. Hai bộ không bộ nào "xịn" hơn bộ nào, nên bán một bộ là
+ * bán khẩu vị chứ không bán phần thưởng. Đổi là ăn ngay: sảnh vẽ lại theo bộ mới
+ * (dải con vật trên đầu), người chơi thấy liền thứ mình vừa chọn.
  */
-var OnetCheat = OnetPopup.extend({
+var OnetIconSet = OnetPopup.extend({
     ctor: function (onClose) {
-        this._super('CHEAT', 480, 300, onClose);
+        this._super('ICON SET', 520, 290, onClose);
         this._rebuild();
         return true;
     },
 
     _body: function () {
-        var x = this._px, y = this._py, w = this._pw, h = this._ph, pal = onPal();
-        // cụm (05/11): dòng ví, từng nút, nút mở màn - nảy lên lần lượt như popup khác
-        this._grpXY(x + w / 2, y + h - 70);
-        this._icon('pp_coin', x + w / 2 - 34, y + h - 70, 28);
-        this._label('' + ONProfile.coins(), x + w / 2 - 14, y + h - 70, 24, onC(pal.title), 0);
-        var bw = 120, bh = 46, gap = 14, G = ON_CHEAT_COINS, i;
-        var x0 = x + w / 2 - (2 * bw + gap) / 2;
-        for (i = 0; i < G.length; i++) {
-            var bx = x0 + (i % 2) * (bw + gap), by = y + h - 140 - Math.floor(i / 2) * (bh + 12);
-            this._grpXY(bx + bw / 2, by + bh / 2);
-            this._btn(bx, by, bw, bh, 'c:' + G[i], G[i] > 0 ? 'g' : 'o');
-            this._label((G[i] > 0 ? '+' : '') + G[i], bx + bw / 2, by + bh / 2 + 1, 22, cc.color(255, 255, 255));
+        var x = this._px, y = this._py, w = this._pw, h = this._ph;
+        var txt = cc.color(ON_C_TEXT[0], ON_C_TEXT[1], ON_C_TEXT[2]);
+        var dim = cc.color(ON_C_TEXT_DIM[0], ON_C_TEXT_DIM[1], ON_C_TEXT_DIM[2]);
+        var acc = cc.color(ON_C_ACCENT[0], ON_C_ACCENT[1], ON_C_ACCENT[2]);
+
+        var sets = ONAssets.setList();
+        var cur = ONProfile.iconSet();
+        var pad = 16, rowH = 96, gap = 10, top = y + h - 50;
+
+        for (var i = 0; i < sets.length; i++) {
+            var s = sets[i];
+            var ry = top - (i + 1) * rowH - i * gap;
+            var rx = x + pad, rw = w - pad * 2;
+            var on = (s.id === cur);
+            this._box(rx, ry, rw, rowH, on ? cc.color(232, 240, 255) : null);
+            this._label(s.label, rx + 16, ry + rowH / 2, 19, on ? acc : txt, 0);
+
+            // Xem thử 5 con của ĐÚNG bộ đó, kể cả bộ đang không dùng — chọn mù
+            // giữa hai cái tên "POKEMON" và "ANIMALS" thì cũng như không cho chọn.
+            var btnW = Math.ceil(this._measure('SELECT', 17)) + 30, btnH = 42;
+            var previewX = rx + 124;
+            var previewW = rw - 124 - btnW - 24;
+            var picks = ONAssets.heroIcons(5, s.id * 5);
+            var step = Math.min(52, Math.floor(previewW / picks.length));
+            for (var k = 0; k < picks.length; k++) {
+                try {
+                    var sp = ONAssets.makeTileOfSet(s.id, picks[k], step - 10);
+                    sp.setPosition(previewX + step / 2 + k * step, ry + rowH / 2);
+                    this._icons.addChild(sp);
+                } catch (ex) {}
+            }
+
+            var bx = rx + rw - btnW - 10, by = ry + (rowH - btnH) / 2;
+            if (on) {
+                this._label('IN USE', bx + btnW / 2, ry + rowH / 2, 17, dim);
+            } else {
+                this._btn(bx, by, btnW, btnH, 'set:' + s.id, acc);
+                this._label('SELECT', bx + btnW / 2, by + btnH / 2, 17, cc.color(255, 255, 255));
+            }
         }
-        var uw = 2 * bw + gap, ux = x0, uy = y + 30;
-        this._grpXY(ux + uw / 2, uy + bh / 2);
-        this._btn(ux, uy, uw, bh, 'unlock', 'b');
-        this._label('UNLOCK ALL ' + ON_LEVEL_COUNT + ' LEVELS', ux + uw / 2, uy + bh / 2 + 1, 20, cc.color(255, 255, 255));
-        this._grpEnd();
     },
 
     _onAct: function (act) {
-        if (act.indexOf('c:') === 0) {
-            ONProfile.setCoins(ONProfile.coins() + parseInt(act.slice(2), 10));
-            OnetSoundEngine.playCoin();
-            this._rebuild();
-        } else if (act === 'unlock') {
-            ONProfile.unlockAll();
-            OnetSoundEngine.playCoin();
+        if (act.indexOf('set:') === 0) {
+            ONProfile.setIconSet(parseInt(act.slice(4), 10));
+            OnetSoundEngine.playSelect();
             this._rebuild();
         }
     }

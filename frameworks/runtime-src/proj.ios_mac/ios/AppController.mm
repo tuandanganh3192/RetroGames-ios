@@ -28,9 +28,6 @@
 #import "cocos2d.h"
 #import "AppDelegate.h"
 #import "RootViewController.h"
-#import "RetentionIOS.h"
-#import "premium/RGPremium.h"
-#import "library/RGLibrary.h"
 
 @implementation AppController
 
@@ -42,10 +39,6 @@
 // cocos2d application instance
 static AppDelegate s_sharedApplication;
 
-// UIScene (08/12/2026): build SDK iOS 27 ma khong dung scene -> iOS 27 dung app ngay luc mo
-// (_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption, crash TestFlight build 5). Info.plist khai
-// UIApplicationSceneManifest -> RGSceneDelegate; cua so + cocos dung trong rgConnectScene: (goi tu scene delegate),
-// van gan vao AppController.window nen code cu doc delegate.window (AdsIOS, RGLibrary, NativeUtilsIOS...) giu nguyen.
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
     
     cocos2d::Application *app = cocos2d::Application::getInstance();
@@ -53,31 +46,11 @@ static AppDelegate s_sharedApplication;
     // Initialize the GLView attributes
     app->initGLContextAttrs();
     cocos2d::GLViewImpl::convertAttrs();
-
-    // Nhanh ios P2 (08/12/2026): gan delegate thong bao giu chan TRUOC khi ham nay return
-    // (Apple: bam thong bao luc app dang tat chi toi duoc delegate gan trong luc launch).
-    // RetentionIOS tu nghe "app active" de hen lai lich D1/D3/D7/D14/D30.
-    [RetentionIOS install];
-
-    // Premium (StoreKit 2): nghe Transaction.updates NGAY tu luc mo app (Apple: giao dich gia han / hoan tien /
-    // Ask to Buy duyet xong toi luc app dang tat se duoc giao lai qua day), tinh lai quyen moi lan ve tien canh.
-    [RGPremium start];
-
-    return YES;
-}
-
-- (UISceneConfiguration *)application:(UIApplication *)application configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession options:(UISceneConnectionOptions *)options {
-    UISceneConfiguration *c = [[[UISceneConfiguration alloc] initWithName:@"Default" sessionRole:connectingSceneSession.role] autorelease];
-    c.delegateClass = NSClassFromString(@"RGSceneDelegate");
-    return c;
-}
-
-- (void)rgConnectScene:(UIWindowScene *)scene {
-    if (window) return; // 1 cua so duy nhat (UIApplicationSupportsMultipleScenes = NO)
-    cocos2d::Application *app = cocos2d::Application::getInstance();
+    
+    // Override point for customization after application launch.
 
     // Add the view controller's view to the window and display.
-    window = [[UIWindow alloc] initWithWindowScene:scene];
+    window = [[UIWindow alloc] initWithFrame: [[UIScreen mainScreen] bounds]];
 
     // Use RootViewController to manage CCEAGLView
     _viewController = [[RootViewController alloc]init];
@@ -106,15 +79,10 @@ static AppDelegate s_sharedApplication;
     
     //run the cocos2d-x game scene
     app->run();
+
+    return YES;
 }
 
-
-// Thư viện iOS (08/12): "Open In" / AirDrop / "Mở bằng" tệp ROM (.nes, .zip, ...) -> nhập vào Documents/ROMs.
-// Khai đuôi trong Info.plist (CFBundleDocumentTypes + UTImportedTypeDeclarations). Mở lúc app đang tắt: iOS gọi hàm này
-// sau didFinishLaunching; sự kiện "import" giữ lại tới khi JS boot xong.
-- (BOOL)application:(UIApplication *)app openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options {
-    return [[RGLibrary shared] handleOpenURL:url options:options];
-}
 
 - (void)applicationWillResignActive:(UIApplication *)application {
     /*
@@ -175,69 +143,5 @@ static AppDelegate s_sharedApplication;
 }
 #endif
 
-
-@end
-
-
-// Scene delegate: chuyen vong doi scene ve dung cac ham AppController cu (scene co thi iOS KHONG goi
-// applicationDidEnterBackground / WillEnterForeground / openURL cua app delegate nua).
-@interface RGSceneDelegate : UIResponder <UIWindowSceneDelegate>
-@property (nonatomic, retain) UIWindow *window;
-@end
-
-@implementation RGSceneDelegate {
-    BOOL _wasBackground;
-}
-
-static AppController *rgApp() {
-    return (AppController *)[UIApplication sharedApplication].delegate;
-}
-
-static void rgOpenContexts(NSSet<UIOpenURLContext *> *contexts) {
-    for (UIOpenURLContext *ctx in contexts) {
-        NSDictionary *opts = @{UIApplicationOpenURLOptionsOpenInPlaceKey: @(ctx.options.openInPlace)};
-        [rgApp() application:[UIApplication sharedApplication] openURL:ctx.URL options:opts];
-    }
-}
-
-- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions {
-    if (![scene isKindOfClass:[UIWindowScene class]]) return;
-    [rgApp() rgConnectScene:(UIWindowScene *)scene];
-    self.window = rgApp().window;
-    // Mo app bang "Open In" luc app dang tat: URL di kem connectionOptions (giu nhu openURL cu: RGLibrary
-    // giu su kien "import" toi khi JS boot xong).
-    if (connectionOptions.URLContexts.count) rgOpenContexts(connectionOptions.URLContexts);
-}
-
-- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts {
-    rgOpenContexts(URLContexts);
-}
-
-- (void)sceneDidEnterBackground:(UIScene *)scene {
-    _wasBackground = YES;
-    [rgApp() applicationDidEnterBackground:[UIApplication sharedApplication]];
-}
-
-// Anh 08/12 (ban 7): vuot tu day 1 lan van thoat app -> scene vua active thi nhac VC tren cung (man trinh bay sau cung,
-// vd man choi gia lap) va VC goc doc lai preferredScreenEdgesDeferringSystemGestures / prefersHomeIndicatorAutoHidden.
-- (void)sceneDidBecomeActive:(UIScene *)scene {
-    UIViewController *vc = self.window.rootViewController;
-    while (vc) {
-        [vc setNeedsUpdateOfHomeIndicatorAutoHidden];
-        [vc setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
-        vc = vc.presentedViewController;
-    }
-}
-
-- (void)sceneWillEnterForeground:(UIScene *)scene {
-    // Lan dau (luc mo app) scene cung qua day - app delegate cu khong goi WillEnterForeground luc mo.
-    if (!_wasBackground) return;
-    [rgApp() applicationWillEnterForeground:[UIApplication sharedApplication]];
-}
-
-- (void)dealloc {
-    self.window = nil;
-    [super dealloc];
-}
 
 @end

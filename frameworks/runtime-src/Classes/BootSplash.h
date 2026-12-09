@@ -47,9 +47,7 @@ void setNote(const std::string& text);
 
 /**
  * Bộ mẫu đã chọn, dạng JS object literal `{hue:123.4,pattern:'dots',seed:98765}`
- * để nối vào `var __boot=...`. Khung đứng (portal dọc) thì là `{rp:3,bg:'r,g,b;r,g,b;r,g,b;r,g,b'}`:
- * chỉ số bộ màu trong RP.THEMES + bốn màu nền gradient đã vẽ (23/10, splash kẹo — RP.splashBg trong
- * GUIsPortrait.js). Chưa show() thì trả chuỗi rỗng.
+ * để nối vào `var __boot=...`. Chưa show() thì trả chuỗi rỗng.
  */
 std::string themeJs();
 

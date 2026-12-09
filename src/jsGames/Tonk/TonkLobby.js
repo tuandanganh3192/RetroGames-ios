@@ -16,15 +16,7 @@
  * `toggle()` giữ lại phòng khi cần bật lại.
  */
 
-/**
- * 03/11 (reskin HARLEM NIGHTS): hinh sanh + popup sanh do `TonkHarlem.lobby` (TonkHarlemLobby.js) ghi de - tron
- * vao bang khai bao duoi day (cac ham TgLobby/CardLobby cung ten bi thay, `_super` van goi duoc len lop cha).
- */
-var TonkLobby = TgLobby.extend((function (o) {
-    var mix = (typeof TonkHarlem !== 'undefined' && TonkHarlem.lobby) ? TonkHarlem.lobby : {};
-    for (var k in mix) if (o[k] === undefined) o[k] = mix[k];
-    return o;
-})({
+var TonkLobby = TgLobby.extend({
 
     setup: function () {
         var self = this;
@@ -162,27 +154,5 @@ var TonkLobby = TgLobby.extend((function (o) {
         var p = d.tonk;
         if (p && p.rules && p.nPlayers > 3 && p.rules.deal !== 5) p.rules.deal = 5;
         CardProfile.touch();
-    },
-
-    /**
-     * Cua hang Harlem (TonkHarlemShop.js) - cua SHOP, dau + cua vi va menu ban goi openShop. Back cung:
-     * goc cua hang (z Z_POPUP) khai `_onBack` nen CardTable.backTop trong phim back cua CardLobby dong no truoc.
-     */
-    openShop: function () {
-        var self = this;
-        if (TonkHarlem.openShop) {
-            return TonkHarlem.openShop(this, {
-                onChange: function () { if (self.repaintFelt) self.repaintFelt(); self._sync(); },
-                onClose: function () { self._sync(); }
-            });
-        }
-        return this._super();
-    },
-
-    /** Bang luat Harlem (TonkHarlemLobby.js) - dung chung voi ban choi. */
-    _openRules: function () {
-        if (this._busy) return;
-        if (TonkHarlem.openRules) return TonkHarlem.openRules(this);
-        return this._super();
     }
-}));
+});

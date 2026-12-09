@@ -18,16 +18,24 @@
  *    không thể cùng đúng, xem phần dẫn giải ở StackDefs.js. Hệ quả: khối đang
  *    bay CÓ trượt ra ngoài mép màn ở hai đầu đường bay, đúng như bản gốc.
  *
- * 2. KHỐI LÀ BA SPRITE VÂN BÁNH (bộ BÁNH NGỌT, Stack_dev 02/11). Mặt trên + hai mặt bên mỗi mặt một
- *    cc.Sprite kéo nghiêng bằng scale + skew lên đúng hình bình hành đẳng cự; vân lấy từ stk_cake.webp,
- *    vị theo skin (stkFlavorAt). Toàn bộ phép dựng nằm ở STKAssets.makeSlab / setSlab, sảnh dùng chung.
+ * 2. KHỐI VẼ BẰNG DrawNode, KHÔNG PHẢI ẢNH. Bản gốc là Unity 3D, khối là mesh
+ *    hộp tô material; trong bundle không tồn tại một sprite khối nào (đã lục
+ *    hết 7.172 Sprite / 2.925 Texture2D). Nên ở đây khối là ba đa giác đẳng cự
+ *    — nhưng MÀU thì lấy nguyên bảng gốc (STK_PALETTES), tức phần "art" thật
+ *    sự của game này vẫn là hàng gốc. Đây là sai khác được khai báo.
  *
- * 3. Bản DrawNode cũ (tô màu bảng gốc STK_PALETTES) đã bỏ; bảng màu còn trong StackDefs nhưng không còn
- *    nơi nào vẽ bằng nó.
+ * 3. drawPoly chứ KHÔNG drawSolidPoly. drawSolidPoly ném lỗi im lặng trong bản
+ *    release của JSB — đúng lỗi đã làm Two Cars mất xe. drawPoly có tham số
+ *    fillColor và chạy được cả hai phía.
  *
- * 4. KHÔNG DỰNG LẠI NODE MỖI KHUNG. Tháp tĩnh nằm trong _towerRoot, chỉ thêm một node lúc đặt khối; khối
- *    đang bay và từng mảnh đang rơi mỗi cái một node riêng, dựng đúng một lần rồi chỉ setPosition. Phép
- *    chiếu đẳng cự tuyến tính theo (cx, cz) nên đổi chỗ khối là TỊNH TIẾN thuần — xem _makeLive.
+ * 4. KHÔNG CÓ DrawNode NÀO BỊ VẼ LẠI MỖI KHUNG. Tháp tĩnh nằm trong _towerDn và
+ *    chỉ vẽ thêm lúc đặt khối; khối đang bay và từng mảnh đang rơi mỗi cái một
+ *    DrawNode riêng, vẽ đúng một lần rồi chỉ setPosition. Phép chiếu đẳng cự
+ *    tuyến tính theo (cx, cz) nên đổi chỗ khối là TỊNH TIẾN thuần — xem
+ *    _makeLive. Bản trước gom hết vào một _liveDn rồi clear/redraw mỗi khung, và
+ *    đó chính là "viên gạch nhấp nháy bóng ảnh": mỗi lần clear là một lần JSB
+ *    cấp lại buffer đỉnh, có khung bắt được buffer rỗng, có khung bắt được
+ *    buffer của khung trước.
  *
  * 5. _world dịch chuyển chứ KHÔNG scale. cc.Node scale quanh gốc của chính nó,
  *    scale một node chứa toạ độ tuyệt đối là cả tháp trượt đi chỗ khác.
@@ -95,9 +103,19 @@ var StackGameLayer = cc.Layer.extend({
         // như chú thích cũ ghi.
         this._topY = stkTopY(this._H);
 
-        // Nền tiệm bánh: MỘT ảnh tĩnh cho cả sảnh lẫn ván (bộ BÁNH NGỌT bỏ dải màu chạy + màn sao).
-        this._bg = STKAssets.makeBg(this._W, this._H);
+        // Nền là DẢI DỌC hai màu, không phải một màu phẳng — xem
+         // STKAssets.makeGradient và stkBGPair. Màu thật đặt trong _reset.
+        this._bg = STKAssets.makeGradient(this._W, this._H,
+                                          cc.color(59, 134, 134), cc.color(168, 219, 168));
         this.addChild(this._bg, -30);
+
+        // MÀN SAO giữa nền và tháp (z -25: trên dải nền -30, dưới thế giới 0).
+        // Gắn vào `this` chứ KHÔNG vào `this._world` — _world bị camera kéo
+        // xuống theo chiều cao tháp, sao mà nằm trong đó thì xếp cao lên là
+        // trôi tuột khỏi màn. Bầu trời phải đứng yên so với màn hình.
+        // Số đốm để makeStarField tự quyết (#307), sảnh cũng gọi y hệt.
+        this._stars = STKAssets.makeStarField(this._W, this._H);
+        this.addChild(this._stars, -25);
 
         // Node cuộn theo camera. Mọi thứ thuộc "thế giới" nằm trong đây.
         this._world = new cc.Node();
@@ -119,24 +137,23 @@ var StackGameLayer = cc.Layer.extend({
         // gạch vừa đặt che. Muốn dựng đúng thứ tự ấy mà tháp lại là MỘT DrawNode
         // duy nhất vẽ dồn, thì chèn một tầng riêng nằm trên tháp:
         //
-        //      _towerRoot (z 0)  <  _fxSeam (z 0, nạp sau)  <  _liveRoot (z 1)
+        //      _towerDn (z 0)  <  _fxSeam (z 0, nạp sau)  <  _liveRoot (z 1)
         //
         // và trong _fxSeam, vẽ lại đúng viên gạch vừa đặt ĐÈ LÊN vòng sóng (xem
-        // _wave: `cover`). Bản sao ấy trùng khít bản trong _towerRoot nên không
+        // _wave: `cover`). Bản sao ấy trùng khít bản trong _towerDn nên không
         // thấy gì khác, nhưng nó che nửa sau của vòng — giữ nguyên cảm giác
         // "sóng chui ra từ gầm gạch" của #275 mà không mất nửa trước.
         //
-        // Cùng z 0 với _towerRoot nhưng nạp sau nên vẽ sau; vẫn dưới _liveRoot
+        // Cùng z 0 với _towerDn nhưng nạp sau nên vẽ sau; vẫn dưới _liveRoot
         // (z 1) để khối đang bay không bị vệt sóng vắt ngang.
         this._fxUnder = new cc.Node();
         this._world.addChild(this._fxUnder, -1);
-        this._towerRoot = new cc.Node();     // tháp đã đặt: mỗi tầng một node 3 sprite
-        this._world.addChild(this._towerRoot, 0);
-        this._slabs = [];
+        this._towerDn = new cc.DrawNode();   // tháp đã đặt, vẽ thêm dần
+        this._world.addChild(this._towerDn, 0);
         this._fxSeam = new cc.Node();        // sóng khít + bản sao gạch che
         this._world.addChild(this._fxSeam, 0);
         this._liveRoot = new cc.Node();      // khối đang bay + mảnh đang rơi,
-        this._world.addChild(this._liveRoot, 1);   // mỗi cái một node tầng bánh riêng
+        this._world.addChild(this._liveRoot, 1);   // mỗi cái một DrawNode riêng
         this._fx = new cc.Node();            // hiệu ứng nằm TRÊN tháp (nếu có)
         this._world.addChild(this._fx, 2);
 
@@ -165,8 +182,7 @@ var StackGameLayer = cc.Layer.extend({
         this._adPend = null;
         this._adWait = 0;
 
-        this._towerRoot.removeAllChildren();
-        this._slabs = [];
+        this._towerDn.clear();
         this._liveRoot.removeAllChildren();
         this._curDn = null;
         this._fx.removeAllChildren();
@@ -176,9 +192,18 @@ var StackGameLayer = cc.Layer.extend({
         // ván thứ hai không còn sóng nữa. Chỉ tắt chúng đi.
         this._waveReset();
 
-        // Skin đang mặc quyết vòng vị bánh của từng tầng (stkFlavorAt). Bốc MỘT lần mỗi ván.
+        // VÁN MỚI = BẢNG MÀU KHÁC. `stkStartRow` trả về hàng mà SẢNH vừa vẽ sẵn
+        // (nền + khối nền), nên khoảnh khắc chạm để vào chơi không đổi lấy một
+        // sắc nào; rồi bốc ngay hàng khác cho ván sau, kể cả ván chơi lại tại
+        // chỗ sau màn thua. Xem STK_START trong StackDefs.js.
         var skin = STKProfile.selected();
-        this._skin = skin;
+        // Hoa văn của skin đang mặc — null nếu skin đó tô trơn. Bốc MỘT lần ở
+        // đây chứ không tra lại trong _drawBlock: một ván gọi _drawBlock cả trăm
+        // lần mà skin thì không đổi giữa chừng.
+        this._pat = stkSkinPattern(skin);
+        var row = stkStartRow(skin);
+        this._color = stkColorInit(skin, row);
+        stkRollStartRow(skin);
         this._score = 0;
         this._perfects = 0;
         this._combo = 0;
@@ -196,13 +221,48 @@ var StackGameLayer = cc.Layer.extend({
         // rồi RewindStacks, điểm giữ nguyên).
         this._placed = 0;
 
-        // Tầng 0 + hai tầng nền + đĩa đế: dựng bằng ĐÚNG hàm sảnh dùng (STKAssets.buildBase), nên chạm vào
-        // chơi không một pixel nào xê dịch. Vân của mọi khối đo từ góc nhỏ nhất: ux = uz = 0 ở khối nền.
+        var first = stkColorOf(this._color);
         this._tower = [{
-            cx: 0, cz: 0, sx: STK_BASE, sz: STK_BASE, ux: 0, uz: 0, fl: stkFlavorAt(skin, 0)
+            cx: 0, cz: 0, sx: STK_BASE, sz: STK_BASE, col: first.block
         }];
-        var base = STKAssets.buildBase(this._towerRoot, this._W, skin);
-        for (var bi = 0; bi < base.length; bi++) this._slabs.push(base[bi]);
+        // Hai đầu dải nền, mỗi đầu chạy về đích riêng trong _stepBg.
+        this._bgTop    = first.bgTop.slice();
+        this._bgBot    = first.bgBot.slice();
+        this._bgTopTgt = first.bgTop.slice();
+        this._bgBotTgt = first.bgBot.slice();
+        this._applyBg();
+
+        // BỆ: KHÔNG CÒN LÀ MỘT TRỤ MỘT MÀU (#270).
+        //
+        // Bản cũ vẽ tầng 0 với chiều cao H + 400, tức một khối đặc dài suốt màn
+        // tô ĐÚNG MỘT màu — cột khởi tạo trông như một thanh nhựa liền, trong
+        // khi cả game sống bằng chuyện mỗi tầng một sắc. Nay bệ là một CHỒNG
+        // GẠCH thật, mỗi tầng lấy một nấc kế tiếp của chính bảng màu ván này,
+        // nên nhìn xuống là thấy dải chuyển sắc y như khi xếp lên.
+        //
+        // Màu bốc từ một trạng thái RIÊNG (`pre`) khởi tạo ở cùng hàng `row`:
+        // đụng vào `this._color` là ván chơi thật bắt đầu ở giữa hàng, sảnh vẽ
+        // một màu còn ván chơi ra màu khác, mất luôn cú chuyển liền mạch.
+        //
+        // Số tầng chỉ cần phủ hết phần màn NẰM DƯỚI mặt tầng 0 — camera kéo cả
+        // thế giới xuống khi tháp cao lên nên phần dưới ấy trôi ra ngoài màn,
+        // không bao giờ phải dài hơn. +2 tầng dự phòng, tầng cuối kéo thêm 400
+        // px cho chắc chân.
+        var deep = Math.ceil(this._topY / STK_LEVEL_H) + 2;
+        var pre = stkColorInit(skin, row), preCols = [];
+        for (var pi = 0; pi < deep; pi++) {
+            stkColorStep(pre);
+            preCols.push(stkColorOf(pre).block);
+        }
+        // Vẽ TỪ DƯỚI LÊN: mặt bên của tầng N đè lên mặt trên của tầng N-1, mà
+        // DrawNode vẽ theo thứ tự nạp — nạp ngược là gạch dưới trùm gạch trên.
+        for (var di = deep - 1; di >= 0; di--) {
+            this._drawBlock(this._towerDn,
+                            { cx: 0, cz: 0, sx: STK_BASE, sz: STK_BASE, col: preCols[di] },
+                            -(di + 1),
+                            (di === deep - 1) ? (STK_LEVEL_H + 400) : STK_LEVEL_H);
+        }
+        this._drawBlock(this._towerDn, this._tower[0], 0, STK_LEVEL_H);
 
         this._cam = 0;
         this._camTarget = 0;
@@ -227,6 +287,11 @@ var StackGameLayer = cc.Layer.extend({
         var top = this._tower[this._tower.length - 1];
         var axis = (this._tower.length % 2 === 1) ? 'x' : 'z';
 
+        stkColorStep(this._color);
+        var c = stkColorOf(this._color);
+        this._bgTopTgt = c.bgTop.slice();
+        this._bgBotTgt = c.bgBot.slice();
+
         this._sweep = stkSweep(axis === 'x' ? top.cx : top.cz);
         this._moveT = stkMoveTime(this._placed);
         this._t = 0;
@@ -236,26 +301,26 @@ var StackGameLayer = cc.Layer.extend({
             cx: axis === 'x' ? this._sweep.from : top.cx,
             cz: axis === 'x' ? top.cz : this._sweep.from,
             sx: top.sx, sz: top.sz,
-            // Tầng mới là lớp bánh MỚI: vân lấy tạm theo khối dưới (luôn hợp lệ vì cùng cỡ).
-            ux: top.ux, uz: top.uz,
-            fl: stkFlavorAt(this._skin, this._tower.length), axis: axis
+            col: c.block, axis: axis
         };
         this._curDn = this._makeLive(this._cur, this._tower.length);
         this._moveLive(this._curDn, this._cur.cx, this._cur.cz, 0, 0);
     },
 
     /**
-     * Một khối "sống" (đang bay hoặc đang rơi) = MỘT node tầng bánh dựng ĐÚNG MỘT LẦN.
+     * Một khối "sống" (đang bay hoặc đang rơi) = MỘT DrawNode vẽ ĐÚNG MỘT LẦN.
      *
-     * Dựng ở tâm (0, 0) rồi tịnh tiến bằng setPosition: phép chiếu đẳng cự tuyến tính theo (cx, cz), dời
-     * khối đi (dcx, dcz) là dời cả bốn đỉnh đúng một véc-tơ.
+     * Vẽ ở tâm (0, 0) rồi tịnh tiến bằng setPosition. Làm được vì phép chiếu
+     * đẳng cự tuyến tính theo (cx, cz): dời khối đi (dcx, dcz) là dời cả bốn
+     * đỉnh đúng một véc-tơ, không đỉnh nào phải tính lại. Xem ghi chú 4 đầu file
+     * về việc vì sao KHÔNG được clear/redraw mỗi khung.
      */
     _makeLive: function (b, level) {
-        var node = STKAssets.makeSlab();
-        STKAssets.setSlab(node, { cx: 0, cz: 0, sx: b.sx, sz: b.sz, ux: b.ux, uz: b.uz, fl: b.fl },
-                          level, STK_LEVEL_H, this._W);
-        this._liveRoot.addChild(node);
-        return node;
+        var dn = new cc.DrawNode();
+        this._drawBlock(dn, { cx: 0, cz: 0, sx: b.sx, sz: b.sz, col: b.col },
+                        level, STK_LEVEL_H);
+        this._liveRoot.addChild(dn);
+        return dn;
     },
 
     _moveLive: function (dn, cx, cz, dx, dy) {
@@ -323,43 +388,34 @@ var StackGameLayer = cc.Layer.extend({
         // phải luật gốc — xem STK_MIN_SIZE trong StackDefs.js.
         if (size < STK_MIN_SIZE) { this._missed(); return; }
 
-        // Vân đi theo khối: phần giữ lại mang đúng mảng vân nó đang mang lúc bay (xem STKAssets.setSlab).
-        var cMin = c - ((axis === 'x') ? cur.sx : cur.sz) / 2;
-        var cU = (axis === 'x') ? cur.ux : cur.uz;
-        var keepU = this._texU(cU + (r.center - size / 2 - cMin), size);
         var blk = {
             cx: (axis === 'x') ? r.center : top.cx,
             cz: (axis === 'x') ? top.cz : r.center,
             sx: (axis === 'x') ? size : top.sx,
             sz: (axis === 'x') ? top.sz : size,
-            ux: (axis === 'x') ? keepU : cur.ux,
-            uz: (axis === 'x') ? cur.uz : keepU,
-            fl: cur.fl
+            col: cur.col
         };
         var level = this._tower.length;
         this._tower.push(blk);
 
         // Tắt bản sao gạch của cú khít TRƯỚC ngay khi có viên mới. Nó nằm trên
-        // _towerRoot, mà viên mới thì vẽ VÀO _towerRoot — để nguyên là mặt trên
+        // _towerDn, mà viên mới thì vẽ VÀO _towerDn — để nguyên là mặt trên
         // viên cũ vẽ đè lên mặt bên viên mới, hở ra một mảng màu sai suốt hơn
         // nửa giây. Vòng sóng cũ vẫn bay tiếp, chỉ mất tấm che.
         this._hideCover();
-        this._addSlab(blk, level);
+        this._drawBlock(this._towerDn, blk, level, STK_LEVEL_H);
 
         // Khối bay thôi làm khối bay: gỡ node của nó TRƯỚC khi dựng mảnh thừa,
         // không thì trong đúng khung này màn hình có hai bản chồng nhau.
         this._dropCurDn();
 
         if (r.state === 'cut') {
-            var offU = this._texU(cU + (r.offCenter - r.offSize / 2 - cMin), r.offSize);
             var off = {
                 cx: (axis === 'x') ? r.offCenter : cur.cx,
                 cz: (axis === 'x') ? cur.cz : r.offCenter,
                 sx: (axis === 'x') ? r.offSize : cur.sx,
                 sz: (axis === 'x') ? cur.sz : r.offSize,
-                ux: (axis === 'x') ? offU : cur.ux,
-                uz: (axis === 'x') ? cur.uz : offU,
-                fl: cur.fl
+                col: cur.col
             };
             var ocDn = this._makeLive(off, level);
             this._moveLive(ocDn, off.cx, off.cz, 0, 0);
@@ -397,7 +453,7 @@ var StackGameLayer = cc.Layer.extend({
         // node mới chỉ để gỡ node cũ trong cùng một khung là thừa một lần cấp
         // buffer, và đó đúng là thứ gây nhấp nháy.
         this._offcuts.push({
-            b: { cx: cur.cx, cz: cur.cz, sx: cur.sx, sz: cur.sz, ux: cur.ux, uz: cur.uz, fl: cur.fl },
+            b: { cx: cur.cx, cz: cur.cz, sx: cur.sx, sz: cur.sz, col: cur.col },
             dn: this._curDn,
             level: this._tower.length, t: 0, fall: 0, drift: 0,
             // Vận tốc dạt ngang lúc rơi, px/giây. Buộc vào STK_ISO_X chứ không
@@ -645,44 +701,12 @@ var StackGameLayer = cc.Layer.extend({
         //
         // KỶ LỤC KHÔNG CÒN LÀ MỘT DÒNG RIÊNG TRÊN LỚP PHỦ nữa, nó vào thẳng đầu
         // bảng tổng kết — xem _showOverBoard. Nên _setOverlay chỉ còn nhận title.
-        this._setOverlay(isBest ? 'rec' : 'over');
+        this._setOverlay(isBest ? 'NEW RECORD' : 'GAME OVER');
+        this._overTitle.setColor(isBest ? cc.color(255, 232, 150) : cc.color(255, 255, 255));
         // Dựng bảng TRƯỚC _updateHUD: bảng ghim con số ví hiển thị về `before`,
         // còn _updateHUD là chỗ đọc con số ấy ra nhãn.
         this._showOverBoard(before, total);
         this._updateHUD();
-        this._overIn(isBest);
-    },
-
-    /**
-     * HOẠT CẢNH VÀO của lớp kết ván (anh 05/11, STK_FX): chữ ảnh NEW RECORD / GAME OVER bung lên từ chân chữ + hiện
-     * dần; kỷ lục thì thêm vòng loé + chùm hạt và hạt lấp lánh thỉnh thoảng nháy quanh chữ (thua thường thì không —
-     * khoảnh khắc buồn, chỉ bung); điểm to bung + chạy từ 0. Chỉ đụng scale / độ mờ của node dựng sẵn (vị trí do
-     * _layoutOverlay giữ: banner về muộn vẫn đúng chỗ). Không chặn chạm: chạm chơi lại được ngay.
-     */
-    _overIn: function (isBest) {
-        var F = STK_FX;
-        var title = isBest ? this._overRec : this._overOver, k = isBest ? this._overRecK : this._overOverK;
-        title.stopAllActions();
-        title.setScale(k * F.overFrom);
-        title.setOpacity(0);
-        title.runAction(cc.spawn(
-            cc.fadeTo(0.12, 255),
-            cc.sequence(cc.scaleTo(0.16, k * 1.1).easing(cc.easeOut(2)),
-                        cc.scaleTo(0.12, k).easing(cc.easeBackOut()))));
-        if (isBest) {
-            // tâm chữ NEW RECORD cao ~66 trên chân chữ (t_rec 350 x 132)
-            stkRingFlash(this._overFxB, 0, 66, 330, 0.12, 0);
-            stkSparkBurst(this._overFx, 0, 66, 8, 200, 28, 0.14, 0);
-            _stkTwinkles(this._overFx, [[-150, 98, 24, 0.7, 1.4], [158, 40, 20, 1.2, 1.6], [-122, 10, 16, 1.7, 1.8],
-                                        [126, 118, 18, 2.2, 1.5]], 0);
-        }
-        var sc = this._overScore;
-        sc.stopAllActions();
-        sc.setScale(0.5);
-        sc.runAction(cc.sequence(cc.delayTime(F.overScore),
-                                 cc.scaleTo(0.14, 1.12).easing(cc.easeOut(2)),
-                                 cc.scaleTo(0.12, 1.0).easing(cc.easeBackOut())));
-        stkCount(this._overCounts, sc, this._score || 0, F.overScore, F.overCountT);
     },
 
     /* -------------------------------------------------------------------
@@ -745,6 +769,7 @@ var StackGameLayer = cc.Layer.extend({
             }
 
             this._stepCam(dt);
+            this._stepBg(dt);
             this._stepCover(dt);
             if (this._state === 'playing' && this._cur) {
                 this._stepBlock(dt);
@@ -752,7 +777,6 @@ var StackGameLayer = cc.Layer.extend({
             }
             this._stepOffcuts(dt);
             this._tickPayout(dt);
-            stkTickCounts(this._overCounts, dt);
 
             if (this._state === 'falling') {
                 this._fallT += dt;
@@ -808,6 +832,58 @@ var StackGameLayer = cc.Layer.extend({
         this._world.setPositionY(this._topY - this._cam * STK_LEVEL_H);
     },
 
+    /**
+     * Nền chuyển màu MƯỢT chứ không nhảy.
+     *
+     * Bảng màu gốc đổi nền theo từng nấc; nhảy thẳng thì mỗi khối đặt xong màn
+     * hình chớp một cái, chơi 30 tầng là mỏi mắt. Đuổi dần về màu đích giữ
+     * được đúng dải màu gốc mà không chớp.
+     *
+     * VÌ SAO 1,2 CHỨ KHÔNG PHẢI 2,5: hệ số này là "bao nhiêu phần đường còn
+     * lại đi hết trong một giây", nên hằng số thời gian là 1/k. Ở 2,5 (0,4 s)
+     * nền bắt kịp màu đích xong rồi ĐỨNG IM chờ khối kế tiếp — mắt bắt được
+     * từng nhịp đứng/chạy, ra đúng cái "đổi màu giật cục". Ở 1,2 (0,83 s) nền
+     * còn đang đi thì nấc sau đã tới, nên nó không bao giờ dừng: một dòng chảy
+     * liên tục thay vì một chuỗi bước nhảy.
+     *
+     * Chậm được tới mức này là nhờ StackDefs đã chia lại nấc màu: bước đổi nền
+     * lớn nhất giữa hai khối đo được 15,6/255 ở đỉnh dải và 11,2 ở đáy (mô
+     * phỏng 200 tầng, bảng mặc định). Bước đã nhỏ sẵn thì đuổi chậm không sinh
+     * ra độ trễ nhìn thấy được; hồi bước còn nhảy 250 thì bắt buộc phải đuổi
+     * nhanh cho kịp, và chính cái nhanh ấy làm lộ ra nhịp giật.
+     */
+    _stepBg: function (dt) {
+        var k = dt * 1.2;
+        if (k > 1) k = 1;
+        var changed = this._chase(this._bgTop, this._bgTopTgt, k);
+        if (this._chase(this._bgBot, this._bgBotTgt, k)) changed = true;
+        if (changed) this._applyBg();
+    },
+
+    /** Kéo `cur` về `tgt` một nhịp. Trả về true nếu có đổi. */
+    _chase: function (cur, tgt, k) {
+        var changed = false;
+        for (var i = 0; i < 3; i++) {
+            var d = tgt[i] - cur[i];
+            if (d > 0.5 || d < -0.5) { cur[i] += d * k; changed = true; }
+            else cur[i] = tgt[i];
+        }
+        return changed;
+    },
+
+    /**
+     * Đẩy màu vào cc.LayerGradient.
+     *
+     * setStartColor/setEndColor chứ KHÔNG setColor: setColor trên LayerGradient
+     * là phép NHÂN lên cả dải, tô màu sáng lên nền tối là không lên được — đúng
+     * cái bẫy setColor đã dính ở mấy game trước.
+     */
+    _applyBg: function () {
+        var t = this._bgTop, b = this._bgBot;
+        this._bg.setStartColor(cc.color(Math.round(t[0]), Math.round(t[1]), Math.round(t[2])));
+        this._bg.setEndColor(cc.color(Math.round(b[0]), Math.round(b[1]), Math.round(b[2])));
+    },
+
     /** Mảnh thừa rơi tự do rồi biến mất khi ra khỏi màn. */
     _stepOffcuts: function (dt) {
         for (var i = this._offcuts.length - 1; i >= 0; i--) {
@@ -838,31 +914,48 @@ var StackGameLayer = cc.Layer.extend({
     // ── vẽ ──────────────────────────────────────────────────────────
 
     /**
-     * Thêm một tầng đã đặt vào tháp. Node thêm sau vẽ sau, nên mặt bên tầng N đè lên mặt trên tầng N-1 —
-     * đúng thứ tự cũ của DrawNode vẽ dồn.
+     * Ba mặt của một khối hộp theo phép chiếu đẳng cự.
      *
-     * Tầng trôi hẳn xuống dưới đáy màn thì gỡ: một ván 200 tầng là 600 sprite nếu giữ hết. Mặt trên tầng L ở
-     * tung độ màn topY + (L - cam) * LH, thân và góc trước thòi xuống thêm ~LH + 115 px, nên dưới mức
-     * cam - (topY + 170) / LH là chắc chắn khuất (dư thêm 2 tầng cho cú camera đuổi).
+     * `h` là chiều cao mặt bên tính bằng px — khối nền truyền vào một số rất lớn
+     * để thành cái bệ chạy xuống hết màn. Không có tham số dịch chỗ: khối sống
+     * dời bằng setPosition trên node của nó (xem _makeLive), khối đã đặt thì
+     * không bao giờ dời.
+     *
+     * Thứ tự vẽ: hai mặt bên trước, mặt trên sau. Cùng một khối thì hai mặt
+     * bên không đè lên mặt trên, nhưng mặt bên của tầng N ĐÈ lên mặt trên của
+     * tầng N-1 — mà DrawNode vẽ theo thứ tự nạp, còn khối thì nạp theo thứ tự
+     * đặt (tầng tăng dần), nên tự khắc đúng.
      */
-    _addSlab: function (b, level) {
-        var node = STKAssets.makeSlab();
-        STKAssets.setSlab(node, b, level, STK_LEVEL_H, this._W);
-        this._towerRoot.addChild(node);
-        this._slabs.push({ node: node, level: level });
+    _drawBlock: function (dn, b, level, h) {
+        var cxs = this._W / 2;
+        var y0 = level * STK_LEVEL_H;
+        var hx = b.sx / 2, hz = b.sz / 2;
 
-        var minL = level - Math.ceil((this._topY + 170) / STK_LEVEL_H) - 2;
-        while (this._slabs.length && this._slabs[0].level < minL) {
-            var old = this._slabs.shift();
-            if (old.node && old.node.getParent()) old.node.removeFromParent();
-        }
-    },
+        var P = function (x, z) {
+            return cc.p(cxs + (x - z) * STK_ISO_X, y0 + (x + z) * STK_ISO_Y);
+        };
+        var A = P(b.cx - hx, b.cz - hz);   // đỉnh trước (thấp nhất)
+        var B = P(b.cx + hx, b.cz - hz);   // đỉnh phải
+        var C = P(b.cx + hx, b.cz + hz);   // đỉnh sau (cao nhất)
+        var D = P(b.cx - hx, b.cz + hz);   // đỉnh trái
 
-    /** Toạ độ vân (0..3) hợp lệ cho khối cỡ `size`: nở ra (combo >= 4) có thể đẩy nó tràn mép ô. */
-    _texU: function (u, size) {
-        if (u > STK_BASE - size) u = STK_BASE - size;
-        if (u < 0) u = 0;
-        return u;
+        var col = b.col;
+        var top   = cc.color(col[0], col[1], col[2]);
+        var right = cc.color(Math.round(col[0] * 0.72), Math.round(col[1] * 0.72),
+                             Math.round(col[2] * 0.72));
+        var left  = cc.color(Math.round(col[0] * 0.50), Math.round(col[1] * 0.50),
+                             Math.round(col[2] * 0.50));
+        var none  = cc.color(0, 0, 0, 0);
+
+        // drawPoly, KHÔNG drawSolidPoly — xem ghi chú đầu file.
+        dn.drawPoly([A, B, cc.p(B.x, B.y - h), cc.p(A.x, A.y - h)], right, 0, none);
+        dn.drawPoly([D, A, cc.p(A.x, A.y - h), cc.p(D.x, D.y - h)], left, 0, none);
+        dn.drawPoly([A, B, C, D], top, 0, none);
+
+        // Hoa văn của skin (xấp đô la, thanh sô-cô-la, núm lego...) vẽ SAU cùng
+        // để nằm trên cả ba mặt. Skin tô trơn thì _pat là null và đây là phép
+        // không. Xem STK_SKIN_PATTERN trong StackDefs.js.
+        STKAssets.drawSkinPattern(dn, A, B, C, D, h, col, this._pat);
     },
 
     /**
@@ -956,10 +1049,24 @@ var StackGameLayer = cc.Layer.extend({
         }
 
         /*
-         * TẤM CHE: MỘT node tầng bánh dựng sẵn cho cả vòng đời lớp, mỗi cú khít chỉ đặt lại hình (setSlab)
-         * rồi bật lên — không cấp node nào giữa ván. Tắt là setVisible(false), hẹn giờ bằng bộ đếm _coverT.
+         * TẤM CHE cũng là MỘT node duy nhất, vẽ lại bằng clear + _drawBlock mỗi
+         * cú khít (một lần một cú, KHÔNG phải mỗi khung hình — đó là điều làm
+         * nên khác biệt giữa chỗ này và cái bẫy SIGSEGV).
+         *
+         * Bản trước dựng cc.DrawNode mới rồi hẹn `cc.sequence(delayTime,
+         * callFunc(removeFromParent))`. Chú thích cũ ở đây ghi lại đúng một cái
+         * bẫy JSB có thật: cc.removeSelf huỷ luôn đối tượng native trong khi
+         * biến this._cover bên JS vẫn trỏ vào cái vỏ rỗng, cú đặt khối kế tiếp
+         * gọi getParent() trên nó là ném "Invalid Native Object" ngay giữa
+         * _place và ván đơ từ viên thứ hai. Node dựng sẵn không bao giờ bị huỷ
+         * nên cả họ lỗi đó tuyệt chủng: tắt là setVisible(false), hết.
+         *
+         * Hẹn giờ tắt cũng không đi qua cc.action nữa mà là một BỘ ĐẾM
+         * (_coverT), trừ dần trong update. Lý do: action gắn trên DrawNode dùng
+         * lại thì mỗi lần khít phải stopAllActions rồi runAction một chuỗi mới,
+         * tức vẫn cấp object mỗi cú; một phép trừ số thực thì không cấp gì cả.
          */
-        this._cover = STKAssets.makeSlab();
+        this._cover = new cc.DrawNode();
         this._cover.setVisible(false);
         this._fxSeam.addChild(this._cover, 10);
         this._coverT = 0;
@@ -980,6 +1087,7 @@ var StackGameLayer = cc.Layer.extend({
     _hideCover: function () {
         this._coverT = 0;
         if (!this._cover) return;
+        this._cover.clear();
         this._cover.setVisible(false);
     },
 
@@ -1016,7 +1124,8 @@ var StackGameLayer = cc.Layer.extend({
         // lấy 0,8 s cho chắc. Cú đặt khối kế tiếp cũng tắt nó (xem _place).
         if (this._cover) {
             try {
-                STKAssets.setSlab(this._cover, b, level, STK_LEVEL_H, this._W);
+                this._cover.clear();
+                this._drawBlock(this._cover, b, level, STK_LEVEL_H);
                 this._cover.setVisible(true);
                 this._coverT = 0.8;
             } catch (ex) { this._hideCover(); }
@@ -1098,113 +1207,252 @@ var StackGameLayer = cc.Layer.extend({
 
     // ── HUD ─────────────────────────────────────────────────────────
 
-    /*
-     * HUD + MÀN KẾT VÁN theo mockup BÁNH NGỌT (anh duyệt 02/11). Mọi toạ độ đo trên mockup 1024 px rộng
-     * (x 0,48828 ra đơn vị thiết kế) và tính TỪ MÉP TRÊN dùng được (H trừ banner) — đặt ở _layoutTopHud /
-     * _layoutOverlay để banner về muộn vẫn kéo cả cụm xuống đúng.
-     *
-     *   điểm         cỡ 92, trắng viền nâu 4, tâm cách mép trên 122
-     *   BEST         vương miện + "BEST n" cỡ 22, canh PHẢI ở x 476, cách mép trên 77
-     *   PERFECT xN   nơ hồng 150x39 dưới tâm điểm 61, chữ trắng cỡ 20
-     *   kết ván      chữ ảnh NEW RECORD / GAME OVER rộng 350, chân chữ cách mép trên 149; điểm to vàng cỡ
-     *                128 tâm 193; thẻ tổng kết 332 rộng, đỉnh 251; TAP TO RESTART ở 0,092 H tính từ ĐÁY
-     */
     _initHUD: function () {
         var W = this._W, H = this._H;
 
-        this._scoreLbl = STKAssets.txt('0', 92, [255, 255, 255], 4);
+        // Cỡ chữ cả HUD lên một bậc (#273). Màn thiết kế rộng 500 mà máy thật
+        // 900 px, tức mọi thứ vẽ ra bị PHÓNG 1,8 lần — chữ cỡ 20 hiện ra 36 px
+        // trên màn 6 inch là đọc được nhưng không "đọc lướt" được, mà cả ba
+        // dòng này (điểm, mời chạm, kết thúc) đều là loại chữ liếc một cái phải
+        // ra ngay. 84 / 44 / 34 / 30 là bộ đã đo cho vừa khung 500: dòng dài
+        // nhất "TAP TO RESTART" 14 ký tự ở cỡ 34 rộng 14 * 34 * 0,62 = 295 px,
+        // còn 205 px lề.
+        this._scoreLbl = new ccui.Text('0', STK_FONT, 84);
+        this._scoreLbl.setAnchorPoint(cc.p(0.5, 0.5));
+        this._scoreLbl.setColor(cc.color(255, 255, 255));
         this.addChild(this._scoreLbl, 50);
 
-        // Kỷ lục: node neo MÉP PHẢI, con mang toạ độ âm lùi vào trong — kỷ lục dài ra thì cụm mọc về trái.
+        /*
+         * KỶ LỤC GÓC PHẢI TRÊN — vương miện gốc + chữ, cùng một cụm với bảng
+         * kết thúc ván (#272).
+         *
+         * Bản cũ là một dòng chữ trần cỡ 15, tức 27 px trên máy thật: nhỏ hơn
+         * cả chữ trong thanh trạng thái Android, và không có gì cho biết con số
+         * ấy nghĩa là gì ngoài bốn chữ cái BEST. Nay dùng ĐÚNG icon vương miện
+         * (stk_crown, hàng gốc) mà bảng kết thúc ván đang dùng, cùng cỡ chữ 22 —
+         * hai chỗ nói cùng một chuyện thì phải trông giống nhau.
+         *
+         * Neo PHẢI: cụm [vương miện][chữ] dựng trong một node đặt ở mép phải,
+         * các con mang toạ độ ÂM lùi vào trong. Nhờ vậy kỷ lục lên từ 7 lên
+         * 1234 thì cụm dài ra về bên TRÁI, mép phải không nhúc nhích.
+         *
+         * VƯƠNG MIỆN ĐỨNG TRƯỚC CHỮ, đúng thứ tự của sảnh và của bảng kết thúc
+         * ván. Bản đầu đặt miện ở x = 0 (sát mép phải) và chữ lùi vào -34, ra
+         * "BEST 1 ♛" trong khi hai chỗ kia là "♛ BEST 1" — cùng một thông tin
+         * mà ba màn hình đọc theo hai chiều khác nhau. Vì chữ neo phải nên toạ
+         * độ miện phụ thuộc bề rộng chữ, đặt trong _updateHUD sau mỗi setString.
+         */
         this._bestHud = new cc.Node();
         this.addChild(this._bestHud, 50);
+        this._layoutTopHud();
+
         try {
-            this._hudCrown = STKAssets.makeIcon('crown', 22.5);
+            this._hudCrown = STKAssets.makeIcon('crown', 26);
             this._hudCrown.setAnchorPoint(cc.p(1, 0.5));
             this._bestHud.addChild(this._hudCrown);
         } catch (ex) { this._hudCrown = null; }
-        // mockup: chữ trắng trơn (không viền) + vương miện nét trắng
-        this._bestLbl = STKAssets.txt('BEST 0', 22, [255, 255, 255]);
+
+        this._bestLbl = new ccui.Text('BEST 0', STK_FONT, 22);
         this._bestLbl.setAnchorPoint(cc.p(1, 0.5));
+        this._bestLbl.setPosition(0, 0);
+        this._bestLbl.setColor(cc.color(255, 255, 255));
         this._bestHud.addChild(this._bestLbl);
 
-        // Thẻ ví DÙNG CHUNG với sảnh (_stkWalletChip bên StackLobby.js): cùng chỗ, cùng hiệu ứng loé/giật/
-        // chạy số. z 71: trên lớp kết ván (70) vì là đích bay của mấy quả anh đào cuối ván.
+        /*
+         * VÍ HIỆN NGAY TRONG VÁN (#216, dựng lại ở #531).
+         *
+         * Trước đây tiền chỉ hiện ở sảnh: người chơi khít liên tục cả ván mà
+         * không hề thấy mình đang kiếm được gì, phải thua rồi ra sảnh mới biết.
+         *
+         * Từ #429 con số này ĐỨNG YÊN suốt ván rồi chạy một lượt duy nhất ở bảng
+         * tổng kết: nhích 2 đơn vị mỗi cú khít vừa không ai kịp thấy (mắt còn
+         * đang canh mép khối), vừa làm cú rót tiền cuối ván mất hết sức nặng.
+         * Trong lúc chạy thì chuỗi lấy từ _walletShow chứ không từ hồ sơ — xem
+         * _tickPayout.
+         *
+         * DÙNG THẲNG THẺ VÍ CỦA SẢNH (_stkWalletChip bên StackLobby.js) chứ
+         * không ghép slot riêng nữa (#531). Bản #530 chồng hai stk_panel.png rồi
+         * setScaleX kéo cho dài ra: ảnh gốc bo góc bán kính 36 trên khổ 128, kéo
+         * ngang gấp ba gấp bốn là bốn góc tròn thành bốn hình elip dẹt — đúng
+         * cái xấu anh chỉ ra. Thẻ của sảnh vẽ đa giác bo góc bằng DrawNode nên
+         * dài bao nhiêu góc vẫn tròn đều, lại sẵn cả bộ stkSet / stkFlash /
+         * stkShake / stkLand / stkTarget đã chỉnh tay ở sảnh.
+         *
+         * Gọi được hàm của file khác vì mọi file phần Stack khai hàm ở tầng
+         * ngoài cùng nên nó thành biến toàn cục. StackGameLayer.js NẠP TRƯỚC
+         * StackLobby.js, nhưng lúc _initHUD chạy thì cả bảy file đã nạp xong —
+         * y như cú gọi stkRevivePopup ở _askRevive.
+         *
+         * Z LÊN 71 (#530): cụm này là ĐÍCH BAY của mấy viên kim cương cuối ván.
+         * Z 50 nằm DƯỚI lớp phủ thua (z 70) nên đúng lúc rót tiền thì ví bị nền
+         * mờ phủ tối, còn mấy viên đang bay ở z 72 thì sáng. 71 kẹp giữa hai số
+         * đó: ví sáng nguyên trong khi lớp phủ vẫn dìm cái tháp.
+         *
+         * Thẻ dựng ở chỗ của SẢNH (mép phải, sát đỉnh màn) và từ #534 ván chơi
+         * cũng để nó ĐÚNG chỗ ấy — cú dựng này đã ra toạ độ cuối cùng khi chưa có
+         * banner. Vẫn phải có _layoutTopHud ở cuối _initHUD: banner về là cả cụm
+         * phải tụt xuống, mà truyền `this._H` ở đây thì thẻ không biết gì về nó.
+         */
         this._coinHud = null;
         try {
             if (typeof _stkWalletChip === 'function')
                 this._coinHud = _stkWalletChip(this._W, this._H, STKProfile.coins());
-        } catch (ex2) { this._coinHud = null; }
+        } catch (ex) { this._coinHud = null; }
         if (this._coinHud) this.addChild(this._coinHud, 71);
 
-        // Lớp kết ván. KHÔNG phủ tối (mockup để nguyên tháp vừa xây làm nền), chữ nào cũng có viền nâu.
+        // Chỗ chữ PERFECT xN bật ra do _layoutTopHud tính, không gán hằng ở đây
+        // nữa — nó phải bám theo đáy ô điểm, mà ô điểm thì tụt xuống theo banner.
+        // Xem _comboPop và _layoutTopHud.
+
+        // Lớp phủ kết thúc ván. Nền mờ vẽ bằng ô vuông trắng GỐC của bản gốc
+        // (white_8x8) kéo giãn — cc.Sprite thường nên setOpacity chạy thật,
+        // khác hẳn DrawNode.
         this._overlay = new cc.Node();
         this._overlay.setVisible(false);
         this.addChild(this._overlay, 70);
+        // Bảng tổng kết dựng lại mỗi lần thua, không dựng sẵn ở đây — số dòng
+        // của nó đổi theo có thưởng kỷ lục hay không. Xem _showOverBoard.
         this._overBoard = null;
 
-        // Tầng riêng cho mấy quả anh đào bay về ví — xem _stopPayout.
+        // TẦNG RIÊNG CHO MẤY VIÊN KIM CƯƠNG BAY VỀ VÍ.
+        //
+        // Trên lớp phủ (z 70) để chúng không bị nền mờ nuốt, và là node RIÊNG
+        // chứ không nhét vào _overlay: _overlay bị ẩn đi lúc chơi lại, mà node
+        // ẩn thì action vẫn chạy tiếp — viên đang bay sẽ gọi callFunc làm ví nảy
+        // giữa ván sau. Có node riêng thì _stopPayout quét sạch một nhát.
         this._payFx = new cc.Node();
         this.addChild(this._payFx, 72);
 
-        // Chữ ảnh tiêu đề: hai sprite dựng sẵn, _setOverlay bật cái đúng.
-        this._overRec = STKAssets.spW('t_rec', 350);
-        this._overRec.setAnchorPoint(cc.p(0.5, 0));
-        this._overlay.addChild(this._overRec, 2);
-        this._overOver = STKAssets.spW('t_over', 350);
-        this._overOver.setAnchorPoint(cc.p(0.5, 0));
-        this._overlay.addChild(this._overOver, 2);
-        // Cỡ gốc của hai chữ ảnh: hoạt cảnh vào (_overIn) bung về ĐÚNG số này dù lần trước bị cắt ngang.
-        this._overRecK = this._overRec.getScale();
-        this._overOverK = this._overOver.getScale();
-        // Hai tầng hiệu ứng neo ở CHÂN chữ tiêu đề (_layoutOverlay dời theo banner): vòng loé SAU chữ (z 1), hạt lấp
-        // lánh TRƯỚC chữ (z 4, dưới thẻ tổng kết z 5). Tắt lớp phủ là dọn sạch.
-        this._overFxB = new cc.Node();
-        this._overlay.addChild(this._overFxB, 1);
-        this._overFx = new cc.Node();
-        this._overlay.addChild(this._overFx, 4);
-        this._overCounts = [];     // số đang chạy trên lớp kết ván (điểm to + từng dòng thưởng), update tick
+        // Nền mờ NHẠT thôi (70 chứ không 150). Bản gốc lúc thua không che gì cả:
+        // cái tháp vừa xây vẫn đứng nguyên đó, chữ nằm đè lên nó — chính cái
+        // tháp mới là phần thưởng cho ván vừa chơi. Che tối đi là lấy mất nó,
+        // mà bỏ hẳn lớp mờ thì chữ trắng chìm vào mặt khối sáng màu.
+        var dim = STKAssets.makeQuad(W, H);
+        dim.setAnchorPoint(cc.p(0, 0));
+        dim.setPosition(0, 0);
+        dim.setColor(cc.color(0, 0, 0));
+        dim.setOpacity(70);
+        this._overlay.addChild(dim);
 
-        this._overScore = STKAssets.txt('0', 128, [255, 204, 56], 6);
-        this._overlay.addChild(this._overScore, 3);
+        /*
+         * TRÊN DÒNG CHẠM LẠI CHỈ CÒN ĐÚNG MỘT DÒNG CHỮ (#429).
+         *
+         * Bản trước xếp BA khối chữ trong khoảng giữa ô điểm và dòng chạm lại:
+         * title cỡ 44, dòng kỷ lục cỡ 22, rồi dòng chạm cỡ 34. Khoảng ấy không
+         * đủ, và đây đúng là chỗ anh báo "text đè vào nhau". Làm phép trừ ra thì
+         * thấy rõ, lấy màn 16:9 (H = 889) và banner cao ~69 đơn vị thiết kế:
+         *
+         *   đáy ô điểm  = H - 120 - 69 - 42 = 658
+         *   dòng chạm   = 0,655 * H         = 582
+         *   khoảng hở                       = 76 px
+         *   cần chỗ     = title 52 + kỷ lục 26 = 78 px, chưa tính hở giữa hai dòng
+         *
+         * Mệnh đề co giãn cũ không cứu được vì nó có sàn `have < 44` — co tới
+         * sàn rồi thì title vẫn chồm vào cả ô điểm lẫn dòng kỷ lục. Gốc rễ là
+         * ĐẶT QUÁ NHIỀU THỨ VÀO CHỖ CHẬT NHẤT trên màn, trong khi nửa dưới dòng
+         * chạm lại rộng mênh mông (582 px trống) mà chỉ có cái tháp.
+         *
+         * Nên dòng kỷ lục DỜI XUỐNG, vào thẳng đầu bảng tổng kết cùng với số
+         * điểm — chỗ ấy vốn đã là bảng thống kê của ván, kỷ lục thuộc về đó hơn
+         * là lơ lửng giữa hai dòng chữ. Xem _showOverBoard.
+         *
+         * Còn lại một title thì `ceilY` mới có nghĩa, và nó phải TRỪ CẢ BANNER:
+         * ô điểm tụt xuống theo banner (xem _layoutTopHud) còn lớp phủ thì tính
+         * một lần lúc dựng, hồi ấy banner chưa về nên b = 0. Vì thế _layoutTopHud
+         * gọi lại _layoutOverlay mỗi lần chiều cao banner đổi.
+         */
+        this._overTitle = new ccui.Text('', STK_FONT, 44);
+        this._overTitle.setAnchorPoint(cc.p(0.5, 0.5));
+        this._overTitle.setColor(cc.color(255, 255, 255));
+        this._overlay.addChild(this._overTitle);
 
-        this._overTap = STKAssets.txt('TAP TO RESTART', 31, [255, 255, 255], 4);
-        this._overlay.addChild(this._overTap, 3);
+        /*
+         * DÒNG CHẠM LẠI, đặt ĐÚNG tung độ dòng "TAP TO START" của sảnh.
+         *
+         * stkTapY chứ không phải một con số gõ tay: sảnh (StackLobby, chỗ dựng
+         * 'TAP TO START') đọc cùng hằng số ấy. Thua xong chữ hiện ra đúng chỗ
+         * chữ mời chơi lúc vào — mắt không phải đi tìm, và cả vòng vào-ván /
+         * thua / chơi lại khép kín ở một điểm duy nhất trên màn.
+         *
+         * Cỡ 34 cũng lấy của sảnh, cùng lý do.
+         */
+        this._overTap = new ccui.Text('TAP TO RESTART', STK_FONT, 34);
+        this._overTap.setAnchorPoint(cc.p(0.5, 0.5));
+        this._overTap.setPosition(W / 2, stkTapY(H));
+        this._overTap.setColor(cc.color(255, 255, 255));
+        this._overlay.addChild(this._overTap);
+        // Nhịp thở y hệt "TAP TO START" ở sảnh — CÙNG một hàm, không phải hai
+        // bản chép (#312). Xem stkBreathe trong StackDefs.js.
         stkBreathe(this._overTap);
 
+        // Title đặt chỗ ở đây (b = 0); _layoutTopHud gọi lại khi banner về.
         this._layoutOverlay();
 
-        this._hintLbl = STKAssets.txt('TAP TO STOP', 30, [255, 255, 255], 3);
+        this._hintLbl = new ccui.Text('TAP TO STOP', STK_FONT, 30);
+        this._hintLbl.setAnchorPoint(cc.p(0.5, 0.5));
         this._hintLbl.setPosition(W / 2, Math.round(H * 0.18));
+        this._hintLbl.setColor(cc.color(255, 255, 255));
         this.addChild(this._hintLbl, 50);
 
-        // Xếp lại lần cuối sau khi đã dựng đủ (ví dựng sau cụm kỷ lục) — xem #530 trong lịch sử file.
+        /*
+         * XẾP LẠI HUD LẦN CUỐI, SAU KHI ĐÃ DỰNG ĐỦ (#530).
+         *
+         * Đây là chỗ hỏng thật sự của lỗi "ví không thấy đâu, coin bay xuống
+         * dưới rồi mất". Cú gọi _layoutTopHud ở trên nằm ngay sau _bestHud, tức
+         * TRƯỚC lúc dựng _coinHud vài chục dòng — mà trong _layoutTopHud dòng
+         * đặt ví có `if (this._coinHud)`, nên lượt ấy nó lặng lẽ bỏ qua.
+         *
+         * Đường cứu duy nhất là cú gọi lại từ CasualAds.attachBanner, và đường
+         * ấy bịt: onEnter chốt `if (self._bannerH === h) return`, trong khi
+         * _bannerH khởi tạo bằng 0 và lượt báo đầu tiên cũng là 0. Bằng nhau,
+         * thoát sớm, không xếp lại. Quảng cáo về sau đó mới cứu được, mà máy tắt
+         * banner hoặc no-fill thì không bao giờ về.
+         *
+         * Hệ quả hồi ấy: _coinHud nằm nguyên ở (0, 0) — GÓC DƯỚI TRÁI màn, và
+         * _flyCoins đọc đúng toạ độ ấy làm đích, nên bảy viên kim cương cuối ván
+         * bay XUỐNG đáy màn rồi tan — đúng như anh thấy.
+         *
+         * Từ #531 thẻ ví dựng sẵn ở chỗ của SẢNH, và từ #534 chỗ ấy CŨNG là chỗ
+         * của bàn chơi, nên cú gọi này không còn cứu một cái ví lạc chỗ nữa. Vẫn
+         * phải giữ, vì nó là đường DUY NHẤT dời được thẻ ví khi banner về: hàm
+         * dựng thẻ nhận `this._H` chứ không nhận H trừ banner, mà lượt báo chiều
+         * cao đầu tiên của attachBanner thì thoát sớm ở `if (self._bannerH === h)`.
+         */
         this._layoutTopHud();
     },
 
-    /** Toạ độ lớp kết ván theo chiều cao banner hiện có. Thẻ tổng kết đặt trong _showOverBoard. */
+    /**
+     * Đặt lại tung độ dòng title của lớp phủ theo chiều cao banner hiện có.
+     *
+     * Chỉ có title phải tính: dòng chạm lại ghim ở stkTapY (bất biến dùng chung
+     * với sảnh, xem StackLobby), còn bảng tổng kết thì mọc XUỐNG từ dòng chạm
+     * nên nửa trên màn chật thế nào cũng không ảnh hưởng tới nó.
+     *
+     * `ceilY` là đáy ô điểm trừ 8 px hở, và ô điểm nằm ở H - 120 - b (cỡ 84 nên
+     * nửa cao 42). Vượt trần thì title tụt xuống sát dòng chạm; sàn 34 = nửa cao
+     * title (26) cộng 8 px hở, tức chạm sàn rồi thì hai dòng vẫn không lồng nhau.
+     */
     _layoutOverlay: function () {
-        if (!this._overTap) return;
-        var W = this._W, top = this._H - (this._bannerH || 0);
-        this._overRec.setPosition(W / 2, top - 149);
-        this._overOver.setPosition(W / 2, top - 149);
-        if (this._overFx) { this._overFxB.setPosition(W / 2, top - 149); this._overFx.setPosition(W / 2, top - 149); }
-        this._overScore.setPosition(W / 2, top - 193);
-        this._overTap.setPosition(W / 2, Math.round(this._H * 0.092));
-        if (this._overBoard) this._overBoard.setPosition(W / 2, top - 251);
+        if (!this._overTitle) return;
+        var H = this._H, b = this._bannerH || 0;
+        var tapY  = stkTapY(H);
+        var ceilY = H - 120 - b - 42 - 8;
+        var gap = 102;
+        if (tapY + gap > ceilY) gap = Math.max(34, ceilY - tapY);
+        this._overTitle.setPosition(this._W / 2, tapY + gap);
     },
 
     _updateHUD: function () {
         this._scoreLbl.setString('' + this._score);
 
         // Chữ neo PHẢI ở x = 0, vương miện lùi tiếp sang trái đúng bề rộng chữ
-        // cộng 12 hở (mockup: 24 px / 2,048). Bề rộng đo qua _txtW vì trên JSB getContentSize có lúc
+        // cộng 8 px hở. Bề rộng đo qua _txtW vì trên JSB getContentSize có lúc
         // trả 0 ngay sau setString — cùng một hàm với cụm kỷ lục trên bảng tổng
         // kết, để hai chỗ không bao giờ lệch cách đo.
         var bstr = 'BEST ' + this._best;
         this._bestLbl.setString(bstr);
         if (this._hudCrown) {
-            this._hudCrown.setPositionX(-(this._txtW(this._bestLbl, bstr, 22) + 12));
+            this._hudCrown.setPositionX(-(this._txtW(this._bestLbl, bstr, 22) + 8));
         }
 
         /*
@@ -1251,7 +1499,6 @@ var StackGameLayer = cc.Layer.extend({
         this._payT      = 0;
         this._walletShow = null;
         this._boardTotalLbl = null;
-        this._overCounts = [];
         if (this._payFx) this._payFx.removeAllChildren();
     },
 
@@ -1295,65 +1542,142 @@ var StackGameLayer = cc.Layer.extend({
     },
 
     /**
-     * PERFECT xN — nơ hồng (mockup) bật ra dưới ô điểm rồi trôi xuống tan đi (#308).
+     * PERFECT xN — chữ BẬT RA rồi bay lên tan đi (#308).
      *
-     * Mỗi cú khít một nơ RIÊNG: mắt bắt chuyển động chứ không bắt một con số đổi trên dòng đứng yên. Bật
-     * 0,35 -> 1,18 -> 1,00 kèm lắc nghiêng, nằm yên 0,30 s, rồi trôi xuống 40 px + co + mờ; cc.removeSelf
-     * mới là thứ dọn node (fadeOut qua cascade không chắc chạy trên JSB nên không giao một mình nó).
+     * ── VÌ SAO KHÔNG CÒN LÀ NHÃN THƯỜNG TRÚ ──────────────────────────
+     *
+     * Bản cũ là một ccui.Text đứng yên ở H - 190, mỗi cú khít chỉ đổi chuỗi:
+     * "PERFECT x2" thành "PERFECT x3". Con số nhích một đơn vị trên một dòng
+     * chữ đứng im là thứ mắt KHÔNG bắt được khi đang nhìn khối bay — phần
+     * thưởng cho chuỗi khít coi như không tồn tại. Nay mỗi cú khít sinh một
+     * chữ RIÊNG, bật ra rồi biến, nên cái mắt bắt được là CHUYỂN ĐỘNG chứ
+     * không phải con số. Đổi lại là giữa hai cú khít không còn dòng nào ghi
+     * chuỗi hiện tại — đúng như bản gốc, ở đó cũng không có bộ đếm thường trú.
+     *
+     * ── CÀNG CAO CÀNG TO, CÀNG NÓNG ──────────────────────────────────
+     *
+     * Chuỗi khít đo bằng STK_COMBO_MAX (8) — cùng cái trần mà tiếng động và
+     * số vòng sóng đang dùng, nên ba thứ cùng lên tới đỉnh một lúc.
+     *
+     *   cỡ chữ  26 -> 46  (26 + f * 20)
+     *   màu     vàng ấm (255, 235, 150) -> cam lửa (255, 96, 40)
+     *
+     * f = (combo - 2) / (STK_COMBO_MAX - 2): x2 là đáy thang (cú khít thứ hai
+     * mới có chữ), x8 trở lên là kịch trần — trên nữa thì chữ tràn ra ngoài
+     * màn thiết kế rộng 500 ("PERFECT x12" 11 ký tự cỡ 46 đã là 313 px).
+     *
+     * ── BÓNG ĐỔ, VÌ NỀN Ở ĐÂY LÀ NỀN GÌ CŨNG CÓ THỂ ──────────────────
+     *
+     * Anh báo "đôi khi perfect bị chìm vào nền", và đó không phải chuyện thỉnh
+     * thoảng: chữ này đi từ vàng ấm sang cam lửa, còn dải nền của Stack đổi màu
+     * theo skin và theo độ cao — có bảng màu đáy là (168, 219, 168) xanh nhạt,
+     * có bảng ngả vàng cát. Chữ cam trên nền cát thì gần như biến mất, mà nó
+     * lại là thứ chỉ hiện 0,9 giây nên không có cơ hội nhìn lần hai.
+     *
+     * Nên mỗi chữ là HAI bản chồng lên nhau trong một node bọc: bản tối lệch
+     * (2, -2) nằm dưới, bản màu nằm trên. Không dùng enableOutline: nó là hàm
+     * của Label bên dưới ccui.Text, có bản JSB không nối ra, mà lỗi loại đó thì
+     * im lặng trong bản release. Hai node chữ thì chắc chắn chạy ở mọi bản.
+     *
+     * ── ĐỘNG TÁC ─────────────────────────────────────────────────────
+     *
+     * Vọt quá đà rồi rơi về: 0,35 -> 1,22 trong 0,10 s -> 1,00 (easeBackOut)
+     * trong 0,12 s. Kèm một cú lắc nghiêng 4 nhịp -8 -> +6 -> -3 -> 0 độ chạy
+     * SONG SONG với phần phóng to, tổng 0,22 s — bằng đúng thời gian phóng nên
+     * chữ đứng thẳng lại đúng lúc nó dừng nở.
+     *
+     * Rồi nằm yên 0,30 s cho đọc, sau đó trôi XUỐNG 44 px, co còn 0,72 và mờ
+     * dần trong 0,45 s.
+     *
+     * Xuống chứ không lên như bản cũ. Bản cũ cho chữ bay lên 70 px, tức là bay
+     * THẲNG VÀO ô điểm — chỗ duy nhất trên nửa màn trên có thứ khác để đâm vào.
+     * Đẩy chỗ xuất phát xuống thấp (xem _layoutTopHud) mà vẫn để nó bay lên thì
+     * chỉ là hoãn cú va lại 0,45 giây. Trôi xuống thì nó rời xa ô điểm và tiến
+     * về phía cái khối vừa đặt khít — cũng đúng chỗ mắt đang nhìn.
+     *
+     * Mờ bằng cc.fadeOut vốn không chắc chạy trên JSB (xem ghi chú ở sảnh), lại
+     * còn phải truyền xuống hai node con nên cần setCascadeOpacityEnabled — cả
+     * hai đều bọc try. Nên KHÔNG giao một mình nó việc làm chữ biến đi: có trôi
+     * và co nhỏ chạy cùng, hỏng cái nào vẫn còn hai cái kia, và cc.removeSelf
+     * mới là thứ dọn node.
      */
     _comboPop: function (combo) {
         if (combo < 2) return;
         try {
+            var top = STK_COMBO_MAX > 2 ? (STK_COMBO_MAX - 2) : 1;
+            var f = (combo - 2) / top;
+            if (f > 1) f = 1;
+
+            var size = Math.round(26 + f * 20);
+            var col  = stkLerpColor([255, 235, 150], [255, 96, 40], f);
+            var str  = 'PERFECT x' + combo;
+
             var wrap = new cc.Node();
             wrap.setPosition(this._W / 2, this._comboY);
             wrap.setScale(0.35);
             this.addChild(wrap, 50);
 
-            var rib = STKAssets.spW('ribbon', 150 + Math.min(4, combo - 2) * 6);
-            wrap.addChild(rib, 0);
-            var t = STKAssets.txt('PERFECT x' + combo, 20, [255, 255, 255], 2, [196, 40, 86]);
-            t.setPosition(0, 3);
+            var sh = new ccui.Text(str, STK_FONT, size);
+            sh.setAnchorPoint(cc.p(0.5, 0.5));
+            sh.setPosition(2, -2);
+            sh.setColor(cc.color(18, 22, 38));
+            wrap.addChild(sh, 0);
+
+            var t = new ccui.Text(str, STK_FONT, size);
+            t.setAnchorPoint(cc.p(0.5, 0.5));
+            t.setPosition(0, 0);
+            t.setColor(cc.color(col[0], col[1], col[2]));
             wrap.addChild(t, 1);
+
             try { wrap.setCascadeOpacityEnabled(true); } catch (ex1) {}
 
             wrap.runAction(cc.sequence(
-                cc.scaleTo(0.10, 1.18).easing(cc.easeOut(2)),
+                cc.scaleTo(0.10, 1.22).easing(cc.easeOut(2)),
                 cc.scaleTo(0.12, 1.00).easing(cc.easeBackOut()),
                 cc.delayTime(0.30),
-                cc.spawn(cc.moveBy(0.45, cc.p(0, -40)),
+                cc.spawn(cc.moveBy(0.45, cc.p(0, -44)),
                          cc.scaleTo(0.45, 0.72),
                          cc.fadeOut(0.45)),
                 cc.removeSelf()));
+
             wrap.runAction(cc.sequence(
-                cc.rotateTo(0.05, -6),
-                cc.rotateTo(0.06, 5),
-                cc.rotateTo(0.06, -2),
+                cc.rotateTo(0.05, -8),
+                cc.rotateTo(0.06, 6),
+                cc.rotateTo(0.06, -3),
                 cc.rotateTo(0.05, 0)));
-        } catch (ex) { /* thiếu ảnh/font thì bỏ nơ, không được làm hỏng ván */ }
+        } catch (ex) { /* thiếu font thì bỏ chữ, không được làm hỏng ván */ }
     },
 
     /**
-     * Bật/tắt lớp kết ván. `kind` rỗng là TẮT, 'rec' = phá kỷ lục, 'over' = thua thường.
-     * Lúc bật thì ẩn ô điểm + cụm kỷ lục góc trên (mockup kết ván chỉ còn ví) — điểm in to ở giữa rồi.
+     * Bật/tắt lớp phủ kết thúc ván. Chuỗi rỗng là TẮT.
+     *
+     * Từ #429 hàm này chỉ còn lo title và phần dọn dẹp — số điểm với kỷ lục đã
+     * dời vào bảng tổng kết (xem _showOverBoard), nên không còn cụm [vương
+     * miện][chữ] nào phải đo và căn giữa ở đây.
      */
-    _setOverlay: function (kind) {
-        if (this._bestHud) this._bestHud.setVisible(!kind);
-        if (this._scoreLbl) this._scoreLbl.setVisible(!kind);
+    _setOverlay: function (title) {
+        // Kỷ lục góc phải trên ẨN đúng lúc bảng kết thúc bật lên, hiện lại khi
+        // bảng tắt (#272). Cùng một con số in hai chỗ cùng lúc là một chỗ thừa —
+        // và giờ chỗ kia là hàng đầu của bảng tổng kết.
+        if (this._bestHud) this._bestHud.setVisible(!title);
 
-        if (!kind) {
+        if (!title) {
+            // Bảng dựng lại từ đầu mỗi lần thua (số dòng đổi theo có kỷ lục hay
+            // không), nên tắt lớp phủ là dọn luôn nó đi. Xem _showOverBoard.
             if (this._overBoard) {
                 this._overBoard.removeFromParent();
                 this._overBoard = null;
             }
-            if (this._overFx) { this._overFx.removeAllChildren(); this._overFxB.removeAllChildren(); }
+            // Chạm chơi lại giữa lúc số đang chạy là chuyện thường: cắt cú rót
+            // ngay, không thì ví kẹt ở con số giữa đường suốt ván sau.
             this._stopPayout();
             this._overlay.setVisible(false);
             return;
         }
 
-        this._overRec.setVisible(kind === 'rec');
-        this._overOver.setVisible(kind !== 'rec');
-        this._overScore.setString('' + (this._score || 0));
+        this._overTitle.setString(title);
+        // Banner có thể đã về từ lúc dựng lớp phủ tới giờ; đặt lại chỗ title
+        // theo chiều cao banner HIỆN TẠI, không tin con số tính lúc khởi tạo.
         this._layoutOverlay();
         this._overlay.setVisible(true);
     },
@@ -1363,24 +1687,77 @@ var StackGameLayer = cc.Layer.extend({
      *
      * ccui.Text trên JSB đôi khi trả bề rộng 0 ngay sau setString (chưa dựng
      * xong ô chữ). Rơi vào đó thì ước lượng 0,62 * cỡ chữ cho mỗi ký tự — tỉ lệ
-     * đo trên Fredoka đậm (STK_FONT): trung bình 0,60 * cỡ chữ. Lệch vài px còn hơn cụm chữ dồn cục.
+     * đo trên chính STK_FONT: chuỗi "BEST 100" cỡ 22 rộng 109 px, 109 / (8 * 22)
+     * = 0,62. Lệch vài px còn hơn cụm chữ dồn cục về một bên.
      */
     _txtW: function (node, str, size) {
         var w = node ? node.getContentSize().width : 0;
         if (w > 0) return w;
-        return Math.round(('' + str).length * size * 0.60);
+        return Math.round(('' + str).length * size * 0.62);
     },
 
     /* ------------------------------------------------------------------- *
-     * THẺ TỔNG KẾT CUỐI VÁN (#429, vẽ lại theo mockup bánh 02/11)
+     * BẢNG TỔNG KẾT CUỐI VÁN — dựng lại toàn bộ ở #429
      *
-     * Chỗ DUY NHẤT trong game nói một ván đáng bao nhiêu, và chỗ duy nhất tiền vào ví được nhìn thấy. Ba
-     * dòng tiền đọc thẳng ba biến cộng dồn TẠI CHỖ PHÁT SINH (_coinFromPerfect / _coinFromBlocks /
-     * _coinFromRecord), không lấy hiệu ví trước/sau.
+     * ── VÌ SAO PHẢI CÓ ───────────────────────────────────────────────
      *
-     * Toạ độ mockup (tính từ ĐỈNH thẻ, thẻ rộng 332 tâm giữa màn): dòng 61 / 96 / 130, kẻ 157, TOTAL 189,
-     * đáy 227. Nhãn x 39 từ mép trái, trị số canh phải cách mép phải 35, quả anh đào giữa (tâm x 214 từ mép
-     * trái; dòng TOTAL cỡ 35, anh đào 34 tâm x 195). Không có dòng NEW RECORD thì cả phần dưới kéo lên 34.
+     * Ví ở sảnh chỉ nói "có bao nhiêu" chứ không nói "ván này được bao nhiêu",
+     * còn con số trong ví góc màn thì nhích từng nhịp nhỏ giữa lúc người chơi
+     * đang canh khối bay. Bảng này là chỗ DUY NHẤT trong game nói ra một ván
+     * vừa rồi đáng bao nhiêu, và từ #429 nó cũng là chỗ duy nhất tiền vào ví
+     * được nhìn thấy.
+     *
+     * ── BA THỨ PHẢI SỬA, VÀ SỬA THẾ NÀO ──────────────────────────────
+     *
+     * 1. NỀN MÉO. Bản trước dùng STKAssets.makePanel, tức kéo ảnh vuông
+     *    128x128 bo góc r = 36 thành khung 300x132 bằng hai hệ số 2,34 và 1,03:
+     *    cung tròn ở góc thành cung elip dẹt hẳn sang ngang. Nay dùng
+     *    STKAssets.makeFrame — tự ghép 9-slice từ CHÍNH ảnh ấy nên cung bo giữ
+     *    tròn ở mọi khổ.
+     *
+     * 2. CHỮ ĐÈ NHAU. Hai nguồn: (a) khoảng giữa ô điểm và dòng chạm lại chứa
+     *    tới ba khối chữ nên trên màn 16:9 có banner là chồng nhau — chữa bằng
+     *    cách dời dòng kỷ lục XUỐNG đây, xem chú thích ở _initHUD; (b) bảng chỉ
+     *    hở 30 px dưới dòng "TAP TO RESTART", mà dòng ấy có nhịp thở phóng tới
+     *    1,06 nên đáy nó chạm mép trên khung, và khung thì ở z cao hơn nên trùm
+     *    lên chữ. Nay hở 46 px, đo từ nửa chiều cao chữ LÚC PHÌNH TO NHẤT.
+     *
+     * 3. CHỮ CHẠM VIỀN. Lề trong 16 px trên khung rộng 300 là hơi sát, mà dòng
+     *    tổng cỡ 26 nằm trong ô cao 32 thì hộp chữ tràn cả xuống dưới ô. Nay lề
+     *    22 px, ô cao hơn cỡ chữ ít nhất 12 px, và bề rộng nhãn/trị số ĐO THẬT
+     *    rồi mới đặt: chật thì hạ cỡ nhãn chứ không để hai bên đâm vào nhau.
+     *
+     * ── TÁCH NGUỒN, KHÔNG LẤY HIỆU ───────────────────────────────────
+     *
+     * Ba dòng tiền đọc thẳng ba biến đã cộng dồn TẠI CHỖ PHÁT SINH:
+     * _coinFromPerfect (mỗi cú khít, trong _place), _coinFromBlocks (chốt sổ,
+     * trong _settleRun), _coinFromRecord (phá kỷ lục, trong _toGameOver). KHÔNG
+     * có chỗ nào lấy hiệu ví trước/sau: ví còn nhận tiền từ điểm danh, nhiệm vụ
+     * và quảng cáo x2, mà mấy đường ấy chạy được cả trong lúc bảng này đang
+     * dựng — lấy hiệu là in ra một con số sai mà không có cách nào biết nó sai.
+     *
+     * Cả ba biến giờ đếm cho CẢ VÁN, kể cả phần trước khi hồi sinh (#429). Nên
+     * bảng cũng không còn dòng "SINCE REVIVE" nào phải cảnh báo.
+     *
+     * Dòng NEW RECORD chỉ hiện khi có thưởng kỷ lục, nên bảng cao 2 hoặc 3 dòng
+     * tiền. Vì số dòng đổi, bảng DỰNG LẠI mỗi lần thua chứ không dựng sẵn rồi
+     * đổi chuỗi — mỗi ván một lần thì rẻ, còn dựng sẵn cho 3 dòng rồi ẩn một
+     * dòng là để lại một khoảng hở giữa bảng.
+     *
+     * ── CHỖ ĐẶT ──────────────────────────────────────────────────────
+     *
+     * Treo dưới dòng "TAP TO RESTART" và mọc xuống. Nửa dưới màn chỉ có cái
+     * tháp, mà bảng có nền đặc nên không cần nền trống. Không đẩy dòng TAP đi
+     * chỗ khác: nó phải đứng đúng tung độ "TAP TO START" của sảnh (stkTapY).
+     * Khung cao nhất 232 px, màn thấp nhất là 4:3 (H = 667, tapY = 437) thì đáy
+     * khung còn ở 159 — không màn nào tràn đáy.
+     *
+     * ── BẪY JSB ──────────────────────────────────────────────────────
+     *
+     * Khung và đường kẻ đều là cc.Sprite thường (setColor/setOpacity chạy thật)
+     * — KHÔNG dùng DrawNode: DrawNode ở game này chỉ được vẽ một lần rồi
+     * setPosition, mà bảng này thì dựng lại mỗi ván. Bọc cả hàm trong try:
+     * thiếu font hay thiếu ảnh thì mất bảng, không được kéo theo cả màn thua.
      * ------------------------------------------------------------------- */
     _showOverBoard: function (before, total) {
         if (this._overBoard) { this._overBoard.removeFromParent(); this._overBoard = null; }
@@ -1394,69 +1771,166 @@ var StackGameLayer = cc.Layer.extend({
                 { lbl: 'BLOCKS '   + (this._score    || 0), val: blk  }
             ];
             if (rec > 0) rows.push({ lbl: 'NEW RECORD', val: rec });
-            var lift = (3 - rows.length) * 34;
 
-            var W = this._W, top = this._H - (this._bannerH || 0);
-            var CW = 332, CH = 227 - lift;
-            // Gốc node = ĐỈNH GIỮA thẻ; con đặt theo toạ độ âm đi xuống, đúng cách đo trên mockup.
+            var W = this._W, H = this._H;
+            // 336 là khung rộng nhất còn chừa 82 px lề mỗi bên trên màn thiết
+            // kế rộng 500; màn hẹp hơn thì co theo W - 60.
+            var pw = Math.min(W - 60, 336);
+            var PADX = 22;                       // lề trong hai bên
+            var padT = 16, padB = 18;
+            var headH = 34, sepA = 15;           // hàng điểm + kỷ lục, rồi kẻ
+            var rowH = 30, sepB = 17, totH = 42; // dòng tiền, kẻ, dòng tổng
+            var ph = padT + headH + sepA + rows.length * rowH + sepB + totH + padB;
+
+            // 46 = nửa chiều cao dòng "TAP TO RESTART" lúc nhịp thở phóng tới
+            // 1,06 (34 * 1,2 / 2 * 1,06 = 22) cộng 24 px hở thật. Bản trước để
+            // 30 nên đúng lúc chữ phình ra là mép khung liếm vào chân chữ.
+            var boardY = stkTapY(H) - 46 - ph / 2;
             var wrap = new cc.Node();
-            wrap.setPosition(W / 2, top - 251);
+            wrap.setPosition(W / 2, boardY);
             this._overBoard = wrap;
             this._overlay.addChild(wrap, 5);
 
-            var card = STKAssets.slice3V('r_card', CW, CH);
-            card.setPosition(0, -CH / 2);
-            wrap.addChild(card, 0);
+            // Viền vàng = khung to hơn 7 px nằm dưới khung tối. Bán kính cộng
+            // thêm 3 để cung ngoài đồng tâm với cung trong, không thì viền dày
+            // ở cạnh mà mỏng dính ở góc.
+            var rim = STKAssets.makeFrame(pw + 7, ph + 7, 25,
+                                          cc.color(255, 206, 92), 205);
+            wrap.addChild(rim, 0);
+            var plate = STKAssets.makeFrame(pw, ph, 22,
+                                            cc.color(20, 24, 40), 240);
+            wrap.addChild(plate, 1);
 
-            var xL = -CW / 2 + 39, xR = CW / 2 - 35, xC = -CW / 2 + 214;
-            var ink = STK_INK, F = STK_FX;
-            this._overCounts = [];
+            var xL = -pw / 2 + PADX, xR = pw / 2 - PADX;
+            var inner = xR - xL;
+            var y = ph / 2 - padT;
+
+            /* HÀNG ĐẦU: SỐ ĐIỂM bên trái, KỶ LỤC bên phải.
+             *
+             * Đây là dòng vừa dời xuống từ lớp phủ. Đặt hai đầu chứ không xếp
+             * dọc: cùng một loại thông tin (thành tích của ván) nên đọc ngang
+             * một lượt, và tiết kiệm được 30 px chiều cao khung.
+             *
+             * Cụm kỷ lục neo PHẢI nên toạ độ vương miện phụ thuộc bề rộng chữ,
+             * y hệt cụm ở góc phải trên màn (xem _updateHUD) — cùng một icon
+             * stk_crown, cùng thứ tự [miện][chữ], để hai chỗ đọc ra là một.
+             */
+            var hy = y - headH / 2;
+            var sstr = 'SCORE ' + (this._score || 0);
+            var sc = new ccui.Text(sstr, STK_FONT, 19);
+            sc.setAnchorPoint(cc.p(0, 0.5));
+            sc.setPosition(xL, hy);
+            sc.setColor(cc.color(255, 255, 255));
+            wrap.addChild(sc, 2);
+
+            var bstr = 'BEST ' + this._best;
+            var bl = new ccui.Text(bstr, STK_FONT, 19);
+            bl.setAnchorPoint(cc.p(1, 0.5));
+            bl.setPosition(xR, hy);
+            // Phá kỷ lục thì cả dòng này chuyển vàng — con số vừa đổi thì phải
+            // có gì đó nói là nó vừa đổi.
+            bl.setColor(rec > 0 ? cc.color(255, 226, 120) : cc.color(214, 224, 238));
+            wrap.addChild(bl, 2);
+            try {
+                var cr = STKAssets.makeIcon('crown', 22);
+                cr.setAnchorPoint(cc.p(1, 0.5));
+                cr.setPositionX(xR - this._txtW(bl, bstr, 19) - 8);
+                cr.setPositionY(hy);
+                wrap.addChild(cr, 2);
+            } catch (exc) { /* thiếu icon thì còn chữ, không sao */ }
+
+            var lnA = STKAssets.makeQuad(inner, 2);
+            lnA.setPosition(0, y - headH - sepA / 2);
+            lnA.setColor(cc.color(255, 206, 92));
+            lnA.setOpacity(90);
+            wrap.addChild(lnA, 2);
+            y -= headH + sepA;
+
+            /* DÒNG TIỀN. Nhãn bên trái, trị số bên phải, ĐO CẢ HAI rồi mới đặt.
+             *
+             * Nhãn dài nhất thực tế là 'PERFECT x' cộng ba chữ số (cỡ 18 -> 134
+             * px) còn trị số dài nhất là '+9999' (cỡ 20 -> 62 px), cộng lại 196
+             * px trong lòng khung 292 px nên còn thừa. Nhưng vẫn đo: hôm nào
+             * đổi câu chữ hay đổi thang tiền thì chỗ này tự hạ cỡ nhãn xuống
+             * chứ không âm thầm cho hai đầu đâm vào nhau.
+             */
             for (var i = 0; i < rows.length; i++) {
-                var cy = -61 - i * 34.5;
-                // Một dòng gom MỘT node (giữa thẻ, cao cy): các dòng nảy lên lần lượt, số mỗi dòng chạy từ 0 (anh 05/11).
-                var rg = new cc.Node();
-                rg.setPosition(0, cy);
-                wrap.addChild(rg, 2);
-                var lb = STKAssets.txt(rows[i].lbl, 24, ink);
-                lb.setAnchorPoint(cc.p(0, 0.5));
-                lb.setPosition(xL, 0);
-                rg.addChild(lb, 0);
-                var ch = STKAssets.makeIcon('cherry', 24);
-                ch.setPosition(xC, 0);
-                rg.addChild(ch, 0);
-                var vl = STKAssets.txt('+' + rows[i].val, 24, ink);
+                var cy = y - rowH / 2;
+
+                var vl = new ccui.Text('+' + rows[i].val, STK_FONT, 20);
                 vl.setAnchorPoint(cc.p(1, 0.5));
-                vl.setPosition(xR, 0);
-                rg.addChild(vl, 0);
-                var d = F.overRow0 + i * F.overRowStep;
-                stkPopIn(rg, d, 0.5);
-                stkCount(this._overCounts, vl, rows[i].val, d, F.overRowCount, '+');
+                vl.setPosition(xR, cy);
+                vl.setColor(cc.color(255, 232, 150));
+                wrap.addChild(vl, 2);
+
+                var lsz = 18;
+                var lb = new ccui.Text(rows[i].lbl, STK_FONT, lsz);
+                var room = inner - this._txtW(vl, '+' + rows[i].val, 20) - 14;
+                var lw = this._txtW(lb, rows[i].lbl, lsz);
+                if (lw > room && room > 0) {
+                    lsz = Math.max(12, Math.floor(lsz * room / lw));
+                    lb.setFontSize(lsz);
+                }
+                lb.setAnchorPoint(cc.p(0, 0.5));
+                lb.setPosition(xL, cy);
+                lb.setColor(cc.color(214, 224, 238));
+                wrap.addChild(lb, 2);
+
+                y -= rowH;
             }
 
-            var dv = STKAssets.spW('div', CW - 70);
-            dv.setPosition(0, -157 + lift);
-            wrap.addChild(dv, 1);
+            var lnB = STKAssets.makeQuad(inner, 2);
+            lnB.setPosition(0, y - sepB / 2);
+            lnB.setColor(cc.color(255, 206, 92));
+            lnB.setOpacity(130);
+            wrap.addChild(lnB, 2);
+            y -= sepB;
 
-            var ty = -189 + lift;
-            var tl = STKAssets.txt('TOTAL', 35, ink);
+            /* DÒNG TỔNG. Ô cao 42 cho chữ cỡ 30, tức hộp chữ (~36 px) còn hở 3
+             * px mỗi phía — bản trước là cỡ 26 trong ô 32 nên hộp chữ tràn ra
+             * ngoài ô và liếm vào lề dưới khung.
+             */
+            var ty = y - totH / 2;
+            var ico = null;
+            try {
+                ico = STKAssets.makeIcon('diamond', 26);
+                ico.setAnchorPoint(cc.p(0, 0.5));
+                ico.setPosition(xL, ty);
+                wrap.addChild(ico, 2);
+            } catch (exi) { ico = null; }
+
+            var tl = new ccui.Text('TOTAL', STK_FONT, 21);
             tl.setAnchorPoint(cc.p(0, 0.5));
-            tl.setPosition(xL, ty);
+            tl.setPosition(xL + (ico ? 32 : 0), ty);
+            tl.setColor(cc.color(255, 255, 255));
             wrap.addChild(tl, 2);
-            var tc = STKAssets.makeIcon('cherry', 34);
-            tc.setPosition(-CW / 2 + 195, ty);
-            wrap.addChild(tc, 2);
-            // Khởi hành từ '+0' rồi CHẠY lên: _tickPayout giữ tay nắm này và đổi chuỗi mỗi khung.
-            var tv = STKAssets.txt('+0', 35, ink);
+
+            // Khởi hành từ '+0' rồi CHẠY lên: _tickPayout giữ tay nắm này và
+            // đổi chuỗi mỗi khung. Con số đích không in ở đây — in ra rồi cho
+            // nó chạy là hai lần nói cùng một chuyện, lần đầu tố cáo lần sau.
+            var tv = new ccui.Text('+0', STK_FONT, 30);
             tv.setAnchorPoint(cc.p(1, 0.5));
             tv.setPosition(xR, ty);
+            tv.setColor(cc.color(255, 214, 92));
             wrap.addChild(tv, 2);
 
+            // Bật ra hơi quá đà rồi về — cùng nhịp với slot REVIVED, để bảng
+            // này đọc ra là cùng một bộ giao diện.
             wrap.setScale(0.72);
             wrap.runAction(cc.sequence(
                 cc.scaleTo(0.10, 1.06).easing(cc.easeOut(2)),
                 cc.scaleTo(0.12, 1.00).easing(cc.easeBackOut())));
 
-            // MỞ CÚ RÓT TIỀN: `before` là ví TRƯỚC khi _toGameOver cộng (hồ sơ đã là con số đích).
+            /* MỞ CÚ RÓT TIỀN.
+             *
+             * `before` là ví TRƯỚC khi _toGameOver cộng tiền — hồ sơ lúc này đã
+             * là con số đích rồi, nên phải nhận điểm khởi hành từ ngoài truyền
+             * vào chứ không đọc lại được.
+             *
+             * 0,30 s đứng yên cho cú bật của khung xong đã; 0,85 s chạy số, kết
+             * thúc gần đúng lúc viên kim cương cuối cùng đáp xuống ví (viên thứ
+             * bảy khởi hành ở 0,66 và bay 0,52 s).
+             */
             this._payFrom = before;
             this._payTo   = before + total;
             this._payT    = 0;
@@ -1465,14 +1939,14 @@ var StackGameLayer = cc.Layer.extend({
             this._payRoll = (total > 0);
             this._walletShow = (total > 0) ? before : null;
             this._boardTotalLbl = tv;
-            if (total > 0) this._flyCoins(top - 251 + ty, W / 2 - CW / 2 + 195);
+            if (total > 0) this._flyCoins(boardY + ty);
         } catch (ex) {
             cc.log('StackGameLayer._showOverBoard: ' + ex);
         }
     },
 
     /**
-     * MẤY QUẢ ANH ĐÀO BAY TỪ DÒNG TỔNG VỀ VÍ (makeIcon('diamond') nay ra quả anh đào).
+     * MẤY VIÊN KIM CƯƠNG BAY TỪ DÒNG TỔNG VỀ VÍ.
      *
      * Chép lối GalaxyWingLobby._flyCoins (BlockBlast, Onet, Brick Quest cũng
      * chép từ đó) để bốn game casual có cùng một ngôn ngữ hình ảnh cho việc
@@ -1490,10 +1964,10 @@ var StackGameLayer = cc.Layer.extend({
      * Đây CHỈ LÀ PHẦN NHÌN — tiền đã vào hồ sơ từ _toGameOver. Nên hỏng một
      * viên (thiếu ảnh) hay hỏng cả bảy cũng không ai mất xu nào.
      */
-    _flyCoins: function (fromY, fromX) {
+    _flyCoins: function (fromY) {
         if (!this._payFx || !this._coinHud) return;
         var self = this;
-        var sx = (fromX === undefined) ? this._W / 2 : fromX, sy = fromY;
+        var sx = this._W / 2, sy = fromY;
         // Đích là VIÊN KIM CƯƠNG trên thẻ ví chứ không phải con số, và hỏi
         // thẳng thẻ (stkTarget) thay vì tự cộng trừ: thẻ mới là chỗ biết nó
         // đang đứng ở đâu sau khi banner đẩy HUD tụt xuống.
@@ -1526,9 +2000,29 @@ var StackGameLayer = cc.Layer.extend({
     },
 
     /**
-     * NƠ CHỚP GIỮA MÀN — chỗ duy nhất gọi là REVIVED. Nơ hồng lớn (ribbon2) + chữ trắng viền, vòng loé
-     * (vòng sáng vàng kem có sao + tim hồng, đường kính 200 nở ra 1,5 lần rồi tan) + bốn hạt lấp lánh;
-     * bật vọt rồi trôi lên tan. Mỗi lớp là sprite riêng tự mờ, cc.removeSelf dọn node.
+     * BẢNG CHỚP GIỮA MÀN — chỗ duy nhất gọi là REVIVED.
+     *
+     * Bản cũ là một dòng chữ trần nằm giữa nền: đúng lúc nó hiện thì phía sau
+     * là cái tháp nhiều màu, chữ vàng nhạt 30 px chìm nghỉm vào đó, mà nó lại
+     * là thứ báo cho người chơi biết ván VẪN CÒN. Nên nay có SLOT NỀN cắt hẳn
+     * chữ ra khỏi tháp, và có chuyển động để mắt bắt được.
+     *
+     * SLOT dựng bằng ba lớp stk_panel.png chồng nhau chứ không phải một khung
+     * 9-slice: panel gốc là khối bo góc ĐẶC, kéo bằng setScaleX/Y thì lành,
+     * còn ccui.Scale9Sprite trên JSB nuốt setOpacity nên cả lớp quầng sáng lẫn
+     * lớp mờ dần đều hỏng. Ba lớp = quầng vàng loe rộng, viền vàng, rồi mặt tối
+     * ở trên cùng — trừ nhau ra thành đường viền dày 4 px mà không cần ảnh viền.
+     *
+     * Bề ngang đo theo chữ (getContentSize) và có đường lui khi font chưa nạp
+     * xong, giống cách _setOverlay tính ô BEST — cùng một cái bẫy: trên JSB
+     * ccui.Text mới dựng trả về bề ngang 0 nếu font chưa sẵn sàng.
+     *
+     * Chuyển động, và vì sao KHÔNG giao cho mỗi cc.fadeOut: giống hệt ghi chú ở
+     * _comboPop, fadeOut phải qua setCascadeOpacityEnabled mới xuống được node
+     * con, mà cả hai đều không chắc chắn trên JSB. Nên còn phóng to vọt quá đà
+     * lúc vào, co nhỏ lúc ra, và cc.removeSelf mới là thứ thật sự dọn node.
+     * Vòng sáng (stk_ring) nở bung và mấy hạt stk_sparkle nhấp nháy đều là
+     * cc.Sprite riêng, tự mờ lấy — hỏng lớp nào vẫn còn lớp khác.
      */
     _banner: function (str) {
         try {
@@ -1537,26 +2031,64 @@ var StackGameLayer = cc.Layer.extend({
             wrap.setScale(0.55);
             this.addChild(wrap, 60);
 
-            var w = 330, h = 72;
-            var ring = STKAssets.makeRing(200);
-            ring.setOpacity(235);
+            var t = new ccui.Text(str, STK_FONT, 34);
+            t.setAnchorPoint(cc.p(0.5, 0.5));
+            var tw = t.getContentSize().width;
+            if (!(tw > 0)) tw = Math.round(str.length * 34 * 0.62);
+
+            var w = Math.round(tw + 64), h = 64;
+
+            // Vòng sáng nở bung — vẽ SAU cả slot nên nằm dưới cùng.
+            var ring = STKAssets.makeRing(w * 0.8);
+            ring.setColor(cc.color(255, 206, 92));
+            ring.setOpacity(200);
             wrap.addChild(ring, 0);
-            ring.runAction(cc.spawn(cc.scaleTo(0.6, ring.getScale() * 1.5).easing(cc.easeOut(2)),
-                                    cc.fadeOut(0.6)));
+            ring.runAction(cc.spawn(cc.scaleTo(0.55, ring.getScale() * 2.6),
+                                    cc.fadeOut(0.55)));
 
-            var rib = STKAssets.spW('ribbon2', w);
-            wrap.addChild(rib, 1);
-            var t = STKAssets.txt(str, 32, [255, 255, 255], 3, [196, 40, 86]);
-            t.setPosition(0, 6);
-            wrap.addChild(t, 2);
+            var glow = STKAssets.makePanel(w + 30, h + 26);
+            glow.setColor(cc.color(255, 196, 70));
+            glow.setOpacity(70);
+            wrap.addChild(glow, 1);
 
-            var sx = [-w / 2 + 6, w / 2 - 6, -w / 2 + 40, w / 2 - 40];
-            var sy = [h / 2 - 2, -h / 2 + 10, -h / 2, h / 2 + 4];
+            var rim = STKAssets.makePanel(w + 8, h + 8);
+            rim.setColor(cc.color(255, 206, 92));
+            rim.setOpacity(235);
+            wrap.addChild(rim, 2);
+
+            var plate = STKAssets.makePanel(w, h);
+            plate.setColor(cc.color(20, 24, 40));
+            plate.setOpacity(242);
+            wrap.addChild(plate, 3);
+
+            // Vệt sáng mảnh sát mép trên mặt tối: một nét thôi cũng đủ để cái
+            // slot đọc ra mặt kính lồi thay vì miếng dán phẳng.
+            var gloss = STKAssets.makeQuad(w - 22, 3);
+            gloss.setPosition(0, h / 2 - 9);
+            gloss.setColor(cc.color(255, 236, 170));
+            gloss.setOpacity(70);
+            wrap.addChild(gloss, 4);
+
+            var sh = new ccui.Text(str, STK_FONT, 34);
+            sh.setAnchorPoint(cc.p(0.5, 0.5));
+            sh.setPosition(2, -2);
+            sh.setColor(cc.color(12, 14, 26));
+            wrap.addChild(sh, 5);
+
+            t.setPosition(0, 0);
+            t.setColor(cc.color(255, 226, 120));
+            wrap.addChild(t, 6);
+
+            // Bốn hạt lấp lánh bám hai đầu slot, lệch pha nhau cho khỏi nháy
+            // đồng loạt. Cỡ 22 px trên hạt gốc 32 px nên không phóng ảnh lên.
+            var sx = [-w / 2 - 4, w / 2 + 4, -w / 2 + 12, w / 2 - 12];
+            var sy = [h / 2 - 6, -h / 2 + 6, -h / 2 - 4, h / 2 + 4];
             for (var i = 0; i < 4; i++) {
-                var sp = STKAssets.makeSparkle(26);
+                var sp = STKAssets.makeSparkle(22, false);
                 sp.setPosition(sx[i], sy[i]);
+                sp.setColor(cc.color(255, 244, 190));
                 sp.setOpacity(0);
-                wrap.addChild(sp, 3);
+                wrap.addChild(sp, 7);
                 var base = sp.getScale();
                 sp.runAction(cc.sequence(
                     cc.delayTime(0.05 + i * 0.07),
@@ -1566,6 +2098,7 @@ var StackGameLayer = cc.Layer.extend({
             }
 
             try { wrap.setCascadeOpacityEnabled(true); } catch (ex1) {}
+
             wrap.runAction(cc.sequence(
                 cc.scaleTo(0.11, 1.14).easing(cc.easeOut(2)),
                 cc.scaleTo(0.12, 1.00).easing(cc.easeBackOut()),
@@ -1574,7 +2107,7 @@ var StackGameLayer = cc.Layer.extend({
                          cc.scaleTo(0.38, 0.84),
                          cc.fadeOut(0.38)),
                 cc.removeSelf()));
-        } catch (ex) { /* thiếu font/ảnh thì bỏ nơ, không được làm hỏng ván */ }
+        } catch (ex) { /* thiếu font/ảnh thì bỏ bảng, không được làm hỏng ván */ }
     },
 
     // ── nhập ────────────────────────────────────────────────────────
@@ -1588,7 +2121,7 @@ var StackGameLayer = cc.Layer.extend({
                 // Nút LOBBY nằm góc trên trái và có listener riêng đăng ký SAU
                 // nên nó bắt trước; ở đây chỉ cần loại vùng đó ra cho chắc.
                 var loc = touch.getLocation();
-                if (loc.x < 76 && loc.y > self._H - (self._bannerH || 0) - 76) return false;
+                if (loc.x < 110 && loc.y > self._H - 50) return false;
 
                 if (self._state === 'playing') { self._place(); return true; }
                 // 'over' -> KHÔNG _reset() thẳng nữa (#439): xin quảng cáo chèn
@@ -1621,19 +2154,27 @@ var StackGameLayer = cc.Layer.extend({
      */
     _initBackToLobby: function () {
         var self = this, H = this._H;
-        // Nút back tròn hồng (STK_BACK, anh 05/11 "to hơn và hợp theme hơn"): tâm (43, mép trên - 42,5), đường kính
-        // 62,5; vùng chạm 76 x 76 quanh tâm. Cũ: nút "<" sẫm 41 tâm (40, -39).
-        var B = STK_BACK, cx = B.x, baseY = H - B.y, cy = baseY, HR = B.hit / 2;
-        var btn = STKAssets.spW('back', B.d);
-        btn.setPosition(cx, cy);
-        this.addChild(btn, 100);
+        var bw = 96, bh = 34, bx = 8, baseY = H - bh - 8, by = baseY;
+
+        var dn = new cc.DrawNode();
+        dn.drawSolidRect(cc.p(bx, by), cc.p(bx + bw, by + bh), cc.color(0, 0, 0, 90));
+        dn.drawPoly([cc.p(bx, by), cc.p(bx + bw, by),
+                     cc.p(bx + bw, by + bh), cc.p(bx, by + bh)],
+                    cc.color(0, 0, 0, 0), 1.5, cc.color(255, 255, 255, 190));
+        this.addChild(dn, 100);
+
+        var lbl = new ccui.Text('< LOBBY', STK_FONT, 15);
+        lbl.setAnchorPoint(cc.p(0.5, 0.5));
+        lbl.setPosition(bx + bw / 2, by + bh / 2);
+        lbl.setColor(cc.color(255, 255, 255));
+        this.addChild(lbl, 101);
 
         var touch = cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
             onTouchBegan: function (t) {
                 var loc = t.getLocation();
-                if (Math.abs(loc.x - cx) <= HR && Math.abs(loc.y - cy) <= HR) {
+                if (loc.x >= bx && loc.x <= bx + bw && loc.y >= by && loc.y <= by + bh) {
                     self._quitToLobby();
                     return true;
                 }
@@ -1642,12 +2183,18 @@ var StackGameLayer = cc.Layer.extend({
         });
         cc.eventManager.addListener(touch, this);
 
-        // Tay nắm để _layoutTopHud đẩy nút xuống dưới banner: dời CẢ hình lẫn tâm vùng chạm (`cy` trong
-        // closure), không thì nút hiện một nơi mà bấm được một nẻo — chỗ bấm cũ giờ là banner.
+        // Tay nắm để _layoutTopHud đẩy nút xuống dưới banner. Bắt buộc phải đi
+        // đường này chứ không setPosition từ ngoài: ô chạm ở trên đọc `by` từ
+        // closure, dời riêng hình thì nút hiện một nơi mà bấm được một nẻo — và
+        // chỗ bấm cũ giờ là banner, tức mỗi cú bấm nhầm là một click quảng cáo rác.
+        // Dời hình bằng setPositionY của node (hình đã nằm sẵn trong buffer), còn
+        // `by` thì gán lại cho ô chạm đi theo.
         this._lobbyBtn = {
             setTopInset: function (dy) {
-                cy = baseY - (dy || 0);
-                btn.setPositionY(cy);
+                dy = dy || 0;
+                dn.setPositionY(-dy);
+                lbl.setPositionY(baseY + bh / 2 - dy);
+                by = baseY - dy;
             }
         };
 
@@ -1723,23 +2270,83 @@ var StackGameLayer = cc.Layer.extend({
      * giác tháp cao lên — thứ duy nhất game này bán.
      * ------------------------------------------------------------------- */
     _layoutTopHud: function () {
-        var W = this._W, H = this._H, b = this._bannerH || 0, top = H - b;
-        var scoreY = top - 122;
+        var W = this._W, H = this._H, b = this._bannerH || 0;
+        var scoreY = H - 120 - b;
         if (this._scoreLbl) this._scoreLbl.setPosition(W / 2, scoreY);
-        // Ví ĐÚNG chỗ của sảnh (cùng một đại lượng thì đứng cùng một chỗ ở mọi màn), kỷ lục ngay dưới.
-        // Ví phải đi qua stkHome chứ KHÔNG setPosition trần — xem _stkWalletChip bên StackLobby.js.
-        if (this._bestHud) this._bestHud.setPosition(476, top - 77);
+        /*
+         * VÍ TRÊN, KỶ LỤC DƯỚI — đảo chỗ so với #531 (#534).
+         *
+         * ══ VÌ SAO ĐẢO ═════════════════════════════════════════════════════════
+         *
+         * Ngoài sảnh thẻ ví nằm SÁT ĐỈNH màn góc phải, ở đúng công thức
+         *
+         *     x = W - STK_WAL.mx        y = _stkTop(H) - STK_WAL.my
+         *
+         * (xem _buildUI bên StackLobby.js, và _stkTop chính là H trừ dải banner).
+         * Bản #531 lại nhét ví xuống hàng dưới để nhường hàng trên cho cụm kỷ lục,
+         * nên đi từ sảnh vào ván là con số tiền nhảy chỗ — mắt phải đi tìm lại.
+         *
+         * Nay ván chơi dùng NGUYÊN công thức của sảnh: cùng một đại lượng thì đứng
+         * cùng một chỗ ở mọi màn hình. Cụm kỷ lục xuống hàng dưới, nó là thứ chỉ
+         * liếc một lần đầu ván chứ không phải thứ theo dõi liên tục.
+         *
+         * ══ TOẠ ĐỘ ═════════════════════════════════════════════════════════════
+         *
+         * Thẻ ví neo GÓC DƯỚI TRÁI, khổ cố định 152 x 36, nên nó chiếm dải
+         * x = [W-162, W-10] và y = [H-46-b, H-10-b].
+         *
+         * Cụm kỷ lục thì neo MÉP PHẢI (các con mang toạ độ âm lùi vào trong) và
+         * neo GIỮA theo chiều dọc. Nên:
+         *
+         *   x = W - 10       ->  thẳng cột với mép phải thẻ ví, KHÔNG phải W - 14
+         *                        của bản cũ: lề phải của ví là 10, hai cụm lệch
+         *                        nhau 4 px là nhìn ra ngay.
+         *   y = H - 69 - b   ->  đáy thẻ ví ở H-46-b, trừ 10 px hở, trừ tiếp nửa
+         *                        chiều cao vương miện (26/2 = 13).
+         *
+         * Ô điểm nằm ở H-120-b, cỡ 84 nên đỉnh nó ở quãng H-78-b — vẫn dưới đáy
+         * cụm kỷ lục (H-82-b). Mà hai thứ này cũng không đè nhau được: điểm canh
+         * giữa màn, kỷ lục nép mép phải.
+         *
+         * Ví phải đi qua stkHome chứ KHÔNG setPosition trần: thẻ giữ homeX/homeY
+         * trong closure cho đích xu bay (stkTarget) và cho cú rung (stkShake)
+         * về đúng chỗ. Xem chú thích ở _stkWalletChip bên StackLobby.js.
+         */
+        if (this._bestHud) this._bestHud.setPosition(W - 10, H - 69 - b);
         if (this._coinHud && this._coinHud.stkHome)
-            this._coinHud.stkHome(W - STK_WAL.mx, top - STK_WAL.my);
-        // Nơ PERFECT bám dưới tâm ô điểm 61 (mockup), đi theo banner cùng ô điểm.
-        this._comboY = scoreY - 61;
+            this._coinHud.stkHome(W - STK_WAL.mx, H - STK_WAL.my - b);
+
+        /*
+         * CHỮ PERFECT xN BÁM THEO ĐÁY Ô ĐIỂM, không đứng ở một hằng số.
+         *
+         * Đây là lỗi anh báo ("perfect bị đè vào số điểm") và anh đoán đúng
+         * nguyên nhân. Bản cũ ghim this._comboY = H - 190 ngay trong _initHUD,
+         * trong khi ô điểm nằm ở H - 120 - b và tụt xuống theo banner. Làm phép
+         * trừ ra thì thấy nó hỏng từ trước cả khi có banner:
+         *
+         *   b = 0  : đáy ô điểm (cỡ 84, nửa cao 42) ở H-162, đỉnh chữ PERFECT
+         *            cỡ 46 ở H-167 — hở đúng 5 px, tức là đã suýt chạm;
+         *   b = 90 : đáy ô điểm xuống H-252 còn chữ PERFECT vẫn ở H-190,
+         *            hai khối lồng hẳn vào nhau.
+         *
+         * Nay nó là ĐÁY Ô ĐIỂM TRỪ 74. 74 = nửa chiều cao chữ lúc bung to nhất
+         * (cỡ 46 x 1,22 -> 28) cộng 46 px hở thật, nên dù ván có lên tới chuỗi
+         * x8 chữ cũng không chạm ô điểm.
+         */
+        this._comboY = scoreY - 42 - 74;
+        // Nút "< LOBBY" nằm cùng dải với banner ở góc trên trái. Có `if` vì lượt
+        // gọi đầu tiên đi từ _initHUD, chạy TRƯỚC _initBackToLobby — lúc đó chưa
+        // có tay nắm, mà cũng chưa cần: b = 0.
         if (this._lobbyBtn) this._lobbyBtn.setTopInset(b);
+        // Lớp phủ thua cũng ăn theo banner: dòng GAME OVER treo dưới đáy ô điểm,
+        // mà ô điểm vừa tụt xuống ở trên. Bản trước tính chỗ dòng ấy ĐÚNG MỘT
+        // LẦN trong _initHUD, lúc b còn là 0 — quảng cáo về sau vài giây là chữ
+        // đè vào ô điểm, và đó là nửa sau của lỗi "text đè" ở #429.
         this._layoutOverlay();
     },
 
     onEnter: function () {
         this._super();
-        StackSoundEngine.music(0.5);
         var self = this;
         CasualAds.attachBanner(this, 'Stack', function (h) {
             // Gọi ngay một lần lúc gắn (h thường là 0), rồi gọi LẠI khi quảng cáo

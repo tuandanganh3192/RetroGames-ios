@@ -50,13 +50,7 @@ var TP_MAP_TIER = [
     [214,  96,  84]    // KHÓ — đỏ
 ];
 
-// 06/11 (reskin JAZZ AGE SKYLINE 1929): theme tron bo ham ban do qua `TriPeaksJazz.map` (TriPeaksJazzMap.js) - ham cung
-// ten bi thay, ban goc giu ten `_tj<ten>`. Khong co theme (ban live) -> y nhu cu.
-var TriPeaksMap = cc.Layer.extend((function (o) {
-    var mix = (typeof TriPeaksJazz !== 'undefined' && TriPeaksJazz.map) ? TriPeaksJazz.map : {};
-    for (var k in mix) { if (o[k] !== undefined) o['_tj' + k] = o[k]; o[k] = mix[k]; }
-    return o;
-})({
+var TriPeaksMap = cc.Layer.extend({
 
     /**
      * @param scene  TriPeaksGameScene. Chọn màn ⇒ scene.startLevel(n);
@@ -512,4 +506,4 @@ var TriPeaksMap = cc.Layer.extend((function (o) {
         this._stopFling();
         this._scene.backToLobby();
     }
-}));
+});

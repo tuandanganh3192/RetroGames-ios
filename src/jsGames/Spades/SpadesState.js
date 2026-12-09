@@ -392,10 +392,6 @@ SpadesState.prototype = {
             this.rng = new CardRng(this.seed);
             this.rng.s = d.rngS | 0;
             this.target = d.target || 500;
-            // 09/11/2026: mốc trận 500 -> 300 (SpadesDefs.MATCH_TARGET). Bàn đang dở lưu mốc cũ thì hạ về mốc mới,
-            // không thì người đang chơi dở vẫn phải đánh tới 500.
-            if (typeof SpadesDefs !== 'undefined' && SpadesDefs.MATCH_TARGET && this.target > SpadesDefs.MATCH_TARGET)
-                this.target = SpadesDefs.MATCH_TARGET;
             this.allowBlindNil = !!d.allowBlindNil;
             this.dealer = d.dealer | 0;
             this.handNo = d.handNo | 0;

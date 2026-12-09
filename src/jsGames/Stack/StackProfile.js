@@ -221,25 +221,6 @@ var STKProfile = (function () {
             }
             return 60;
         },
-        // ── cheat (chỉ gói test: bảng CHEAT ở sảnh, stkCheatOn) ──────────────
-        /** Cộng / trừ thẳng vào ví (không âm), ghi luôn như tiền thật. Trả số dư mới. */
-        cheatCoins: function (d) {
-            var p = _load();
-            p.coins = Math.max(0, p.coins + Math.round(d));
-            _save();
-            return p.coins;
-        },
-        /** done: mọi nhiệm vụ chưa nhận lên ĐỦ mốc (nút CLAIM sáng); không: cả 3 về 0 và chưa nhận (nhận lại được). */
-        cheatMissions: function (done) {
-            this.ensureMissions();
-            var items = _load().missions.items;
-            for (var i = 0; i < items.length; i++) {
-                if (done) { if (!items[i].claimed) items[i].prog = items[i].target; }
-                else { items[i].prog = 0; items[i].claimed = false; }
-            }
-            _save();
-        },
-
         /** Kiểu ghi tiến độ của một type — GameLayer khỏi phải nhớ. */
         missionMode: function (type) {
             for (var i = 0; i < STK_MISSION_POOL.length; i++) {

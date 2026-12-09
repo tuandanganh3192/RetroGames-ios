@@ -170,40 +170,7 @@ TongitsState.prototype.newHand = function () {
     this.phase     = 'ACTION';
 
     for (i = 0; i < this.n; i++) this.hands[i].sort(function (a, b) { return a - b; });
-    // 03/11/2026: BISAKLAT xet NGAY sau khi chia, truoc nuoc dau tien.
-    if (this.rules.bisaklat) this.checkBisaklat();
     return this;
-};
-
-/**
- * BISAKLAT (03/11/2026, anh chot phuong an 1): tay VUA CHIA RA da xep HET
- * thanh bo (set / run, khong con la le nao) -> thang ngay, chua ai kip di nuoc
- * nao. Tagalog "bisaklat" = phoi ra giua troi: bai bay het ra ban. Tongits
- * ZingPlay goi do la "an instant win with all good luck"; luat dan gian
- * (Wikipedia "Spread") noi dau van ai xep duoc het bai thanh bo la thang luon.
- *
- * Nha chia (13 la) phai thanh bo CA 13 LA. Truong hop 12 la thanh bo + 1 la le
- * GIU NGUYEN luat cu: nha chia di truoc va khong boc, nen o nuoc dau ha 12 la
- * roi bo la le xuong la TONGITS (x tongitsMul) - khong doi luat dang co. Nho
- * vay ca ba ghe co co hoi ngang nhau: ~1/133.000 (12 la) vs ~1/143.000 (13 la);
- * neu tinh ca 12+1 thi nha chia gap ~13 lan nguoi khac (~1/11.000).
- *
- * Hai nguoi cung Bisaklat (gan nhu khong the, ~1e-10): xet tu nha chia theo
- * vong - dung thu tu di bai. GinMeld.best co tran so nut: tran thi co the BO
- * SOT mot Bisaklat, khong bao gio bao nham.
- * Tra ve ghe thang, -1 neu khong ai.
- */
-TongitsState.prototype.checkBisaklat = function () {
-    if (this.phase === 'OVER') return -1;
-    for (var k = 0; k < this.n; k++) {
-        var seat = (this.dealer + k) % this.n;
-        var h = this.hands[seat];
-        if (h && h.length && GinMeld.best(h).deadwood === 0) {
-            this._finishBisaklat(seat);
-            return seat;
-        }
-    }
-    return -1;
 };
 
 /** Dung lai co tu bai da co san - bo mo phong go tay bai roi goi ham nay. */
@@ -296,154 +263,21 @@ TongitsState.prototype.isBurned = function (seat) {
 
 /** Tren tay co tu quy (4 la cung bac) hoac day >= 5 la lien tiep cung chat? */
 TongitsState.hasSpecial = function (hand) {
-    return TongitsState.specialMelds(hand).length > 0;
-};
-
-/**
- * Cac bo DAC BIET tren tay (anh chot 11/09 + 04/11/2026): tu quy (4 la cung bac) va day >= 5 la LIEN TIEP cung chat
- * (A thap, khong vong qua K) - lay DAY DAI NHAT (2..K ro = mot bo 12 la). Tra [{ kind: 'SET' | 'RUN', cards }].
- *
- * MOT nguon su that: luat mien CHAY (`isBurned` qua `hasSpecial`), nhan SPECIAL tren tay va tu xep (TongitsTable) cung
- * doc tu day - truoc 04/11 nhan tinh theo cach xep tren tay con luat tinh tren bai tho, xep vo day la mat nhan ma van
- * duoc mien chay.
- */
-TongitsState.specialMelds = function (hand) {
-    var out = [], byRank = [], bySuit = [[], [], [], []], i, r, s;
-    for (i = 0; i < 13; i++) byRank.push([]);
+    var byRank = {}, bySuit = [[], [], [], []], i, r, s;
     for (i = 0; i < hand.length; i++) {
-        byRank[hand[i] % 13].push(hand[i]);
-        bySuit[(hand[i] / 13) | 0].push(hand[i]);
+        r = hand[i] % 13; s = (hand[i] / 13) | 0;
+        byRank[r] = (byRank[r] || 0) + 1;
+        if (byRank[r] >= 4) return true;
+        bySuit[s].push(r);
     }
-    for (r = 0; r < 13; r++) if (byRank[r].length >= 4) out.push({ kind: 'SET', cards: byRank[r].slice() });
     for (s = 0; s < 4; s++) {
-        var cs = bySuit[s].sort(function (a, b) { return (a % 13) - (b % 13); }), run = [];
-        for (i = 0; i <= cs.length; i++) {
-            if (i < cs.length && run.length && cs[i] % 13 === (run[run.length - 1] % 13) + 1) { run.push(cs[i]); continue; }
-            if (run.length >= 5) out.push({ kind: 'RUN', cards: run.slice() });
-            run = (i < cs.length) ? [cs[i]] : [];
+        var rs = bySuit[s].sort(function (a, b) { return a - b; }), run = 1;
+        for (i = 1; i < rs.length; i++) {
+            run = (rs[i] === rs[i - 1] + 1) ? run + 1 : 1;
+            if (run >= 5) return true;
         }
     }
-    return out;
-};
-
-/**
- * NUT TONGITS! - luat v7 (anh chot 05/11/2026: "toi muon chi khi co 1 la le (gui dc hoac discard duoc) thi moi hien
- * tongits, truong hop 2 la tro len ... thi cu cho user choi binh thuong, den khi user chi con 1 la le du dieu kien thi
- * moi hien tongits ... de tranh viec user co the gui nhieu la thi action se rat dai ma user ko can suy nghi gi").
- *
- * Ghe `seat` o pha ACTION, luot minh: tay chia duoc thanh cac bo MELD + TOI DA MOT la le (cach chia IT la le nhat)?
- *   - 0 la le: ha het cac bo -> TONGITS;
- *   - 1 la le: ha het cac bo, roi la le GUI (SAPAW) duoc vao bo tren ban thi gui (uu tien bo NGUOI KHAC; chi khi duoc
- *     sapaw: rules.sapawBeforeMeld, da ha bo, hoac vua ha trong chuoi), khong thi BO (DISCARD) -> TONGITS.
- *   - >= 2 la le: null (khong hien) - ke ca khi gui duoc het; nguoi choi tu gui / ha, con dung 1 la le thi nut hien.
- * Ham doc thuan (khong doi state). Tra { moves: [MELD..., SAPAW | DISCARD], melds, saps, own, discard } hoac null.
- * Run cung chat noi nhau gop lai (TongitsState.joinRuns: 2..K ro = MOT bo 12 la), bo dai ha truoc.
- */
-TongitsState.prototype.goOutPlan = function (seat) {
-    if (this.phase !== 'ACTION' || seat !== this.turn || !this.hands[seat] || !this.hands[seat].length) return null;
-    return TongitsState.goOutSolve(this.hands[seat], this.melds,
-                                   !!(this.rules.sapawBeforeMeld || this.hasMeld[seat]), seat);
-};
-
-/** Ban thuan cua goOutPlan: tay, bo tren ban [{ owner, cards }], co duoc sapaw ngay khong, ghe. */
-TongitsState.goOutSolve = function (hand0, table, canSap0, seat) {
-    var num = function (a, b) { return a - b; };
-    var hand = hand0.slice().sort(num), n = hand.length, i, j;
-    if (!n || n > 30) return null;
-    var pos = {};
-    for (i = 0; i < n; i++) pos[hand[i]] = i;
-    // bo ung vien (CardAI.allMelds - cung nguon voi legalMoves), khong trung, mat na chi so
-    var raw = CardAI.allMelds(hand), cand = [], seen = {};
-    for (i = 0; i < raw.length; i++) {
-        var cs = raw[i].slice().sort(num), key = cs.join(',');
-        if (seen[key]) continue;
-        seen[key] = 1;
-        var mask = 0;
-        for (j = 0; j < cs.length; j++) mask |= (1 << pos[cs[j]]);
-        cand.push({ cards: cs, mask: mask });
-    }
-    var byCard = [];
-    for (i = 0; i < n; i++) {
-        byCard.push([]);
-        for (j = 0; j < cand.length; j++) if (cand[j].mask & (1 << i)) byCard[i].push(cand[j]);
-        byCard[i].sort(function (a, b) { return b.cards.length - a.cards.length; });
-    }
-    // la le cuoi: gui vao bo tren ban (NGUOI KHAC truoc), khong thi bo
-    var finish = function (c, canSap) {
-        var mine = -1, k;
-        if (canSap) {
-            for (k = 0; k < table.length; k++) {
-                if (!GinMeld.canExtend(table[k].cards, c)) continue;
-                if (table[k].owner !== seat) return { sap: k, own: 0 };
-                if (mine < 0) mine = k;
-            }
-        }
-        return (mine >= 0) ? { sap: mine, own: 1 } : { sap: -1, own: 0 };
-    };
-    var best = null, bestS = 1e9, nodes = 0;
-    var leaf = function (chosen, loose) {
-        var ms = TongitsState.joinRuns(chosen.map(function (m) { return m.cards.slice(); }));
-        ms.sort(function (a, b) { return (b.length - a.length) || (a[0] - b[0]); });
-        var p = { melds: ms, loose: loose.length ? loose[0] : -1, sap: -1, own: 0 };
-        if (loose.length) {
-            var f = finish(loose[0], canSap0 || ms.length > 0);
-            p.sap = f.sap; p.own = f.own;
-        }
-        // it la le nhat > la le gui vao bo nguoi khac > gui vao bo minh > bo > it bo
-        var sc = (loose.length ? 1000 : 0) + (loose.length ? (p.sap < 0 ? 200 : p.own * 100) : 0) + ms.length;
-        if (sc < bestS) { bestS = sc; best = p; }
-    };
-    var dfs = function (i, used, chosen, loose) {
-        if (++nodes > 40000) return;
-        if (best && bestS < 1000) return;                 // da co cach khong la le nao - dung (bo dai thu truoc)
-        while (i < n && ((used >> i) & 1)) i++;
-        if (i >= n) { leaf(chosen, loose); return; }
-        var list = byCard[i];
-        for (var k = 0; k < list.length; k++) {
-            if (list[k].mask & used) continue;
-            chosen.push(list[k]);
-            dfs(i + 1, used | list[k].mask, chosen, loose);
-            chosen.pop();
-        }
-        if (loose.length) return;                         // TOI DA mot la le
-        loose.push(hand[i]);
-        dfs(i + 1, used | (1 << i), chosen, loose);
-        loose.pop();
-    };
-    dfs(0, 0, [], []);
-    if (!best) return null;
-
-    var moves = [];
-    for (i = 0; i < best.melds.length; i++) moves.push({ t: 'MELD', cards: best.melds[i].slice() });
-    if (best.loose >= 0) moves.push(best.sap >= 0 ? { t: 'SAPAW', c: best.loose, m: best.sap } : { t: 'DISCARD', c: best.loose });
-    return { moves: moves, melds: best.melds.length, saps: best.sap >= 0 ? 1 : 0, own: best.own,
-             discard: (best.loose >= 0 && best.sap < 0) ? best.loose : -1 };
-};
-
-/**
- * Gop cac RUN cung chat NOI TIEP nhau (2-3-4 + 5-6-7 = 2..7) - tu xep va nut TONGITS! khong cat day dai 3-3-3
- * (anh chot 04/11/2026: 2..K ro = MOT nhom 12 la). Nhan [[id...]...], tra mang moi; set giu nguyen.
- */
-TongitsState.joinRuns = function (groups) {
-    var gs = groups.map(function (g) { return g.slice(); }), moved = true, a, b;
-    var lo = function (g) { var m = 99; for (var q = 0; q < g.length; q++) m = Math.min(m, g[q] % 13); return m; };
-    var hi = function (g) { var m = -1; for (var q = 0; q < g.length; q++) m = Math.max(m, g[q] % 13); return m; };
-    while (moved) {
-        moved = false;
-        for (a = 0; a < gs.length && !moved; a++) {
-            if (!GinMeld.isRun(gs[a])) continue;
-            for (b = 0; b < gs.length; b++) {
-                if (a === b || !GinMeld.isRun(gs[b])) continue;
-                if (((gs[a][0] / 13) | 0) !== ((gs[b][0] / 13) | 0)) continue;
-                if (hi(gs[a]) + 1 !== lo(gs[b])) continue;
-                gs[a] = gs[a].concat(gs[b]).sort(function (x, y) { return (x % 13) - (y % 13); });
-                gs.splice(b, 1);
-                moved = true;
-                break;
-            }
-        }
-    }
-    return gs;
+    return false;
 };
 
 TongitsState.prototype.isHandOver  = function () { return this.phase === 'OVER'; };
@@ -747,7 +581,7 @@ TongitsState.prototype._nextResponder = function () {
 };
 
 /* =========================================================================
- * 5. BON DUONG KET THUC (07 §1.7 + BISAKLAT 03/11/2026 o muc 1)
+ * 5. BA DUONG KET THUC (07 §1.7)
  * ========================================================================= */
 
 /**
@@ -786,26 +620,6 @@ TongitsState.prototype._finishTongits = function (seat) {
         this._pay(i, seat, unit * this._mul(i), delta);
     }
     this._over('TONGITS', seat, delta, { });
-};
-
-/**
- * Moi doi thu tra PAY.BISAKLAT x cuoc qua `_pay` (ghe 0 bi cat theo coin that,
- * nhu moi khoan khac). Khong nhan `_mul`: chua ai kip ha bo nen khong ai chay -
- * `burned` cua ket qua ep ve false de bang ket van khong ghi "(burned x2)".
- * Bai cua nguoi thang GIU tren tay (khong ha ra `melds`); `groups` = cach tach
- * bo de man chuc mung bay bai ra theo tung bo.
- */
-TongitsState.prototype._finishBisaklat = function (seat) {
-    var delta = [0, 0, 0], i;
-    var unit = this.stake * TongitsDefs.PAY.BISAKLAT;
-    for (i = 0; i < this.n; i++) {
-        if (i === seat) continue;
-        this._pay(i, seat, unit, delta);
-    }
-    this._over('BISAKLAT', seat, delta, {
-        groups: GinMeld.best(this.hands[seat]).melds,
-        burned: [false, false, false]
-    });
 };
 
 TongitsState.prototype._finishFight = function () {

@@ -11,15 +11,7 @@
  * CardLobby.js để biết bố cục và các trường của `setup()`.
  */
 
-/**
- * 02/11 (reskin VEGAS): hinh sanh + popup sanh do `GinVegas.lobby` (GinVegasLobby.js) ghi de - tron vao
- * bang khai bao duoi day (cac ham TgLobby/CardLobby cung ten bi thay, `_super` van goi duoc len lop cha).
- */
-var GinLobby = TgLobby.extend((function (o) {
-    var mix = (typeof GinVegas !== 'undefined' && GinVegas.lobby) ? GinVegas.lobby : {};
-    for (var k in mix) if (o[k] === undefined) o[k] = mix[k];
-    return o;
-})({
+var GinLobby = TgLobby.extend({
 
     setup: function () {
         var self = this;
@@ -84,28 +76,5 @@ var GinLobby = TgLobby.extend((function (o) {
     },
 
     level: function () { return CardProfile.autoLevel('gin'); },
-    unit:  function () { return TgKit.pref('gin', 'unit', GinDefs.UNIT_CHOICES, GinDefs.UNIT_DEFAULT); },
-
-    /**
-     * Cua hang Vegas (GinVegasShop.js) - cua SHOP, dau + cua vi va moi cho goi openShop. Back cung:
-     * goc cua hang (z Z_POPUP) khai `_onBack` nen CardTable.backTop trong phim back cua CardLobby dong no
-     * truoc (hop BUY nam tren thi dong hop truoc).
-     */
-    openShop: function () {
-        var self = this;
-        if (GinVegas.openShop) {
-            return GinVegas.openShop(this, {
-                onChange: function () { self.repaintFelt(); self._sync(); },
-                onClose: function () { self._sync(); }
-            });
-        }
-        return this._super();
-    },
-
-    /** Bang luat Vegas (GinVegasLobby.js) - dung chung voi ban choi (GinTable._tgRules). */
-    _openRules: function () {
-        if (this._busy) return;
-        if (GinVegas.openRules) return GinVegas.openRules(this);
-        return this._super();
-    }
-}));
+    unit:  function () { return TgKit.pref('gin', 'unit', GinDefs.UNIT_CHOICES, GinDefs.UNIT_DEFAULT); }
+});

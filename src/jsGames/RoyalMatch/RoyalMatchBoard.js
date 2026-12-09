@@ -934,13 +934,8 @@ var RMBoard = (function () {
             if (other.kind === 'color') {
                 this.moves--;
                 var p2 = this._newPhase();
-                // Gỡ quả cầu khỏi lưới TRƯỚC khi quét, đúng như _fire. Để nó nằm đó thì
-                // _splash của chính viên vừa đổi chỗ (luôn kề quả cầu, cùng màu bị quét)
-                // đánh trúng nó -> _fire('ball') quét thêm MỘT MÀU NGẪU NHIÊN nữa: đổi
-                // chỗ quả cầu luôn sạch hai màu (200/200 lần, audit/rocket_fall/p4_extra.js).
-                this._killAt(ball, p2);
-                p2.fx.push({ t: 'ball', x: (ball === a) ? x2 : x1, y: (ball === a) ? y2 : y1 });
                 this._ballSweep(other.color, null, p2);
+                this._killAt(ball, p2);
                 phases.push(p2);
                 this._settle(phases);
                 return phases;
@@ -1008,18 +1003,13 @@ var RMBoard = (function () {
     };
 
     RMBoard.prototype._newPhase = function () {
-        return { rm: [], dmg: [], add: [], mv: [], fx: [], got: {}, gotAt: [] };
+        return { rm: [], dmg: [], add: [], mv: [], fx: [], got: {} };
     };
 
-    /**
-     * x, y, item (tuỳ chọn): CHỖ vật vừa được cộng — lớp vẽ cho icon mục tiêu bay từ
-     * đó lên tấm Target (ph.gotAt). Không ảnh hưởng luật: ph.got vẫn đếm như cũ.
-     */
-    RMBoard.prototype._credit = function (goalType, ph, amount, x, y, item) {
+    RMBoard.prototype._credit = function (goalType, ph, amount) {
         if (!goalType) return;
         var k = (amount === undefined) ? 1 : amount;
         if (k <= 0) return;
-        if (x !== undefined && ph.gotAt) ph.gotAt.push({ t: goalType, k: k, x: x, y: y, item: item || null });
         for (var i = 0; i < this.goals.length; i++) {
             if (this.goals[i].type === goalType && this.goals[i].got < this.goals[i].need) {
                 this.goals[i].got = Math.min(this.goals[i].need, this.goals[i].got + k);
@@ -1045,8 +1035,7 @@ var RMBoard = (function () {
             // Vật cộng theo TỪNG NHÁT đã cộng đủ ở _hit rồi: hòm thư (perHit)
             // và tủ bát (stage, #500). Cộng lại `worth` ở đây là ăn hai lần —
             // tủ sẽ tính thành 20 bát.
-            if (!d.stage) this._credit(d.goal, ph, d.worth === undefined ? 1 : d.worth,
-                                       found.x, found.y, item);
+            if (!d.stage) this._credit(d.goal, ph, d.worth === undefined ? 1 : d.worth);
         }
     };
 
@@ -1106,13 +1095,13 @@ var RMBoard = (function () {
             // Cộng khi Ô SẠCH CỎ, không phải mỗi lớp. Màn 6 có 108 lớp cỏ trải
             // trên 72 ô và mục tiêu ghi đúng 72 — tức bản gốc đếm ô. Cộng theo
             // lớp thì màn nào cỏ hai lớp cũng xong sớm một nửa.
-            if (this.grass[i] === 0) this._credit(RM_G.GRASS, ph, 1, x, y);
+            if (this.grass[i] === 0) this._credit(RM_G.GRASS, ph);
             ph.dmg.push({ x: x, y: y, layer: 'grass', left: this.grass[i] });
             changed = true;
         }
         if (this.honey[i] > 0) {
             this.honey[i] = 0;
-            this._credit(RM_G.HONEY, ph, 1, x, y);
+            this._credit(RM_G.HONEY, ph);
             ph.dmg.push({ x: x, y: y, layer: 'honey', left: 0 });
             changed = true;
         }
@@ -1125,9 +1114,6 @@ var RMBoard = (function () {
             return true;
         }
         if (it.kind === 'special') {
-            // Bom tặng cuối ván còn đợi lượt (bonusFire) thì đứng yên khi bị quả khác
-            // bắn trúng — tới nhịp của nó mới nổ, không nổ dây chuyền dồn một khung.
-            if (it.bonusWait) return changed;
             this._fire(it, x, y, ph, RM_TNT_RADIUS);
             return true;
         }
@@ -1145,7 +1131,7 @@ var RMBoard = (function () {
         it.hp--;
         // Hòm thư nhả một lá thư mỗi nhát, kể cả nhát cuối. Cộng ở ĐÂY chứ
         // không ở _killAt, vì lá thư mới là thứ được tính, không phải cái hòm.
-        if (d.perHit) this._credit(d.goal, ph, 1, x, y, it);
+        if (d.perHit) this._credit(d.goal, ph, 1);
         /*
          * Tủ bát cộng theo BẢNG (#500): nhát này vỡ mấy cái bát thì cộng ngần
          * ấy, kể cả nhát cuối.
@@ -1157,7 +1143,7 @@ var RMBoard = (function () {
         else if (d.stage) {
             var si = (it.maxHp || d.hp) - it.hp - 1;
             var got = d.stage[si] || 0;
-            if (got) this._credit(d.goal, ph, got, x, y, it);
+            if (got) this._credit(d.goal, ph, got);
         }
         if (it.hp <= 0) {
             this._killAt(it, ph);
@@ -1279,11 +1265,6 @@ var RMBoard = (function () {
         for (var k = 0; k < list.length; k++) {
             var c = list[k];
             if (becomes) {
-                // Viên màu bị THAY bằng vật nổ phải có bản ghi rm, không thì lớp vẽ giữ
-                // node của nó (quả MA) suốt chuỗi, quả mới rơi đè lên rồi _syncAll xoá.
-                // Ô trống = viên đã bị vật nổ trước trong lượt quét ăn mất (đã có rm).
-                var was = this.cells[this.idx(c.x, c.y)];
-                if (was && was.kind === 'color') ph.rm.push({ x: c.x, y: c.y, item: was });
                 var sp = _mkSpecial(becomes, color);
                 this.cells[this.idx(c.x, c.y)] = sp;
                 this._fire(sp, c.x, c.y, ph, RM_TNT_RADIUS);
@@ -1334,9 +1315,6 @@ var RMBoard = (function () {
             var tg = this._propTarget(x, y);
             if (tg) {
                 ph.fx.push({ t: 'propHit', x: tg.x, y: tg.y, fx: x, fy: y });
-                // _fire bỏ qua ô của chính nó (bình thường là ô vật đang nằm), mà ở đây ô
-                // đích là thứ chong chóng NHẮM (cú, két...) -> phải đánh tay một nhát.
-                this._hit(tg.x, tg.y, ph, true);
                 this._fire(_mkSpecial(carried.sp), tg.x, tg.y, ph, RM_TNT_RADIUS);
             }
             return;
@@ -1396,7 +1374,6 @@ var RMBoard = (function () {
      */
     RMBoard.prototype._resolve = function (matches, phases, depth) {
         var ph = this._newPhase();
-        var births = [];
         for (var g = 0; g < matches.length; g++) {
             var m = matches[g];
             // Ô sinh vật phẩm: ưu tiên ô người chơi vừa chạm nếu nó nằm trong nhóm.
@@ -1417,30 +1394,11 @@ var RMBoard = (function () {
                 this._hit(cl.x, cl.y, ph, false, m.color);
                 this._splash(cl.x, cl.y, ph, m.color);
             }
-            if (born) births.push({ x: spot.x, y: spot.y, sp: born, color: m.color });
-        }
-        /*
-         * ══ VẬT MỚI ĐẶT SAU KHI MỌI NHÓM CỦA NHỊP ĐÃ NỔ XONG (anh báo: "quả rơi đè lên
-         *    tên lửa dọc, rơi xong tên lửa biến mất") ══
-         *
-         * Bản trước đặt vật ngay sau nhóm của nó, trong khi các nhóm SAU vẫn đang nổ. Một
-         * nước kéo ra hai bộ chồng nhau (bộ 4 ngang hàng y đẻ tên lửa dọc, bộ 3 ở hàng y+1
-         * ngay trên) thì _splash của bộ sau đánh trúng tên lửa vừa đẻ -> _fire luôn trong
-         * CÙNG nhịp: ph.add (born) và ph.rm có cùng một vật. Lớp vẽ xoá node theo rm TRƯỚC
-         * (lúc đó chưa có node, bỏ qua) rồi mới dựng node cho add -> tên lửa MA nằm ở ô
-         * sinh, quả nhịp sau rơi đè lên, hết chuỗi _syncAll xoá cái rụp. Đo bằng
-         * km-reskin-art/audit/rocket_fall/fuzz.js: 1.130 / 11.033 vật đẻ (10 %) bị nổ ngay
-         * nhịp đẻ, tên lửa dọc nhiều nhất (363).
-         * Viên màu ở ô sinh đã bị _splash của chính nhóm dọn (nhóm >= 4 ô luôn có ô kề ô
-         * sinh); dòng `old` chỉ phòng hờ để không đè mất một viên còn node.
-         */
-        for (var bi = 0; bi < births.length; bi++) {
-            var bt = births[bi], si = this.idx(bt.x, bt.y);
-            var old = this.cells[si];
-            if (old && old.kind === 'color') ph.rm.push({ x: bt.x, y: bt.y, item: old });
-            var sp = _mkSpecial(bt.sp, bt.color);
-            this.cells[si] = sp;
-            ph.add.push({ x: bt.x, y: bt.y, item: sp, born: true });
+            if (born) {
+                var sp = _mkSpecial(born, m.color);
+                this.cells[this.idx(spot.x, spot.y)] = sp;
+                ph.add.push({ x: spot.x, y: spot.y, item: sp, born: true });
+            }
         }
         phases.push(ph);
     };
@@ -2342,65 +2300,6 @@ var RMBoard = (function () {
         this._resolve(m, phases, 5);
         this._settle(phases, 5);
         return phases.length ? phases : null;
-    };
-
-    /**
-     * ══ LƯỢT DƯ LÚC THẮNG THÀNH ĐỒ NỔ (FARM MATCH, anh 02/11) ══
-     *
-     * Chỉ gọi SAU khi done(): ván đã thắng, luật không còn gì phải giữ — đây thuần là
-     * màn ăn mừng. bonusPlace chọn ngẫu nhiên tối đa `n` viên MÀU đang trống trải
-     * (không rèm, không mật), thay bằng tên lửa ngang / dọc / TNT ngay trong mô hình và
-     * trả [{x, y, old, item}] để lớp vẽ cho tia sáng bay tới từng ô rồi đổi hình.
-     * bonusFire nổ LẦN LƯỢT, mỗi quả một nhịp (từ 03/11; quả nào bị quả trước bắn
-     * trúng thì đã nổ dây chuyền, bỏ qua) rồi cho bàn rơi như thường.
-     */
-    RMBoard.prototype.bonusPlace = function (n) {
-        var free = [], x, y, it, i, j, t;
-        for (y = 0; y < this.h; y++) {
-            for (x = 0; x < this.w; x++) {
-                it = this.at(x, y);
-                if (it && it.kind === 'color' && this.open(x, y) && !this.veiled(x, y) &&
-                    !this.honey[this.idx(x, y)]) free.push({ x: x, y: y, old: it });
-            }
-        }
-        for (i = free.length - 1; i > 0; i--) {
-            j = Math.floor(Math.random() * (i + 1));
-            t = free[i]; free[i] = free[j]; free[j] = t;
-        }
-        var SP = ['rh', 'rv', 'tnt'], out = [];
-        for (i = 0; i < free.length && out.length < n; i++) {
-            free[i].item = _mkSpecial(SP[Math.floor(Math.random() * SP.length)]);
-            this.cells[this.idx(free[i].x, free[i].y)] = free[i].item;
-            out.push(free[i]);
-        }
-        return out;
-    };
-
-    /*
-     * 03/11 (anh: "bom tặng nổ cuối ván lag do nhiều effect và chưa đã"): MỖI QUẢ MỘT NHỊP,
-     * nổ lần lượt trên bàn đứng yên (chưa rơi), rồi mới cho cả bàn rơi một lượt. Trước
-     * đây cả 8 quả nổ chung một nhịp: 59 ô + 10 vụ nổ dựng trong một khung (237 ms JS trên
-     * BlueStacks). Quả bị quả trước bắn trúng KHÔNG nổ dây chuyền (cờ bonusWait, xem
-     * _hit): đứng yên chờ nhịp của mình — đo lần đầu chỉ cho nhịp riêng mà không giữ thì
-     * quả đầu kích luôn 5 quả kia (37 ô, 83 ms một khung).
-     * `bonus` / `bonusK` cho lớp vẽ nhịp dồn dần + chữ khen leo bậc.
-     */
-    RMBoard.prototype.bonusFire = function (list) {
-        var phases = [], i, f, ph;
-        for (i = 0; i < list.length; i++) list[i].item.bonusWait = true;
-        for (i = 0; i < list.length; i++) {
-            f = list[i];
-            f.item.bonusWait = false;
-            if (this.cells[this.idx(f.x, f.y)] !== f.item) continue;
-            ph = this._newPhase();
-            ph.bonus = true;
-            ph.bonusK = phases.length;
-            this._fire(f.item, f.x, f.y, ph, RM_TNT_RADIUS);
-            if (ph.rm.length || ph.fx.length) phases.push(ph);
-        }
-        if (!phases.length) return null;
-        this._settle(phases);
-        return phases;
     };
 
     /** Booster: thả một vật đặc biệt xuống ô đang có viên màu rồi kích hoạt. */

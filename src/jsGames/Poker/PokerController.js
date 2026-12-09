@@ -18,9 +18,6 @@ var PokerGameScene = cc.Scene.extend({
         this._super();
         CardAssets.preload();
         TonkUi.preload();
-        // 04/11: ao CHAMPIONSHIP FINAL TABLE (mat bai, lung, 5 ban, avatar, popup, dealer, am thanh) chi song trong
-        // scene Poker. Lap SAU preload: anh pkf_* nap luoi khi dung.
-        if (typeof PokerFinal !== 'undefined') PokerFinal.install();
         cc.log('POKER: scene mo, do kho luu = ' + CardProfile.botLevel('poker'));
         this._swap(new PokerLobby(this));
     },
@@ -44,7 +41,6 @@ var PokerGameScene = cc.Scene.extend({
     onExit: function () {
         CardProfile.flush();
         TonkUi.unload();
-        if (typeof PokerFinal !== 'undefined') PokerFinal.uninstall();
         this._super();
     }
 });

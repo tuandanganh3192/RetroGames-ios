@@ -38,9 +38,6 @@ var HeartsGameScene = cc.Scene.extend({
         // ganh them mot lan giai nen 2048x1024.
         CardAssets.preload();
         TonkUi.preload();          // vo Tongits Go (14/09)
-        // 04/11: ao GRAND OCEAN LINER (mat bai, lung, 5 ban, avatar, popup, am thanh) chi song trong scene Hearts.
-        // Lap SAU preload: anh hln_* nap luoi khi dung, khong don het vao VRAM luc mo scene.
-        if (typeof HeartsLiner !== 'undefined') HeartsLiner.install();
         this._swap(new HeartsLobby(this));
     },
 
@@ -80,7 +77,6 @@ var HeartsGameScene = cc.Scene.extend({
         // van cuoi — CardProfile.js dan flush o onExit cua MOI scene game bai.
         CardProfile.flush();
         TonkUi.unload();
-        if (typeof HeartsLiner !== 'undefined') HeartsLiner.uninstall();
         this._super();
     }
 });

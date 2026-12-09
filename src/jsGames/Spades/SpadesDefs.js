@@ -30,13 +30,10 @@ var SpadesDefs = {
 
     /* ── mốc trận (§1) ───────────────────────────────────────────────────── */
 
-    // Đích 500 điểm là luật phổ thông, nhưng trên điện thoại quá dài: 09/11/2026 đo
-    // 3000 trận/ô (harness match_len) - EASY 16,7 ván ~32 phút (25 % trận > 20 ván,
-    // bot EASY bị SET ~8 lần/trận nên điểm cứ cộng rồi trừ), NORMAL/HARD 11,3 ván
-    // ~22 phút. Anh: "đánh mãi ko kết thúc" -> chốt 300 cho MỌI bàn: EASY 8,8 ván
-    // ~17 phút, NORMAL/HARD 6,2 ván ~12 phút; phạt 10 bag vẫn còn (EASY ~0,7/trận).
-    // Bàn đang dở lưu mốc cũ thì `SpadesState.restore` hạ về mốc này.
-    MATCH_TARGET: 300,
+    // Đích 500 điểm là luật phổ thông. Hạ xuống 300 thì bag gần như không kịp
+    // dồn đủ 10 để phạt, mà cơ chế bag mới là thứ làm Spades khác mọi game ăn
+    // vòng khác (xem đầu SpadesState.js).
+    MATCH_TARGET: 500,
 
     ALLOW_BLIND_NIL: true,
 
@@ -61,7 +58,7 @@ var SpadesDefs = {
     // Mỗi ván: (điểm phe mình − điểm phe kia) × đơn vị. Nil +100 / set −bid×10
     // tự thành khoản lớn vì chúng là cú nhảy điểm lớn — không cần bảng thưởng
     // thành tích riêng. Một ván Spades chênh ±30…±200 điểm nên đơn vị nhỏ.
-    // Kết trận (MATCH_TARGET) nhất + TgKit.MATCH_REWARD.win.
+    // Kết trận (500) nhất + TgKit.MATCH_REWARD.win.
     UNIT_CHOICES: [1, 2, 5],
     UNIT_DEFAULT: 1,
     BROKE_PTS: 100,         // ví < đơn vị × 100 là phá sản -> về sảnh
@@ -79,13 +76,11 @@ var SpadesDefs = {
     // nói cược đúng bằng việc được bàn trước, thứ mà bàn Spades thật cho phép
     // bằng lời (bidding conventions) nhưng app một người thì không.
     PRICE_PEEK: 150,
-    // 06/11 (anh: "khi an peek, danh sach bai cua user hien lau hon, khoang 30s, co option tat"): 4 -> 30 giay, bang
-    // co nut X dong som (dong ho luot cuoc DUNG khi popup mo - TgKit._clockTick).
-    PEEK_SEC: 30,
+    PEEK_SEC: 4.0,
 
     /* ── quảng cáo (§7) ──────────────────────────────────────────────────── */
 
-    // Sàn giữa hai lần chiếu ở cú tap NEXT HAND. Một trận 300 điểm là 6-9 ván;
+    // Sàn giữa hai lần chiếu ở cú tap NEXT HAND. Một trận 500 điểm là 8-14 ván;
     // không có sàn thì người chơi ăn hơn chục interstitial trong nửa giờ.
     AD_HAND_FLOOR_MS: 75000,
     AD_PLACEMENT: 'Spades',

@@ -42,26 +42,18 @@ var GWAssets = (function () {
         // Thân to KHÔNG làm game khó hơn: vùng trúng đạn là GW_PLAYER_R (12 đơn
         // vị) cố định trong Defs, không lấy theo cỡ ảnh — đúng lối shmup, thân to
         // để nhìn cho đã, lõi nhỏ để né được.
-        //
-        // 03/11 vẽ lại (Codex, gw-reskin-art/v8): MỘT con tàu tiến hoá 5 cấp — cấp sau giữ
-        // nguyên thân + thêm cánh/nòng/viền vàng (chủ dự án: "sau khi nâng cấp trông như 1
-        // tàu khác, ko có cảm giác nâng cấp"). Cỡ giãn rộng hơn bản cũ (72..86) để thấy tàu
-        // LỚN dần theo cấp; ảnh có cả lửa động cơ dài nên khung đã canh tâm theo THÂN tàu
-        // (cut_ship.py) — tâm sprite vẫn là vùng trúng đạn.
-        // 04/11: tàu / drone / nổ / thùng / thiên thạch đổi sang WebP (q90, alpha 100): 30 khung
-        // tàu PNG nặng 2,6 MB. cut_ship.py / cut_obj.py vẫn xuất PNG — cắt lại thì nén lại.
-        ship_x:        { n: 6, tw: 64, fps: 12, ext: '.webp' },
-        ship_xx:       { n: 6, tw: 70, fps: 12, ext: '.webp' },
-        ship_xxx:      { n: 6, tw: 77, fps: 12, ext: '.webp' },
-        ship_ss:       { n: 6, tw: 83, fps: 12, ext: '.webp' },
-        ship_sss:      { n: 6, tw: 90, fps: 12, ext: '.webp' },
+        ship_x:        { n: 6, tw: 72, fps: 12 },
+        ship_xx:       { n: 6, tw: 75, fps: 12 },
+        ship_xxx:      { n: 6, tw: 78, fps: 12 },
+        ship_ss:       { n: 6, tw: 82, fps: 12 },
+        ship_sss:      { n: 6, tw: 86, fps: 12 },
 
         // --- drone bay kèm ---
         // Giữ đúng tỉ lệ cũ so với thân chính (~0,6 lần) để đội hình ba chiếc
         // nhìn vẫn ra "một chủ hai tớ", không thành ba tàu ngang cơ.
-        drone_1:       { n: 6, tw: 42, fps: 12, ext: '.webp' },
-        drone_2:       { n: 6, tw: 45, fps: 12, ext: '.webp' },
-        drone_3:       { n: 6, tw: 47, fps: 12, ext: '.webp' },
+        drone_1:       { n: 6, tw: 42, fps: 12 },
+        drone_2:       { n: 6, tw: 45, fps: 12 },
+        drone_3:       { n: 6, tw: 47, fps: 12 },
 
         // --- bốn hạng địch, mỗi hạng TÁM biến thể: một biến thể cho một màn ---
         //
@@ -165,33 +157,6 @@ var GWAssets = (function () {
         boss_6:        { n: 6, tw: 0, fps: 8, down: true },
         boss_7:        { n: 8, tw: 0, fps: 8, down: true },
         boss_8:        { n: 6, tw: 0, fps: 8, down: true },
-
-        // --- 22 boss thường vẽ mới (Codex 03/11, gw-reskin-art/v8/cut_boss.py) ---
-        // Một khung, mặt quay xuống sẵn (không down). WebP cho nhẹ CDN. `lazy`: KHÔNG nạp
-        // trước ở preload — 22 tấm ~500 px là ~15 MB texture mà một ván chỉ gặp một con;
-        // make() tự nạp lúc cần (new cc.Sprite(path) đọc thẳng file trên máy).
-        boss_9:       { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_10:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_11:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_12:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_13:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_14:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_15:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_16:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_17:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_18:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_19:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_20:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_21:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_22:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_23:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_24:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_25:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_26:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_27:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_28:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_29:      { n: 1, tw: 0, ext: '.webp', lazy: true },
-        boss_30:      { n: 1, tw: 0, ext: '.webp', lazy: true },
 
         // --- 10 boss KHỔNG LỒ của các màn mốc (cứ 20 màn một con) ---
         //
@@ -326,9 +291,7 @@ var GWAssets = (function () {
         //     vừa chết, đọc ra "tàu tự biến mất" chứ không ra "tàu nổ".
         // 66 → 79 sau GW_OBJ_UPSCALE, phần lửa nhìn thấy ≈ 59 rộng × 87 cao: hơn
         // grunt (53), ngang elite (66), và cao hơn thân tàu nên trùm kín cái xác.
-        // 03/11 vẽ lại (Codex, v8/cut_obj.py): quả cầu lửa -> vỡ lửa -> khói tím xám tan dần,
-        // nền TRONG SUỐT thật nên blend thường (khói cộng sáng thì thành mây trắng chói).
-        explode:       { n: 7, tw: 70, fps: 18, ext: '.webp' },
+        explode:       { n: 7, tw: 66, fps: 20, addBlend: true },
         // spark = chớp trúng đạn trên con địch CHƯA chết (task #514).
         // Sáu khung mới cắt từ hit.png của bản gốc (lưới 4x4, ô 125x125): vòng
         // xung kích nở ra từ một chấm sáng rồi tan. Bộ khung cũ tên là "Blast"
@@ -390,8 +353,34 @@ var GWAssets = (function () {
         // blend cộng (SRC_ALPHA, ONE), lúc đó đen = vô hình. Xem _makeDropHalo.
         drop_glow:     { n: 1, tw: 0 },
 
-        // (icon màn UPGRADES: bộ gu_ico_* vẽ theo mockup up_1, GalaxyWingEquip nạp
-        // thẳng theo đường dẫn — các vai trò ico_* của Galaxiga đã gỡ cùng file.)
+        // --- icon cho màn UPGRADES ---
+        //
+        // Bảy hàng nâng cấp trước đây MƯỢN sprite có sẵn trong ván: hp mượn cái
+        // vòng khiên, fire mượn viên đạn, lives mượn thân tàu, magnet mượn ĐỒNG
+        // XU. Cái cuối là chỗ chủ dự án chỉ ra: hàng "MAGNET" hiện ra hình đồng
+        // tiền, đọc thành "mua thêm xu" chứ không ra "hút đồ".
+        //
+        // Bản gốc Galaxiga CÓ SẴN bộ icon vẽ riêng cho đúng bảy khái niệm này,
+        // nằm rải hai bundle (data/Sprite cho icon chỉ số, datapack/Sprite cho
+        // icon vật phẩm). Đây là đồ của họ, không phải hình tự vẽ:
+        //
+        //   ico_hull      icon_shield.png    khiên vàng ruột xanh
+        //   ico_rapid     icon_5power.png    ba mũi chevron chồng lên (icon tốc độ)
+        //   ico_lives     icon_heart.png     trái tim đỏ
+        //   ico_recharge  icon_energy.png    cục pin có tia sét
+        //   ico_magnet    magnet.png         huy hiệu tròn tím có nam châm chữ U
+        //
+        // Hai hàng CANNON/DRONE cố ý KHÔNG dùng icon tĩnh: ở đó cái icon còn
+        // kiêm việc khoe món sắp mua (dáng tàu bậc kế, con drone), quý hơn.
+        //
+        // tw 30 là cỡ chung của cột icon bên trái mỗi hàng (chữ thụt vào x+66).
+        // Ảnh gốc 36-97 px nên ở 30 đơn vị (~54 px máy) đều là THU NHỎ, không
+        // tấm nào bị phóng quá cỡ gốc.
+        ico_hull:      { n: 1, tw: 30 },
+        ico_rapid:     { n: 1, tw: 28 },
+        ico_lives:     { n: 1, tw: 30 },
+        ico_recharge:  { n: 1, tw: 26 },
+        ico_magnet:    { n: 1, tw: 30 },
 
         // --- hộp quà của đợt thưởng ---
         // Ba cái rương lootbox của bản gốc (boxRandom/boxPlane/boxDrone, 95x94).
@@ -407,9 +396,9 @@ var GWAssets = (function () {
         // 72 x 1.8 = 130 pixel máy, tức phóng 1.37 lần ảnh gốc 95. Có nhoè nhẹ
         // nhưng đây là art khối vuông viền dày, phóng cỡ này mắt không bắt được;
         // ngưỡng an toàn thật sự chỉ vỡ khi vượt khoảng 1.5 lần.
-        crate_a:       { n: 1, tw: 72, ext: '.webp' },
-        crate_b:       { n: 1, tw: 72, ext: '.webp' },
-        crate_c:       { n: 1, tw: 72, ext: '.webp' },
+        crate_a:       { n: 1, tw: 72 },
+        crate_b:       { n: 1, tw: 72 },
+        crate_c:       { n: 1, tw: 72 },
 
         // --- thiên thạch của đợt né ---
         //
@@ -434,17 +423,17 @@ var GWAssets = (function () {
         //
         // Năm tấm cùng 65x65 nên chỉ cần đổi đều cả năm - meteorWear() đổi frame
         // mà giữ nguyên tỉ lệ co, lệch một tấm là hòn đá giật cỡ lúc nứt.
-        meteor:        { n: 1, tw: 48, ext: '.webp' },
-        meteor_hit1:   { n: 1, tw: 48, ext: '.webp' },
-        meteor_hit2:   { n: 1, tw: 48, ext: '.webp' },
-        meteor_hit3:   { n: 1, tw: 48, ext: '.webp' },
-        meteor_hit4:   { n: 1, tw: 48, ext: '.webp' },
+        meteor:        { n: 1, tw: 48 },
+        meteor_hit1:   { n: 1, tw: 48 },
+        meteor_hit2:   { n: 1, tw: 48 },
+        meteor_hit3:   { n: 1, tw: 48 },
+        meteor_hit4:   { n: 1, tw: 48 },
 
         // Mảnh đá văng ra lúc vỡ — Da_vo_1/2/3 của bản gốc, chính là mảnh vụn họ
         // dùng cho cùng hòn đá đó (21-23 pixel, nên tw 14 là kịch trần).
-        chip_a:        { n: 1, tw: 14, ext: '.webp' },
-        chip_b:        { n: 1, tw: 14, ext: '.webp' },
-        chip_c:        { n: 1, tw: 14, ext: '.webp' },
+        chip_a:        { n: 1, tw: 14 },
+        chip_b:        { n: 1, tw: 14 },
+        chip_c:        { n: 1, tw: 14 },
 
         // --- đợt LASER, bom, thanh máu boss, cảnh báo boss (đợt nâng cấp #180) ---
         //
@@ -493,17 +482,71 @@ var GWAssets = (function () {
         warn_strip:    { n: 1, tw: 0 },
         claw:          { n: 1, tw: 0 },
 
-        // --- vòng sáng sau sao (đồ gốc datapack: level_ring_par) ---
+        // --- bản đồ màn chơi (chỉ dùng ở màn bản đồ, không có trong ván) ---
         //
-        // Màn bản đồ (gm_*) và bảng qua màn (gp_*, GWPop) đã vẽ lại hết theo reskin
-        // 03/11 nên các vai trò nút/đường nối/ổ khoá/sao cũ đã gỡ cùng file. Còn lại:
-        //   map_ring        level_ring_par, vòng sáng bung ra khi sao nện xuống ô
+        // Bản gốc CÓ SẴN nguyên bộ art cho màn chọn màn, nằm trong bundle
+        // `datapack` (icon_level_*, level_star*, "level line*", level_ring_par).
+        // Lần đầu mình chỉ dò trong data/ nên không thấy, phải mượn tạm btn_1/2/3
+        // (ba ô bo góc của nút bấm) làm nút màn - nhìn ra ba cái nút xếp dọc chứ
+        // không ra bản đồ. Bộ dưới đây là đồ thật của họ, hai file kia đã xoá.
         //
-        // tw 0 vì chỗ dùng tự chọn cỡ theo bố cục chứ không đi qua bảng này.
-        map_ring:      { n: 1, tw: 0 }
-        // Nền màn chơi KHÔNG nằm trong bảng này (reskin 03/11): mỗi cảnh là hai
-        // tấm WebP lớn gw_scene_<tên>_0/_1, GWBackground tự nạp lúc đổi cảnh để
-        // khỏi giữ cả tám tấm trong bộ nhớ như các vai trò preload ở đây.
+        //   map_node        icon_level_normal   vòng cam, ruột tối để đặt số màn
+        //   map_node_lock   icon_level_lock     đúng vòng đó nhưng xám, màn khoá
+        //   map_boss        icon_level_boss     vòng hồng đầu lâu, dành màn cuối
+        //   map_boss_lock   icon_level_bosslock bản xám của nó
+        //   map_star/_off   level_star + level_starkhung2 (CÙNG 67x64 nên sao
+        //                   sáng và sao rỗng chồng khít, không phải canh tay)
+        //   map_line/_on    "level line" xanh dương / "level line 2" xanh lá:
+        //                   một đốt của nét nối, rải nhiều đốt thành đường
+        //   map_ring        level_ring_par, vòng sáng nhấp nháy ở màn đang mở
+        //   map_check       levelmap, huy hiệu tick xanh cho màn đã ba sao
+        //   map_lock        icon_level_nomal_lock, ổ khoá nhỏ đặt giữa nút khoá
+        //
+        // tw 0 vì màn bản đồ tự chọn cỡ theo bố cục chứ không đi qua bảng này.
+        map_node:      { n: 1, tw: 0 },
+        map_node_lock: { n: 1, tw: 0 },
+        map_boss:      { n: 1, tw: 0 },
+        map_boss_lock: { n: 1, tw: 0 },
+        map_star:      { n: 1, tw: 0 },
+        map_star_off:  { n: 1, tw: 0 },
+        map_line:      { n: 1, tw: 0 },
+        map_line_on:   { n: 1, tw: 0 },
+        map_ring:      { n: 1, tw: 0 },
+        map_check:     { n: 1, tw: 0 },
+        map_lock:      { n: 1, tw: 0 },
+
+        // --- nền vũ trụ theo màn (bundle background_in_game của bản gốc) ---
+        //
+        // Mười một tấm gw_bg_* cũ (đảo, mây, sóng, mỏm đá) đã bỏ hẳn cùng lớp
+        // nền cũ: đó là art của chế độ BAY TRÊN ĐẢO trong Galaxiga, không phải
+        // màn bắn ngoài vũ trụ. Bỏ luôn khỏi bảng này để lần mở game đầu tiên
+        // đỡ phải tải mười một tấm chẳng ai dùng.
+        //
+        // Mười một tấm này KHÔNG phải ảnh trang trí rời như bg_* ở trên, mà là
+        // các LỚP TILE của chính màn chơi bản gốc, vẽ sẵn để cuộn dọc vô hạn:
+        // dòng đầu và dòng cuối mỗi tấm gần như trùng nhau (lệch trung bình
+        // 0.4-3.7 trên thang 255), nên xếp hai bản chồng dọc rồi cuộn là liền
+        // mạch, không có mối nối.
+        //
+        //   sky_*   tinh vân nền, tấm dưới cùng, phủ kín màn
+        //   belt_*  vành đai thiên thạch, nền trong suốt, trôi nhanh hơn sky
+        //   wall_*  vách đá / dàn kim loại hai bên mép, trôi nhanh nhất
+        //
+        // tw = 0: giữ nguyên pixel gốc, bên GWBackground tự co cho khớp bề
+        // ngang màn. Ảnh gốc rộng 720 mà màn thiết kế rộng 500 (x1.8 = 900 pixel
+        // thật) nên phóng lên 1.25 lần - tinh vân là mảng màu mềm, phóng cỡ đó
+        // không thấy nhoè.
+        sky_blue:      { n: 1, tw: 0 },
+        sky_deep:      { n: 1, tw: 0 },
+        sky_amber:     { n: 1, tw: 0 },
+        sky_red:       { n: 1, tw: 0 },
+        sky_metal:     { n: 1, tw: 0 },
+        belt_violet:   { n: 1, tw: 0 },
+        belt_grey:     { n: 1, tw: 0 },
+        belt_green:    { n: 1, tw: 0 },
+        wall_dark:     { n: 1, tw: 0 },
+        wall_ice:      { n: 1, tw: 0 },
+        wall_violet:   { n: 1, tw: 0 }
     };
 
     /**
@@ -545,6 +588,8 @@ var GWAssets = (function () {
      *
      * KHÔNG có trong cả hai danh sách, và đều là cố ý:
      *   • boss_ / giant_  — lý do đã ghi ở trên, #515 không đổi gì.
+     *   • ico_*           — icon của màn UPGRADES, là GIAO DIỆN chứ không phải
+     *                       object trong ván; to lên là vỡ bố cục từng hàng.
      *   • bar_* / warn_*  — thanh máu boss và biển báo, cũng là giao diện.
      *   • tw:0 (laser_seg, bomb, drop_glow, nền, tường...) — mấy cái đó không có
      *                       bề ngang cố định, cỡ do chỗ gọi quyết; chỗ nào là
@@ -652,9 +697,8 @@ var GWAssets = (function () {
 
     function _path(role, i) {
         var a = GW_ART[role];
-        var ext = (a && a.ext) || '.png';
-        if (a && a.n === 1) return DIR + PREFIX + role + ext;
-        return DIR + PREFIX + role + '_' + i + ext;
+        if (a && a.n === 1) return DIR + PREFIX + role + '.png';
+        return DIR + PREFIX + role + '_' + i + '.png';
     }
 
     function _atkPath(role, i) {
@@ -675,7 +719,6 @@ var GWAssets = (function () {
         for (var role in GW_ART) {
             if (!GW_ART.hasOwnProperty(role)) continue;
             var a = GW_ART[role];
-            if (a.lazy) continue;
             for (var i = 0; i < a.n; i++) out.push(_path(role, i));
             for (var j = 0; j < (a.atk || 0); j++) out.push(_atkPath(role, j));
             if (a.glow) out.push(_glowPath(role));
@@ -739,35 +782,6 @@ var GWAssets = (function () {
         return true;
     }
 
-    /**
-     * Bỏ ảnh Galaxy Wing của bản cũ khỏi cache (gọi khi nạp lại trong phiên, trước khi nạp ảnh):
-     *  - cc.textureCache giữ texture theo ĐƯỜNG DẪN, ảnh vẽ lại ở bản mới mà cùng tên thì vẫn hiện ảnh cũ tới lúc tắt app
-     *    (cùng lý do Monster Catch tự gỡ cache ảnh, MHArt.preload);
-     *  - cc.loader.cache giữ món đã nạp: món có sẵn làm cc.loader.load xong đồng bộ (xem preload).
-     * Không cảnh Galaxy Wing nào đang chạy lúc này (cửa vào duy nhất là ô game ở danh sách), nên gỡ hết là an toàn:
-     * sprite tạo sau đó tự nạp lại file mới. Hoạt ảnh bản cũ đã retain() thì nhả qua hook bản cũ để lại.
-     */
-    function _purgeOld() {
-        var n = 0, k;
-        if (typeof cc._gwArtDispose === 'function') { try { cc._gwArtDispose(); } catch (e) { } }
-        cc._gwArtDispose = null;
-        try {
-            var info = String(cc.textureCache.getCachedTextureInfo() || ''), re = /"([^"]*res\/GalaxyWing\/[^"]*)"/g, m;
-            while ((m = re.exec(info))) { cc.textureCache.removeTextureForKey(m[1]); n++; }
-        } catch (e) { cc.log('GWAssets: khong doc duoc textureCache - ' + e); }
-        var c = cc.loader.cache || {};
-        for (k in c) if (c.hasOwnProperty(k) && k.indexOf(DIR) === 0) delete c[k];
-        cc.log('GWAssets: bo ' + n + ' texture cua ban cu');
-    }
-
-    /** Hook cho lần nạp lại sau: nhả hoạt ảnh bản này đã retain(). */
-    function _dispose() {
-        var r;
-        for (r in _anim) if (_anim.hasOwnProperty(r)) { try { _anim[r].release(); } catch (e) { } }
-        for (r in _atk) if (_atk.hasOwnProperty(r)) { try { _atk[r].release(); } catch (e) { } }
-        _anim = {}; _atk = {}; _ready = false;
-    }
-
     return {
 
         /**
@@ -776,35 +790,17 @@ var GWAssets = (function () {
          */
         preload: function (cb) {
             if (_ready) { if (cb) cb(); return; }
-            // Bản trước đã nạp trong phiên này = CdnUpdater vừa require lại file (anh bấm lại ô game sau khi có bản
-            // mới): bỏ ảnh của bản cũ trước. Xem _purgeOld. Bản cũ chưa có cờ _gwArtLoaded thì nhận ra qua cc.loader.cache.
-            var paths = _allPaths(), todo = [], lc = cc.loader.cache || {};
-            var reload = !!cc._gwArtLoaded || !!(paths.length && lc[paths[0]]);
-            if (reload) _purgeOld();
-            // Chỉ đưa cc.loader ảnh CHƯA có. cc.AsyncPool (jsb_boot.js) gọi món kế tiếp NGAY TRONG callback của món
-            // trước; món có sẵn trong cache thì xong đồng bộ, nên ~800 món có sẵn = chuỗi đệ quy vài nghìn tầng:
-            // "InternalError: too much recursion" (đo trên BlueStacks 04/11, JSB không log), callback không bao giờ về,
-            // sảnh không dựng, màn đen (anh 04/11: "mỗi lần
-            // update galaxy shooter và vào game là tôi bị đen màn hình, ko chơi đc, phải tắt app vào lại").
-            for (var i = 0; i < paths.length; i++) if (!lc[paths[i]]) todo.push(paths[i]);
-            var fin = function () {
+            var paths = _allPaths();
+            cc.loader.load(paths, function () {
                 for (var role in GW_ART) {
-                    if (GW_ART.hasOwnProperty(role) && !GW_ART[role].lazy) _build(role);
+                    if (GW_ART.hasOwnProperty(role)) _build(role);
                 }
                 _ready = true;
-                cc._gwArtLoaded = true;
-                cc._gwArtDispose = _dispose;
-                if (reload) cc.log('GWAssets: nap lai sau cap nhat CDN, ' + paths.length + ' anh, tai lai ' + todo.length);
                 if (cb) cb();
-            };
-            if (todo.length) cc.loader.load(todo, fin);
-            else fin();
+            });
         },
 
         isReady: function () { return _ready; },
-
-        /** Thư mục ảnh của game ('res/GalaxyWing/'), cho chỗ tự nạp ảnh ngoài GW_ART. */
-        dir: function () { return DIR; },
 
         /**
          * Tạo sprite cho một vai trò, đã co đúng cỡ, đã quay đúng chiều, và
@@ -883,12 +879,6 @@ var GWAssets = (function () {
          * Góc quay nền của một vai trò. Lúc bổ nhào phải cộng góc đường bay vào
          * số này, đừng gán thẳng - gán thẳng thì máy bay địch lộn ngược lại.
          */
-        /** Vai trò chỉ có MỘT khung (không có chuỗi hoạt ảnh tự chạy). */
-        isStill: function (role) {
-            var a = GW_ART[role];
-            return !!a && a.n === 1;
-        },
-
         baseRotation: function (role) {
             var a = GW_ART[role];
             return (a && a.down) ? 180 : 0;
@@ -930,46 +920,6 @@ var GWAssets = (function () {
         shipRole: function (tier) {
             var r = ['ship_x', 'ship_xx', 'ship_xxx', 'ship_ss', 'ship_sss'];
             return r[Math.max(0, Math.min(r.length - 1, tier))];
-        },
-
-        /**
-         * Cỡ tương đối của tàu bậc `tier` so với bậc cao nhất (bậc SSS = 1), theo đúng tỉ lệ
-         * tw trong trận. Sảnh / màn nâng cấp nhân vào bề ngang tàu tiêu đề để tàu cũng LỚN
-         * dần theo cấp ở đó, không phải mọi cấp cùng một bề ngang.
-         */
-        tierSize: function (tier) {
-            var a = GW_ART[this.shipRole(tier)], top = GW_ART.ship_sss;
-            return (a && top && top.tw > 0) ? a.tw / top.tw : 1;
-        },
-
-        /**
-         * Hệ số cỡ tàu TIÊU ĐỀ (sảnh, màn nâng cấp, bản đồ) theo bậc: bậc thấp nhất 0.78,
-         * bậc SSS 1.0 — tàu lớn dần theo cấp nhưng bậc đầu vẫn đủ to để khoe ở sảnh
-         * (tỉ lệ thẳng tierSize thì bậc X chỉ còn 0.71, bé quá giữa cái boong rộng).
-         */
-        /**
-         * Đèn tàu hero (sảnh / UPGRADES, 04/11 — anh: "tàu bay chính có thêm viền sáng, effect
-         * đèn như drone"): tấm gw_hero_<role>_b.webp = CÙNG tàu, đèn trạng thái kia (Codex, khớp
-         * về tấm A bằng v8/mk_hero.py). Chồng lên tấm A (cùng tỉ lệ co), mờ lên / xuống lặp mãi
-         * -> dải đèn + viền neon nhấp nháy. Trả sprite đã gắn vào `par`, hoặc null khi thiếu ảnh.
-         */
-        heroLights: function (par, role, scale) {
-            var b = new cc.Sprite(DIR + PREFIX + 'hero_' + role + '_b.webp');
-            if (!(b.getContentSize().width > 0)) return null;
-            b.setScale(scale);
-            b.setOpacity(0);
-            par.addChild(b, 1);
-            b.runAction(cc.repeatForever(cc.sequence(
-                cc.fadeTo(0.30, 255).easing(cc.easeSineInOut()),
-                cc.delayTime(0.22),
-                cc.fadeTo(0.30, 0).easing(cc.easeSineInOut()),
-                cc.delayTime(0.38))));
-            return b;
-        },
-
-        heroScale: function (tier) {
-            var lo = this.tierSize(0), t = this.tierSize(tier);
-            return lo >= 1 ? 1 : 0.78 + 0.22 * (t - lo) / (1 - lo);
         },
 
         /** cấp drone 1..3 */

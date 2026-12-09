@@ -1,50 +1,5 @@
 var NativeUtils = {};
 
-/**
- * ── Cầu iOS (nhánh ios, 07/12/2026) ──────────────────────────────────────────
- *
- * Trên iPhone mọi lời gọi native đi vào lớp ObjC `NativeUtilsIOS`
- * (frameworks/runtime-src/proj.ios_mac/ios/NativeUtilsIOS.mm). Đường Android KHÔNG
- * đổi: mọi nhánh iOS ở file này đứng SAU nhánh OS_ANDROID hoặc chỉ chạy khi
- * _isIOS() là true.
- *
- * Cầu iOS (cocos JavaScriptObjCBridge.mm) khác cầu Android ở mấy điểm, đọc từ mã:
- *   - Cú pháp: callStaticMethod("NativeUtilsIOS", "selector:có:hai:chấm:", a, b) —
- *     KHÔNG có chuỗi chữ ký kiểu Java. Hàm ObjC phải là hàm LỚP (+).
- *   - Tham số: chuỗi -> NSString*, số -> NSNumber* (numberWithFloat, mất chính xác
- *     từ 2^24), bool -> BOOL. Không truyền object/mảng (bị từ chối).
- *   - Trả về: id (NSString* hoặc NSNumber*), BOOL, int, float. KHÔNG trả NSInteger
- *     (arm64 = "q", cầu không nhận -> lỗi).
- *   - Lỗi (thiếu lớp / thiếu hàm / sai kiểu) là JS_ReportError: exception BẮT ĐƯỢC
- *     bằng try/catch — khác Android (thiếu hàm Java = lỗi không bắt được, đen màn).
- *     Ngoại lệ duy nhất: gọi với < 2 tham số thì hàm trả false không kèm lỗi
- *     (không bắt được), nên _ios luôn truyền đủ lớp + selector.
- *
- * CHƯA build/test được (máy Windows, chưa có Mac) — xem docs/ios/KE-HOACH-IOS.md.
- */
-NativeUtils.IOS_CLASS = "NativeUtilsIOS";
-
-NativeUtils._isIOS = function () {
-    return !!(cc.sys.isNative && cc.sys.os === cc.sys.OS_IOS);
-};
-
-/** Gọi NativeUtilsIOS.<selector>; lỗi / void / nil -> trả `fallback`. Tối đa 2 tham số. */
-NativeUtils._ios = function (fallback, selector, a, b) {
-    var r;
-    try {
-        if (b !== undefined)
-            r = jsb.reflection.callStaticMethod(NativeUtils.IOS_CLASS, selector, a, b);
-        else if (a !== undefined)
-            r = jsb.reflection.callStaticMethod(NativeUtils.IOS_CLASS, selector, a);
-        else
-            r = jsb.reflection.callStaticMethod(NativeUtils.IOS_CLASS, selector);
-    } catch (e) {
-        cc.log("NativeUtils._ios(" + selector + ") loi: " + e);
-        return fallback;
-    }
-    return (r === undefined || r === null) ? fallback : r;
-};
-
 NativeUtils.openGame = function (systemId, romName) {
     cc.log("NativeUtils.openGame : " + systemId + "/" + romName);
     if (cc.sys.os === cc.sys.OS_ANDROID) {
@@ -56,44 +11,8 @@ NativeUtils.openGame = function (systemId, romName) {
             romName
         );
     }
-    else if (NativeUtils._isIOS() &&
-             NativeUtils._ios(false, "openGame:romName:", "" + systemId, "" + romName) === true) {
-        // iOS P3 (RGEmulatorBridge): YES = đã nhận lượt — ROM có thì mở màn chơi, chưa
-        // có thì xếp hàng tải (onRomDownload* như Android). NO (không có core trong app /
-        // bản app chưa có P3) thì rơi xuống nhánh dưới, quay về menu.
-    }
     else {
         NativeUtils.backToGameMenu();
-    }
-};
-
-/**
- * APK này có màn chơi game web (WebGameActivity) không.
- *
- * Gọi được ở lúc nạp GameList.js. APK cũ không có hàm Java này: JSB ném lỗi
- * ("call result code"), bắt ở đây và trả false để ô game web bị ẩn chứ không
- * hiện ra một ô chạm vào không có gì xảy ra.
- */
-NativeUtils.hasWebGame = function () {
-    if (cc.sys.os !== cc.sys.OS_ANDROID) return false;
-    try {
-        return jsb.reflection.callStaticMethod("org/cocos2dx/javascript/NativeUtils", "hasWebGame", "()Z") === true;
-    } catch (e) {
-        return false;
-    }
-};
-
-/** Mở game web. Tải gói và màn chờ nằm hết bên Java (WebGameActivity). */
-NativeUtils.openWebGame = function (gameId, title) {
-    cc.log("NativeUtils.openWebGame : " + gameId);
-    if (cc.sys.os === cc.sys.OS_ANDROID) {
-        jsb.reflection.callStaticMethod(
-            "org/cocos2dx/javascript/NativeUtils",
-            "openWebGame",
-            "(Ljava/lang/String;Ljava/lang/String;)V",
-            gameId,
-            title
-        );
     }
 };
 
@@ -109,20 +28,12 @@ NativeUtils.onBootComplete = function () {
     if (cc.sys.os === cc.sys.OS_ANDROID) {
         jsb.reflection.callStaticMethod("org/cocos2dx/javascript/NativeUtils", "onBootComplete", "()V");
     }
-    else if (NativeUtils._isIOS()) {
-        // iOS: ObjC ghi nhận cờ boot (P2: thông báo giữ chân bấm lúc JS chưa boot
-        // xong được hoãn tới openPendingGameIfAny, y như AppActivity bên Java).
-        NativeUtils._ios(null, "onBootComplete");
-    }
 };
 
 /** Chạy lệnh mở game mà Java đã hoãn lại vì lúc đó JS chưa boot xong. */
 NativeUtils.openPendingGameIfAny = function () {
     if (cc.sys.os === cc.sys.OS_ANDROID) {
         jsb.reflection.callStaticMethod("org/cocos2dx/javascript/NativeUtils", "openPendingGameIfAny", "()V");
-    }
-    else if (NativeUtils._isIOS()) {
-        NativeUtils._ios(null, "openPendingGameIfAny");
     }
 };
 
@@ -135,15 +46,6 @@ NativeUtils.openPendingGameIfAny = function () {
  * chữ ký đổi, đổi lấy đúng con số không lợi ích.
  */
 NativeUtils.syncAnalytics = function (apiKey, host, distinctId, basePropsJson) {
-    // iOS (P2 08/12): lớp ObjC NativeAnalyticsIOS, cùng vai trò NativeAnalytics.java —
-    // bắn sự kiện sinh ra ở tầng native (thông báo giữ chân, màn giả lập P3). Đường JS
-    // (PostHog qua HTTP) vẫn chạy như cũ. Cầu ObjC không nhận undefined/null -> ép chuỗi.
-    if (NativeUtils._isIOS()) {
-        var s = function (v) { return (v === undefined || v === null) ? "" : "" + v; };
-        NativeUtils._iosCall("NativeAnalyticsIOS", null, "configure:host:distinctId:baseProps:",
-            s(apiKey), s(host), s(distinctId), s(basePropsJson));
-        return;
-    }
     if (cc.sys.os !== cc.sys.OS_ANDROID) return;
     jsb.reflection.callStaticMethod(
         "org/cocos2dx/javascript/Analytics/NativeAnalytics",
@@ -161,47 +63,6 @@ NativeUtils.rateApp = function () {
     if (cc.sys.os === cc.sys.OS_ANDROID) {
         jsb.reflection.callStaticMethod("org/cocos2dx/javascript/NativeUtils", "rateApp", "()V");
     }
-    else if (NativeUtils._isIOS()) {
-        // P2: App Store id lấy từ config (appStoreIdIOS) trước, khoá Info.plist
-        // RGAppStoreId sau (NativeUtilsIOS.rateApp tự đọc).
-        var sid = "";
-        try {
-            if (typeof JsonRemoteConfig !== "undefined")
-                sid = JsonRemoteConfig.getInstance().getAppStoreIdIOS() || "";
-        } catch (e) { sid = ""; }
-        if (sid.length > 0) NativeUtils._ios(null, "rateAppWithStoreId:", sid);
-        else NativeUtils._ios(null, "rateApp");
-    }
-};
-
-/**
- * Gọi một lớp ObjC BẤT KỲ (AdsIOS, RetentionIOS, NativeAnalyticsIOS...) với 0-4 tham
- * số; lỗi cầu / void / nil -> `fallback`. Chỉ dùng trong nhánh _isIOS().
- */
-NativeUtils._iosCall = function (cls, fallback, selector, a, b, c, d) {
-    var r, R = jsb.reflection;
-    try {
-        if (d !== undefined) r = R.callStaticMethod(cls, selector, a, b, c, d);
-        else if (c !== undefined) r = R.callStaticMethod(cls, selector, a, b, c);
-        else if (b !== undefined) r = R.callStaticMethod(cls, selector, a, b);
-        else if (a !== undefined) r = R.callStaticMethod(cls, selector, a);
-        else r = R.callStaticMethod(cls, selector);
-    } catch (e) {
-        cc.log("NativeUtils._iosCall(" + cls + "." + selector + ") loi: " + e);
-        return fallback;
-    }
-    return (r === undefined || r === null) ? fallback : r;
-};
-
-/**
- * iOS (P2): người chơi vừa thoát một game về menu (GuiRetroGames.backToGameMenu).
- * Bản iOS của RetentionScheduler.onFirstGameExit bên Java: lần đầu thì xin quyền thông
- * báo (UNUserNotificationCenter) — đúng lúc vừa chơi xong, không xin ở màn đầu. RetentionIOS
- * tự nhớ đã hỏi, gọi thừa vô hại. Android không gọi hàm này (Java tự làm ở onResume).
- */
-NativeUtils.onGameExitIOS = function () {
-    if (!NativeUtils._isIOS()) return;
-    NativeUtils._iosCall("RetentionIOS", null, "onFirstGameExit");
 };
 
 
@@ -220,9 +81,6 @@ NativeUtils.getPackageName = function () {
     }
     // Ngoai Android (simulator/trinh duyet) khong co JNI de hoi. Tra ve dung chuoi
     // cua getPackageNameJS() ben duoi, dung nuong cung them mot package thu hai.
-    // iOS cung di duong nay (CO Y): RemoteConfig.checkClone so chuoi nay voi
-    // packageName trong config; bundle id that (NativeUtilsIOS getBundleId) chi
-    // trung khi anh chot bundle id = getPackageNameJS() cua ban iOS. Xem KE-HOACH-IOS.md.
     return NativeUtils.getPackageNameJS();
 };
 
@@ -241,7 +99,7 @@ NativeUtils.getPackageName = function () {
  * docs/HUONG-DAN-VAN-HANH.md muc 5.1.5.
  */
 NativeUtils.getPackageNameJS = function () {
-    return "com.app.test.portrait";
+    return "com.app.test";
 };
 
 NativeUtils.getVersionCode = function () {
@@ -249,10 +107,6 @@ NativeUtils.getVersionCode = function () {
         var ret = jsb.reflection.callStaticMethod("org/cocos2dx/javascript/NativeUtils", "getVersionCode", "()I");
         cc.log("NativeUtils.getVersionCode = " + ret);
         return ret;
-    }
-    if (NativeUtils._isIOS()) {
-        // CFBundleVersion (số build) — vai trò như versionCode của Android.
-        return NativeUtils._ios(1, "getVersionCode");
     }
     return 1;
 };
@@ -263,10 +117,6 @@ NativeUtils.getVersionName = function () {
         cc.log("NativeUtils.getVersionName = " + ret);
         return ret;
     }
-    if (NativeUtils._isIOS()) {
-        // CFBundleShortVersionString.
-        return NativeUtils._ios("1.0", "getVersionName");
-    }
     return "1.0";
 };
 
@@ -276,10 +126,6 @@ NativeUtils.hasInternetConnection = function () {
         cc.log("NativeUtils.hasInternetConnection = " + ret);
         return ret;
     }
-    if (NativeUtils._isIOS()) {
-        // NWPathMonitor; chưa có kết quả đầu tiên / lỗi -> coi như có mạng (như Android).
-        return NativeUtils._ios(true, "hasInternetConnection");
-    }
     return true;
 };
 
@@ -287,9 +133,6 @@ NativeUtils.showToast = function (message) {
     cc.log("NativeUtils.showToast", message);
     if (cc.sys.os === cc.sys.OS_ANDROID) {
         jsb.reflection.callStaticMethod("org/cocos2dx/javascript/NativeUtils", "showToast", "(Ljava/lang/String;)V", message);
-    }
-    else if (NativeUtils._isIOS()) {
-        NativeUtils._ios(null, "showToast:", (message === undefined || message === null) ? "" : "" + message);
     }
 };
 
@@ -310,13 +153,7 @@ NativeUtils.changeOrientation = function(isPortrait, settledCb) {
             jsb.reflection.callStaticMethod("org/cocos2dx/javascript/NativeUtils", "changeOrientationLandscape", "()V");
         }
     }
-    else if (NativeUtils._isIOS()) {
-        // iOS: NativeUtilsIOS đổi mặt nạ xoay của RootViewController + xin xoay
-        // (requestGeometryUpdate trên iOS 16+), xoay xong gọi ngược
-        // NativeUtils.onOrientationSettled() trên luồng cocos — y như Java.
-        NativeUtils._ios(null, "changeOrientation:", !!isPortrait);
-    }
-    // Nền khác (desktop): không có cầu gọi ngược. Bên gọi phải tự xoay xở
+    // Nền khác (desktop, iOS): không có cầu gọi ngược. Bên gọi phải tự xoay xở
     // bằng poll/timeout — xem GameUtils.setOrientation.
 };
 
@@ -343,16 +180,10 @@ NativeUtils.isRomReady = function (systemId, romName) {
             romName
         );
     }
-    if (NativeUtils._isIOS()) {
-        return NativeUtils._ios(false, "isRomReady:romName:", "" + systemId, "" + romName) === true;
-    }
     return true;
 };
 
 NativeUtils.cancelRomDownload = function (systemId, romName) {
-    if (NativeUtils._isIOS()) {
-        return NativeUtils._ios(false, "cancelRomDownload:romName:", "" + systemId, "" + romName) === true;
-    }
     if (cc.sys.os !== cc.sys.OS_ANDROID) {
         return false;
     }
@@ -366,11 +197,6 @@ NativeUtils.cancelRomDownload = function (systemId, romName) {
 };
 
 NativeUtils.isSystemAvailable = function (systemId) {
-    if (NativeUtils._isIOS()) {
-        // YES khi <core>.framework có trong gói app (P3). Bản app chưa nhúng core / lỗi
-        // cầu -> NO -> portal ẩn tab NES/SNES/GBA/..., chỉ còn tab native:false.
-        return NativeUtils._ios(false, "isSystemAvailable:", "" + systemId) === true;
-    }
     if (cc.sys.os !== cc.sys.OS_ANDROID) {
         return true;
     }
@@ -433,12 +259,6 @@ NativeUtils.openGameFromNotification = function (systemId, romName) {
         var guiStart = gv.guiMgr.getGuiById(GuiId.START);
         if (guiStart && guiStart.guiRetroGames) {
             guiStart.guiRetroGames.openGameFromNotification(systemId, romName);
-            return;
-        }
-        // iOS: Thư viện game (bản review / bản lite) — game mở bằng tệp người dùng nhập, tìm theo tên lưu.
-        var lib = (typeof IOSLibraryUI !== "undefined" && IOSLibraryUI.gui) ? IOSLibraryUI.gui() : null;
-        if (lib && lib.openFromNotification) {
-            lib.openFromNotification(systemId, romName);
             return;
         }
         cc.log("openGameFromNotification: chưa dựng màn game, bỏ lượt mở này");

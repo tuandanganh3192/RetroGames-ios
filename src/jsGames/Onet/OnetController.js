@@ -19,19 +19,6 @@ var OnetGameScene = cc.Scene.extend({
         this.addChild(new OnetLobby(this));
     },
 
-    // Rời scene (về danh sách game, hoặc dựng lại sảnh) thì nhả bộ ảnh thế giới (~24 MB texture). Sảnh / lớp chơi
-    // mới tự nạp lại qua ONAssets.preload.
-    onExit: function () {
-        onSkinUnload();
-        // Nhạc nền: về sảnh (runScene(new OnetGameScene())) thì để bài chạy tiếp; rời hẳn game thì tắt. Lúc onExit cảnh
-        // mới chưa vào chỗ -> hỏi lại ở nhịp sau.
-        setTimeout(function () {
-            var s = cc.director.getRunningScene();
-            if (!(s instanceof OnetGameScene)) OnetSoundEngine.stopMusic();
-        }, 0);
-        this._super();
-    },
-
     startGame: function (mode, level) {
         this.removeAllChildren();
         this.addChild(new OnetGameLayer(mode, level));

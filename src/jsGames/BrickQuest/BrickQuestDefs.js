@@ -21,90 +21,13 @@
  */
 
 // ── Font riêng ──────────────────────────────────────────────────────
-// Bộ SPACE (reskin 01/11/2026): Exo 2 (OFL, chữ sci-fi vuông vức đúng mockup) thay
-// Fredoka bo tròn. tools/bq_art.py cắt bản biến thiên Exo 2 ra hai độ đậm, giữ
-// nguyên tên file nên mọi chỗ đọc BQ_FONT / BQ_FONT_TITLE không đổi.
-//   BQ_FONT_TITLE  Exo 2 ExtraBold 800 — điểm lớn, tiêu đề, chữ bay
-//   BQ_FONT        Exo 2 Bold 700      — nút, nhãn phụ, số trên gạch
+// Font gốc của swipebrick2 là Marker Felt + Arial (proprietary, không ship được).
+// Dùng Fredoka (bo tròn, vui — cùng tinh thần Marker Felt, giấy phép OFL) thay font
+// 8-bit chung. File đi kèm bundle (res/BrickQuest), chỉ đổi trong game này.
+//   BQ_FONT_TITLE  Fredoka 700  — điểm lớn, tiêu đề
+//   BQ_FONT        Fredoka 600  — nút, nhãn phụ
 var BQ_FONT_TITLE = 'res/BrickQuest/bq_font_title.ttf';
 var BQ_FONT       = 'res/BrickQuest/bq_font.ttf';
-
-// ── Bộ ảnh SPACE ────────────────────────────────────────────────────
-// Cap Scale9 (px atlas [trái, trên, phải, dưới]) = đúng bề dày viền của hai khung
-// rỗng lòng — tools/bq_art.py đo (window()) và in bảng này; vẽ lại tờ UI thì chạy
-// lại tool rồi dán lại.
-var BQ_ART = {
-    viewport: [36, 25, 37, 26],
-    frame: [16, 16, 16, 16]
-};
-
-// Màu vệt sao chổi theo màu bóng (bậc 1..5 đổi theo lượt, xem _fire): vệt trong
-// atlas là xanh trắng, nhân màu này ra đúng tông quả bóng đang bay.
-var BQ_BALL_TRAIL = [
-    null,
-    { r: 170, g: 215, b: 255 },   // 1 lam trắng
-    { r: 170, g: 255, b: 140 },   // 2 chanh
-    { r: 255, g: 190, b: 110 },   // 3 cam
-    { r: 150, g: 240, b: 255 },   // 4 cyan
-    { r: 255, g: 150, b: 150 }    // 5 đỏ san hô
-];
-var BQ_TRAIL_LEN   = 104;   // vệt dài (đv) sau lưng mỗi quả bóng đang bay
-var BQ_TRAIL_THICK = 26;    // bề dày cả quầng vệt (đv) — lõi sáng ~1/3
-var BQ_AIM_DOT     = 16;    // ngôi sao của đường ngắm (đv)
-var BQ_FENCE_IDLE  = 205;   // độ sáng hàng rào laser lúc tường còn xa
-var BQ_FIELD_GLASS = 70;    // alpha lớp kính tối trong lòng sân (0 = nền trần)
-var BQ_BACK_H      = 32;    // nút "< LOBBY" cao (đv), như mockup
-var BQ_GOAL_C      = { r: 190, g: 255, b: 120 };   // dòng NEXT BALL IN... màu chanh
-var BQ_OV_W        = 440;   // bảng tổng kết cuối ván (đv)
-var BQ_OV_H        = 470;
-var BQ_LOBBY_V     = 889;   // sảnh dựng theo khổ mockup 500 x 889 đv (9:16), xem _buildUI
-// Icon tròn của ba hàng booster ở sảnh (mảnh bq_u_*).
-var BQ_BOOSTER_ICON = { ammo: 'ic_ammo', power: 'ic_power', shield: 'ic_shield' };
-
-// ── Chuyển động sảnh + popup (anh 05/11: "vào sảnh, mở popup chưa có hiệu ứng khiến user wow") ──
-// MỘT bảng thời gian cho cả sảnh lẫn mọi popup; hàm dựng nằm ở BQWow (BrickQuestUi.js). Chỉ thêm CHUYỂN ĐỘNG:
-// mọi cú vào kết thúc đúng toạ độ / cỡ cũ. Mảnh sáng lấy sẵn trong atlas game (spark / glow / ring / trail).
-//   popup   lớp phủ mờ vào scrimT; khối bung popK0 -> popK1 (popT1) -> 1 (popT2); đóng: co outK + mờ trong outT rồi
-//           gỡ (đang rút vẫn nuốt chạm). busyT = cửa sổ điếc đầu tiên của popup tự bật (điểm danh).
-//   item    nội dung popup hiện SO LE sau cú bung: món đầu lúc itemAt, cách nhau itemGap, mỗi món itemT từ cỡ itemK0
-//           (easeBackOut); tiêu đề đóng dấu theo bậc stampSteps (mỗi bậc stampHold), NEW BEST! theo bestSteps.
-//   grp     sảnh MỞ: các cụm hiện lần lượt cách grpGap, mỗi cụm grpT; grp[kiểu] = [cỡ đầu, dời x, dời y] (đv ảo).
-//           Ví đếm từ 0 sau walletAt. Mua / nhận thưởng dựng lại sảnh thì KHÔNG chạy lại cú vào.
-//   breath  nút chính "thở" breathK, nửa nhịp breathT (chu kỳ 2 x breathT).
-//   shine   vệt sáng (mảnh glow ép dọc, nghiêng shineRot) quét qua nút chính mỗi shineGap, mỗi lượt shineT.
-//   flash   loé = bản cộng màu của CHÍNH logo, lên flashOp trong flashIn, tắt trong flashOut; lặp mỗi logoFlashGap.
-//   ring    vòng sóng (mảnh ring) nở ringFrom -> ringTo lần bề ngang trong ringT, tan dần.
-//   burst   chùm burstN hạt sao toả ra ~burstR đv, cỡ sparkSize.
-//   twk     hạt sao lấp lánh (mảnh spark) sống twkT; vùng lấp lánh nảy một hạt mỗi twkGap, bắt đầu twkAt.
-//   count   số đếm lên tối đa countSteps bậc trong countT.
-//   dot     chấm đỏ DAILY nhịp dotK, nửa nhịp dotT.
-//   chase   đường ngắm trong khung xem trước: từng sao sáng lên cách nhau chaseT, cả dải nghỉ chaseRest.
-//   comet   sao chổi bay ngang trời sảnh mỗi cometGap, mỗi lượt cometT.
-//   today   ô hôm nay của điểm danh: quầng sau viên đá sáng nhịp todayOp[0] <-> [1], nửa nhịp todayT.
-//   dailyAt điểm danh tự bật SAU khi sảnh vào xong (bật cùng lúc thì lớp phủ che mất cả cú vào sảnh).
-//   pauseAt QUIT THIS RUN?: cc.director.pause() hoãn tới lúc hộp bung xong (pause ngay thì cú bung đứng im).
-var BQ_FX_UI = {
-    scrimT: 0.15, popK0: 0.55, popK1: 1.04, popT1: 0.15, popT2: 0.08, outT: 0.12, outK: 0.85, busyT: 0.3,
-    itemAt: 0.12, itemGap: 0.06, itemT: 0.22, itemK0: 0.6,
-    stampSteps: [1.32, 1.12, 0.95, 1.03, 1], stampHold: 0.045,
-    bestSteps: [1.7, 1.35, 1.1, 0.95, 1.03, 1], bestHold: 0.055,
-    grpT: 0.32, grpGap: 0.055,
-    grp: { drop: [0.92, 0, 150], pop: [0.6, 0, 0], rise: [0.94, 0, -70], left: [0.96, -120, 0],
-           right: [0.96, 120, 0] },
-    walletAt: 0.25,
-    breathK: 1.05, breathT: 0.7,
-    shineGap: 2.8, shineT: 0.5, shineOp: 170, shineRot: 22,
-    flashIn: 0.08, flashOut: 0.38, flashOp: 150, logoFlashGap: 4.6,
-    ringT: 0.55, ringFrom: 0.3, ringTo: 1.25, ringOp: 200,
-    burstN: 8, burstR: 150, sparkSize: 30,
-    twkT: 0.75, twkGap: 0.42, twkSize: 24, twkAt: 0.9, twkOp: 235,
-    countT: 0.55, countSteps: 10,
-    dotK: 1.3, dotT: 0.45,
-    chaseT: 0.07, chaseRest: 1.1,
-    cometGap: 5.5, cometT: 1.6,
-    todayT: 0.55, todayOp: [70, 220],
-    dailyAt: 0.75, pauseAt: 0.62
-};
 
 // ════════════════════════════════════════════════════════════════════
 // BÀN THỬ — cheat + máy tự chơi

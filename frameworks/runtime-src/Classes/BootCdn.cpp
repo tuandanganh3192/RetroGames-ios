@@ -5,8 +5,6 @@
 #include "network/CCDownloader.h"
 #include "json/document.h"
 
-#include <chrono>
-#include <set>
 #include <dirent.h>
 #include <errno.h>
 #include <stdint.h>
@@ -21,10 +19,6 @@
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
 #include "platform/android/jni/JniHelper.h"
-#elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
-// Bundle id của app iOS - định nghĩa trong proj.ios_mac/ios/NativeUtilsIOS.mm (nhánh ios,
-// CHƯA build được: chưa có Mac). Dùng làm tên thư mục portal trên CDN như packageName Android.
-std::string rgIosBundleId();
 #endif
 
 USING_NS_CC;
@@ -60,34 +54,9 @@ const float kStallSec = 10.0f;
 // Trần cứng cho CẢ quá trình — lưới cuối cho mạng nhỏ giọt (byte vẫn về nhưng
 // quá chậm), để không kẹt mãi ở splash.
 const float kHardDeadlineSec = 90.0f;
-// Manifest portal chưa về một byte nào sau bấy nhiêu giây (máy bay / DNS treo: socket
-// timeout của loopj không tính DNS, mà loopj còn tự thử lại ~7,5 s) -> vào app ngay bằng
-// bản đang có, không ngồi đủ kStallSec. Có byte về (mạng chậm thật) thì đợi như cũ.
-// Anh 02/12: mất mạng thì app phải mở nhanh (trước: ~13 s chậm hơn lúc có mạng).
-// Mạng 2G/3G rất kém có thể không kịp về byte đầu (DNS + connect + TLS) trong hạn
-// ngắn: lần mở NGAY SAU một lần hết hạn (đếm lẻ trong <cdn>/MFMISS) được hạn dài, có
-// byte về là xoá đếm — máy mất mạng hẳn thì xen kẽ ngắn / dài (máy bay thật: loopj báo
-// lỗi ~7,5 s nên lần "dài" cũng chỉ ~7,5 s), máy mạng kém vẫn cập nhật được vỏ sau
-// 1-2 lần mở (review 02/12).
-const float kManifestDeadlineSec     = 6.0f;
-const float kManifestDeadlineLongSec = 15.0f;
-// Lần "hạn dài": hạn im lặng socket của manifest cũng nới (connect + TLS chậm), không
-// thì cửa sổ 15 s chỉ giúp được DNS chậm (review 02/12, Q4).
-const int   kManifestTimeoutLongSec  = 12;
 
 // Nhịp kiểm đồng hồ chết.
 const float kWatchTickSec = 0.25f;
-
-// Một blob hỏng (lỗi mạng, cắt giữa chừng, sha lệch) được thử lại bấy nhiêu lần,
-// cách nhau kBlobRetryWaitSec, rồi mới bỏ cuộc cả lượt. Trước 12/2026 một blob
-// rụng là vào app ngay bằng bản cũ — mạng chập chờn thì phải mở app vài lần mới
-// về đủ một bản cập nhật (anh than 02/12). Quỹ CHUNG kBlobRetryTotal cho cả lần mở
-// app: mạng chết hẳn thì sáu blob đang bay cùng rụng, không được thành sáu lần chờ.
-// Thử lại KHÔNG lùi đồng hồ im lặng (kStallSec): chỉ byte thật mới lùi, mạng treo
-// thì splash vẫn bỏ sau ~10 s như cũ.
-const int   kBlobRetry        = 2;
-const int   kBlobRetryTotal   = 4;
-const float kBlobRetryWaitSec = 1.5f;
 
 const char* kDeadlineKey = "BootCdn::deadline";
 
@@ -138,49 +107,9 @@ size_t g_done = 0;               // số blob đã về, kiểm băm và ghi xon
 int g_active = 0;                // số blob đang bay
 std::vector<float> g_frac;       // theo vị trí trong g_need: phần đã tải (0..1) của blob đang bay
 std::vector<char> g_got;         // theo vị trí trong g_need: 1 = đã ghi xong (chặn callback lặp)
-std::vector<char> g_tries;       // theo vị trí trong g_need: số lần đã thử lại
-int g_retryLeft = kBlobRetryTotal; // quỹ thử lại chung của lần mở app này
-std::vector<double> g_sentAt;    // theo vị trí trong g_need: lúc phát task gần nhất (giây, đồng hồ đơn điệu)
-
-double nowSec()
-{
-    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
-int g_faultLeft = 0;             // móc test (chỉ gói test): giả sha lệch cho bấy nhiêu blob đầu
 
 float g_idleSec = 0;             // số giây liền không nhận thêm byte nào
 float g_elapsedSec = 0;          // tổng số giây từ lúc bắt đầu hỏi manifest
-bool g_manifestAny = false;      // manifest đã về byte nào chưa (progress hoặc xong)
-int g_mfMiss = 0;                // số lần mở liên tiếp hết hạn manifest (file <cdn>/MFMISS)
-float g_mfDeadline = kManifestDeadlineSec;
-
-std::string mfMissPath()
-{
-    return g_root + "MFMISS";
-}
-
-bool writeText(const std::string& path, const std::string& text);   // định nghĩa ở dưới
-
-// Ghi đếm "lần hết hạn manifest" kế tiếp. Kẹp để không bao giờ tràn số; giữ chẵn / lẻ
-// xen kẽ (1000 -> 1).
-void mfMissBump()
-{
-    const int next = g_mfMiss >= 1000 ? 1 : g_mfMiss + 1;
-    char buf[16];
-    ::snprintf(buf, sizeof(buf), "%d", next);
-    writeText(mfMissPath(), buf);
-}
-
-// Manifest đã có byte về: lần mở sau lại dùng hạn ngắn.
-void manifestAlive()
-{
-    g_manifestAny = true;
-    if (g_mfMiss > 0)
-    {
-        g_mfMiss = 0;
-        writeText(mfMissPath(), "0");
-    }
-}
 
 std::string g_manifestText;
 int g_newVersion  = 0;
@@ -199,18 +128,6 @@ int g_liveVersion = 0;
 std::map<std::string, std::string> g_seedState;   // đường dẫn -> sha256 (blob CDN)
 int g_seedVersion = 0;
 bool g_useLive = false;
-
-// Cây live/ THƯA: chỉ chứa file khác seed của APK ĐÃ DỰNG nó, phần còn lại rơi xuống
-// assets/ của APK ĐANG chạy. Đổi APK (lên bản store mới, cài đè bản khác giữ dữ liệu)
-// mà live/ ở lại thì những file "dựa vào seed" lấy từ seed MỚI — khác nội dung là cây
-// lẫn (02/12: cài đè old_1111 lên cây do APK v7 dựng -> 103 file chạy bản cũ, lưới mất
-// 6 ô). Nên cây ghi lại seed nó dựng theo (live/.cdnmeta/seed = sha256 của manifest seed)
-// và mỗi lần mở app so với seed APK đang chạy (checkLiveSeed).
-std::string g_seedId;            // sha256 của cdn-seed/portal/manifest.json trong APK, "noseed" nếu không có
-bool g_resync = false;           // live/ lệch seed APK này: không dùng, onManifest dựng lại cây
-const char* g_seedNote = "";     // kết quả đối chiếu, báo JS qua __boot.seedChk (chỉ để đo / soi)
-int g_seedMiss = 0;              // số file live/ dựa vào seed mà seed APK này khác (-1: không đọc được manifest live)
-int g_seedUs = 0;                // thời gian băm seed + đối chiếu, micro giây
 
 // ════════════════════════════════════════════════════════════════════
 // TIỆN ÍCH HỆ THỐNG TỆP
@@ -278,84 +195,6 @@ bool removeTree(const std::string& path)
     return ::rmdir(p.c_str()) == 0;
 }
 
-/**
- * Bỏ cây live/: ĐỔI TÊN sang live.old rồi mới xoá. Bị giết giữa chừng thì live/ hoặc còn
- * nguyên (chưa đổi tên) hoặc không còn — không bao giờ là một cây xoá dở vẫn mang tên
- * live/ (review vòng 15, THẤP 2: removeTree có thể xoá .cdnmeta/version trước, lần mở
- * sau thấy version 0 rồi vẫn dùng phần còn lại). Đổi tên hỏng thì xoá tại chỗ như cũ.
- */
-void dropLive(const std::string& root, const std::string& live)
-{
-    const std::string old = noSlash(root + "live.old");
-    removeTree(old);
-    if (::rename(live.c_str(), old.c_str()) == 0)
-        removeTree(old);
-    else
-        removeTree(live);
-}
-
-/**
- * Xoá mọi file dưới `dir` mà đường dẫn tương đối (so với gốc staging/) KHÔNG nằm
- * trong `keep`, trừ TARGET / TARGETSEED ở gốc. Thư mục rỗng thì xoá luôn (rmdir hỏng = còn file,
- * bỏ qua). Dùng khi staging/ đang lắp cho một version KHÁC (review THẤP-10).
- */
-void pruneTree(const std::string& dir, const std::string& rel, const std::set<std::string>& keep)
-{
-    DIR* d = ::opendir(dir.c_str());
-    if (!d)
-        return;
-    std::vector<std::string> names;
-    struct dirent* e;
-    while ((e = ::readdir(d)) != NULL)
-    {
-        if (::strcmp(e->d_name, ".") == 0 || ::strcmp(e->d_name, "..") == 0)
-            continue;
-        names.push_back(e->d_name);
-    }
-    ::closedir(d);
-    for (size_t i = 0; i < names.size(); i++)
-    {
-        const std::string full = dir + "/" + names[i];
-        const std::string r = rel.empty() ? names[i] : rel + "/" + names[i];
-        if (isDir(full))
-        {
-            pruneTree(full, r, keep);
-            ::rmdir(full.c_str());
-        }
-        else if (!(rel.empty() && (names[i] == "TARGET" || names[i] == "TARGETSEED")) && keep.find(r) == keep.end())
-        {
-            ::unlink(full.c_str());
-        }
-    }
-}
-
-/**
- * Máy có mạng nào đang kết nối / đang nối không (ConnectivityManager, qua
- * NativeUtils.hasInternetConnection của CHÍNH APK này — C++ và Java đi chung gói nên
- * hàm luôn có). KHÔNG đòi NET_CAPABILITY_VALIDATED: mạng chặn trang kiểm của Google
- * vẫn phải cập nhật được. Hỏi không được / lỗi -> coi như có mạng (đường cũ).
- * BlueStacks luôn báo có mạng (VirtualBox NAT) — ca "không mạng" chỉ thấy trên máy thật.
- */
-bool hasActiveNetwork()
-{
-#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
-    JniMethodInfo t;
-    if (!JniHelper::getStaticMethodInfo(t, "org/cocos2dx/javascript/NativeUtils",
-                                        "hasInternetConnection", "()Z"))
-        return true;
-    jboolean ok = t.env->CallStaticBooleanMethod(t.classID, t.methodID);
-    if (t.env->ExceptionCheck())
-    {
-        t.env->ExceptionClear();
-        ok = JNI_TRUE;
-    }
-    t.env->DeleteLocalRef(t.classID);
-    return ok == JNI_TRUE;
-#else
-    return true;
-#endif
-}
-
 /** Tạo cả cây thư mục cha của một đường dẫn file. */
 void ensureParent(const std::string& filePath)
 {
@@ -385,10 +224,8 @@ bool writeWholeFile(const std::string& path, const void* data, size_t len)
     FILE* f = ::fopen(path.c_str(), "wb");
     if (!f)
         return false;
-    bool ok = (len == 0) || (::fwrite(data, 1, len, f) == len);
-    // Đĩa đầy thường chỉ lộ ở lúc đẩy bộ đệm (fclose), fwrite vài byte vẫn "xong".
-    if (::fclose(f) != 0)
-        ok = false;
+    const bool ok = (len == 0) || (::fwrite(data, 1, len, f) == len);
+    ::fclose(f);
     if (!ok)
         ::unlink(path.c_str());
     return ok;
@@ -437,20 +274,6 @@ int readInt(const std::string& path)
         return 0;
     const int v = ::atoi(s.c_str());
     return v < 0 ? 0 : v;
-}
-
-/** Ghi qua <path>.tmp rồi rename: bị giết giữa chừng không để lại bản ghi cụt. */
-bool writeAtomic(const std::string& path, const std::string& text)
-{
-    const std::string tmp = path + ".tmp";
-    if (!writeText(tmp, text))
-        return false;
-    if (::rename(tmp.c_str(), path.c_str()) != 0)
-    {
-        ::unlink(tmp.c_str());
-        return false;
-    }
-    return true;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -681,7 +504,6 @@ void promote()
 
     ::unlink((g_live + "/READY").c_str());
     ::unlink((g_live + "/TARGET").c_str());
-    ::unlink((g_live + "/TARGETSEED").c_str());
     // Bản mới thì đếm lại từ đầu: số lần hỏng của bản cũ không nói gì về nó.
     ::unlink((g_live + "/BOOTFAIL").c_str());
     CCLOG("BootCdn: da ket chuyen ban moi vao live/");
@@ -776,12 +598,10 @@ void finish()
     // 30/09: kèm bộ mẫu splash (hue / hoạ tiết / seed sao) để GuiSplash.js vẽ
     // lại ĐÚNG cái nền BootSplash đang hiện — mối nối C++ -> JS không nháy.
     const std::string theme = BootSplash::themeJs();
-    // seedChk / seedMiss / seedUs: kết quả + thời gian đối chiếu seed (checkLiveSeed), chỉ để
-    // CdnUpdater.js in ra cho máy test (bản release tắt CCLOG).
-    char js[640];
+    char js[320];
     ::snprintf(js, sizeof(js),
-               "var __boot={cdnVersion:%d,cdnActive:%s,seedChk:\"%s\",seedMiss:%d,seedUs:%d%s%s};",
-               g_liveVersion, g_useLive ? "true" : "false", g_seedNote, g_seedMiss, g_seedUs,
+               "var __boot={cdnVersion:%d,cdnActive:%s%s%s};",
+               g_liveVersion, g_useLive ? "true" : "false",
                theme.empty() ? "" : ",splash:", theme.c_str());
 
     BootCdn::ReadyCallback cb = g_onReady;
@@ -804,7 +624,6 @@ std::string blobUrl(const Entry& e)
 }
 
 void pump();
-bool retryBlob(size_t k);
 
 /**
  * Vẽ thanh tiến độ theo BYTE, không theo FILE.
@@ -855,25 +674,18 @@ void onBlob(size_t k, const Entry& e, const std::vector<unsigned char>& data)
 {
     if (e.size > 0 && (long)data.size() != e.size)
     {
-        CCLOG("BootCdn: blob %s dai %d byte, manifest noi %ld",
+        CCLOG("BootCdn: blob %s dai %d byte, manifest noi %ld — bo cuoc",
               e.path.c_str(), (int)data.size(), e.size);
-        if (!retryBlob(k))
-            finish();
+        finish();
         return;
     }
 
-    std::string got = sha256Buffer(data.empty() ? (const unsigned char*)"" : &data[0],
-                                   data.size());
-    if (g_faultLeft > 0)
-    {
-        g_faultLeft--;
-        got = "gia-lech";
-    }
+    const std::string got = sha256Buffer(data.empty() ? (const unsigned char*)"" : &data[0],
+                                         data.size());
     if (got != e.sha256)
     {
-        CCLOG("BootCdn: blob %s sha256 lech", e.path.c_str());
-        if (!retryBlob(k))
-            finish();
+        CCLOG("BootCdn: blob %s sha256 lech — bo cuoc", e.path.c_str());
+        finish();
         return;
     }
 
@@ -907,9 +719,6 @@ void onBlob(size_t k, const Entry& e, const std::vector<unsigned char>& data)
 void onAllFilesReady()
 {
     writeText(g_staging + "/.cdnmeta/manifest.json", g_manifestText);
-    // Seed APK mà cây này dựng theo (checkLiveSeed). Ghi TRƯỚC cờ READY: đi cùng cây qua
-    // kết chuyển (đổi tên cả thư mục), không bao giờ lệch với nội dung cây.
-    writeText(g_staging + "/.cdnmeta/seed", g_seedId);
 
     char ver[16];
     ::snprintf(ver, sizeof(ver), "%d", g_newVersion);
@@ -923,54 +732,10 @@ void onAllFilesReady()
     // chạy. Gán thẳng là báo cho JS một con số không đúng với thứ đang nằm
     // trong search path.
     g_liveVersion = readInt(g_live + "/.cdnmeta/version");
-    // Kết chuyển xong <=> staging/ đã đổi tên đi và không còn live.new/.
-    const bool promoted = !pathExists(g_staging + "/READY") && !pathExists(g_root + "live.new");
-    if (g_resync && !promoted)
-    {
-        // Cây đang nằm ở live/ vẫn là cây lệch seed: không dùng. Lần mở sau promote() làm nốt.
-        CCLOG("BootCdn: ket chuyen cay dung lai chua xong, chay ban trong APK");
-        g_useLive = false;
-    }
-    else
-    {
-        if (g_resync && promoted)
-            g_seedNote = "resynced";
-        g_useLive = guard();
-    }
+    g_useLive = guard();
 
     CCLOG("BootCdn: cap nhat xong, dang chay version %d", g_liveVersion);
     finish();
-}
-
-/**
- * Blob ở vị trí k vừa hỏng: còn lượt thì hẹn tải lại sau kBlobRetryWaitSec (giữ
- * nguyên chỗ của nó trong g_active) và trả true; hết lượt thì trả false để bên
- * gọi bỏ cuộc như cũ. Chạy trên GL thread như mọi callback khác.
- */
-bool retryBlob(size_t k)
-{
-    if (g_finished || k >= g_tries.size() || k >= g_got.size() || g_got[k])
-        return false;
-    if (g_tries[k] >= kBlobRetry || g_retryLeft <= 0)
-        return false;
-    g_tries[k]++;
-    g_retryLeft--;
-    g_frac[k] = 0;
-    CCLOG("BootCdn: thu lai blob %d lan %d (quy con %d)", (int)k, (int)g_tries[k], g_retryLeft);
-    char key[40];
-    ::snprintf(key, sizeof(key), "BootCdn::retry%d", (int)k);
-    Director::getInstance()->getScheduler()->schedule(
-        [k](float) {
-            if (g_finished || !g_dlBlob || k >= g_got.size() || g_got[k] || k >= g_need.size())
-                return;
-            char id[24];
-            ::snprintf(id, sizeof(id), "%d", (int)k);
-            if (k < g_sentAt.size())
-                g_sentAt[k] = nowSec();
-            g_dlBlob->createDownloadDataTask(blobUrl(g_manifest[g_need[k]]), id);
-        },
-        &g_root, 0, 0, kBlobRetryWaitSec, false, key);
-    return true;
 }
 
 /**
@@ -990,8 +755,6 @@ void pump()
         g_active++;
         char id[24];
         ::snprintf(id, sizeof(id), "%d", (int)k);
-        if (k < g_sentAt.size())
-            g_sentAt[k] = nowSec();
         g_dlBlob->createDownloadDataTask(blobUrl(g_manifest[g_need[k]]), id);
     }
 
@@ -1036,21 +799,12 @@ void loadSeed()
 {
     g_seedState.clear();
     g_seedVersion = 0;
-    g_seedId = "noseed";
-    g_seedUs = 0;
 
     std::string text = FileUtils::getInstance()->getStringFromFile("cdn-seed/portal/manifest.json");
     if (text.empty())
     {
         CCLOG("BootCdn: khong co seed portal, se tai theo cay live/");
         return;
-    }
-    // Nhận dạng APK bằng NỘI DUNG seed chứ không bằng versionCode: hai bản build cùng
-    // versionCode (bản test) vẫn khác seed, và đó mới là thứ cây live/ dựa vào.
-    {
-        const double t0 = nowSec();
-        g_seedId = sha256Buffer((const unsigned char*)text.data(), text.size());
-        g_seedUs = (int)((nowSec() - t0) * 1e6);
     }
 
     rapidjson::Document md;
@@ -1074,115 +828,6 @@ void loadSeed()
         }
     }
     CCLOG("BootCdn: seed portal version %d, %d file", g_seedVersion, (int)g_seedState.size());
-}
-
-std::string seedRecPath()
-{
-    return g_live + "/.cdnmeta/seed";
-}
-
-/**
- * Cây live/ có khớp seed của APK ĐANG chạy không (g_seedId). true = dùng được.
- *
- * Bản ghi live/.cdnmeta/seed trùng -> true ngay. Đường thường ngày chỉ tốn một lần đọc
- * file 64 byte (băm seed đã làm ở loadSeed).
- *
- * Khác / chưa có bản ghi (vừa đổi APK, hoặc cây do APK cũ chưa biết ghi) -> đối chiếu
- * từng file của manifest live (live/.cdnmeta/manifest.json). File KHÔNG nằm trong live/
- * là đang dựa vào seed; sha seed MỚI khác sha manifest (hoặc seed mới không có file đó)
- * là lệch. Chỉ so sha của hai manifest + stat, không băm file nào.
- *   - Không lệch: cây vẫn đúng với APK này -> ghi bản ghi mới (nguyên tử), dùng tiếp.
- *   - Lệch: KHÔNG dùng live/ — chạy thuần APK (bộ file APK tự nhất quán: build cùng
- *     một lượt, đã test cùng nhau). Bật g_resync để onManifest dựng lại cây: chỉ tải file
- *     lệch, file còn lại chép từ live/ (kiểm sha) hoặc để seed lo. Bản ghi mới chỉ có
- *     trong cây dựng xong (staging/.cdnmeta/seed, kết chuyển nguyên tử cùng cây). Chưa
- *     xong (mất mạng, lỗi, bị giết) -> lần mở sau đối chiếu lại, vẫn thuần APK, staging/
- *     giữ phần đã tải.
- *   Vì sao chạy thuần APK mà không giữ cây cũ + cờ: giữ cây cũ là chạy đúng cái cây lẫn
- *   cần tránh; thuần APK chỉ lùi vỏ về bản nướng trong gói, không bao giờ lẫn.
- * Không đọc được manifest live -> không biết file nào dựa vào seed -> coi như lệch.
- */
-bool checkLiveSeed()
-{
-    if (!isDir(g_live))
-    {
-        g_seedNote = "nolive";
-        return true;
-    }
-    if (g_liveVersion == 0)
-    {
-        // live/ có mà không đọc được version: cây xoá dở (bị giết giữa removeTree của bản
-        // trước bản vá này) hoặc ghi meta hỏng — không biết là bản nào, không dùng. Bỏ đi:
-        // lần cập nhật sau dựng lại từ seed (review vòng 15, THẤP 2).
-        CCLOG("BootCdn: live/ khong co version -> bo, chay ban trong APK");
-        dropLive(g_root, g_live);
-        g_seedNote = "nover";
-        return false;
-    }
-    const double t0 = nowSec();
-    std::string rec;
-    readWholeFile(seedRecPath(), rec);
-    if (rec == g_seedId)
-    {
-        g_seedNote = "same";
-        g_seedUs += (int)((nowSec() - t0) * 1e6);
-        return true;
-    }
-
-    int miss = 0;
-    int relied = 0;
-    std::string text;
-    rapidjson::Document md;
-    bool ok = readWholeFile(g_live + "/.cdnmeta/manifest.json", text);
-    if (ok)
-    {
-        md.Parse<0>(text.c_str());
-        ok = !md.HasParseError() && md.IsObject() && md.HasMember("files") && md["files"].IsArray()
-             && md["files"].Size() > 0;
-    }
-    if (ok)
-    {
-        const rapidjson::Value& files = md["files"];
-        for (rapidjson::SizeType i = 0; i < files.Size() && ok; i++)
-        {
-            const rapidjson::Value& f = files[i];
-            if (!f.IsObject() || !f.HasMember("path") || !f["path"].IsString()
-                || !f.HasMember("sha256") || !f["sha256"].IsString())
-            {
-                ok = false;
-                break;
-            }
-            const std::string p = f["path"].GetString();
-            if (p.empty() || p[0] == '/' || p.find("..") != std::string::npos)
-            {
-                ok = false;
-                break;
-            }
-            if (pathExists(g_live + "/" + p))
-                continue;
-            relied++;
-            std::map<std::string, std::string>::const_iterator sd = g_seedState.find(p);
-            if (sd == g_seedState.end() || sd->second != f["sha256"].GetString())
-                miss++;
-        }
-    }
-    g_seedMiss = ok ? miss : -1;
-    if (ok && miss == 0)
-    {
-        if (!writeAtomic(seedRecPath(), g_seedId))
-            CCLOG("BootCdn: khong ghi duoc ban ghi seed (van dung live/, lan sau doi chieu lai)");
-        g_seedNote = "adopt";
-        CCLOG("BootCdn: seed APK doi, %d file live/ dua vao seed van khop -> giu cay", relied);
-    }
-    else
-    {
-        g_resync = true;
-        g_seedNote = "resync";
-        CCLOG("BootCdn: seed APK doi, %d/%d file dua vao seed bi lech -> khong dung live/, dung lai cay",
-              g_seedMiss, relied);
-    }
-    g_seedUs += (int)((nowSec() - t0) * 1e6);
-    return ok && miss == 0;
 }
 
 /**
@@ -1217,18 +862,8 @@ void onManifest(const std::vector<unsigned char>& data)
     //   - KHÔNG CÓ GÌ MỚI: cloud đúng bằng bản đang chạy.
     //   - CHỐNG TỤT: APK build mới hơn CDN (seed > cloud, hay gặp khi test bản
     //     --seed-only) thì KHÔNG được kéo bản cloud cũ đè lên code mới trong gói.
-    // Cây lệch seed (g_resync) mà cloud CŨ hơn cây (thư mục CDN dựng lại từ đầu...):
-    // không lấy lại được đúng bản đó -> bỏ cây, coi như máy chưa từng cập nhật vỏ.
-    if (g_resync && g_newVersion < g_liveVersion)
-    {
-        CCLOG("BootCdn: cay lech seed version %d, cloud %d cu hon -> bo cay", g_liveVersion, g_newVersion);
-        dropLive(g_root, g_live);
-        g_liveVersion = 0;
-        g_resync = false;
-    }
     const int baseline = g_liveVersion > g_seedVersion ? g_liveVersion : g_seedVersion;
-    // g_resync: CÙNG version cũng dựng lại (cây hiện có lệch seed APK này, xem checkLiveSeed).
-    if (g_newVersion < baseline || (g_newVersion == baseline && !g_resync))
+    if (g_newVersion <= baseline)
     {
         CCLOG("BootCdn: version cloud %d <= nen %d (live %d / seed %d), khong keo ve",
               g_newVersion, baseline, g_liveVersion, g_seedVersion);
@@ -1298,32 +933,15 @@ void onManifest(const std::vector<unsigned char>& data)
         g_manifest.push_back(e);
     }
 
-    // staging/ đang lắp dở cho một version KHÁC: KHÔNG vứt cả cây (portal đẩy dày +
-    // mạng chậm thì không bao giờ lắp xong — review THẤP-10). File nào nằm đúng đường
-    // dẫn với đúng sha của bản đích MỚI thì vòng dưới tự nhận lại; mọi file khác (bản
-    // cũ, lệch sha, file APK đã có) bị xoá sau vòng — không trộn hai bản.
-    //
-    // TARGET bản mới chỉ ghi SAU khi dọn xong (review M2): app bị giết giữa vòng băm /
-    // chép bên dưới thì lần sau TARGET vẫn lệch (hoặc không có) -> dọn lại từ đầu, không
-    // để file của bản đích cũ lọt vào lần kết chuyển.
-    //
-    // Đích = version + seed APK (TARGETSEED, review vòng 15): staging/ lắp dưới APK khác thì
-    // tập file "APK đã có" khác hẳn -> cũng là lắp cho đích khác, dọn như đổi version.
-    std::string stagedSeed;
-    readWholeFile(g_staging + "/TARGETSEED", stagedSeed);
-    const bool retarget = readInt(g_staging + "/TARGET") != g_newVersion || stagedSeed != g_seedId;
-    if (retarget)
-    {
-        ::unlink((g_staging + "/TARGET").c_str());
-        ::unlink((g_staging + "/TARGETSEED").c_str());
-        ::unlink((g_staging + "/READY").c_str());
-        removeTree(g_staging + "/.cdnmeta");
-    }
-    std::set<std::string> keep;
+    // staging/ đang lắp dở cho một version KHÁC thì vứt: trộn hai bản với nhau
+    // cho ra một cây không phải bản nào cả.
+    if (readInt(g_staging + "/TARGET") != g_newVersion)
+        removeTree(g_staging);
 
     FileUtils::getInstance()->createDirectory(g_staging + "/");
     char ver[16];
     ::snprintf(ver, sizeof(ver), "%d", g_newVersion);
+    writeText(g_staging + "/TARGET", ver);
 
     // Lấp staging/ bằng những gì đã có sẵn. Ba nguồn, theo thứ tự rẻ dần:
     //   - seed    (bản NƯỚNG trong APK) -> KHÔNG chép: để trống staging/live cho
@@ -1342,39 +960,29 @@ void onManifest(const std::vector<unsigned char>& data)
     for (size_t i = 0; i < g_manifest.size(); i++)
     {
         const Entry& e = g_manifest[i];
-        const std::string inStaging = g_staging + "/" + e.path;
 
         std::map<std::string, std::string>::const_iterator s = g_seedState.find(e.path);
         if (s != g_seedState.end() && s->second == e.sha256)
         {
-            // APK đã có đúng file này — không tải, không nhét vào cây live/. Bản nằm sẵn
-            // trong staging/ (lắp dưới APK khác, có thể ghi dở khi app bị giết) thì xoá:
-            // không băm lại nó, mà để nó đi vào live/ là che bản đúng trong APK (vòng 15).
-            if (pathExists(inStaging))
-                ::unlink(inStaging.c_str());
+            // APK đã có đúng file này — không tải, không nhét vào cây live/.
             fromApk++;
             continue;
         }
 
+        const std::string inStaging = g_staging + "/" + e.path;
         if (sha256File(inStaging) == e.sha256)
         {
             reused++;
-            keep.insert(e.path);
             continue;
         }
         const std::string inLive = g_live + "/" + e.path;
         if (sha256File(inLive) == e.sha256 && copyFile(inLive, inStaging))
         {
             reused++;
-            keep.insert(e.path);
             continue;
         }
         g_need.push_back(i);
     }
-    if (retarget)
-        pruneTree(g_staging, "", keep);
-    writeText(g_staging + "/TARGET", ver);
-    writeText(g_staging + "/TARGETSEED", g_seedId);
     CCLOG("BootCdn: %d file da co trong APK (seed), khong tai", fromApk);
 
     CCLOG("BootCdn: version %d -> %d, %d file co san, %d file phai tai",
@@ -1382,8 +990,6 @@ void onManifest(const std::vector<unsigned char>& data)
 
     g_frac.assign(g_need.size(), 0.0f);
     g_got.assign(g_need.size(), 0);
-    g_tries.assign(g_need.size(), 0);
-    g_sentAt.assign(g_need.size(), 0.0);
     pump();
 }
 
@@ -1408,10 +1014,6 @@ std::string packageName()
         t.env->DeleteLocalRef(t.classID);
         return out;
     }
-#elif (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
-    // iOS: bundle id (NSBundle mainBundle). Thư mục portals/<bundle id> chưa có trên
-    // CDN thì manifest hỏng -> vào app bằng bản đóng gói sẵn, y như Android mất mạng.
-    return rgIosBundleId();
 #endif
     return "";
 }
@@ -1425,11 +1027,6 @@ std::string packageName()
 std::string BootCdn::sha256Hex(const std::string& s)
 {
     return sha256Buffer(reinterpret_cast<const unsigned char*>(s.data()), s.size());
-}
-
-std::string BootCdn::sha256HexBuf(const unsigned char* data, size_t len)
-{
-    return sha256Buffer(data ? data : reinterpret_cast<const unsigned char*>(""), len);
 }
 
 void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
@@ -1452,24 +1049,11 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
     g_live    = noSlash(g_root + "live");
     g_staging = noSlash(g_root + "staging");
 
-#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS) && defined(RG_IOS_BUNDLED_JS) && RG_IOS_BUNDLED_JS
-    // Nhánh ios, bản DEV (build setting RG_IOS_BUNDLED_JS=1, mặc định ở Debug): portal trên CDN
-    // (cdn/portals/<id>/) hiện là JS bản Android, chưa có các nhánh OS_IOS của nhánh ios -> chạy
-    // thẳng src/ res/ trong gói app, không tải/không dùng cây live/. Release (=0) đi CDN như Android.
-    CCLOG("BootCdn: RG_IOS_BUNDLED_JS=1 -> bo qua CDN, chay JS/tai nguyen trong goi app");
-    g_useLive = false;
-    g_liveVersion = 0;
-    finish();
-    return;
-#endif
-
     FileUtils::getInstance()->createDirectory(g_root);
 
     // Dọn dở dang của phiên trước TRƯỚC khi hỏi gì: có thể lần mở trước đã tải
     // xong hết rồi chết ngay lúc kết chuyển.
     promote();
-    // Cây cũ bị giết giữa lúc xoá (dropLive) — đã không còn tên live/, xoá nốt.
-    removeTree(g_root + "live.old");
 
     // Nạp seed (manifest nướng trong APK) làm baseline: biết bản APK "coi như đã
     // có" những file nào ở sha nào. Nạp SỚM — trước cả quyết định dùng live/ — vì
@@ -1489,16 +1073,11 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
     {
         CCLOG("BootCdn: live/ version %d < seed %d — overlay moc, xoa de dung ban APK moi",
               g_liveVersion, g_seedVersion);
-        dropLive(g_root, g_live);
+        removeTree(g_live);
         g_liveVersion = 0;
     }
 
-    // Cây do APK KHÁC dựng mà lệch seed APK này: không dùng (chạy thuần APK), dựng lại ở
-    // onManifest. Không tăng BOOTFAIL cho cây không dùng tới.
-    g_resync = false;
-    g_seedNote = "";
-    g_seedMiss = 0;
-    g_useLive = checkLiveSeed() ? guard() : false;
+    g_useLive = guard();
 
     const std::string pkg = packageName();
     if (pkg.empty())
@@ -1509,38 +1088,7 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
         finish();
         return;
     }
-#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
-    // Bundle id iOS trung packageName Android ma JS hai nhanh khac nhau -> portal iOS thu muc rieng
-    // (cloudflare/publish-cdn.py portal --platform ios, day tu cay nhanh ios).
-    g_remote = "portals/ios/" + pkg;
-#else
     g_remote = "portals/" + pkg;
-#endif
-
-    // Móc test CHỈ cho hai bản app test (cùng DEV_PKGS của CdnUpdater.js): file
-    // boot_fault chứa số N -> N blob đầu tiên bị coi là sha lệch, để thử đường
-    // thử lại blob (retryBlob) trên máy. Ăn một lần rồi xoá.
-    if (pkg == "com.app.test" || pkg == "com.app.test.portrait")
-    {
-        const std::string flag = "/sdcard/Android/data/" + pkg + "/files/boot_fault";
-        FileUtils* fu = FileUtils::getInstance();
-        if (fu->isFileExist(flag))
-        {
-            g_faultLeft = ::atoi(fu->getStringFromFile(flag).c_str());
-            fu->removeFile(flag);
-            CCLOG("BootCdn: moc test gia sha lech %d blob", g_faultLeft);
-        }
-    }
-
-    // Máy không có mạng nào (máy bay, tắt cả wifi lẫn dữ liệu): khỏi hỏi manifest, vào
-    // app ngay bằng bản đang có — không ngồi hạn kManifestDeadlineSec (review TB-3).
-    // Không đụng số MFMISS: lần mở có mạng sau vẫn xen kẽ như cũ.
-    if (!hasActiveNetwork())
-    {
-        CCLOG("BootCdn: may khong co mang nao, vao app bang ban dang co");
-        finish();
-        return;
-    }
 
     BootSplash::show();
     BootSplash::setProgress(-1.0f);
@@ -1557,21 +1105,6 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
     // progress, blob xong, manifest xong) thì lùi g_idleSec về 0.
     g_idleSec = 0;
     g_elapsedSec = 0;
-    g_manifestAny = false;
-    g_mfMiss = readInt(mfMissPath());   // không có / hỏng / âm -> 0
-    if (g_mfMiss > 1000)
-        g_mfMiss = 0;
-    {
-        // Ghi lại chính số đếm mỗi lần mở = thử đĩa còn ghi được không. Không ghi nổi
-        // (đĩa đầy...) thì lần hết hạn này cũng không ghi được -> không bao giờ có lần
-        // "sau một lần hết hạn": luôn hạn dài, mạng kém vẫn còn cửa cập nhật (Q3).
-        char buf[16];
-        ::snprintf(buf, sizeof(buf), "%d", g_mfMiss);
-        if (!writeText(mfMissPath(), buf))
-            g_mfDeadline = kManifestDeadlineLongSec;
-        else
-            g_mfDeadline = (g_mfMiss % 2 == 1) ? kManifestDeadlineLongSec : kManifestDeadlineSec;
-    }
     Director::getInstance()->getScheduler()->schedule(
         [](float dt) {
             if (g_finished)
@@ -1582,16 +1115,7 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
                 dt = 1.0f;
             g_idleSec += dt;
             g_elapsedSec += dt;
-            if (!g_manifestAny && g_elapsedSec >= g_mfDeadline)
-            {
-                CCLOG("BootCdn: manifest khong ve byte nao sau %d giay (lan het han %d), vao app bang ban dang co",
-                      (int)g_mfDeadline, g_mfMiss + 1);
-                mfMissBump();
-                finish();
-            }
-            // Pha manifest (chưa byte nào) đã có hạn riêng ở trên — hạn dài 15 s không
-            // được kStallSec 10 s cắt ngang.
-            else if (g_manifestAny && g_idleSec >= kStallSec)
+            if (g_idleSec >= kStallSec)
             {
                 CCLOG("BootCdn: %d giay khong nhan them byte nao (%d/%d file), vao app bang ban dang co",
                       (int)kStallSec, (int)g_done, (int)g_need.size());
@@ -1615,10 +1139,6 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
             return;
         CCLOG("BootCdn: %s that bai (%d/%d) %s - dung ban dang co",
               task.identifier.c_str(), errorCode, errorCodeInternal, errorStr.c_str());
-        // Manifest hỏng mà chưa về byte nào cũng là một lần "hết hạn" (xem
-        // kManifestDeadlineLongSec): máy mất mạng hẳn thì xen kẽ hạn ngắn / dài.
-        if (!g_manifestAny)
-            mfMissBump();
         finish();
     };
 
@@ -1626,7 +1146,7 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
     hints.countOfMaxProcessingTasks = 1;
     hints.tempFileNameSuffix        = ".tmp";
 
-    hints.timeoutInSeconds = g_mfDeadline > kManifestDeadlineSec ? kManifestTimeoutLongSec : kManifestTimeoutSec;
+    hints.timeoutInSeconds = kManifestTimeoutSec;
     g_dlManifest.reset(new network::Downloader(hints));
 
     // Blob bay song song (xem kBlobParallel); hàng đợi của Cocos2dxDownloader.java
@@ -1643,15 +1163,7 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
         if (g_finished)
             return;
         g_idleSec = 0;
-        manifestAlive();
         onManifest(data);
-    };
-    // Chỉ để biết manifest đã có byte về (kManifestDeadlineSec), không vẽ gì.
-    g_dlManifest->onTaskProgress = [](const network::DownloadTask&, int64_t, int64_t, int64_t) {
-        if (g_finished)
-            return;
-        g_idleSec = 0;
-        manifestAlive();
     };
     g_dlBlob->onDataTaskSuccess = [](const network::DownloadTask& task,
                                      std::vector<unsigned char>& data) {
@@ -1694,25 +1206,7 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
     };
 
     g_dlManifest->onTaskError = onError;
-    // Blob hỏng thì thử lại vài lần (retryBlob) trước khi rơi về onError như cũ.
-    g_dlBlob->onTaskError = [onError](const network::DownloadTask& task, int errorCode,
-                                      int errorCodeInternal, const std::string& errorStr) {
-        if (g_finished)
-            return;
-        const int k = needPos(task);
-        if (k >= 0 && !g_got[k])
-        {
-            CCLOG("BootCdn: blob %s loi (%d/%d) %s", task.identifier.c_str(), errorCode,
-                  errorCodeInternal, errorStr.c_str());
-            // Lỗi mạng TỨC THÌ (không phản hồi HTTP, chưa byte nào, hỏng ngay sau khi
-            // phát: máy bay, DNS, bị từ chối) thì thử lại vô ích — vào app ngay.
-            const bool instant = errorCodeInternal == 0 && (size_t)k < g_frac.size() && g_frac[k] <= 0.0f &&
-                                 (size_t)k < g_sentAt.size() && nowSec() - g_sentAt[k] < 2.0;
-            if (!instant && retryBlob((size_t)k))
-                return;
-        }
-        onError(task, errorCode, errorCodeInternal, errorStr);
-    };
+    g_dlBlob->onTaskError     = onError;
 
     g_dlManifest->createDownloadDataTask(
         std::string(kBaseUrl) + "/" + g_remote + "/manifest.json", "manifest");

@@ -12,13 +12,7 @@
  * "chơi tiếp màn 37" là MỘT ý, không phải hai.
  */
 
-// 06/11 (reskin JAZZ AGE SKYLINE 1929): theme tron bo ham sanh qua `TriPeaksJazz.lobby` (TriPeaksJazzLobby.js) - ham
-// cung ten cua CardLobby bi thay, ham cua chinh file nay bi de thi giu ten `_tj<ten>`. Khong co theme (ban live) -> y nhu cu.
-var TriPeaksLobby = CardLobby.extend((function (o) {
-    var mix = (typeof TriPeaksJazz !== 'undefined' && TriPeaksJazz.lobby) ? TriPeaksJazz.lobby : {};
-    for (var k in mix) { if (o[k] !== undefined) o['_tj' + k] = o[k]; o[k] = mix[k]; }
-    return o;
-})({
+var TriPeaksLobby = CardLobby.extend({
 
     setup: function () {
         var self = this;
@@ -79,8 +73,7 @@ var TriPeaksLobby = CardLobby.extend((function (o) {
             //
                         // 18/09 (anh chot): khung doc khong ban nen ban - xem CardShop.open.
             // Rieng TriPeaks con co theme co dinh NIGHTFALL (CardSkins.FIXED_FELT).
-            // 06/11 (reskin JAZZ AGE, anh "lam theo de xuat"): bo `noFelt` - shop ban lai 5 ban (tab TABLES,
-            // TriPeaksJazzShop.js), nen trong van doi theo ban da chon (TriPeaksJazz.install).
+            noFelt: true,
 
             play: function () { self.scene.startLevel(self.level()); }
         };
@@ -97,4 +90,4 @@ var TriPeaksLobby = CardLobby.extend((function (o) {
         for (var k in st) n += st[k] | 0;
         return n;
     }
-}));
+});

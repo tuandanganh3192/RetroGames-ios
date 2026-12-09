@@ -251,14 +251,8 @@ cc.Class.extend = function (prop) {
     // Copy the properties over onto the new prototype
     for (name in prop) {
         // Check if we're overwriting an existing function
-        // Ham tu .jsc (bytecode khong kem ma nguon) in ra "[sourceless code]" nen fnTest khong
-        // thay "_super" -> khong boc -> "this._super is not a function". Xay ra khi file nay chay
-        // ban .js tho (fnTest = "_super" regex) ma code game la .jsc (ban iOS dev: script/ tho
-        // trong goi + phan CDN .jsc). Bo sung: ham khong co ma nguon thi luon boc (nhu /.*/).
-        // Android dong goi ca script/ lan game deu .jsc -> fnTest da la /.*/, ket qua khong doi.
         prototype[name] = typeof prop[name] == "function" &&
-            typeof _super[name] == "function" &&
-            (fnTest.test(prop[name]) || /\[(sourceless|native) code\]/.test(prop[name])) ?
+            typeof _super[name] == "function" && fnTest.test(prop[name]) ?
             (function (name, fn) {
                 return function () {
                     var tmp = this._super;

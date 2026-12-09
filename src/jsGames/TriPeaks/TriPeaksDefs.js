@@ -291,16 +291,6 @@ var TriPeaksDefs = {
 
     MAX_LEVEL: 200,
 
-    /**
-     * 06/11 (reskin JAZZ AGE SKYLINE 1929, anh "lam theo de xuat nhe" - BRIEF muc 6): gia shop rieng TriPeaks.
-     * Khoa = id CardSkins (giu id: do da mua luu theo id). TriPeaksJazz.install() ghi de `price` cua BACKS/FELTS luc vao
-     * scene, uninstall() tra lai. So thuan, KHONG cc (file nay chay duoi node).
-     */
-    SKIN_PRICE: {
-        back: { red: 0, dots: 1200, xmas: 1200, unicorn: 1200, shield: 1200, cake: 1200, paw: 1200, diamond: 1200 },
-        felt: { casino: 0, green: 2400, garden: 2400, carpet: 2400, ocean: 2400 }
-    },
-
     /* ══ THANG ĐỘ KHÓ ═══════════════════════════════════════════════════
      *
      * Ba chặng ĐÚNG theo 02 §10.3: màn 1-30 DỄ, 31-120 VỪA, 121-200 KHÓ.

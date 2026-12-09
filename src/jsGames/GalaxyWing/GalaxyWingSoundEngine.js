@@ -1,314 +1,464 @@
 /**
  * GalaxyWingSoundEngine.js
- * Nhạc + tiếng Galaxy Wing (reskin 04/11/2026, anh: "Làm music/sound cho game này, đảm bảo phù hợp theme, nghe đã
- * tai và thật wow").
+ * Tiếng 8-bit cho Galaxy Wing — cc.audioEngine (JSB/native) + Web Audio (fallback trình duyệt)
  *
- * Thay bộ tiếng 8-bit tự sinh (sóng vuông ghi WAV ra thư mục ghi được) bằng file gen ZPS (ElevenLabs) trong
- * res/GalaxyWing/snd/ — dựng bằng scratch-mh/gw-audio/gw_sound.py, prompt ở gw-audio/src/prompts.md:
- *  • s_<tên><i>.ogg: tiếng. Tiếng lặp dày (bắn, địch bắn, trúng, nổ, xu) có 2-3 bản lệch cao độ: ở bậc SSS súng
- *    nhả ~7 phát/giây suốt cả màn, nghe y hệt nhau chừng đó lần thì thành tiếng máy.
- *  • m_lobby / m_battle / m_boss.ogg: nhạc sảnh (110 BPM) / trận (140) / boss (150). File = vòng đúng số ô nhịp
- *    + 1,5 s nhạc thật sau điểm B.
- *  • j_clear / j_victory / j_gameover.ogg: đoạn nhạc kết, phát kèm hạ / tắt nhạc nền.
- * Tiếng < 128 KB: AudioEngine giải mã sẵn ra PCM nên phát không trễ.
+ * Cấu trúc bám theo SkyShooterSoundEngine.js: IIFE, 22050 Hz mono, bộ mã WAV viết
+ * tay, primitive _square/_sine/_sweep/_noise/_tri/_silence/_concat/_mix, map _defs,
+ * đường native ghi file ra thư mục ghi được, đường browser dựng AudioBuffer.
  *
- * Giữ nguyên tên API cũ (GameLayer / Lobby / Map / Equip / Missions đang gọi), thêm playUlt / playBuy / playClaim /
- * playClick, nhạc music() / musicHold() / sceneEnter() / sceneExit(), bật tắt setOn('sfx' | 'music') lưu theo máy.
- * Web / harness (không native): im hoàn toàn.
+ * Khác Sky Shooter ở chỗ game này có tiếng đặc thù của lối chơi đội hình:
+ *  • dive — địch rời đội hình lao xuống, phải nghe thấy TRƯỚC khi nhìn thấy, vì
+ *    ở 800x500 quãng đường lao xuống rất ngắn, chờ mắt phát hiện thì đã trúng.
+ *  • formIn — cả tốp vào chỗ, đánh dấu hết pha bay vào.
+ *  • tierUp/droneGet — hai loại nâng cấp khác nhau nên hai tiếng khác nhau, người
+ *    chơi biết mình vừa nhặt gì mà không cần rời mắt khỏi màn.
  */
 var GalaxyWingSoundEngine = (function () {
 
+    // ── CONFIG ──────────────────────────────────────────────
+    var SR       = 22050;
     var isNative = !!(typeof cc !== 'undefined' && cc.sys && cc.sys.isNative);
-    var DIR = 'res/GalaxyWing/snd/';
 
-    // số bản mỗi tiếng — khớp gw_sound.py
-    var FILES = { shoot: 3, eshoot: 2, dive: 1, hit: 2, explode: 3, explodebig: 1, formin: 1, tierup: 1,
-                  droneget: 1, playerhit: 1, playerdie: 1, bossalarm: 1, bossphase: 1, stagestart: 1, ult: 1,
-                  buy: 1, claim: 1, coin: 2, click: 1 };
+    // ── WAV ENCODER ─────────────────────────────────────────
+    function _writeStr(view, offset, str) {
+        for (var i = 0; i < str.length; i++)
+            view.setUint8(offset + i, str.charCodeAt(i));
+    }
 
-    // Cửa sổ chặn (ms). Trong pha đội hình đông có lúc 5-6 con nhả đạn / nổ trong cùng một khung: phát hết thì
-    // chồng khít nhau chỉ thành một tiếng to gấp mấy lần, lại ngốn kênh của AudioEngine (hết kênh là nhạc nền
-    // không mở được bản nối vòng).
-    var GAP = { shoot: 45, eshoot: 70, dive: 120, hit: 35, explode: 50, coin: 70, click: 60, formin: 150 };
-
-    var KEY = 'gw_snd';
-    var _on = { sfx: true, music: true }, _ready = false, _last = {}, _turn = {};
-
-    try {
-        var _s = cc.sys.localStorage.getItem(KEY);
-        if (_s) { var _o = JSON.parse(_s); _on.sfx = _o.sfx !== false; _on.music = _o.music !== false; }
-    } catch (e) {}
-
-    function _file(name, i) { return DIR + 's_' + name + (FILES[name] > 1 ? i : '') + '.ogg'; }
-
-    function _init() {
-        if (_ready || !isNative) return;
-        _ready = true;
-        for (var fn in FILES) {
-            if (!FILES.hasOwnProperty(fn)) continue;
-            for (var fi = 0; fi < FILES[fn]; fi++) {
-                try { cc.audioEngine.preloadEffect(_file(fn, fi)); } catch (e) {}
-            }
+    function _toWAV(samples) {
+        var n   = samples.length;
+        var buf = new ArrayBuffer(44 + n * 2);
+        var v   = new DataView(buf);
+        _writeStr(v, 0,  'RIFF');
+        v.setUint32( 4,  36 + n * 2, true);
+        _writeStr(v, 8,  'WAVE');
+        _writeStr(v, 12, 'fmt ');
+        v.setUint32(16,  16,     true); // chunk size
+        v.setUint16(20,  1,      true); // PCM
+        v.setUint16(22,  1,      true); // mono
+        v.setUint32(24,  SR,     true); // sample rate
+        v.setUint32(28,  SR * 2, true); // byte rate
+        v.setUint16(32,  2,      true); // block align
+        v.setUint16(34,  16,     true); // bits per sample
+        _writeStr(v, 36, 'data');
+        v.setUint32(40,  n * 2,  true);
+        for (var i = 0; i < n; i++) {
+            var s = Math.max(-1, Math.min(1, samples[i]));
+            v.setInt16(44 + i * 2, Math.round(s * 32767), true);
         }
+        return new Uint8Array(buf);
+    }
+
+    // ── SAMPLE PRIMITIVES ────────────────────────────────────
+    function _square(freq, dur, vol, env) {
+        var n      = Math.floor(SR * dur);
+        var s      = new Float32Array(n);
+        var period = SR / freq;
+        for (var i = 0; i < n; i++) {
+            var v2 = (i % period < period / 2) ? vol : -vol;
+            s[i]   = v2 * (env ? Math.max(0, 1 - i / n) : 1);
+        }
+        return s;
+    }
+
+    function _sine(f0, f1, dur, vol) {
+        var n   = Math.floor(SR * dur);
+        var s   = new Float32Array(n);
+        var phi = 0;
+        for (var i = 0; i < n; i++) {
+            var t    = i / n;
+            var freq = f0 + (f1 - f0) * t;
+            phi += (2 * Math.PI * freq) / SR;
+            s[i] = Math.sin(phi) * vol * (1 - t);
+        }
+        return s;
+    }
+
+    function _sweep(f0, f1, dur, vol) {
+        var n = Math.floor(SR * dur);
+        var s = new Float32Array(n);
+        for (var i = 0; i < n; i++) {
+            var t      = i / n;
+            var freq   = f0 + (f1 - f0) * t;
+            var period = SR / freq;
+            s[i] = ((i % period < period / 2) ? vol : -vol) * (1 - t);
+        }
+        return s;
+    }
+
+    function _noise(dur, vol) {
+        var n = Math.floor(SR * dur);
+        var s = new Float32Array(n);
+        for (var i = 0; i < n; i++) {
+            s[i] = (Math.random() * 2 - 1) * vol * (1 - i / n);
+        }
+        return s;
+    }
+
+    function _tri(freq, dur, vol) {
+        var n      = Math.floor(SR * dur);
+        var s      = new Float32Array(n);
+        var period = SR / freq;
+        for (var i = 0; i < n; i++) {
+            var phase = (i % period) / period;
+            s[i] = vol * (phase < 0.5 ? (4 * phase - 1) : (3 - 4 * phase)) *
+                   Math.max(0, 1 - i / n);
+        }
+        return s;
     }
 
     /**
-     * Phát tiếng `name`. Nhiều bản thì: `rot` = xoay vòng (bắn — đều tai), không thì ngẫu nhiên.
-     * Tắt sfx / web / harness: im.
+     * Còi hụ: sóng vuông chạy lên f1 rồi tụt về f0, biên độ KHÔNG tắt dần.
+     *
+     * Khác _sweep ở hai chỗ, và cả hai đều bắt buộc với một tiếng báo động:
+     *  • _sweep nhân sẵn (1-t) nên nó tắt ngay khi vừa cất tiếng — hợp với tiếng
+     *    va chạm, nhưng còi mà tắt dần thì nghe như hỏng máy.
+     *  • _sweep tính chu kỳ theo `i % period` với period đổi mỗi mẫu, tức pha bị
+     *    giật mỗi lần tần số nhích; ở quãng dài nghe ra tiếng rè. Ở đây cộng dồn
+     *    pha nên tần số trượt liền mạch.
      */
-    function _play(name, rot) {
-        if (!_on.sfx || !isNative || !FILES[name]) return;
-        var now = Date.now();
-        if (GAP[name] && _last[name] && now - _last[name] < GAP[name]) return;
-        _last[name] = now;
-        if (!_ready) _init();
-        var n = FILES[name], i = 0;
-        if (n > 1) {
-            if (rot) { i = _turn[name] || 0; _turn[name] = (i + 1) % n; }
-            else i = Math.floor(Math.random() * n);
+    function _wail(f0, f1, dur, vol) {
+        var n   = Math.floor(SR * dur);
+        var s   = new Float32Array(n);
+        var phi = 0;
+        for (var i = 0; i < n; i++) {
+            var t    = i / n;
+            // Lên rồi xuống trong đúng một quãng: tam giác theo thời gian.
+            var k    = t < 0.5 ? (t * 2) : (2 - t * 2);
+            var freq = f0 + (f1 - f0) * k;
+            phi += freq / SR;
+            if (phi >= 1) phi -= 1;
+            // Vào/ra 12 ms cho khỏi "cạch" ở hai đầu, giữa giữ nguyên biên độ.
+            var edge = Math.min(1, Math.min(i, n - 1 - i) / (SR * 0.012));
+            s[i] = (phi < 0.5 ? vol : -vol) * edge;
         }
-        try { cc.audioEngine.playEffect(_file(name, i), false); } catch (e) {}
+        return s;
     }
 
-    function _playFile(path) {
-        if (!_on.sfx || !isNative) return;
-        try { cc.audioEngine.playEffect(path, false); } catch (e) {}
+    function _silence(dur) {
+        return new Float32Array(Math.floor(SR * dur));
     }
 
-    // ── NHẠC NỀN LẶP LIỀN ───────────────────────────────────
-    /**
-     * Chép bộ lặp của RMSound / CardSnd (anh 02/11: "80s và phải loop mượt mà, không khựng ở đoạn loop").
-     * Không dùng play2d(.., loop = true): Android = MediaPlayer.setLooping, hết file mới tua về 0, chỗ nối hở.
-     * Hai bản cùng file: bản đang phát `cur` còn M_PREP giây tới mốc `loop` thì mở bản `nxt` âm lượng 0, cho chạy
-     * tới vị trí `warm` trong nhạc rồi pause; cur tới loop + p - lat thì resume nxt, hoà M_XF giây, stop cur, đổi
-     * vai. `lat` học dần + lưu theo máy (chung key với game casual: cùng đường âm thanh). ĐỪNG canh lại bằng
-     * pause / resume lần hai (trễ thêm 40-60 ms mỗi lần, Pie64 02/11).
-     * Đổi bài (sảnh -> trận -> boss): bài cũ hạ dần ~0,4 s rồi bài mới lên dần.
-     */
-    var AE = (typeof jsb !== 'undefined' && jsb.AudioEngine) ? jsb.AudioEngine : null;
-    // loop = số mẫu vòng / 32000 (gw_sound.py in "vòng ... mẫu"); warm = chỗ hoà rơi vào quãng nhẹ nhất 0,15-0,85 s
-    var TRACKS = {
-        lobby:  { path: DIR + 'm_lobby.ogg',  loop: 2514000 / 32000, warm: 0.38, vol: 0.42 },
-        battle: { path: DIR + 'm_battle.ogg', loop: 2633437 / 32000, warm: 0.30, vol: 0.50 },
-        boss:   { path: DIR + 'm_boss.ogg',   loop: 2560368 / 32000, warm: 0.26, vol: 0.55 }
-    };
-    var M_PREP = 3.0, M_XF = 0.12;
-    var _m = { tr: null, want: 0, lv: 0, dk: 1, duckTo: 0, cur: -1, nxt: -1, st: 0, p: 0, lat: -0.03,
-               t: 0, rt: 0, ds: [], meas: false, last: 0, tc: 0, dt: 1 / 60, iv: null, fb: false, pend: null,
-               held: false, scenes: 0 };
-    var LAT_KEY = 'casual_music_lat2';
-    try {
-        var _ls = cc.sys.localStorage.getItem(LAT_KEY);
-        if (_ls !== null && _ls !== '' && !isNaN(+_ls)) _m.lat = Math.max(-0.25, Math.min(0.25, +_ls));
-    } catch (e) {}
-
-    function _mSetVol(id, v) { if (id >= 0) { try { AE.setVolume(id, v); } catch (e) {} } }
-    function _mKill(id) { if (id >= 0) { try { AE.stop(id); } catch (e) {} } }
-    function _mAlive(id) { try { return id >= 0 && AE.getState(id) > 0; } catch (e) { return false; } }
-
-    function _mTick() {
-        if (_m.held) return;
-        var now = Date.now();
-        var dt = _m.last ? Math.min(0.1, (now - _m.last) / 1000) : 1 / 60;
-        _m.last = now;
-        _m.dt += (dt - _m.dt) * 0.2;
-        var dk = now < _m.duckTo ? 0.3 : 1;
-        _m.lv += Math.max(-dt * 1.25, Math.min(dt * 1.25, _m.want - _m.lv));
-        _m.dk += Math.max(-dt * 4, Math.min(dt * 1.5, dk - _m.dk));
-        var v = _m.lv * _m.dk;
-        if (_m.want <= 0 && _m.lv <= 0.001) {
-            _mStop();
-            if (_m.pend) { var pd = _m.pend; _m.pend = null; _mStart(pd); }
-            return;
+    function _concat(arrays) {
+        var total = 0, k;
+        for (k = 0; k < arrays.length; k++) total += arrays[k].length;
+        var out = new Float32Array(total);
+        var off = 0;
+        for (k = 0; k < arrays.length; k++) {
+            out.set(arrays[k], off);
+            off += arrays[k].length;
         }
-        var tr = _m.tr;
-        if (!_mAlive(_m.cur)) {                     // cur hết vai trước khi kịp nối (khựng khung rất dài)
-            cc.log('GalaxyWingSound nhac: ban dang phat tat o ' + Math.round(_m.tc * 1000) + ' ms, st ' + _m.st);
-            if (_m.st >= 2 && _mAlive(_m.nxt)) {
-                try { AE.resume(_m.nxt); } catch (e) {}
-                _m.cur = _m.nxt;
-            } else {
-                _mKill(_m.nxt);
-                _m.cur = AE.play2d(tr.path, false, v);
-            }
-            _m.nxt = -1; _m.st = 0;
-            return;
-        }
-        var tc = AE.getCurrentTime(_m.cur);
-        _m.tc = tc;
-        if (_m.st === 0) {
-            _mSetVol(_m.cur, v);
-            if (tc >= tr.loop - M_PREP) {
-                // hết kênh (nổ + bắn dồn) thì play2d trả -1: thử lại khung sau
-                var id = AE.play2d(tr.path, false, 0);
-                if (id >= 0) { _m.nxt = id; _m.st = 1; _m.t = now; }
-            }
-        } else if (_m.st === 1) {
-            _mSetVol(_m.cur, v);
-            // dừng bản sau khi nó ĐÃ CHẠY tới `warm` trong nhạc, không đếm bằng đồng hồ (máy mở bản mới lúc nhanh
-            // lúc chậm); quá M_PREP - 0,5 s vẫn chưa tới thì dừng luôn cho kịp mốc
-            var tn = 0;
-            try { tn = AE.getCurrentTime(_m.nxt); } catch (e) {}
-            if (tn >= tr.warm || now - _m.t >= (M_PREP - 0.5) * 1000) {
-                try { AE.pause(_m.nxt); _m.p = AE.getCurrentTime(_m.nxt); } catch (e) { _m.p = 0; }
-                _m.st = 2;
-            }
-        } else if (_m.st === 2) {
-            _mSetVol(_m.cur, v);
-            // app ra nền rồi vào lại: AudioEngine::resumeAll() mở luôn cả bản đang chờ -> dừng lại nó
-            try { if (AE.getState(_m.nxt) === 1) AE.pause(_m.nxt); } catch (e) {}
-            try { _m.p = AE.getCurrentTime(_m.nxt); } catch (e) {}
-            if (tc + _m.dt * 0.5 >= tr.loop + _m.p - _m.lat) {
-                try { AE.resume(_m.nxt); } catch (e) {}
-                _m.st = 3; _m.rt = now; _m.ds = []; _m.meas = false;
-            }
-        } else {
-            var el = now - _m.rt, f = Math.min(1, el / (M_XF * 1000));
-            _mSetVol(_m.nxt, v * f);
-            _mSetVol(_m.cur, v * (1 - f));
-            if (!_m.meas && el >= 60) _m.ds.push((tc - tr.loop) - AE.getCurrentTime(_m.nxt));
-            if (!_m.meas && el >= 180 && _m.ds.length) {
-                _m.ds.sort(function (x, y) { return x - y; });
-                var d = _m.ds[_m.ds.length >> 1];
-                _m.lat = Math.max(-0.25, Math.min(0.25, _m.lat + 0.4 * Math.max(-0.03, Math.min(0.03, d))));
-                _m.meas = true;
-                try { cc.sys.localStorage.setItem(LAT_KEY, String(Math.round(_m.lat * 1000) / 1000)); } catch (e) {}
-                cc.log('GalaxyWingSound nhac noi vong: lech ' + Math.round(d * 1000) + ' ms, lat -> ' +
-                       Math.round(_m.lat * 1000) + ' ms, p ' + Math.round(_m.p * 1000) + ' ms');
-            }
-            if (f >= 1 && _m.meas) {
-                _mKill(_m.cur);
-                _m.cur = _m.nxt; _m.nxt = -1; _m.st = 0;
-            }
-        }
+        return out;
     }
 
-    function _mStop() {
-        if (_m.iv !== null) { clearInterval(_m.iv); _m.iv = null; }
-        if (AE) { _mKill(_m.cur); _mKill(_m.nxt); }
-        _m.cur = _m.nxt = -1; _m.st = 0; _m.lv = 0; _m.last = 0; _m.tc = 0; _m.held = false;
-        if (_m.fb) { try { cc.audioEngine.stopMusic(true); cc.audioEngine.setMusicVolume(1); } catch (e) {} _m.fb = false; }
-        _m.tr = null;
+    function _mix(a, b) {
+        var n   = Math.max(a.length, b.length);
+        var out = new Float32Array(n);
+        for (var i = 0; i < n; i++) {
+            out[i] = (i < a.length ? a[i] : 0) + (i < b.length ? b[i] : 0);
+        }
+        return out;
     }
 
-    function _mStart(tr) {
-        _m.tr = tr; _m.want = tr.vol;
-        if (!AE) {
-            try { cc.audioEngine.setMusicVolume(tr.vol); cc.audioEngine.playMusic(tr.path, true); _m.fb = true; } catch (e) {}
-            return;
-        }
-        _m.cur = AE.play2d(tr.path, false, 0);
-        _m.st = 0; _m.lv = 0; _m.last = 0;
-        if (_m.cur >= 0 && _m.iv === null) _m.iv = setInterval(_mTick, 0);
-    }
+    // ── SOUND DEFINITIONS ────────────────────────────────────
+    var _defs = {
+        // Địch bắn — cao và mỏng hơn tiếng bắn của player để hai bên không lẫn.
+        // Trong pha đội hình bắn rải, tiếng này chồng nhau liên tục nên vol rất thấp.
+        enemyShoot: function () {
+            return _sweep(700, 320, 0.05, 0.075);
+        },
 
-    /** name = 'lobby' | 'battle' | 'boss' | null (tắt dần). Cùng bài thì không phát lại từ đầu. */
-    function _music(name) {
-        if (!isNative) return;
-        var tr = name ? TRACKS[name] : null;
-        if (!tr || !_on.music) {
-            _m.pend = null;
-            if (_m.fb) { _mStop(); return; }
-            _m.want = 0;
-            return;
-        }
-        if (_m.tr === tr) {
-            _m.pend = null;
-            _m.want = tr.vol;
-            if (!_m.fb && _m.iv === null && _m.cur >= 0) _m.iv = setInterval(_mTick, 0);
-            return;
-        }
-        if (_m.tr && (_m.cur >= 0 || _m.fb)) {
-            if (_m.fb) { _mStop(); _mStart(tr); return; }
-            _m.pend = tr;
-            _m.want = 0;
-            return;
-        }
-        _mStart(tr);
-    }
+        // Địch trúng đạn nhưng chưa chết
+        hit: function () {
+            return _mix(_noise(0.045, 0.15), _sine(520, 200, 0.05, 0.14));
+        },
 
-    /**
-     * cc.director.pause() (GAME PAUSED / LEAVE GAME?) dừng luôn scheduler, tức _mTick đứng mà nhạc vẫn chạy — để
-     * lâu thì bản đang phát chạy hết file mà không ai nối. Dừng hẳn cả hai bản theo, mở lại thì phát tiếp đúng chỗ.
-     */
-    function _mHold(on) {
-        if (!AE || _m.cur < 0 || _m.held === !!on) return;
-        _m.held = !!on;
-        var ids = [_m.cur];
-        if (_m.st === 1 || _m.st === 3) ids.push(_m.nxt);   // st 2: nxt đang dừng sẵn, để nguyên
-        for (var i = 0; i < ids.length; i++) {
-            if (ids[i] < 0) continue;
-            try { if (on) AE.pause(ids[i]); else AE.resume(ids[i]); } catch (e) {}
-        }
-        _m.last = 0;
-    }
+        // Địch thường nổ
+        explode: function () {
+            return _mix(_noise(0.13, 0.28), _sine(320, 70, 0.16, 0.26));
+        },
 
-    function _duck(ms) { _m.duckTo = Date.now() + ms; }
+        // Nổ lớn: boss, hoặc cả tốp đội hình bị quét sạch
+        explodeBig: function () {
+            return _mix(_noise(0.30, 0.38), _sine(200, 40, 0.30, 0.34));
+        },
 
-    // ── PUBLIC API ───────────────────────────────────────────
-    return {
-        init: _init,
+        // Địch RỜI ĐỘI HÌNH LAO XUỐNG. Tiếng rít tụt tần số nhanh — báo trước, vì
+        // ở 800x500 quãng lao xuống chỉ ~300 px, chờ nhìn thấy là quá muộn.
+        dive: function () {
+            return _mix(
+                _sweep(1500, 240, 0.20, 0.13),
+                _noise(0.10, 0.06)
+            );
+        },
 
-        playShoot:      function () { _play('shoot', true); },
-        playEnemyShoot: function () { _play('eshoot'); },
-        // dive — địch rời đội hình lao xuống: phải nghe thấy TRƯỚC khi nhìn thấy (quãng lao xuống rất ngắn)
-        playDive:       function () { _play('dive'); },
-        playHit:        function () { _play('hit'); },
-        playExplode:    function () { _play('explode'); },
-        playExplodeBig: function () { _play('explodebig'); },
-        playFormIn:     function () { _play('formin'); },
-        playTierUp:     function () { _play('tierup'); },
-        playDroneGet:   function () { _play('droneget'); },
-        playCoin:       function () { _play('coin'); },
-        playPlayerHit:  function () { _play('playerhit'); },
-        playPlayerDie:  function () { _duck(2500); _play('playerdie'); },
-        playBossAlarm:  function () { _play('bossalarm'); },
-        playBossPhase:  function () { _play('bossphase'); },
-        playStageStart: function () { _play('stagestart'); },
-        playUlt:        function () { _duck(1800); _play('ult'); },
-        playBuy:        function () { _play('buy'); },
-        playClaim:      function () { _play('claim'); },
-        playClick:      function () { _play('click'); },
+        // Cả tốp vừa vào đúng chỗ trong lưới — hai nốt gọn, dứt khoát
+        formIn: function () {
+            return _concat([
+                _tri(392, 0.05, 0.15), _silence(0.01),
+                _tri(523, 0.08, 0.17)
+            ]);
+        },
 
-        // đoạn nhạc kết: qua màn = hạ nhạc trận cho đoạn kết nổi lên; phá đảo / thua = tắt nhạc nền
-        playStageClear: function () { _duck(4000); _playFile(DIR + 'j_clear.ogg'); },
-        playVictory:    function () { _music(null); _playFile(DIR + 'j_victory.ogg'); },
-        playGameOver:   function () { _music(null); _playFile(DIR + 'j_gameover.ogg'); },
+        // Nhặt vật phẩm nâng bậc máy bay X -> XX -> ... -> SSS. Arpeggio đi lên,
+        // dài hơn droneGet để phân biệt được khi hai thứ rơi cùng lúc.
+        tierUp: function () {
+            return _concat([
+                _square(440, 0.045, 0.19, true), _silence(0.008),
+                _square(554, 0.045, 0.19, true), _silence(0.008),
+                _square(659, 0.045, 0.19, true), _silence(0.008),
+                _square(880, 0.14,  0.23, true)
+            ]);
+        },
 
-        /** Nhạc nền: 'lobby' (sảnh + bản đồ + nâng cấp + nhiệm vụ) | 'battle' | 'boss' | null. */
-        music: _music,
-        musicHold: function (on) { _mHold(on); },
+        // Nhặt drone bay kèm — hai nốt quãng năm, ngắn và ấm
+        droneGet: function () {
+            return _concat([
+                _tri(587, 0.05, 0.18), _silence(0.008),
+                _tri(880, 0.11, 0.20)
+            ]);
+        },
+
+        // Nhặt vàng — leng keng rất ngắn, rơi nhiều nên phải khẽ
+        coin: function () {
+            return _concat([
+                _tri(1319, 0.03, 0.12), _silence(0.005),
+                _tri(1760, 0.05, 0.13)
+            ]);
+        },
+
+        // Player trúng đạn (còn máu)
+        playerHit: function () {
+            return _concat([
+                _sweep(210, 95, 0.10, 0.27),
+                _silence(0.02),
+                _noise(0.07, 0.20)
+            ]);
+        },
+
+        // Player hết máu, mất một mạng
+        playerDie: function () {
+            return _concat([
+                _sweep(440, 60, 0.34, 0.30),
+                _noise(0.16, 0.24)
+            ]);
+        },
 
         /**
-         * GalaxyWingGameScene onEnter / onExit. Về sảnh / chơi lại là runScene cảnh mới cùng lớp (onExit cũ rồi
-         * onEnter mới); hết một nhịp mà không còn cảnh Galaxy Wing nào thì đã ra danh sách game -> tắt nhạc ngay.
+         * Boss sắp ra — CÒI HỤ ba hồi, dài đúng bằng quãng nháy đỏ.
+         *
+         * Bản cũ (`bossAlarm`) là ba nốt vuông tổng cộng 0,56 giây: nó tắt ngóm
+         * khi màn hình mới chớp đỏ được nhịp đầu, nên phần cảnh báo còn lại diễn
+         * ra trong im lặng — nhìn thì nguy hiểm mà nghe thì không.
+         *
+         * Đổi TÊN KHOÁ chứ không sửa tại chỗ là cố ý: _initNative chỉ ghi file
+         * WAV khi file chưa tồn tại, nên máy nào đã chạy bản cũ thì sửa ruột
+         * `bossAlarm` cũng không đổi được tiếng — nó vẫn đọc file cũ trong thư
+         * mục ghi được. Tên mới ép sinh file mới. (File gw_bossAlarm.wav cũ nằm
+         * lại làm rác ~25 KB; không đáng đi dọn.)
+         *
+         * 3 hồi × 0,46 s = 1,38 s, khớp GW_BOSS_WARN_TIME = 1,5 s bên GameLayer.
          */
-        sceneEnter: function () { _m.scenes++; },
-        sceneExit: function () {
-            _m.scenes--;
-            setTimeout(function () {
-                if (_m.scenes <= 0) { _m.scenes = 0; _m.pend = null; _m.want = 0; if (isNative) _mStop(); }
-            }, 0);
+        bossSiren: function () {
+            return _concat([
+                _wail(300, 720, 0.46, 0.20),
+                _wail(300, 720, 0.46, 0.22),
+                _wail(300, 760, 0.46, 0.24)
+            ]);
         },
 
-        isOn: function (k) { return !!_on[k]; },
-        /** Bật / tắt `k` ('sfx' | 'music'), lưu theo máy. Tắt nhạc thì hạ dần ngay. */
-        setOn: function (k, v) {
-            _on[k] = !!v;
-            try { cc.sys.localStorage.setItem(KEY, JSON.stringify(_on)); } catch (e) {}
-            if (k === 'music' && !v) {
-                _m.pend = null; _m.want = 0;
-                // đang giữ (GAME PAUSED: scheduler đứng, _mTick không chạy để hạ dần) -> dừng hẳn ngay
-                if (_m.held && isNative) _mStop();
-            }
+        // Boss sang pha mới (mất một mốc máu) — giật ngắn, đanh
+        bossPhase: function () {
+            return _concat([
+                _square(330, 0.06, 0.24, false), _silence(0.02),
+                _square(392, 0.06, 0.24, false), _silence(0.02),
+                _square(494, 0.16, 0.26, true)
+            ]);
         },
+
+        // Vào màn mới
+        stageStart: function () {
+            return _concat([
+                _tri(523, 0.07, 0.17), _silence(0.015),
+                _tri(659, 0.07, 0.17), _silence(0.015),
+                _tri(784, 0.13, 0.19)
+            ]);
+        },
+
+        // Hạ xong boss, qua màn
+        stageClear: function () {
+            return _concat([
+                _tri(523, 0.08, 0.18), _silence(0.02),
+                _tri(659, 0.08, 0.18), _silence(0.02),
+                _tri(784, 0.08, 0.18), _silence(0.02),
+                _tri(1047, 0.22, 0.22)
+            ]);
+        },
+
+        // Hết mạng
+        gameOver: function () {
+            return _concat([
+                _square(392, 0.16, 0.22, true), _silence(0.04),
+                _square(311, 0.16, 0.22, true), _silence(0.04),
+                _square(262, 0.16, 0.22, true), _silence(0.04),
+                _square(196, 0.42, 0.24, true)
+            ]);
+        },
+
+        // Phá đảo
+        victory: function () {
+            return _concat([
+                _tri(523, 0.10, 0.20), _silence(0.02),
+                _tri(659, 0.10, 0.20), _silence(0.02),
+                _tri(784, 0.10, 0.20), _silence(0.02),
+                _tri(1047, 0.14, 0.22), _silence(0.03),
+                _tri(784, 0.10, 0.20), _silence(0.02),
+                _tri(1047, 0.34, 0.24)
+            ]);
+        }
+    };
+
+    // Tiếng bắn của player: nhiều biến thể xoay vòng. Ở bậc SSS súng nhả ~7 phát/
+    // giây suốt cả màn — nghe y hệt nhau chừng đó lần thì thành tiếng ồn.
+    function _makeShoot(baseFreq) {
+        return function () {
+            return _mix(
+                _sweep(baseFreq, baseFreq * 0.3, 0.042, 0.095),
+                _noise(0.022, 0.06)
+            );
+        };
+    }
+    var GW_SHOOT_FREQS = [1350, 1480, 1240, 1560, 1420, 1300];
+    var GW_SHOOT_COUNT = GW_SHOOT_FREQS.length;
+    for (var si = 0; si < GW_SHOOT_COUNT; si++) {
+        _defs['shoot' + si] = _makeShoot(GW_SHOOT_FREQS[si]);
+    }
+
+    // ── NATIVE (JSB) PATH ────────────────────────────────────
+    var _paths = {};
+    var _ready = false;
+
+    function _initNative() {
+        var dir = jsb.fileUtils.getWritablePath() + 'galaxywing_sounds/';
+        try { jsb.fileUtils.createDirectory(dir); } catch (e) {}
+
+        var names = Object.keys(_defs);
+        for (var i = 0; i < names.length; i++) {
+            var name = names[i];
+            var path = dir + 'gw_' + name + '.wav';
+            if (!jsb.fileUtils.isFileExist(path)) {
+                try {
+                    var wav = _toWAV(_defs[name]());
+                    jsb.fileUtils.writeDataToFile(wav, path);
+                } catch (e) {
+                    cc.log('GalaxyWingSound: khong ghi duoc ' + name + ': ' + e);
+                }
+            }
+            _paths[name] = path;
+            try { cc.audioEngine.preloadEffect(path); } catch (e) {}
+        }
+        _ready = true;
+        cc.log('GalaxyWingSound: native audio ready, dir=' + dir);
+    }
+
+    function _playNative(name) {
+        if (!_ready || !_paths[name]) return;
+        try { cc.audioEngine.playEffect(_paths[name], false); } catch (e) {}
+    }
+
+    // ── WEB AUDIO (browser) FALLBACK ─────────────────────────
+    var _webCtx = null;
+    function _ensureWebCtx() {
+        if (_webCtx) return _webCtx;
+        try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) _webCtx = new AC();
+        } catch (e) {}
+        return _webCtx;
+    }
+
+    function _playWeb(name) {
+        var ctx = _ensureWebCtx();
+        if (!ctx || !_defs[name]) return;
+        try {
+            var samples = _defs[name]();
+            var buf     = ctx.createBuffer(1, samples.length, SR);
+            buf.getChannelData(0).set(samples);
+            var src = ctx.createBufferSource();
+            var g   = ctx.createGain();
+            g.gain.value = 0.7;
+            src.buffer = buf;
+            src.connect(g);
+            g.connect(ctx.destination);
+            src.start(0);
+        } catch (e) {}
+    }
+
+    function _play(name) {
+        if (isNative) _playNative(name);
+        else          _playWeb(name);
+    }
+
+    // Auto-init: đợi cc.audioEngine dựng xong rồi mới ghi file
+    if (isNative) {
+        var _initTimer = setInterval(function () {
+            if (typeof cc !== 'undefined' && cc.audioEngine) {
+                clearInterval(_initTimer);
+                _initNative();
+            }
+        }, 100);
+    }
+
+    // ── PUBLIC API ───────────────────────────────────────────
+    var _shootTurn = 0;
+
+    // Tiếng địch bắn và tiếng lao xuống bị chặn tần suất: trong pha đội hình đông
+    // có lúc 5-6 con nhả đạn trong cùng một frame. Phát hết thì vừa vỡ tiếng vừa
+    // ngốn kênh audio, mà tai người cũng không phân biệt được.
+    var _lastEnemyShoot = 0;
+    var _lastDive       = 0;
+    function _now() { return Date.now(); }
+
+    return {
+        init: function () { if (isNative && !_ready) _initNative(); },
+
+        playShoot: function () {
+            _play('shoot' + _shootTurn);
+            _shootTurn = (_shootTurn + 1) % GW_SHOOT_COUNT;
+        },
+
+        playEnemyShoot: function () {
+            var t = _now();
+            if (t - _lastEnemyShoot < 70) return;
+            _lastEnemyShoot = t;
+            _play('enemyShoot');
+        },
+
+        playDive: function () {
+            var t = _now();
+            if (t - _lastDive < 120) return;
+            _lastDive = t;
+            _play('dive');
+        },
+
+        playHit:        function () { _play('hit');        },
+        playExplode:    function () { _play('explode');    },
+        playExplodeBig: function () { _play('explodeBig'); },
+        playFormIn:     function () { _play('formIn');     },
+        playTierUp:     function () { _play('tierUp');     },
+        playDroneGet:   function () { _play('droneGet');   },
+        playCoin:       function () { _play('coin');       },
+        playPlayerHit:  function () { _play('playerHit');  },
+        playPlayerDie:  function () { _play('playerDie');  },
+        playBossAlarm:  function () { _play('bossSiren');  },
+        playBossPhase:  function () { _play('bossPhase');  },
+        playStageStart: function () { _play('stageStart'); },
+        playStageClear: function () { _play('stageClear'); },
+        playGameOver:   function () { _play('gameOver');   },
+        playVictory:    function () { _play('victory');    },
 
         stopAll: function () {
-            _m.pend = null;
-            if (isNative) {
-                _mStop();
-                try { cc.audioEngine.stopAllEffects(); } catch (e) {}
-            }
+            if (isNative) { try { cc.audioEngine.stopAllEffects(); } catch (e) {} }
         }
     };
 })();

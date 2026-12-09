@@ -12,18 +12,7 @@
  * File nay chi VE PokerState va DUA nuoc di vao no. Luat o State/Bot (sim).
  */
 
-/**
- * 04/11 (reskin CHAMPIONSHIP FINAL TABLE): `PokerFinal.table` (PokerFinalTable.js + PokerFinalShow.js) GHI DE ham
- * cung ten o day; ban goc giu lai duoi ten `_pt<ten>` (vd `_pt_build`) cho ban Final goi ve khi chi them mot buoc.
- */
-var PokerTable = CardTable.extend(TgKit.mix((function (o) {
-    var mix = (typeof PokerFinal !== 'undefined' && PokerFinal.table) ? PokerFinal.table : {};
-    for (var k in mix) {
-        if (o[k] !== undefined) o['_pt' + k] = o[k];
-        o[k] = mix[k];
-    }
-    return o;
-})({
+var PokerTable = CardTable.extend(TgKit.mix({
 
     ctor: function (scene, opts) {
         this._super({
@@ -1602,7 +1591,7 @@ var PokerTable = CardTable.extend(TgKit.mix((function (o) {
                         function () { go(true); }, function () { go(false); });
     }
 
-})));
+}));
 
 PokerTable.SQUEEZE_Y = 132;
 PokerTable.FLY       = 0.22;

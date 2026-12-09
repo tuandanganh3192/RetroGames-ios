@@ -8,33 +8,36 @@
  * ══ BỐ CỤC MÀN NGANG ════════════════════════════════════════════════════════
  *
  *   +--------------------------------------------------------------+
- *   |   [<] EASY        [cờ 08] [đồng hồ 0:00]            [↻]      |  hàng HUD (tâm cách đỉnh 41)
- *   |   #####################################     +------+         |
- *   |   #   KHUNG GỖ                        #     | DIG  |         |
- *   |   #   BÀN CỜ                          #     |------|         |
- *   |   #                                   #     | FLAG |         |
- *   |   #####################################     +------+         |
- *   |                    banner quảng cáo                          |
+ *   | [<]  MEDIUM        [cờ 14]  [đồng hồ 0:00]              [↻]  |  dải HUD 64
+ *   +--------------------------------------------------------------+
+ *   |                                                              |
+ *   |            #############################            +------+ |
+ *   |            ########  BÀN CỜ  ###########            | FLAG | |
+ *   |            #############################            +------+ |
+ *   |                                                              |
+ *   |                  (khoảng thở MS_BOTGAP)                      |
+ *   +--------------------------------------------------------------+
+ *   |                    banner quảng cáo (75)                     |
  *   +--------------------------------------------------------------+
  *
- * Cụm (khung + công tắc) căn giữa như MỘT khối, xem msMetrics; nút back neo theo mép
- * trái khung, nút chơi lại theo mép phải công tắc — đúng mockup Hầm mỏ anh duyệt.
- * Công tắc bám sát mép phải bàn nên ngón cái đổi chế độ mà không rời vùng thao tác.
+ * Cụm (bàn + nút) căn giữa như MỘT khối, xem msMetrics. Ý đồ: trong tư thế cầm ngang,
+ * hai ngón cái nằm ở hai mép dưới; nút bám sát mép phải bàn cờ nên ngón cái đổi được
+ * chế độ mà không phải rời khỏi vùng nó đang thao tác.
  *
- * Khung đứng giữa [MS_SK.B.bottom, H - MS_SK.B.top]; banner cao hơn dải đáy thì khung
- * đứng trên banner, không ô nào lọt xuống dưới nó.
+ * Bàn KHÔNG chạm đáy: MS_BOTGAP chừa một dải trống trên banner. Trước đây bàn ăn hết
+ * chỗ và hàng ô dưới cùng nằm sát mép banner — vừa trông như bị rơi khỏi màn, vừa là
+ * hàng mà lòng bàn tay che mất khi cầm máy.
  *
- * ══ SKIN HẦM MỎ (31/10/2026) ═══════════════════════════════════════════════
+ * ══ VÌ SAO KHÔNG DÙNG cc.Sprite / ẢNH PNG ═══════════════════════════════════
  *
- * Bản trước vẽ toàn bộ bằng DrawNode vì phần game không tải kèm ảnh. Reskin Hầm mỏ
- * mở `res: ["res/Minesweeper"]` trong cdn-parts.json, nên ảnh nay đi CDN cùng mã nguồn
- * và màn này dựng bằng sprite: một sprite mỗi ô (chỉ đổi frame khi ô đổi trạng thái),
- * khung gỗ Scale9 dựng một lần mỗi bố cục, hạt sao là pool sprite đặt sẵn. Không còn
- * DrawNode nào vẽ lại mỗi khung — đường quen tới SIGSEGV trên arm64.
- *
- * Cột nút bên phải là CÔNG TẮC 2 NẤC DIG / FLAG (phương án A anh chọn): chạm nấc nào là
- * bật nấc đó, nhấn giữ trên ô vẫn làm việc NGƯỢC chế độ, và một huy hiệu nổi PHÍA TRÊN
- * ngón tay cho thấy việc sắp xảy ra cùng vòng tiến độ giữ. Số đo nằm ở MS_SK.B.
+ * Phần Minesweeper trong cdn-parts.json chỉ khai `files` (6 file .js), không khai
+ * `extra` — nên không có ảnh nào tải kèm. (Nó CÓ `cloud: true`; cờ đó chỉ đưa MÃ
+ * NGUỒN qua CDN, res chỉ theo nếu khai `extra`.) Muốn dùng PNG thì phải nướng vào APK,
+ * và mỗi lần sửa ảnh là một lần phát hành lại app — trừ khi mở thêm `extra`, mà lúc đó
+ * lại gánh thêm hàng chục blob cho một giao diện toàn hình khối phẳng.
+ * Vẽ bằng DrawNode thì cả giao diện này đi qua CDN như mã nguồn thường.
+ * Kèm theo một lý do kỹ thuật: ô bàn cờ đổi cỡ theo máy (msMetrics), mà ảnh bitmap
+ * phóng lên thì nhoè.
  */
 
 /**
@@ -80,7 +83,7 @@ var MinesweeperGameLayer = cc.Layer.extend({
 
         // Hai thứ Popups.js đọc để tự khoác tông của game này. Phải đặt TRƯỚC mọi
         // đường có thể bật popup.
-        this._uiFont     = MS_SKIN_FONT;
+        this._uiFont     = MS_FONT;
         this._popupTheme = msPopupTheme();
 
         // Đọc chiều cao banner NGAY tại đây chứ không chỉ đợi callback.
@@ -117,6 +120,7 @@ var MinesweeperGameLayer = cc.Layer.extend({
         this._askT   = -1;
         this._winT   = -1;
         this._dirty  = true;
+        this._fxOn   = false;
         this._winBeat = false;
         this._winSecs = 0;
         this._winUnlocked = false;   // ván thắng này có mở khoá cấp kế tiếp không
@@ -178,244 +182,271 @@ var MinesweeperGameLayer = cc.Layer.extend({
     // ── Dựng node ───────────────────────────────────────────────────
 
     _buildNodes: function () {
-        msArtLoad();
+        // Nền + khung bàn: gần như không đổi, vẽ lại chỉ khi bố cục đổi.
+        this._bgDn = new cc.DrawNode();
+        this.addChild(this._bgDn, 0);
 
-        // Nền hầm mỏ: tranh vẽ lại từ chính mockup bàn chơi, đã xoá UI (tools/ms_art.py). Phủ kín màn.
-        this.addChild(msBgSprite(MS_BG_BOARD, this._W, this._H), 0);
-
+        /*
+         * Bàn cờ nằm trong một node RIÊNG để rung được.
+         *
+         * Rung cả layer thì HUD và cột nút rung theo — trông như cả app vỡ chứ không
+         * như quả mìn nổ. Và tệ hơn: toạ độ mà mã bắt nút dùng là toạ độ màn hình,
+         * nên trong lúc rung thì nút vẽ một nơi còn vùng bấm nằm một nơi.
+         */
         this._shakeNode = new cc.Node();
         this.addChild(this._shakeNode, 5);
 
-        // Khung gỗ + nền khe tối + sprite từng ô: dựng lại khi đổi bố cục (_relayout), KHÔNG mỗi khung hình.
-        this._boardRoot = new cc.Node();
-        this._shakeNode.addChild(this._boardRoot, 0);
+        this._boardDn = new cc.DrawNode();
+        this._shakeNode.addChild(this._boardDn, 0);
 
         this._numNode = new cc.Node();
-        this._shakeNode.addChild(this._numNode, 3);
+        this._shakeNode.addChild(this._numNode, 1);
 
-        // Hạt sao + loé sáng: pool sprite dựng sẵn (bản cũ vẽ lại DrawNode mỗi khung — đường quen tới SIGSEGV).
-        this._fxNode = new cc.Node();
-        this._shakeNode.addChild(this._fxNode, 4);
-        for (var i = 0; i < 64; i++) {
-            var sp = msSp('i_spark');
-            sp.setVisible(false);
-            this._fxNode.addChild(sp);
-            this._parts.push({ sp: sp, life: 0, max: 1, x: 0, y: 0, vx: 0, vy: 0, s: 1, al: 255 });
-        }
-        this._pi = 0;
+        this._fx = new cc.DrawNode();
+        this._shakeNode.addChild(this._fx, 2);
 
-        this._swRoot = new cc.Node();
-        this.addChild(this._swRoot, 6);
+        // Nút chế độ bên phải (chỉ còn FLAG).
+        this._panelDn = new cc.DrawNode();
+        this.addChild(this._panelDn, 6);
+        this._lblFlag = this._mkLabel('FLAG OFF', 13, MS_C.ink, 7);
 
-        this._hudRoot = new cc.Node();
-        this.addChild(this._hudRoot, 6);
+        // Dải HUD.
+        this._hudDn = new cc.DrawNode();
+        this.addChild(this._hudDn, 6);
+        this._lblDiffName = this._mkLabel('', 18, MS_C.ink, 7);
+        this._lblMines    = this._mkLabel('', 21, MS_C.ink, 7);
+        this._lblTime     = this._mkLabel('', 21, MS_C.ink, 7);
 
-        this._nums  = [];   // ccui.Text chữ số, một ô một nhãn, dựng lại khi đổi bố cục
-        this._cells = [];
-        this._marks = [];
-        this._badge = null;
+        // Nhãn chữ số to giữa bàn để đếm ngược sau hồi sinh đã BỎ cùng trạng thái
+        // COUNT — xem chú thích MS_ST ở đầu file.
+
+        // Dải chữ "TAP = DIG   HOLD = FLAG" từng nằm ở đây đã BỎ HẲN (cả nhãn lẫn
+        // DrawNode nền của nó): nó nằm đè lên dải ô dưới cùng của bàn — chỗ duy nhất
+        // còn trống — nên trong mấy giây đầu ván người chơi không nhìn rõ chính hàng ô
+        // họ sắp chạm vào. Nút FLAG bên phải đã tự nói ra chế độ đang bật.
+
+        this._nums = [];   // ccui.Text cho chữ số, dựng lại khi đổi cấp/bố cục
+        this._buildNumPool();
         this._relayout();
     },
 
+    _mkLabel: function (str, size, col, z) {
+        var l = new ccui.Text(str, MS_FONT, size);
+        l.setAnchorPoint(cc.p(0.5, 0.5));
+        l.setColor(msc(col));
+        this.addChild(l, z === undefined ? 7 : z);
+        return l;
+    },
+
+    /**
+     * Tạo SẴN một nhãn cho mỗi ô, giữ nguyên suốt ván.
+     *
+     * Bản cũ có hàm _rebuildNumLabels: mỗi lần mở ô là xoá sạch nhãn cũ rồi tạo lại
+     * toàn bộ. Một cú mở vùng trống 60 ô vì thế huỷ và dựng hơn trăm ccui.Text trong
+     * một khung hình, mà mỗi ccui.Text lúc dựng phải nạp mặt chữ FreeType và cấp một
+     * texture GL. Đó mới là nguyên nhân thật của cú khựng mỗi lần mở vùng lớn — không
+     * phải "máy yếu".
+     *
+     * Ở đây nhãn chỉ bị bật/tắt và đổi chuỗi. Cỡ chữ chỉ đặt lại khi bố cục đổi
+     * (setFontSize nạp lại mặt chữ; tuyệt đối không gọi nó mỗi khung hình).
+     */
     _buildNumPool: function () {
-        var m = this._m, i, r, c;
-        this._numNode.removeAllChildren(true);
+        var i;
+        for (i = 0; i < this._nums.length; i++) this._nums[i].removeFromParent(true);
         this._nums = [];
-        var sz = Math.max(12, Math.round(m.cell * MS_SK.B.numK));
-        for (r = 0; r < m.rows; r++) {
-            for (c = 0; c < m.cols; c++) {
-                var l = msText('', sz, MS_SK.num[1], 0);
-                l.setPosition(msCellX(m, c) + m.cw / 2, msCellY(m, r) + m.ch / 2 + MS_SK.B.numDy * m.cell);
-                l.setVisible(false);
-                l._msv = -1;
-                this._numNode.addChild(l);
-                this._nums.push(l);
-            }
+
+        var n = this._m.rows * this._m.cols, sz = msNumSize(this._m.cell);
+        for (i = 0; i < n; i++) {
+            var l = new ccui.Text('', MS_FONT, sz);
+            l.setAnchorPoint(cc.p(0.5, 0.5));
+            l.setVisible(false);
+            l._msv = -1;
+            this._numNode.addChild(l);
+            this._nums.push(l);
         }
     },
 
-    /** Dựng lại mọi thứ phụ thuộc this._m. Gọi khi banner về hoặc đổi cấp — không gọi mỗi khung. */
+    /** Đặt lại mọi toạ độ từ this._m. Gọi sau khi banner về hoặc khi đổi cấp. */
     _relayout: function () {
-        this._buildBoard();
-        this._buildNumPool();
-        this._buildSwitch();
-        this._buildHud();
-        this._buildBadge();
-        if (this._grid) this._syncNums();
+        var m = this._m, r, c, i;
+
+        if (this._nums.length !== m.rows * m.cols) this._buildNumPool();
+
+        var sz = msNumSize(m.cell);
+        for (r = 0; r < m.rows; r++) {
+            for (c = 0; c < m.cols; c++) {
+                i = r * m.cols + c;
+                this._nums[i].setFontSize(sz);
+                this._nums[i].setPosition(msCellX(m, c) + m.cell / 2,
+                                          msCellY(m, r) + m.cell / 2);
+            }
+        }
+
+        this._drawBg();
+        this._drawPanel();
+        this._layoutHud();
         this._dirty = true;
     },
 
-    // ── Khung bàn + công tắc ────────────────────────────────────────
+    // ── Vẽ nền ──────────────────────────────────────────────────────
+
+    _drawBg: function () {
+        var m = this._m, dn = this._bgDn;
+        dn.clear();
+        msFillRect(dn, 0, 0, this._W, this._H, MS_C.bg);
+
+        /*
+         * Khung quanh bàn dày 6 đơn vị.
+         *
+         * Không phải trang trí: nó là thứ nói cho người chơi biết bàn cờ HẾT ở đâu. Ô
+         * chưa mở và nền màn cùng tông xanh-xám nhạt; thiếu khung thì mép bàn tan vào
+         * nền và không ai biết cột cuối là cột nào — mà "ô này có nằm ở biên không"
+         * là dữ kiện suy luận quan trọng bậc nhất của dò mìn.
+         */
+        msFillRound(dn, m.bx - 6, m.by - 6, m.boardW + 12, m.boardH + 12, 10, MS_C.frame);
+    },
 
     /**
-     * Khung gỗ (Scale9 theo cỡ bàn) + nền khe tối + một sprite cho mỗi ô và một sprite dấu (cờ / TNT / cờ sai) đè trên.
-     * _drawBoard chỉ đổi frame của sprite có sẵn, và chỉ khi trạng thái ô đổi (this._cellKey).
+     * Nút chế độ — MỘT công tắc FLAG bật/tắt.
+     *
+     * ══ VÌ SAO KHÔNG CÒN NÚT DIG ════════════════════════════════════════════
+     *
+     * Trước đây có hai nút loại trừ nhau: DIG và FLAG. Hai nút cho hai giá trị của
+     * cùng MỘT biến hai nấc là thừa một nút, và cái thừa ấy phải trả giá thật:
+     *
+     *   - Nửa số cú bấm vào cột này là bấm vào cái nút ĐANG bật — không làm gì cả.
+     *     Người chơi bấm DIG khi đang ở chế độ DIG vì không chắc mình đang ở chế độ
+     *     nào; một nút thì câu hỏi đó không tồn tại.
+     *   - Hai nút chia nhau chiều cao bàn nên mỗi nút chỉ còn chừng một nửa. Nút bấm
+     *     nhiều nhất màn này vì thế lại là nút nhỏ.
+     *   - "Đang bật cái nào" đọc bằng cách so MÀU của hai nút với nhau, tức là phải
+     *     nhìn cả hai rồi mới kết luận. Công tắc thì nói ra một mình nó.
+     *
+     * Bỏ DIG không mất chức năng nào: FLAG TẮT chính là DIG. Và nhấn giữ vẫn ĐẢO chế
+     * độ cho riêng ô đang giữ, nên cắm một lá cờ lẻ giữa lúc đang đào (hoặc đào một ô
+     * lẻ giữa lúc đang cắm cờ) vẫn không cần đụng vào nút.
+     *
+     * ══ VÌ SAO KHÔNG CÒN CẦN GẠT ════════════════════════════════════════════
+     *
+     * Trước đây trên nút còn một công tắc gạt (viên thuốc + núm chạy sang phải khi
+     * bật). Bỏ, vì nó là cái nút THỨ HAI vẽ bên trong cái nút thứ nhất: hình công tắc
+     * ở mọi nơi khác đều là thứ TỰ NÓ bấm được, nên đặt một cái vào giữa một nút bấm
+     * là mời người chơi nhắm vào cái núm bé xíu thay vì nhắm vào cả nút. Và nó ăn mất
+     * chừng một phần tư chiều cao nút — đúng phần đáng ra dành cho lá cờ, thứ nói ra
+     * nút này làm gì.
+     *
+     * Trạng thái vẫn nói ra bằng BA thứ cùng lúc, vì nhầm nó là chết ván (một cú chạm
+     * ĐÀO vào ô mình vừa định đánh dấu là mìn):
+     *   - nền nút: xanh ĐẶC khi bật, trắng khi tắt;
+     *   - VIỀN SÁNG: bật thì thêm một vành xanh nhạt dày 3 chạy quanh nút, tắt thì chỉ
+     *     còn viền xám mảnh — chênh lệch này đọc được cả bằng đuôi mắt, tức là không
+     *     phải rời mắt khỏi bàn cờ mới biết mình đang ở chế độ nào;
+     *   - dòng chữ "FLAG ON" / "FLAG OFF".
      */
-    _buildBoard: function () {
-        var m = this._m, B = MS_SK.B, r, c;
-        this._boardRoot.removeAllChildren(true);
-        this._cellSc = null;
-        this._cells = [];
-        this._marks = [];
-        this._cellKey = [];
-
-        var bg = new cc.LayerColor(msc(MS_SK.gap), m.boardW + 4, m.boardH + 4);
-        bg.setPosition(m.bx - 2, m.by - 2);
-        this._boardRoot.addChild(bg, 0);
-
-        for (r = 0; r < m.rows; r++) {
-            for (c = 0; c < m.cols; c++) {
-                var x = msCellX(m, c) + m.cw / 2, y = msCellY(m, r) + m.ch / 2;
-                var sp = msSp('c_closed1'), cs = sp.getContentSize();
-                sp.setScale((m.cw - B.gap) / cs.width, (m.ch - B.gap) / cs.height);
-                if (!this._cellSc) {
-                    // [ô kín: chừa khe tối] / [ô đã mở: kín bước ô — mảnh cắt từ mockup đã có sẵn viền mảnh]
-                    this._cellSc = [(m.cw - B.gap) / cs.width, (m.ch - B.gap) / cs.height, m.cw / cs.width, m.ch / cs.height];
-                }
-                sp.setPosition(x, y);
-                this._boardRoot.addChild(sp, 1);
-                this._cells.push(sp);
-                var mk = msSp('i_flag');
-                mk.setPosition(x, y);
-                mk.setVisible(false);
-                this._boardRoot.addChild(mk, 2);
-                this._marks.push(mk);
-            }
-        }
-
-        // Loé sáng khi mở một mảng lớn (thay hộp trắng vẽ DrawNode mỗi khung của bản cũ).
-        this._flashLayer = new cc.LayerColor(cc.color(255, 236, 170, 255), m.boardW, m.boardH);
-        this._flashLayer.setPosition(m.bx, m.by);
-        this._flashLayer.setOpacity(0);
-        this._boardRoot.addChild(this._flashLayer, 3);
-
-        var fr = msNine('fr_board', m.frW, m.frH, B.frCap);
-        fr.setPosition(m.frX + m.frW / 2, m.frY + m.frH / 2);
-        this._boardRoot.addChild(fr, 4);
-    },
-
-    /** Công tắc DIG / FLAG (phương án A anh chọn 31/10): khung gỗ 2 ô, ô vàng chạy theo chế độ đang bật. */
-    _buildSwitch: function () {
-        var m = this._m, B = MS_SK.B, root = this._swRoot, i;
-        root.removeAllChildren(true);
-        root.setPosition(m.swX, m.swY);
-
-        var fr = msSpFit('sw_frame', B.swW, B.swH);
-        fr.setPosition(B.swW / 2, B.swH / 2);
-        root.addChild(fr, 0);
-
-        this._swOn = msSp('sw_on');
-        root.addChild(this._swOn, 1);
-
-        this._swParts = [];
-        for (i = 0; i < 2; i++) {
-            var holder = new cc.Node();
-            holder.setPosition(B.segCx, B.swH - B.seg[i].cy);
-            holder.setCascadeOpacityEnabled(true);
-            root.addChild(holder, 2);
-            var ic = msSpH(i === 0 ? 'i_pick' : 'i_flag_hud', B.icon[i].h);
-            ic.setPosition(B.icon[i].cx - B.segCx, B.seg[i].cy - B.icon[i].cy);
-            holder.addChild(ic, 0);
-            var lb = msText(i === 0 ? 'DIG' : 'FLAG', B.labelSz, MS_SK.cream, 1);
-            lb.setPosition(0, B.seg[i].cy - B.label[i].cy);
-            holder.addChild(lb, 1);
-            this._swParts.push(holder);
-        }
-        this._drawPanel();
-    },
-
-    /** Trạng thái công tắc: ô vàng ở chế độ đang bật, nửa đang bị đè lún nhẹ. Rẻ — gọi lúc chạm, không mỗi khung. */
     _drawPanel: function () {
-        if (!this._swOn) return;
-        var B = MS_SK.B, on = this._flagMode ? 1 : 0;
-        var sp = this._swOn, cs = sp.getContentSize();
-        sp.setScale(B.segW / cs.width, B.seg[on].h / cs.height);
-        sp.setPosition(B.segCx, B.swH - B.seg[on].cy);
-        for (var k = 0; k < 2; k++) {
-            var id = (k === 0) ? 'dig' : 'flag';
-            this._swParts[k].setScale(this._btn === id ? 0.9 : 1);
-            this._swParts[k].setOpacity(k === on ? 255 : 215);
-        }
+        var m = this._m, dn = this._panelDn;
+        dn.clear();
+
+        var on = this._flagMode;
+        var cx = m.panelX + m.panelW / 2;
+
+        msFillRound(dn, m.panelX, m.btnY, m.panelW, m.btn, 14,
+                    on ? MS_C.accent : MS_C.panel);
+        // Viền: bật thì vành xanh nhạt dày 3, tắt thì viền xám mảnh. Vẽ ở CẢ HAI nhánh
+        // chứ không chỉ nhánh tắt như trước — vành sáng chính là thứ thay chỗ cần gạt.
+        msStrokeRound(dn, m.panelX, m.btnY, m.panelW, m.btn, 14,
+                      on ? MS_C.accentDim : MS_C.panelEdge, on ? 3 : 2);
+
+        /*
+         * Xếp từ ĐÁY LÊN, không chia theo tỉ lệ chiều cao nút.
+         *
+         * Chiều cao nút chạy từ 56 (bàn EXPERT trên máy hẹp) tới 126, mà dòng chữ thì
+         * cao cố định — chia theo tỉ lệ là ở đầu thấp của thang chữ và icon chồng lên
+         * nhau. Nên: neo chữ ở đáy bằng số đo thật, rồi CÒN BAO NHIÊU mới đưa cho icon.
+         *
+         * Bỏ cần gạt trả lại chừng 34 đơn vị chiều cao. Toàn bộ phần ấy đưa cho lá cờ
+         * (trần icon nâng 50 -> 62) chứ không chia đều thành khoảng trắng: lá cờ là thứ
+         * duy nhất trên nút nói ra NÚT NÀY LÀM GÌ, mà nó vốn đang bé hơn cả một ô bàn cờ.
+         */
+        var yTxt = m.btnY + 17;
+        var top  = m.btnY + m.btn - 10;
+        var iconS = Math.max(18, Math.min(62, (top - (yTxt + 10)) * 0.92));
+
+        msDrawFlagIcon(dn, cx, (yTxt + 10 + top) / 2, iconS,
+                       on ? MS_C.white : MS_C.hidden);
+
+        // Một dòng "FLAG ON" / "FLAG OFF" chứ không phải hai dòng "FLAG" + "ON": tách
+        // ra thì mắt phải ghép hai dòng lại mới đọc được trạng thái.
+        this._lblFlag.setPosition(cx, yTxt);
+        this._lblFlag.setString(on ? 'FLAG ON' : 'FLAG OFF');
+        this._lblFlag.setColor(msc(on ? MS_C.white : MS_C.ink));
     },
 
     // ── HUD ─────────────────────────────────────────────────────────
 
-    /** Ô chạm của mọi thứ trên hàng HUD. Một nguồn cho cả vẽ lẫn bắt chạm; neo theo cụm khung + công tắc như mockup. */
+    /** Ô chạm của mọi thứ trong dải HUD. Một nguồn duy nhất cho cả vẽ lẫn bắt chạm. */
     _hudRects: function () {
-        var m = this._m, B = MS_SK.B, W = this._W, H = this._H;
-        var cy = H - B.hudY, b = B.btn;
-        var backX = Math.max(8, m.gx + B.backDx);
-        var rsR = Math.min(W - 8, m.gx + m.gw + B.restartDx);
-        var cw0 = B.chipW[0], cw1 = B.chipW[1];
-        var c0 = Math.round(W / 2 + B.chipDx - (cw0 + B.chipGap + cw1) / 2);
+        var W = this._W, H = this._H;
+        var b = 46, y = H - MS_TOP + (MS_TOP - b) / 2;
+        var chipW = 108, chipH = 44, gap = 12;
+        var chipY = H - MS_TOP + (MS_TOP - chipH) / 2;
+        var cx = W / 2;
         return {
-            back:    { x: backX,  y: cy - b / 2, w: b, h: b },
-            restart: { x: rsR - b, y: cy - b / 2, w: b, h: b },
-            mines:   { x: c0, y: cy - B.chipH / 2, w: cw0, h: B.chipH },
-            time:    { x: c0 + cw0 + B.chipGap, y: cy - B.chipH / 2, w: cw1, h: B.chipH },
-            name:    { x: backX + b + B.nameDx, y: cy - b / 2, w: 130, h: b }
+            back:    { x: MS_PAD,            y: y,     w: b,     h: b },
+            restart: { x: W - MS_PAD - b,    y: y,     w: b,     h: b },
+            mines:   { x: cx - chipW - gap / 2, y: chipY, w: chipW, h: chipH },
+            time:    { x: cx + gap / 2,         y: chipY, w: chipW, h: chipH },
+            name:    { x: MS_PAD + b + 12,   y: y,     w: 130,   h: b }
         };
     },
 
-    _buildHud: function () {
-        var R = this._hudRects(), B = MS_SK.B, root = this._hudRoot;
-        root.removeAllChildren(true);
+    _layoutHud: function () {
+        var R = this._hudRects(), dn = this._hudDn, W = this._W, H = this._H;
+        dn.clear();
 
-        var self = this;
-        function btn(name, r) {
-            var holder = new cc.Node();
-            holder.setPosition(r.x + r.w / 2, r.y + r.h / 2);
-            holder.addChild(msSpH(name, r.h));
-            root.addChild(holder, 1);
-            return holder;
-        }
-        this._hudBack = btn('btn_back', R.back);
-        this._hudRestart = btn('btn_restart', R.restart);
+        // Dải HUD nền trắng đặc: HUD phải tách hẳn khỏi bàn cờ, không thì con số "14"
+        // của ô đếm mìn trôi lửng lơ ngay trên hàng ô đầu tiên và mắt đọc nhầm nó
+        // thành một ô đã mở.
+        msFillRect(dn, 0, H - MS_TOP, W, MS_TOP, MS_C.panel);
+        msFillRect(dn, 0, H - MS_TOP - 1, W, 1, MS_C.panelEdge);
 
-        // Chip cắt thẳng từ mockup (cờ / đồng hồ vẽ sẵn bên trong) — số do nhãn vẽ đè.
-        var chips = [R.mines, R.time], i;
-        for (i = 0; i < 2; i++) {
-            var ch = msSp(i === 0 ? 'chip_mines' : 'chip_time');
-            ch.setPosition(chips[i].x + chips[i].w / 2, chips[i].y + chips[i].h / 2);
-            root.addChild(ch, 0);
-        }
+        msFillRound(dn, R.back.x, R.back.y, R.back.w, R.back.h, 13,
+                    this._btn === 'back' ? MS_C.accentDim : MS_C.bg);
+        msDrawChevron(dn, R.back.x + R.back.w / 2, R.back.y + R.back.h / 2, 10, MS_C.ink);
 
-        this._lblDiffName = msText(MS_DIFF[this._diff].name, B.nameSz, MS_SK.cream, 2);
+        msFillRound(dn, R.restart.x, R.restart.y, R.restart.w, R.restart.h, 13,
+                    this._btn === 'restart' ? MS_C.accentDim : MS_C.bg);
+        msDrawRestartIcon(dn, R.restart.x + R.restart.w / 2,
+                          R.restart.y + R.restart.h / 2, 11, MS_C.ink);
+
+        // Chip đếm mìn: nền + lá cờ nhỏ bên trái, số do nhãn vẽ.
+        msFillRound(dn, R.mines.x, R.mines.y, R.mines.w, R.mines.h, 12, MS_C.bg);
+        msDrawFlag(dn, R.mines.x + 8, R.mines.y + 7, 30, 30);
+
+        msFillRound(dn, R.time.x, R.time.y, R.time.w, R.time.h, 12, MS_C.bg);
+        msDrawClock(dn, R.time.x + 24, R.time.y + R.time.h / 2, 11, MS_C.inkSoft);
+
         this._lblDiffName.setAnchorPoint(cc.p(0, 0.5));
         this._lblDiffName.setPosition(R.name.x, R.name.y + R.name.h / 2);
-        root.addChild(this._lblDiffName, 1);
+        this._lblDiffName.setString(MS_DIFF[this._diff].name);
 
-        this._lblMines = msText('', B.chipSz, MS_SK.cream, 1);
-        this._lblMines.setPosition(R.mines.x + B.chipNum[0], R.mines.y + R.mines.h / 2);
-        root.addChild(this._lblMines, 2);
-        this._lblTime = msText('', B.chipSz, MS_SK.cream, 1);
-        this._lblTime.setPosition(R.time.x + B.chipNum[1], R.time.y + R.time.h / 2);
-        root.addChild(this._lblTime, 2);
-
-        this._minesStr = null;
-        this._timeStr = null;
-        this._minesNeg = null;
+        // Số căn giữa phần CÒN LẠI của chip (sau icon) chứ không giữa cả chip: căn
+        // giữa cả chip thì icon đẩy số lệch và hai chip trông so le nhau.
+        this._lblMines.setPosition(R.mines.x + 42 + (R.mines.w - 42 - 8) / 2,
+                                   R.mines.y + R.mines.h / 2);
+        this._lblTime.setPosition(R.time.x + 42 + (R.time.w - 42 - 8) / 2,
+                                  R.time.y + R.time.h / 2);
         this._updateHud();
-        this._layoutHud();
-    },
-
-    /** Nút HUD đang bị đè thì lún nhẹ. Tên giữ như cũ vì các đường chạm gọi nó sau mỗi lần _btn đổi. */
-    _layoutHud: function () {
-        if (!this._hudBack) return;
-        this._hudBack.setScale(this._btn === 'back' ? 0.9 : 1);
-        this._hudRestart.setScale(this._btn === 'restart' ? 0.9 : 1);
     },
 
     _updateHud: function () {
-        if (!this._lblMines) return;
         var left = this._m.mines - this._flagN;
         var s = (left < 0 ? '-' : '') + (Math.abs(left) < 10 ? '0' : '') + Math.abs(left);
         if (s !== this._minesStr) { this._minesStr = s; this._lblMines.setString(s); }
-        var neg = left < 0;
-        if (neg !== this._minesNeg) {
-            this._minesNeg = neg;
-            this._lblMines.setColor(msc(neg ? MS_SK.mines : MS_SK.cream));
-        }
+        // Đếm mìn xuống ÂM là chuyện bình thường (cắm thừa cờ) nhưng phải đổi màu để
+        // người chơi biết mình đã cắm quá số mìn — không thì họ ngồi tìm mãi "ô cuối
+        // cùng" vốn không tồn tại.
+        this._lblMines.setColor(msc(left < 0 ? MS_C.flag : MS_C.ink));
 
         var t = msTimeStr(Math.min(5999, Math.floor(this._time)));
         if (t !== this._timeStr) { this._timeStr = t; this._lblTime.setString(t); }
@@ -434,7 +465,8 @@ var MinesweeperGameLayer = cc.Layer.extend({
         this._boomCell  = null;
         this._state   = MS_ST.PLAY;
         this._press   = null;
-        this._clearParts();
+        this._parts.length = 0;
+        this._pi     = 0;
         this._shake  = 0;
         this._flash  = 0;
         this._askT   = -1;
@@ -456,46 +488,43 @@ var MinesweeperGameLayer = cc.Layer.extend({
 
     // ── Vẽ bàn cờ ───────────────────────────────────────────────────
 
-    /**
-     * Đồng bộ sprite ô với lưới. Mỗi ô một khoá "frame|dấu": khoá trùng thì bỏ qua, nên khung hình thường chỉ là 144
-     * phép so chuỗi có sẵn — không tạo node, không ghép chuỗi mới (khoá dựng từ bảng tên cố định).
-     */
     _drawBoard: function () {
-        var m = this._m, g = this._grid, i = 0, r, c;
+        var m = this._m, dn = this._boardDn, g = this._grid;
+        dn.clear();
+
         var pr = -1, pc = -1;
         if (this._press && this._press.row >= 0) { pr = this._press.row; pc = this._press.col; }
 
-        for (r = 0; r < m.rows; r++) {
-            for (c = 0; c < m.cols; c++, i++) {
-                var cell = g[r][c], key, mark = 0;
+        for (var r = 0; r < m.rows; r++) {
+            for (var c = 0; c < m.cols; c++) {
+                var cell = g[r][c];
+                var x = msCellX(m, c), y = msCellY(m, r), s = m.cell;
+                var alt = ((r + c) % 2) === 1;
+
                 if (cell.open || (this._showMines && cell.mine && !cell.flag)) {
-                    if (cell.mine) {
-                        key = cell.boom ? 'c_boom' : MS_OPEN_F[(r + c) % 2];
-                        mark = cell.boom ? 0 : 2;
-                    } else {
-                        key = MS_OPEN_F[(r + c) % 2];
-                    }
+                    var bg = MS_C.open;
+                    if (cell.mine) bg = cell.boom ? MS_C.mineHit : MS_C.openAlt;
+                    else if (alt) bg = MS_C.openAlt;
+                    msFillRound(dn, x + 1, y + 1, s - 2, s - 2, m.rCell, bg);
+                    // Viền rất nhạt cho ô đã mở: không có nó thì cả vùng vừa bung ra
+                    // là một mảng trắng liền, đếm ô trong vùng đó không nổi.
+                    msStrokeRound(dn, x + 1, y + 1, s - 2, s - 2, m.rCell, MS_C.openEdge, 1);
+                    if (cell.mine) msDrawMine(dn, x, y, s, s);
                 } else if (r === pr && c === pc) {
-                    key = 'c_press';
-                    if (cell.flag) mark = 1;
+                    // Ô đang bị ngón tay đè: tối hẳn một bậc, KHÔNG có dải sáng mép
+                    // trên. Đây là thứ cho người chơi biết cú chạm sẽ rơi vào đâu
+                    // TRƯỚC khi nó thành hành động — cùng ý với "trượt để sửa".
+                    msFillRound(dn, x + 1, y + 1, s - 2, s - 2, m.rCell, MS_C.press);
+                    if (cell.flag) msDrawFlag(dn, x, y, s, s);
                 } else {
-                    key = MS_CLOSED_F[(r * 7 + c * 3) % 3];
-                    if (cell.flag) mark = (this._showMines && !cell.mine) ? 3 : 1;
-                }
-                var k2 = MS_KEY_OF[key][mark];
-                if (this._cellKey[i] === k2) continue;
-                this._cellKey[i] = k2;
-                var cs2 = this._cells[i], full = (key === 'c_open1' || key === 'c_open2');
-                cs2.setSpriteFrame(msFrame(key));
-                if (full) cs2.setScale(this._cellSc[2], this._cellSc[3]);
-                else cs2.setScale(this._cellSc[0], this._cellSc[1]);
-                var mk = this._marks[i];
-                if (mark) {
-                    mk.setSpriteFrame(msFrame(MS_MARK_F[mark]));
-                    mk.setScale(MS_MARK_K[mark] * m.cell / mk.getContentSize().height);
-                    mk.setVisible(true);
-                } else if (mk.isVisible()) {
-                    mk.setVisible(false);
+                    msFillRound(dn, x + 1, y + 1, s - 2, s - 2, m.rCell,
+                                alt ? MS_C.hiddenAlt : MS_C.hidden);
+                    // Dải sáng mép trên: thứ duy nhất cho ô cảm giác nhô lên. Rẻ hơn
+                    // nhiều so với viền vát bốn cạnh kiểu Windows 3.1 của bản cũ, mà
+                    // lại hợp tông phẳng.
+                    msFillRound(dn, x + 3, y + s * 0.55, s - 6, s * 0.33,
+                                m.rCell * 0.8, MS_C.hiddenTop, 150);
+                    if (cell.flag) msDrawFlag(dn, x, y, s, s);
                 }
             }
         }
@@ -509,12 +538,11 @@ var MinesweeperGameLayer = cc.Layer.extend({
                 i = r * m.cols + c;
                 cell = g[r][c];
                 lbl = this._nums[i];
-                if (!lbl) continue;
                 if (cell.open && !cell.mine && cell.adj > 0) {
                     if (lbl._msv !== cell.adj) {
                         lbl._msv = cell.adj;
                         lbl.setString('' + cell.adj);
-                        lbl.setColor(msc(MS_SK.num[cell.adj]));
+                        lbl.setColor(msc(MS_NUM[cell.adj]));
                     }
                     if (!lbl.isVisible()) lbl.setVisible(true);
                 } else if (lbl.isVisible()) {
@@ -542,14 +570,12 @@ var MinesweeperGameLayer = cc.Layer.extend({
         return !!r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
     },
 
-    /** Thứ nào đang nằm dưới điểm p: 'back' | 'restart' | 'dig' | 'flag' (nửa trên / dưới công tắc) | null. */
+    /** Nút nào đang nằm dưới điểm p. null nếu không nút nào. */
     _hitButton: function (p) {
         var R = this._hudRects(), m = this._m;
         if (this._inRect(p, R.back))    return 'back';
         if (this._inRect(p, R.restart)) return 'restart';
-        if (this._inRect(p, { x: m.swX, y: m.swY, w: m.swW, h: m.swH })) {
-            return (p.y >= m.swY + m.swH / 2) ? 'dig' : 'flag';
-        }
+        if (this._inRect(p, { x: m.panelX, y: m.btnY, w: m.panelW, h: m.btn })) return 'flag';
         return null;
     },
 
@@ -649,12 +675,11 @@ var MinesweeperGameLayer = cc.Layer.extend({
     },
 
     _fireButton: function (b) {
-        MinesweeperSound.click();
         if (b === 'back')    { this._back();          return; }
         if (b === 'restart') { this._requestRestart(); return; }
-        // Công tắc 2 nấc: chạm nấc nào là bật nấc đó (chạm lại nấc đang bật thì thôi). Đổi chế độ được cả khi đã
-        // thua/thắng — vô hại, mà chặn thì nút trông như bị hỏng.
-        this._flagMode = (b === 'flag');
+        // Đổi chế độ được phép cả khi đã thua/thắng — vô hại, mà chặn thì nút trông
+        // như bị hỏng.
+        this._flagMode = !this._flagMode;
         this._layoutHud();
         this._drawPanel();
     },
@@ -757,7 +782,6 @@ var MinesweeperGameLayer = cc.Layer.extend({
         if (flagIt) {
             cell.flag = !cell.flag;
             this._flagN += cell.flag ? 1 : -1;
-            msBuzz(0.02);   // rung nhẹ: cờ cắm / gỡ thật sự (phương án A)
             try {
                 if (cell.flag) MinesweeperSound.flag();
                 else MinesweeperSound.unflag();
@@ -801,8 +825,8 @@ var MinesweeperGameLayer = cc.Layer.extend({
 
         if (n >= MS_FLOOD_THRESH) {
             // Mở được một vùng lớn là khoảnh khắc sướng nhất của dò mìn; đánh dấu nó.
-            this._burst(msCellX(m, col) + m.cw / 2, msCellY(m, row) + m.ch / 2,
-                        Math.min(18, n), MS_SK.gold, 230);
+            this._burst(msCellX(m, col) + m.cell / 2, msCellY(m, row) + m.cell / 2,
+                        Math.min(18, n), MS_C.accent, 130);
             this._flash = 0.18;
         }
 
@@ -850,8 +874,8 @@ var MinesweeperGameLayer = cc.Layer.extend({
 
         try { MinesweeperSound.chord(); } catch (ex) {}
         if (n >= MS_FLOOD_THRESH) {
-            this._burst(msCellX(m, col) + m.cw / 2, msCellY(m, row) + m.ch / 2,
-                        Math.min(18, n), MS_SK.gold, 230);
+            this._burst(msCellX(m, col) + m.cell / 2, msCellY(m, row) + m.cell / 2,
+                        Math.min(18, n), MS_C.accent, 130);
             this._flash = 0.18;
         }
         this._dirty = true;
@@ -872,8 +896,8 @@ var MinesweeperGameLayer = cc.Layer.extend({
 
         try { MinesweeperSound.explode(); } catch (ex) {}
         this._shake = 0.4;
-        this._burst(msCellX(m, col) + m.cw / 2, msCellY(m, row) + m.ch / 2,
-                    22, MS_SK.mines, 235);
+        this._burst(msCellX(m, col) + m.cell / 2, msCellY(m, row) + m.cell / 2,
+                    22, MS_C.flag, 220);
 
         this._dirty = true;
         this._syncNums();
@@ -897,7 +921,7 @@ var MinesweeperGameLayer = cc.Layer.extend({
      * đặt quảng cáo thì lần nào cũng bị chặn, còn chỗ không ai muốn có thì lần nào
      * cũng nổ. Cả ván giờ chỉ còn MỘT cú chiếu và nó nằm ở _restartFromModal.
      *
-     * Tự gọi popup hồi sinh (nay là msRevivePopup gỗ của skin) thay vì
+     * Tự gọi _showRevivePopup thay vì đi qua CasualAds.gameOver: bỏ việc sau mà giữ
      * việc trước thì chỉ còn đường gọi thẳng vào nhánh trước của nó. Cùng khuôn với
      * Two Cars, Stack và Block Blast. KHÔNG chép phần đếm suất hồi sinh + canh giờ
      * chờ quảng cáo sang đây; vẫn để CasualAds._playRevive lo.
@@ -915,7 +939,7 @@ var MinesweeperGameLayer = cc.Layer.extend({
         var onEnd    = function () { self._loseScreen(); };
 
         if (CasualAds.canRevive()) {
-            msRevivePopup(this,
+            _showRevivePopup(this,
                 function () { CasualAds._playRevive(onRevive, onEnd); },
                 onEnd);
             return;
@@ -965,17 +989,10 @@ var MinesweeperGameLayer = cc.Layer.extend({
             for (c = 0; c < m.cols; c++) if (this._grid[r][c].open) opened++;
         }
         var pct = Math.round(opened * 100 / Math.max(1, total));
-        var secs = Math.floor(this._time);
 
-        // Hai con số đếm lên từ 0 khi bảng bung (05/11); subAt(1) ra đúng chuỗi cũ.
         this._openModal('BOOM!', MS_C.flag,
-                        'CLEARED ' + pct + '%    TIME ' + msTimeStr(secs),
-                        'TRY AGAIN', 'LEVELS', null, {
-                            titleFx: 'wobble',
-                            subAt: function (k) {
-                                return 'CLEARED ' + Math.round(pct * k) + '%    TIME ' + msTimeStr(Math.round(secs * k));
-                            }
-                        });
+                        'CLEARED ' + pct + '%    TIME ' + msTimeStr(Math.floor(this._time)),
+                        'TRY AGAIN', 'LEVELS');
     },
 
     // ── Thắng ───────────────────────────────────────────────────────
@@ -1025,7 +1042,7 @@ var MinesweeperGameLayer = cc.Layer.extend({
         for (var i = 0; i < 5; i++) {
             this._burst(m.bx + Math.random() * m.boardW,
                         m.by + m.boardH * (0.3 + Math.random() * 0.6),
-                        10, (i % 2) ? MS_SK.gold : MS_SK.cardName, 235);
+                        10, (i % 2) ? MS_C.gold : MS_C.safe, 200);
         }
 
         // Cho người chơi nhìn bàn đã dọn sạch một nhịp rồi mới cắt sang quảng cáo và
@@ -1056,24 +1073,16 @@ var MinesweeperGameLayer = cc.Layer.extend({
         // duy nhất để họ bấm LEVELS thay vì PLAY AGAIN.
         var nxt = MS_DIFF[this._diff + 1];
         var note = (this._winUnlocked && nxt) ? (nxt.name + ' UNLOCKED!') : null;
-        var secs = this._winSecs;
 
-        // Tia sao quanh tiêu đề (kỷ lục thêm sao lấp lánh hai đầu), giờ ván đếm lên; BEST giữ nguyên (05/11).
         this._openModal(this._winBeat ? 'NEW RECORD!' : 'CLEARED!',
                         this._winBeat ? MS_C.gold : MS_C.safe,
-                        sub, 'PLAY AGAIN', 'LEVELS', note, {
-                            titleFx: this._winBeat ? 'record' : 'burst',
-                            subAt: function (k) {
-                                return 'TIME ' + msTimeStr(Math.round(secs * k)) +
-                                       (best > 0 ? '    BEST ' + msTimeStr(best) : '');
-                            }
-                        });
+                        sub, 'PLAY AGAIN', 'LEVELS', note);
     },
 
     // ── Bảng kết ván ────────────────────────────────────────────────
 
     /**
-     * Bảng kết ván: hộp gỗ msDialog của skin, không dùng Popups.js.
+     * Bảng kết ván tự vẽ, không dùng Popups.js.
      *
      * Popups.js chỉ có hai mẫu (hỏi rời game, hỏi hồi sinh) và cả hai đều là câu hỏi
      * có/không. Bảng này cần thứ khác: một tiêu đề, một dòng số liệu, và hai đường ĐI
@@ -1083,39 +1092,82 @@ var MinesweeperGameLayer = cc.Layer.extend({
      * Nút chốt lúc NHẢ tay, không phải lúc chạm: cú chạm cuối của ván vừa thua rất dễ
      * còn dính lại đúng lúc bảng hiện ra, và nếu nó bấm trúng PLAY AGAIN thì người
      * chơi mất luôn cơ hội đọc kết quả.
-     *
-     * fx = { titleFx, subAt } (05/11): hiệu ứng tiêu đề + số đếm lên của dòng phụ, xem msDialog.
      */
-    _openModal: function (title, titleCol, sub, btnA, btnB, note, fx) {
+    _openModal: function (title, titleCol, sub, btnA, btnB, note) {
         this._closeModal();
-        var self = this;
-        fx = fx || {};
-        var d = msDialog(this, {
-            title: title, titleCol: titleCol, sub: sub, note: note,
-            titleFx: fx.titleFx, subAt: fx.subAt,
-            buttons: [
-                { text: btnA, kind: 'gold', cb: function () {
-                    if (self._dead || self._state === MS_ST.WAITAD) return;
-                    self._restartFromModal();
-                } },
-                { text: btnB, kind: 'wood', cb: function () {
-                    if (self._dead || self._state === MS_ST.WAITAD) return;
-                    self._closeModal();
-                    self._back();
-                } }
-            ]
-        });
-        this._modal = { node: d.node, close: d.close };
+        var W = this._W, H = this._H;
+        var node = new cc.Node();
+        this.addChild(node, 100);
+
+        var dn = new cc.DrawNode();
+        node.addChild(dn, 0);
+        msFillRect(dn, 0, 0, W, H, MS_C.scrim, 150);
+
+        var dw = Math.min(420, W - 80), dh = 226;
+        var dx = (W - dw) / 2, dy = (H - dh) / 2;
+        msFillRound(dn, dx, dy, dw, dh, 18, MS_C.panel);
+
+        var bw = (dw - 3 * 22) / 2, bh = 58, by = dy + 26;
+        var ax = dx + 22, bx2 = dx + 22 + bw + 22;
+        msFillRound(dn, ax,  by, bw, bh, 14, MS_C.accent);
+        msFillRound(dn, bx2, by, bw, bh, 14, MS_C.bg);
+
+        var t = new ccui.Text(title, MS_FONT, 34);
+        t.setAnchorPoint(cc.p(0.5, 0.5));
+        t.setPosition(W / 2, dy + dh - 54);
+        t.setColor(msc(titleCol));
+        node.addChild(t, 1);
+
+        var s = new ccui.Text(sub, MS_FONT, 17);
+        s.setAnchorPoint(cc.p(0.5, 0.5));
+        s.setPosition(W / 2, dy + dh - 96);
+        s.setColor(msc(MS_C.inkSoft));
+        node.addChild(s, 1);
+
+        // Dòng phụ tuỳ chọn (hiện chỉ dùng cho tin mở khoá cấp mới). Nằm giữa dòng số
+        // liệu và hai nút — chỗ đó đang trống 40 đơn vị, không phải cơi nới gì thêm.
+        if (note) {
+            var nt = new ccui.Text(note, MS_FONT, 18);
+            nt.setAnchorPoint(cc.p(0.5, 0.5));
+            nt.setPosition(W / 2, dy + dh - 126);
+            nt.setColor(msc(MS_C.gold));
+            node.addChild(nt, 1);
+        }
+
+        var la = new ccui.Text(btnA, MS_FONT, 21);
+        la.setAnchorPoint(cc.p(0.5, 0.5));
+        la.setPosition(ax + bw / 2, by + bh / 2);
+        la.setColor(msc(MS_C.white));
+        node.addChild(la, 1);
+
+        var lb = new ccui.Text(btnB, MS_FONT, 21);
+        lb.setAnchorPoint(cc.p(0.5, 0.5));
+        lb.setPosition(bx2 + bw / 2, by + bh / 2);
+        lb.setColor(msc(MS_C.ink));
+        node.addChild(lb, 1);
+
+        this._modal = {
+            node: node,
+            a: { x: ax,  y: by, w: bw, h: bh },
+            b: { x: bx2, y: by, w: bw, h: bh }
+        };
     },
 
     _closeModal: function () {
         if (!this._modal) return;
-        this._modal.close();
+        this._modal.node.removeFromParent(true);
         this._modal = null;
     },
 
-    /** Hộp gỗ tự bắt chạm của nó (msDialog nằm trên, nuốt chạm) — còn hàm này cho đường _onUp cũ khỏi gãy. */
     _modalHit: function (p) {
+        var md = this._modal;
+        if (!md) return;
+        // Đã bấm nút chơi lại và đang chờ quảng cáo: nuốt sạch. Bảng vẫn nằm nguyên
+        // trên màn nên ngón tay vẫn bấm được, mà mỗi cú bấm lọt thêm là một lần xin
+        // quảng cáo nữa chồng lên.
+        if (this._state === MS_ST.WAITAD) return;
+        if (this._inRect(p, md.a)) { this._restartFromModal(); return; }
+        if (this._inRect(p, md.b)) { this._closeModal(); this._back(); }
     },
 
     /**
@@ -1165,75 +1217,32 @@ var MinesweeperGameLayer = cc.Layer.extend({
     /**
      * Bắn `n` hạt từ (x,y). Mảng hạt được TÁI DÙNG, không tạo đối tượng mới mỗi lần.
      *
-     * 64 hạt là trần cứng (pool sprite dựng sẵn ở _buildNodes): quá số đó thì hạt cũ
-     * nhất bị đè. Không chặn trần thì một chuỗi chord trên bàn EXPERT dựng hàng trăm hạt.
+     * 64 hạt là trần cứng: quá số đó thì hạt cũ nhất bị đè. Không chặn trần thì một
+     * chuỗi chord liên tiếp trên bàn EXPERT dựng hàng trăm hạt, mà mỗi hạt là một
+     * drawSolidCircle mỗi khung hình.
      */
     _burst: function (x, y, n, col, alpha) {
-        var tint = msc(col);
         for (var i = 0; i < n; i++) {
             var a = Math.random() * Math.PI * 2;
             var v = 60 + Math.random() * 150;
-            var p = this._parts[this._pi];
-            this._pi = (this._pi + 1) % this._parts.length;
+            var p;
+            if (this._parts.length < 64) {
+                p = {};
+                this._parts.push(p);
+            } else {
+                this._pi = (this._pi + 1) % 64;
+                p = this._parts[this._pi];
+            }
             p.x = x; p.y = y;
             p.vx = Math.cos(a) * v;
             p.vy = Math.sin(a) * v;
             p.life = 0.45 + Math.random() * 0.3;
             p.max = p.life;
-            p.s = (8 + Math.random() * 8) / p.sp.getContentSize().width;   // hạt 8..16 đơn vị
-            p.al = (alpha === undefined) ? 220 : alpha;
-            p.sp.setColor(tint);
-            p.sp.setPosition(x, y);
-            p.sp.setVisible(true);
+            p.r = 2 + Math.random() * 3;
+            p.col = col;
+            p.al = (alpha === undefined) ? 200 : alpha;
         }
-    },
-
-    _clearParts: function () {
-        for (var i = 0; i < this._parts.length; i++) {
-            this._parts[i].life = 0;
-            this._parts[i].sp.setVisible(false);
-        }
-        this._pi = 0;
-    },
-
-    /**
-     * Huy hiệu báo nhấn giữ (phương án A): nổi PHÍA TRÊN ô đang bị đè — ngón tay không che — vòng vàng chạy theo
-     * MS_HOLD, icon là việc SẼ xảy ra khi giữ đủ (đang DIG thì cờ, đang FLAG thì cuốc). Dựng một lần mỗi bố cục.
-     */
-    _buildBadge: function () {
-        if (this._badge) this._badge.removeFromParent(true);
-        var m = this._m, B = MS_SK.B;
-        // Gắn thẳng vào layer, trên cả HUD: hàng ô trên cùng đẩy huy hiệu lên tới dải chip.
-        var node = new cc.Node();
-        this.addChild(node, 8);
-
-        var w = B.badgeW * m.cell;
-        var base = msSp('badge'), cs = base.getContentSize();
-        var k = w / cs.width;
-        base.setScale(k);
-        base.setAnchorPoint(cc.p(0.5, 0));
-        node.addChild(base, 0);
-
-        var ccy = cs.height * k - w / 2;            // tâm vòng tròn: cách đỉnh nửa bề ngang
-        var ring = new cc.ProgressTimer(new cc.Sprite(msFrame('badge_ring')));
-        ring.setType(cc.ProgressTimer.TYPE_RADIAL);
-        ring.setPercentage(0);
-        ring.setScale(k);
-        ring.setPosition(0, ccy);
-        node.addChild(ring, 1);
-
-        var icPick = msSpH('i_pick', w * 0.5);
-        icPick.setPosition(0, ccy);
-        node.addChild(icPick, 2);
-        var icFlag = msSpH('i_flag_hud', w * 0.52);
-        icFlag.setPosition(0, ccy);
-        node.addChild(icFlag, 2);
-
-        node.setVisible(false);
-        this._badge = node;
-        this._badgeRing = ring;
-        this._badgeIc = [icPick, icFlag];
-        this._badgeAt = -1;
+        this._fxOn = true;
     },
 
     // ── Vòng cập nhật ───────────────────────────────────────────────
@@ -1293,50 +1302,67 @@ var MinesweeperGameLayer = cc.Layer.extend({
     },
 
     /**
-     * Lớp hiệu ứng: hạt sao, loé sáng, huy hiệu nhấn giữ. Chỉ đặt vị trí / độ mờ của
-     * sprite có sẵn — không tạo node, không vẽ lại DrawNode.
+     * Lớp hiệu ứng: vòng nhấn giữ, hạt nổ, nháy sáng.
+     *
+     * Chỉ clear + vẽ lại khi THẬT SỰ có gì đang chạy. DrawNode.clear() nạp lại buffer
+     * đỉnh lên GPU; gọi vô điều kiện mỗi khung hình là trả cái giá đó suốt ván trong
+     * khi 95% thời gian lớp này trống trơn.
      */
     _updateFx: function (dt) {
-        var i, p;
-        for (i = 0; i < this._parts.length; i++) {
+        var holding = !!(this._press && !this._press.done && this._press.row >= 0 &&
+                         this._press.t > 0.08);
+        if (!this._parts.length && this._flash <= 0 && !holding) {
+            if (this._fxOn) { this._fx.clear(); this._fxOn = false; }
+            return;
+        }
+        this._fxOn = true;
+        this._fx.clear();
+
+        var m = this._m, i, p;
+
+        /*
+         * Vòng tròn lớn dần quanh ô đang bị đè: phản hồi cho thao tác nhấn giữ.
+         *
+         * Không có nó thì nhấn giữ là một khoảng im lặng — người chơi không biết mình
+         * đã giữ đủ chưa nên nhấc tay sớm, mà cú nhấc sớm đó ĐÀO đúng ô họ định cắm
+         * cờ. Vòng tô màu của HÀNH ĐỘNG SẮP XẢY RA (đỏ = sắp cắm cờ, xanh = sắp đào),
+         * không phải màu của chế độ hiện tại.
+         */
+        if (holding) {
+            var prog = Math.min(1, this._press.t / MS_HOLD);
+            var cx = msCellX(m, this._press.col) + m.cell / 2;
+            var cy = msCellY(m, this._press.row) + m.cell / 2;
+            var rr = m.cell * 0.40, th = Math.max(2, m.cell * 0.09);
+            var col = msc(this._flagMode ? MS_C.accent : MS_C.flag, 235);
+            var steps = Math.max(1, Math.round(14 * prog)), prev = null, a, pt;
+            for (i = 0; i <= steps; i++) {
+                a = Math.PI / 2 - (Math.PI * 2) * (prog * i / steps);
+                pt = cc.p(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+                if (prev) msSeg(this._fx, prev, pt, th, col, 'hold-ring');
+                prev = pt;
+            }
+        }
+
+        for (i = this._parts.length - 1; i >= 0; i--) {
             p = this._parts[i];
-            if (p.life <= 0) continue;
             p.life -= dt;
-            if (p.life <= 0) { p.sp.setVisible(false); continue; }
+            if (p.life <= 0) { this._parts.splice(i, 1); continue; }
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             p.vy -= 320 * dt;                 // rơi xuống
             p.vx *= (1 - 1.6 * dt);
             var k2 = p.life / p.max;
-            p.sp.setPosition(p.x, p.y);
-            p.sp.setScale(p.s * (0.4 + 0.6 * k2));
-            p.sp.setOpacity(Math.round(p.al * k2));
+            this._fx.drawSolidCircle(cc.p(p.x, p.y), p.r * k2, 0, 8,
+                                     msc(p.col, Math.round(p.al * k2)));
         }
+        if (!this._parts.length) this._pi = 0;
 
         if (this._flash > 0) {
             this._flash -= dt;
-            this._flashLayer.setOpacity(this._flash > 0 ? Math.round(110 * (this._flash / 0.18)) : 0);
+            if (this._flash > 0) {
+                msFillRound(this._fx, m.bx - 6, m.by - 6, m.boardW + 12, m.boardH + 12, 10,
+                            MS_C.white, Math.round(90 * (this._flash / 0.18)));
+            }
         }
-
-        // Huy hiệu nhấn giữ: hiện sau 0,08 s (chạm thường không nháy), vòng chạy theo tiến độ MS_HOLD.
-        var b = this._badge;
-        if (!b) return;
-        var pr = this._press;
-        var holding = !!(pr && !pr.done && pr.row >= 0 && pr.t > 0.08 && this._state === MS_ST.PLAY);
-        if (!holding) {
-            if (b.isVisible()) { b.setVisible(false); this._badgeAt = -1; }
-            return;
-        }
-        var m = this._m, at = pr.row * m.cols + pr.col;
-        if (at !== this._badgeAt) {
-            this._badgeAt = at;
-            b.setPosition(msCellX(m, pr.col) + m.cw / 2,
-                          msCellY(m, pr.row) + m.ch - MS_SK.B.badgeIn * m.cell);
-            var flagNext = !this._flagMode;         // giữ đủ = làm NGƯỢC chế độ đang bật
-            this._badgeIc[0].setVisible(!flagNext);
-            this._badgeIc[1].setVisible(flagNext);
-            b.setVisible(true);
-        }
-        this._badgeRing.setPercentage(Math.min(100, pr.t / MS_HOLD * 100));
     }
 });

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>frames</key><dict>
-<key>on_candy_pp_coin</key><dict><key>frame</key><string>{{397,2},{57,58}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{57,58}}</string><key>sourceSize</key><string>{57,58}</string></dict>
-<key>on_candy_pp_x_daily</key><dict><key>frame</key><string>{{143,2},{129,129}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{129,129}}</string><key>sourceSize</key><string>{129,129}</string></dict>
-<key>on_candy_pp_x_shop</key><dict><key>frame</key><string>{{2,2},{137,137}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{137,137}}</string><key>sourceSize</key><string>{137,137}</string></dict>
-<key>on_candy_pp_x_tasks</key><dict><key>frame</key><string>{{276,2},{117,117}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{117,117}}</string><key>sourceSize</key><string>{117,117}</string></dict>
-</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>on_candy_pop.webp</string><key>size</key><string>{2048,256}</string><key>textureFileName</key><string>on_candy_pop.webp</string></dict></dict></plist>

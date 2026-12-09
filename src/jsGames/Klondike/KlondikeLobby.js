@@ -12,13 +12,7 @@
  * đi thì bản app chưa kịp cập nhật CDN đọc vào undefined.
  */
 
-// 06/11 (reskin KLONDIKE GOLD RUSH 1898): theme tron bo ham sanh qua `KlondikeGold.lobby` (KlondikeGoldLobby.js) - ham
-// cung ten cua CardLobby bi thay, ham cua chinh file nay bi de thi giu ten `_kg<ten>`. Khong co theme (ban live) -> y nhu cu.
-var KlondikeLobby = CardLobby.extend((function (o) {
-    var mix = (typeof KlondikeGold !== 'undefined' && KlondikeGold.lobby) ? KlondikeGold.lobby : {};
-    for (var k in mix) { if (o[k] !== undefined) o['_kg' + k] = o[k]; o[k] = mix[k]; }
-    return o;
-})({
+var KlondikeLobby = CardLobby.extend({
 
     setup: function () {
         var self = this;
@@ -98,8 +92,7 @@ var KlondikeLobby = CardLobby.extend((function (o) {
             },
 
             // 18/09 (anh chot): khung doc khong ban nen ban - xem CardShop.open.
-            // 06/11 (anh: "Them phan mua skin theme ban choi va mat sau la bai"): bo `noFelt` - shop ban lai 5 ban
-            // (KlondikeGoldShop.js; ban CardShop cu cung hien lai tab nen).
+            noFelt: true,
 
             play: function () {
                 var d = self.store();
@@ -131,4 +124,4 @@ var KlondikeLobby = CardLobby.extend((function (o) {
         var d = this.store().difficulty;
         return d === 'easy' ? 0 : (d === 'hard' ? 2 : 1);
     }
-}));
+});

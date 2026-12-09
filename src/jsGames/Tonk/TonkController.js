@@ -37,9 +37,6 @@ var TonkGameScene = cc.Scene.extend({
         CardAssets.preload();
         // Bo art Tongits Go (res/Tonk): nap MOT lan o day cho ca sanh lan ban.
         TonkUi.preload();
-        // 03/11: ao HARLEM NIGHTS (mat bai, lung, 5 ban, avatar, popup) chi song trong scene Tonk.
-        // Lap SAU preload: anh th_* nap luoi khi dung, khong don het vao VRAM luc mo scene.
-        TonkHarlem.install();
         cc.log('TONK: scene mo, do kho luu = ' + CardProfile.botLevel('tonk'));
         this._swap(new TonkLobby(this));
     },
@@ -79,7 +76,6 @@ var TonkGameScene = cc.Scene.extend({
         // Hai nen 1600x800 + ~45 sprite: tra VRAM khi roi Tonk, khong de lai
         // cho game ke tiep (cung ly do voi CardAssets.unload).
         TonkUi.unload();
-        TonkHarlem.uninstall();
         this._super();
     }
 });

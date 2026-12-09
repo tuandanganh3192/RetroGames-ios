@@ -10,15 +10,7 @@
  * "khoảng 16-20 phút" thì không.
  */
 
-/**
- * 04/11 (reskin GRAND OCEAN LINER): hinh sanh + popup sanh do `HeartsLiner.lobby` (HeartsLinerLobby.js) ghi de -
- * tron vao bang khai bao duoi day (cac ham TgLobby/CardLobby cung ten bi thay, `_super` van goi duoc len lop cha).
- */
-var HeartsLobby = TgLobby.extend((function (o) {
-    var mix = (typeof HeartsLiner !== 'undefined' && HeartsLiner.lobby) ? HeartsLiner.lobby : {};
-    for (var k in mix) if (o[k] === undefined) o[k] = mix[k];
-    return o;
-})({
+var HeartsLobby = TgLobby.extend({
 
     setup: function () {
         var self = this;
@@ -89,27 +81,5 @@ var HeartsLobby = TgLobby.extend((function (o) {
 
     level:  function () { return CardProfile.autoLevel('hearts'); },
     target: function () { return HeartsTable.getTarget(); },
-    unit:   function () { return TgKit.pref('hearts', 'unit', HeartsDefs.UNIT_CHOICES, HeartsDefs.UNIT_DEFAULT); },
-
-    /**
-     * Cua hang Liner (HeartsLinerShop.js) - cua SHOP, dau + cua vi va menu ban goi openShop. Back cung:
-     * goc cua hang (z Z_POPUP) khai `_onBack` nen CardTable.backTop trong phim back cua CardLobby dong no truoc.
-     */
-    openShop: function () {
-        var self = this;
-        if (typeof HeartsLiner !== 'undefined' && HeartsLiner.openShop) {
-            return HeartsLiner.openShop(this, {
-                onChange: function () { if (self.repaintFelt) self.repaintFelt(); self._sync(); },
-                onClose: function () { self._sync(); }
-            });
-        }
-        return this._super();
-    },
-
-    /** Bang luat Liner (HeartsLinerLobby.js) - dung chung voi ban choi. */
-    _openRules: function () {
-        if (this._busy) return;
-        if (typeof HeartsLiner !== 'undefined' && HeartsLiner.openRules) return HeartsLiner.openRules(this);
-        return this._super();
-    }
-}));
+    unit:   function () { return TgKit.pref('hearts', 'unit', HeartsDefs.UNIT_CHOICES, HeartsDefs.UNIT_DEFAULT); }
+});

@@ -16,16 +16,6 @@ var BlockBlastGameScene = cc.Scene.extend({
     },
 
     /**
-     * Rời hẳn Block Blast: trả hết atlas + nền (bbArtUse nạp dồn theo skin, xem BlockBlastAssets.js), tắt nhạc.
-     * BACK trong ván dựng scene MỚI: scene cũ onExit (tắt nhạc ván) chạy trước scene mới onEnter (sảnh bật m_lobby).
-     */
-    onExit: function () {
-        this._super();
-        BlockBlastSoundEngine.stopMusic();
-        bbArtFree();
-    },
-
-    /**
      * `resume` là bản lưu ván dở (BBProfile.loadRun()) hoặc bỏ trống cho ván
      * mới. Quyết định nằm ở SẢNH, không ở đây và cũng không trong GameLayer:
      * sảnh là chỗ duy nhất người chơi bấm được PLAY hay RESUME, nên nó cũng là

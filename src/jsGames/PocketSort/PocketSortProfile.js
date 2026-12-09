@@ -60,7 +60,6 @@ var PSProfile = (function () {
         if (typeof p.bestTier !== 'number' || p.bestTier < 1) p.bestTier = 1;
         if (typeof p.bestLvl !== 'number' || p.bestLvl < 1) p.bestLvl = 1;
         if (typeof p.tutorial !== 'number') p.tutorial = 0;   // 0 = chưa xem
-        if (typeof p.welcomed !== 'number') p.welcomed = 0;   // 04/11: rồng đã chào người mới chưa (trước tutorial)
         if (typeof p.settings !== 'object' || !p.settings) p.settings = {};
         if (typeof p.settings.sound !== 'number') p.settings.sound = 1;
         if (typeof p.settings.music !== 'number') p.settings.music = 1;
@@ -181,8 +180,6 @@ var PSProfile = (function () {
         // ── Cài đặt + tutorial ───────────────────────────────────────────
         tutorialDone: function () { return _load().tutorial === 1; },
         markTutorial: function () { _load().tutorial = 1; _save(); },
-        welcomed: function () { return _load().welcomed === 1; },
-        markWelcomed: function () { _load().welcomed = 1; _save(); },
         setting: function (k) { return _load().settings[k] !== 0; },
         toggleSetting: function (k) {
             var p = _load();

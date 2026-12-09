@@ -10,14 +10,7 @@
 var BrickQuestGameScene = cc.Scene.extend({
     onEnter: function () {
         this._super();
-        BrickQuestSoundEngine.sceneEnter();
         this._swap(new BrickQuestLobby(this));
-    },
-
-    /** Nhạc nền đếm cảnh: bỏ ván về sảnh / RETRY là runScene cảnh mới, ra portal thì tắt (xem sceneExit). */
-    onExit: function () {
-        BrickQuestSoundEngine.sceneExit();
-        this._super();
     },
 
     /**

@@ -85,19 +85,6 @@ var L7_CHEAT = {
  */
 var L7_FONT       = 'res/fonts/font_helve.ttf';
 var L7_FONT_TITLE = 'res/fonts/font_helve.ttf';
-/*
- * 03/11 (anh: "nhiều gui ko giống demo"): đo chữ mockup v3 -> họ Inter (bề ngang "RESUME GAME" 253-255 px so với
- * 256 px mockup ở cùng cao chữ hoa; UTM Helve 269 px và mảnh hơn). ExtraBold 800 cho mọi chữ, Black 900 cho số /
- * tiêu đề lớn (L7Assets.txt tự chọn khi cỡ >= L7_FONT_BIG). Hai bản tĩnh cắt chỉ còn ASCII + vài dấu (31 KB / file),
- * nằm trong res/Lines7 để đi theo gói CDN Lines7_dev. Inter có tâm hộp dòng TRÙNG tâm chữ hoa (hhea 1984 / -494,
- * chữ hoa 1490 trên em 2048) -> L7_FONT_LIFT vẫn 0.
- */
-L7_FONT       = 'res/Lines7/fonts/l7_inter_xb.ttf';
-L7_FONT_TITLE = 'res/Lines7/fonts/l7_inter_bk.ttf';
-var L7_FONT_BIG = 40;
-// Câu mô tả chữ thường màu xám (HOW TO PLAY, tiến độ nhiệm vụ): mockup nét mảnh hơn hẳn, đo chồng chữ khớp Inter 600
-// cỡ quang học 14. Nhãn CHỮ HOA xám vẫn ExtraBold (mockup đậm). Gọi tường minh qua tham số font của L7Assets.txt / _t.
-var L7_FONT_BODY = 'res/Lines7/fonts/l7_inter_sb.ttf';
 
 /**
  * Bù quang học cho tâm chữ. CHỈ font_8bit.ttf mới cần bù (nó khai ascent 1050 /
@@ -839,100 +826,170 @@ function l7Clear(b, list) {
 function l7Copy(b) { return b.slice(0); }
 
 // ════════════════════════════════════════════════════════════════════
-// BỐ CỤC — MINIMAL MATTE (Lines7_dev, anh duyệt bộ mockup v3 ngày 02/11)
+// BỐ CỤC
 // ════════════════════════════════════════════════════════════════════
 //
 // Bề ngang GHIM 500 (setDesignResolutionSize(500, 800, FIXED_WIDTH)); chiều cao
 // đọc lúc chạy và dao động 667 (4:3) -> 889 (16:9) -> 1111 (20:9). Đừng ai viết
 // số 800 vào file này — đó đúng là lỗi đã giết Brick Quest một lần.
 //
-// Cột nội dung xếp từ ĐỈNH XUỐNG, đúng mockup (đơn vị thiết kế, W = 500):
+// ĐÃ ĐO LẠI TỪ ẢNH CHỤP MÁY THẬT (IMG_0138 / IMG_0140, xoay 90 độ về chiều dọc
+// rồi dựng lại ở 900x1200 mới đo được). Bố cục cũ xếp từ ĐÁY LÊN với một khối HUD
+// mỏng 92 px trên đỉnh; ảnh thật thì ngược hẳn — khối chỉ số chiếm TRỌN 42% trên
+// của màn hình, bàn cờ nằm nửa dưới và TRÀN SÁT hai mép màn hình.
 //
-//   ├ banner (neo trên, 0 hoặc ~69) + lề 12
-//   ├ hàng 1   44  : LEVEL n | thanh tiến độ + "n LINES TO NEXT LEVEL" | ví kim cương
-//   ├ khe      10
-//   ├ hàng 2   92  : ba thẻ SCORE / COMBO / UP NEXT (lưới 3x2)
-//   ├ khe trên bàn (co giãn)
-//   ├ bàn 7x7 500  : tràn sát hai mép
-//   ├ dòng gợi ý 24 (co giãn đều hai bên)
-//   └ hàng đáy: nút 62 + lề 12 trên + 12 dưới
+// Cột nội dung xếp từ ĐỈNH XUỐNG, đúng thứ tự đọc trong ảnh:
 //
-// Phần DƯ A = H - tất cả khối trên. Anh dặn "tránh chỗ sát, chỗ thừa khoảng trống,
-// tự động căn chỉnh khi có banner hiện ra", nên chỗ dư không đổ hết vào khe:
-//   nở = clamp((A - 90) * 0,5, 0, 60) -> hàng 1 nở 13 %, thẻ hàng 2 nở 50 %, nút đáy
-//        nở 82 % (chữ to, nút to thay vì để trống — đúng tỉ lệ bộ mockup v3: máy 20:9
-//        có banner thì nút đáy cao 111, thẻ 122);
-//   A2 = A - 1,45 x nở: 54 % làm khe HUD -> bàn (tối thiểu 12), dòng gợi ý đứng sát
-//        dưới bàn (cách 12 + 22 % phần còn lại), phần còn lại là khe trên khay nút.
-// Banner hiện / ẩn = gọi lại hàm này với bannerH mới; GameLayer cho bàn trượt mượt
-// về chỗ mới.
+//   ├ lề trên
+//   ├ dải LEVEL      : thanh xanh lá nằm SAU chữ "LEVEL n", rộng theo tiến độ
+//   ├ dòng phụ       : "37 LINES TO NEXT LEVEL"
+//   ├ khối hai cột   : trái SCORE/COMBO, phải UP NEXT + lưới xem trước 3x2
+//   ├ khe
+//   ├ bàn cờ 7x7     : vuông, tràn bề ngang
+//   ├ khe
+//   ├ hàng booster
+//   └ lề dưới
 //
-// Máy 4:3 (H ~667) không đủ chỗ cho bàn 500: bàn co lại (giữa màn), khe về tối thiểu.
+// LƯỚI XEM TRƯỚC KHÔNG CÒN LÀ MỘT HÀNG RIÊNG. Trong ảnh nó là một lưới 3 cột x 2
+// hàng nằm ngay bên phải cột SCORE/COMBO, cùng bước ô với bàn cờ, dán sát mép phải.
+// 3x2 = 6 = đúng L7_SPAWN_MAX, và ảnh chụp ở LEVEL 1 có đúng 3 ô đầy + 3 ô rỗng =
+// đúng L7_SPAWN_BASE. Nên sáu ô đó là sáu CHỖ cố định, số ô tô màu chính là
+// l7SpawnCount(lines). Bỏ L7_PREV_H đi cùng lý do.
+
+var L7_PAD_X    = 0;    // ảnh cho thấy bàn cờ tràn sát mép; giữ hằng để ai cần thì nới
+/**
+ * Hàng bốn nút vật phẩm. Đã nới 52 -> 62 khi mỗi nút mọc thêm một ICON: 52 chỉ đủ
+ * cho hai dòng chữ (tên + giá), nhét icon vào là ba tầng chồng lên nhau. 62 vẫn
+ * ăn của bàn cờ đúng 10 đơn vị, mà bàn cờ trên máy 16:9 đang bị BỀ NGANG chặn
+ * (cell = W/7) chứ không bị chiều cao chặn — tức trên đa số máy nó không mất gì.
+ */
+var L7_BOOST_H  = 62;
+var L7_GAP      = 16;   // khe cơ bản giữa hai khối
+var L7_EDGE     = 12;   // lề trên/dưới nhỏ nhất
 
 /**
- * Tính mọi mốc từ (W, H) thật của máy và chiều cao banner. Hàm THUẦN.
+ * Chiều cao phần HUD nằm TRÊN lưới xem trước — dải LEVEL, dòng phụ, và hàng nhãn
+ * SCORE/UP NEXT. Cộng thêm 2 * cell nữa mới ra trọn khối HUD.
  *
- * Toạ độ trả về là toạ độ cocos (gốc dưới-trái, y hướng LÊN). k = W / 500: máy nào
- * bề ngang thiết kế khác 500 thì mọi khối co theo, quy tắc giữ nguyên.
+ * Vì sao tách làm hai phần thay vì một hằng số duy nhất: chiều cao khối HUD phụ
+ * thuộc `cell` (lưới xem trước cao 2 ô), mà `cell` lại phụ thuộc chiều cao còn lại
+ * sau khi trừ HUD — vòng luẩn quẩn. Tách ra thì giải được thẳng bằng một phương
+ * trình: chiều cao chia cho 9 ô (7 bàn cờ + 2 xem trước), xem l7Layout.
+ *
+ * 100 = 30 (dải LEVEL) + 22 (dòng phụ) + 32 (khe) + 16 (nửa chiều cao hàng nhãn).
  */
-function l7Layout(W, H, bannerH) {
-    var k = W / 500;
-    var bn = bannerH || 0;
-    var T = bn + 12 * k;
-    var fixed = (44 + 10 + 92) * k + 24 * k + (62 + 10 + 22) * k;
-    var side = W;
-    var A = H - T - fixed - side;
-    if (A < 24 * k) {                       // máy thấp: bàn co cho đủ hai khe tối thiểu
-        side = Math.max(220 * k, H - T - fixed - 24 * k);
-        A = H - T - fixed - side;
-    }
-    var grow = (A - 90 * k) * 0.5;
-    if (grow < 0) grow = 0;
-    if (grow > 60 * k) grow = 60 * k;
-    var h1 = 44 * k + grow * 0.13, h2 = 92 * k + grow * 0.5, b = 62 * k + grow * 0.82;
-    var A2 = A - grow * 1.45;
-    var gtop = A2 * 0.54;
-    if (gtop < 12 * k) gtop = 12 * k;
-    var lower = A2 - gtop;
-    if (lower < 0) lower = 0;
+var L7_HUD_TOP_H = 100;
 
-    // mốc tính từ MÉP TRÊN như khung xám, đổi sang cocos ở dưới
-    var r1 = T, r2 = r1 + h1 + 10 * k, gy = r2 + h2 + gtop;
-    var hint = gy + side + 12 * k + lower * 0.22;
+/**
+ * Phần dư chiều cao được phép bơm vào các khe, tối đa bấy nhiêu.
+ *
+ * Máy 20:9 dư gần 300 px so với khung tối thiểu. Đổ hết vào khe thì các khối trôi
+ * xa nhau tới mức không còn đọc ra là một màn hình. Cắt ở 120: khe giãn vừa đủ
+ * thoáng, phần còn lại dồn xuống LỀ DƯỚI chứ không chia đôi — vì khối HUD phải
+ * bám đỉnh màn hình đúng như ảnh, không được trôi xuống giữa.
+ */
+var L7_GROW_CAP = 120;
 
-    var cell = side / L7_N;
+/**
+ * Tính mọi mốc toạ độ từ (W, H) thật của máy. Hàm THUẦN — kiểm được bằng node.
+ *
+ * Toạ độ cocos gốc dưới-trái, y hướng LÊN. Các mốc `*Y` là mép DƯỚI của khối,
+ * riêng `hudTop` là mép TRÊN (vì khối HUD neo theo đỉnh màn hình).
+ */
+function l7Layout(W, H) {
+    var cellW = (W - 2 * L7_PAD_X) / L7_N;
+
+    // Mọi thứ KHÔNG phải ô vuông, ở mức tối thiểu. Bàn cờ góp 7 ô chiều cao, lưới
+    // xem trước góp 2 ô nữa — nên mẫu số dưới đây là 9 chứ không phải 7.
+    var chrome = L7_EDGE + L7_HUD_TOP_H + 2 * L7_GAP + L7_BOOST_H + L7_EDGE;
+    var cellH  = (H - chrome) / (L7_N + 2);
+    var cell   = cellW < cellH ? cellW : cellH;
+    if (cell < 1) cell = 1;                 // màn hình quái dị: vẫn trả số dùng được
+
+    var grid  = cell * L7_N;
+    var extra = H - chrome - cell * (L7_N + 2);
+    if (extra < 0) extra = 0;
+
+    var grow = extra < L7_GROW_CAP ? extra : L7_GROW_CAP;
+
+    // Khe dưới HUD ăn phần lớn: đó là chỗ mắt nghỉ giữa số điểm và bàn cờ.
+    //
+    // Phần dư không dùng tới (extra - grow) dồn vào KHE TRÊN hàng booster chứ không
+    // rơi xuống lề dưới. Lý do: hàng booster phải DÍNH ĐÁY thì dải nền của nó mới
+    // đọc ra là một thanh chân trang — đúng thanh điều hướng ở sảnh. Đổ xuống lề
+    // dưới thì thanh treo lơ lửng cách đáy cả trăm đơn vị, dưới nó là một vệt nền
+    // trống không thuộc về đâu cả. Bàn cờ KHÔNG xê dịch vì gridY = boostY + BOOST_H
+    // + gGrid: boostY giảm bao nhiêu thì gGrid tăng đúng bấy nhiêu.
+    var gHud   = L7_GAP + grow * 0.62;
+    var gGrid  = L7_GAP + grow * 0.38 + (extra - grow);
+    var edgeB  = L7_EDGE;
+
+    var boostY = edgeB;
+    var gridY  = boostY + L7_BOOST_H + gGrid;
+    var hudTop = H - L7_EDGE;
+
+    // ── Mốc dọc trong khối HUD, đo theo tỉ lệ đọc được từ ảnh ──
+    var lvlY  = hudTop - 30;       // mép DƯỚI dải LEVEL (dải cao 30)
+    var subY  = lvlY - 22;         // mép DƯỚI dòng "n LINES TO NEXT LEVEL"
+    var labA  = subY - 32;         // TÂM hàng nhãn "SCORE" / "UP NEXT"
+
+    // Lưới xem trước: 3 cột x 2 hàng, cùng bước ô với bàn cờ, dán sát mép phải.
+    var pvTop = labA - 16;
+    var pvMid = pvTop - cell;
+    var pvBot = pvTop - 2 * cell;
+
+    // Cỡ chữ co theo ô để máy 4:3 (ô nhỏ hơn 30%) không bị chữ tràn ra khỏi khối.
+    var fBig = cell * 0.48; if (fBig > 34) fBig = 34; if (fBig < 20) fBig = 20;
+    var fLab = cell * 0.21; if (fLab > 16) fLab = 16; if (fLab < 10) fLab = 10;
+    var fLvl = cell * 0.34; if (fLvl > 25) fLvl = 25; if (fLvl < 15) fLvl = 15;
+
+    // Cột trái neo theo lưới xem trước bên phải: số điểm nằm giữa hàng ô thứ nhất,
+    // nhãn COMBO nằm ngang đường chia hai hàng ô. Nhờ vậy hai cột luôn đọc ra là
+    // MỘT khối, kể cả khi ô co lại trên máy 4:3.
+    var valA = labA - 8 - fBig / 2;
+    var labB = pvMid - 4;
+    var valB = labB - 8 - fBig / 2;
+
+    // Đổi dp của bản gốc sang đơn vị thiết kế. Xem L7_REF_BOARD_DP để biết vì sao
+    // mẫu số là ước lượng chứ không đọc được từ dex.
+    var dp = grid / L7_REF_BOARD_DP;
+
     return {
-        W: W, H: H, k: k, bannerH: bn, grow: grow,
+        W: W, H: H,
         cell: cell,
-        grid: side,
-        gridX: (W - side) / 2,
-        gridY: H - gy - side,          // mép DƯỚI bàn cờ
-        row1Y: H - r1 - h1 / 2,        // TÂM hàng 1
-        row1H: h1,
-        row2Top: H - r2,               // mép TRÊN ba thẻ
-        row2H: h2,
-        hintY: H - hint,               // TÂM dòng gợi ý
-        btnY: 22 * k,                  // mép DƯỚI hàng nút
-        btnH: b,
-        barH: b + 32 * k               // khay hàng nút (từ y = 0)
+        grid: grid,
+        gridX: (W - grid) / 2,
+        gridY: gridY,
+        boostY: boostY,
+
+        // ── mốc khối HUD ──
+        hudTop: hudTop,
+        hudBot: pvBot,
+        lvlY: lvlY,
+        subY: subY,
+        labA: labA, valA: valA,
+        labB: labB, valB: valB,
+        pvTop: pvTop, pvBot: pvBot,
+        pvX: W - 3 * cell,     // mép trái lưới xem trước (dán sát mép phải màn hình)
+        padX: 16,              // lề chữ trong khối HUD
+
+        fBig: fBig, fLab: fLab, fLvl: fLvl,
+
+        // ── số đo lấy từ bản gốc ──
+        dp: dp,
+        gap: L7_GAP_DP * dp,        // 2.dp — nay chỉ còn dùng cho khoảng thở của nút
+        radius: L7_RADIUS_DP * dp,
+        xmark: L7_XMARK_DP * dp,
+        cursor: L7_CURSOR_DP * dp,
+
+        /**
+         * Bề dày nét kẻ ô. Ảnh cho thấy nét mảnh gần một pixel vật lý; ở tỉ lệ 1.8
+         * của máy 900x1600 thì 1 đơn vị thiết kế ra ~1,8 px — đủ mảnh mà không biến
+         * mất vì làm tròn. Không lấy từ dp gốc: bản gốc KHÔNG có nét kẻ ô nào (nó
+         * tách ô bằng khe 2.dp), nét kẻ là thứ chỉ bản trong ảnh mới có.
+         */
+        line: 1
     };
-}
-
-// Màu MINIMAL MATTE đo thẳng từ mockup v3 (m05), dùng chung bàn chơi + sảnh.
-var L7_C_PAGE  = [252, 250, 248];   // nền trang
-var L7_C_BAR   = [246, 244, 242];   // dải hàng nút đáy
-var L7_C_CELL  = [240, 238, 236];   // ô trống
-var L7_C_GAP   = [214, 209, 207];   // vạch giữa các ô
-var L7_C_DIM   = [128, 128, 128];   // chữ phụ (SCORE, gợi ý)
-var L7_C_GREEN = [ 66, 156,  72];   // FREE x3, +40
-var L7_C_GOLD  = [246, 176,  38];   // COMBO x2!
-var L7_C_GOLDD = [150,  88,  12];   // viền chữ COMBO
-
-/** Số có dấu phẩy ngăn nghìn như mockup: 1240 -> "1,240". */
-function l7Fmt(n) {
-    var s = '' + Math.floor(n || 0), out = '';
-    while (s.length > 3) { out = ',' + s.slice(-3) + out; s = s.slice(0, -3); }
-    return s + out;
 }
 
 /** Tâm ô (x, y) trên màn hình, theo bố cục `L`. */

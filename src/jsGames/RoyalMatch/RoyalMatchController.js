@@ -23,22 +23,16 @@
  * preload() xong rồi mới dựng bất cứ thứ gì.
  */
 
-/* global RMAssets, RMLevels, RMSound, RoyalMatchLobby, RoyalMatchGameLayer, RM_FONT */
+/* global RMAssets, RMLevels, RoyalMatchLobby, RoyalMatchGameLayer, RM_FONT */
 
 var RoyalMatchGameScene = cc.Scene.extend({
 
     onEnter: function () {
         this._super();
-        RMSound.sceneEnter();
         var self = this;
         RMAssets.preload(function () {
             if (!self._built) { self._built = true; self._buildContent(); }
         });
-    },
-
-    onExit: function () {
-        RMSound.sceneExit();      // ra portal thì tắt nhạc (đổi màn trong game thì cảnh mới vào ngay, nhạc chạy tiếp)
-        this._super();
     },
 
     _buildContent: function () {

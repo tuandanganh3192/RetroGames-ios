@@ -42,18 +42,7 @@
  *  o `drawSolidPoly` khong co trong JSB - to da giac bang `drawPoly`.
  */
 
-/**
- * 03/11 (reskin HARLEM NIGHTS): `TonkHarlem.table` (TonkHarlemTable.js / TonkHarlemShow.js) GHI DE ham cung ten o
- * day; ban goc giu lai duoi ten `_pt<ten>` (vd `_pt_build`) cho ban Harlem goi ve khi chi them mot buoc.
- */
-var TonkTable = CardTable.extend(TgKit.mix((function (o) {
-    var mix = (typeof TonkHarlem !== 'undefined' && TonkHarlem.table) ? TonkHarlem.table : {};
-    for (var k in mix) {
-        if (o[k] !== undefined) o['_pt' + k] = o[k];
-        o[k] = mix[k];
-    }
-    return o;
-})({
+var TonkTable = CardTable.extend(TgKit.mix({
 
     ctor: function (scene, opts) {
         opts = opts || {};
@@ -3386,7 +3375,7 @@ var TonkTable = CardTable.extend(TgKit.mix((function (o) {
     /** Bo cuoc giua van Tonk = thua mot van thuong = dung muc cuoc. */
     _tgHandRisk: function () { return this.stake | 0; }
     // 29/09: `_toast` dung ban chung TgKit (co logic noi len tren bang popup); vi tri qua `toastY`.
-})));
+}));
 
 /* == hang so hinh hoc ===================================================== */
 

@@ -39,8 +39,7 @@ var TongitsDefs = {
         sapawBeforeMeld:     true,   // duoc sapaw ngay ca khi chua ha bo nao (§1.4)
         sapawBlocksFight:    true,   // bi de thi mat quyen fight (§1.5)
         burnedDouble:        true,   // chay thi tra gap doi (§1.5)
-        tieFavorsChallenged: true,   // hoa fight: nguoi NHAN thang (§1.6)
-        bisaklat:            true    // 03/11/2026 (anh chot): tay chia ra da thanh bo HET = thang ngay
+        tieFavorsChallenged: true    // hoa fight: nguoi NHAN thang (§1.6)
     },
 
     /* 21/09 (anh chot: "gui rules phai dung voi logic hien tai"): he so tra
@@ -51,11 +50,7 @@ var TongitsDefs = {
     PAY: {
         STOCK_OUT: 1,   // het noc: moi nguoi thua tra nguoi thap nhat
         FOLD: 1,        // bo fight
-        FIGHT: 3,       // tham gia fight ma thua (caller bi bat, hay taker thua)
-        // 03/11/2026 (anh chot "1. Ok" - phuong an 1): BISAKLAT, tay vua chia ra da
-        // xep het thanh bo -> thang ngay, MOI doi thu tra 5 x cuoc. Khong nhan doi
-        // chay: chua ai kip ha bo nao, "chay" luc nay la vo nghia.
-        BISAKLAT: 5
+        FIGHT: 3        // tham gia fight ma thua (caller bi bat, hay taker thua)
     },
 
     /**

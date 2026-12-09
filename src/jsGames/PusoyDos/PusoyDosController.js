@@ -19,9 +19,6 @@ var PusoyDosGameScene = cc.Scene.extend({
         this._super();
         CardAssets.preload();
         TonkUi.preload();
-        // 03/11: ao MANILA SKYLINE NIGHTS (mat bai, lung, 5 ban, avatar, popup, am thanh) chi song trong scene
-        // Pusoy Dos. Lap SAU preload: anh pds_* nap luoi khi dung, khong don het vao VRAM luc mo scene.
-        if (typeof PusoyDosSkyline !== 'undefined') PusoyDosSkyline.install();
         cc.log('PUSOYDOS: scene mo, do kho luu = ' + CardProfile.botLevel('pusoydos'));
         this._swap(new PusoyDosLobby(this));
     },
@@ -45,7 +42,6 @@ var PusoyDosGameScene = cc.Scene.extend({
     onExit: function () {
         CardProfile.flush();
         TonkUi.unload();
-        if (typeof PusoyDosSkyline !== 'undefined') PusoyDosSkyline.uninstall();
         this._super();
     }
 });

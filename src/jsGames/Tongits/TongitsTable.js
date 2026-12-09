@@ -38,19 +38,7 @@
  *   - JSB NUOT im moi ngoai le trong `onTouchEnded` -> boc try/catch + cc.log.
  */
 
-/**
- * 03/11 (reskin FIESTA GRANDE): `TongitsFiesta.table` (TongitsFiestaTable.js / TongitsFiestaShow.js) GHI DE ham cung
- * ten o day; ban goc giu lai duoi ten `_pt<ten>` (vd `_pt_resultPanel`) cho ban Fiesta goi ve khi chi them mot buoc.
- * Khong co file ao (ban live) thi bang tron rong - ban choi y nhu cu.
- */
-var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
-    var mix = (typeof TongitsFiesta !== 'undefined' && TongitsFiesta.table) ? TongitsFiesta.table : {};
-    for (var k in mix) {
-        if (o[k] !== undefined) o['_pt' + k] = o[k];
-        o[k] = mix[k];
-    }
-    return o;
-})({
+var TongitsTable = CardTable.extend(TgKit.mix({
 
     ctor: function (scene, opts) {
         opts = opts || {};
@@ -576,9 +564,6 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
         this.scheduleOnce(function () {
             if (!self.state) return;
             self._handLive = true;
-            // 05/11 (v6): `_syncHand` luc tu xep chay khi `_handLive` con false nen nhan SPECIAL chua dan - la da ve cho,
-            // dan lai ngay (dur 0) de bo dac biet co nhan tu nuoc dau (luat mien CHAY da tinh tu luc chia).
-            self._syncHand(0);
             self._syncButtons();
             self._step();
         }, TgKit.SORT_DUR + 0.1);
@@ -602,48 +587,6 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
         this._sortMode = 'rank';
         this._handOrder = this._sortHandOrder(this.state.hands[0].slice(), 'rank');
         this._sugg = null; this._suggOn = false; this._sapawMark = null;
-    },
-
-    /**
-     * Tu xep tay Tongits (de len TgKit._sortHandOrder - TgKit `_tgSort` goi qua `this`). Anh chot 04/11/2026:
-     *   - nhom nhu cu (TgKit._tgGroupHand: giu bo dang xep + GinMeld.best + ghep la le - it diem le nhat);
-     *   - run cung chat NOI TIEP gop lai (TongitsState.joinRuns): 2..K ro = MOT nhom 12 la, khong cat 3-3-3;
-     *   - bo DAC BIET (TongitsState.specialMelds: tu quy, day >= 5 la cung chat) gom thanh MOT nhom (bo dai truoc, la
-     *     trung giua hai bo dac biet thi bo dai giu) - mien la KHONG lam tang diem le; tang thi giu cach it diem hon va
-     *     nhan SPECIAL dan len nhom giu nhieu la cua bo nhat (`_syncHand`).
-     * Bam doi vao la trong nhom van ha ca nhom (legalMoves co ca run dai - CardAI.allMelds).
-     */
-    _sortHandOrder: function (order, mode) {
-        var self = this, i;
-        var val = function (c) { var r = c % 13; return (r >= 10) ? 10 : r + 1; };
-        var build = function (sp) {
-            var used = {}, groups = [], rest = [], q, j;
-            for (q = 0; q < sp.length; q++) {
-                var free = true;
-                for (j = 0; j < sp[q].cards.length; j++) if (used[sp[q].cards[j]]) free = false;
-                if (!free) continue;
-                groups.push(sp[q].cards.slice());
-                for (j = 0; j < sp[q].cards.length; j++) used[sp[q].cards[j]] = 1;
-            }
-            for (q = 0; q < order.length; q++) if (!used[order[q]]) rest.push(order[q]);
-            var g = self._tgGroupHand(rest), dw = 0;
-            for (q = 0; q < g.loose.length; q++) dw += val(g.loose[q]);
-            return { groups: TongitsState.joinRuns(groups.concat(g.groups)), loose: g.loose, dw: dw };
-        };
-        var pick = build([]), sp = TongitsState.specialMelds(order);
-        if (sp.length) {
-            sp.sort(function (a, b) { return b.cards.length - a.cards.length; });
-            var f = build(sp);
-            if (f.dw <= pick.dw) pick = f;
-        }
-        var out = [];
-        for (i = 0; i < pick.groups.length; i++) {
-            var mi = pick.groups[i].slice();
-            if (GinMeld.isRun(mi)) mi.sort(function (a, b) { return (a % 13) - (b % 13); });
-            else mi.sort(function (a, b) { return TgKit.suitKey(a) - TgKit.suitKey(b); });
-            out = out.concat(mi);
-        }
-        return out.concat(this._tgSortLoose(pick.loose, mode));
     },
 
     _resetHandExtras: function () {
@@ -1144,9 +1087,13 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
         // Thu tu: nguoi choi keo xep thi giu (TgKit._keepHandOrder); chua keo
         // thi lay thu tu tu xep bo cua GinMeld.best. Bo = cac la LIEN NHAU tao
         // thanh set/run trong thu tu do (tinh lai moi lan keo - anh chot 11/09).
-        // 04/11/2026: thu tu dau dung chung cach tu xep (`_sortHandOrder`: bo dac biet mot nhom, run noi tiep gop).
         var initial = null;
-        if (!this._handOrder) initial = this._sortHandOrder(hand.slice(), 'rank');
+        if (!this._handOrder) {
+            var best = GinMeld.best(hand);
+            initial = [];
+            for (i = 0; i < best.melds.length; i++) initial = initial.concat(best.melds[i]);
+            initial = initial.concat(best.loose);
+        }
         var order = this._keepHandOrder(hand, initial);
         var melds = this._adjacentMelds(order);
 
@@ -1188,27 +1135,36 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
 
         this.handHit = [];
         this._handCenters = [];
-        var tags = [], gx0 = x - cw / 2, gi = -1, gi2 = -1, gLift = 0, gSpan = {};
+        var tags = [], gx0 = x - cw / 2, gi = -1, gi2 = -1, gLift = 0;
         this._groupCx = {};
         for (i = 0; i < n; i++) {
             if (i > 0 && gapAt[i - 1]) x += gapG;
             var c = order[i], cg = this.grp[c];
-            if (cg !== gi) { gi = cg; gx0 = x - cw / 2; gLift = -1; }
+            if (cg !== gi) { gi = cg; gx0 = x - cw / 2; gLift = 0; }
             var lift = (this.sel.indexOf(c) >= 0) ? TongitsTable.SEL_LIFT : 0;
-            // 09/11 (anh: "day 1-Q ro an dang cao roi an vao 1 la thi ca day ha xuong, nhung nhan special treo lo lung"):
-            // nhan chi nhac khi CA nhom nhac - con mot la dang chon (cac la kia da ha) thi nhan ha theo nhom
-            gLift = (gLift < 0) ? lift : Math.min(gLift, lift);
+            if (lift) gLift = lift;
             var sp = this._put(c, x, this.handY + lift, S, true,
                                TongitsTable.Z_CARD + 40 + i, dur,
                                this.stockX, this.midY);
             sp.setHint(false);       // 12/09: bo vien nhay (roi mat), chon = nhac la
             var inMeld = (cg < this.meldGroups);
             this._tint(sp, inMeld, cg);
-            if (i === n - 1 || this.grp[order[i + 1]] !== cg) {
-                // Nhan chi phu phan NHIN THAY cua nhom: la cuoi bi la ke phai de len
-                // nen mep phai nhan = mep trai la ke (anh gop y 12/09). 14/09: nhom dang nhac thi nhan nhac theo.
+            if (inMeld && (i === n - 1 || this.grp[order[i + 1]] !== cg)) {
+                // Nhan chi phu phan NHIN THAY cua bo: la cuoi bi la ke phai de len
+                // nen mep phai nhan = mep trai la ke (anh gop y 12/09).
                 var xr = (i === n - 1) ? x + cw / 2 : x - cw / 2 + Math.min(step, cw);
-                if (gSpan[cg] === undefined) gSpan[cg] = { x0: gx0, xr: xr, lift: gLift, at: i };
+                // 14/09: bo dang nhac len thi nhan nhac theo.
+                // 14/09 (anh hoi): bo DAC BIET (tu quy / day 5+ la) giu tren tay la
+                // khong chay - nhan xanh "SPECIAL" cho ro.
+                var special = (melds[cg].kind === 'SET' && melds[cg].len >= 4) ||
+                              (melds[cg].kind === 'RUN' && melds[cg].len >= 5);
+                // 14/09 (anh chot): bo thuong khong deo nhan (mau phu la du), chi bo
+                // DAC BIET moi co nhan xanh.
+                if (special) {
+                    tags.push({ cx: (gx0 + xr) / 2, w: xr - gx0 - 6, y: this.handY - chh / 2 + 11 + gLift,
+                                text: 'SPECIAL ' + melds[cg].kind + ' ' + melds[cg].len,
+                                color: cc.color(120, 255, 140) });
+                }
             }
             if (!this._groupCx) this._groupCx = {};
             if (cg !== gi2) { gi2 = cg; this._groupCx[cg] = x; }
@@ -1219,26 +1175,6 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
                               (i === n - 1) ? cw : step, chh)
             });
             x += step;
-        }
-        // Nhan SPECIAL (14/09: chi bo DAC BIET moi deo nhan, bo thuong chi phu mau). 04/11/2026 (anh chot): MOT nguon su
-        // that voi luat mien CHAY - TongitsState.specialMelds(tay), khong tinh theo cach xep. Nguoi choi keo vo bo thi nhan
-        // dan len NHOM giu nhieu la cua bo nhat (hoa thi nhom ben trai) - khong bao gio "mat nhan ma van duoc mien chay".
-        var spec = TongitsState.specialMelds(hand), tagged = {};
-        for (k = 0; k < spec.length; k++) {
-            var cnt = {}, bestG = -1, bestN = 0, bestAt = 1e9;
-            for (i = 0; i < spec[k].cards.length; i++) {
-                var sg = this.grp[spec[k].cards[i]];
-                if (sg === undefined) continue;
-                cnt[sg] = (cnt[sg] || 0) + 1;
-                var at = gSpan[sg] ? gSpan[sg].at : 1e9;
-                if (cnt[sg] > bestN || (cnt[sg] === bestN && at < bestAt)) { bestG = sg; bestN = cnt[sg]; bestAt = at; }
-            }
-            if (bestG < 0 || tagged[bestG] || !gSpan[bestG]) continue;
-            tagged[bestG] = 1;
-            var gs = gSpan[bestG];
-            tags.push({ cx: (gs.x0 + gs.xr) / 2, w: gs.xr - gs.x0 - 6, y: this.handY - chh / 2 + 11 + gs.lift,
-                        text: 'SPECIAL ' + spec[k].kind + ' ' + spec[k].cards.length,
-                        color: cc.color(120, 255, 140) });
         }
         // 16/09: dang chia (`_handLive` chi bat sau khi chia xong) thi chua dan
         // nhan bo - bai chua bay toi noi ma nhan da nam san duoi day.
@@ -2113,8 +2049,6 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
             d = { move: { t: 'FOLD' } };
         }
         var take = (d && d.move && d.move.t === 'TAKE');
-        // 03/11 (ao FIESTA): bong "..." canh bot trong luc "nghi" (panel chi ve khi ao co thinkMaker).
-        if (this.panel && this.panel.thinking) this.panel.thinking(seat, true);
         this.scheduleOnce(function () {
             self._fightPlay(seat, take, moves);
         }, TongitsDefs.FIGHT_BEAT_SEC);
@@ -2233,20 +2167,6 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
             }, function () { self._endHand(); });
             return;
         }
-        // 03/11/2026 (anh chot): BISAKLAT - tay vua chia da thanh bo het, thang
-        // ngay. Cung bang chuc mung cua TONGITS (bay bai theo tung bo), roi ket
-        // van binh thuong. Chu art rieng (`title_bisaklat`) do theme nap; chua co
-        // thi `_tgSpecialWin` ve chu fallback.
-        if (r.type === 'BISAKLAT' && this._specHand !== st.handNo) {
-            this._specHand = st.handNo;
-            this._tgSpecialWin({
-                key: 'title_bisaklat', fallback: 'BISAKLAT!',
-                seat: r.winner, name: this.names[r.winner],
-                line: ' - ALL CARDS IN MELDS FROM THE DEAL!',
-                groups: (r.groups || []).slice()
-            }, function () { self._endHand(); });
-            return;
-        }
 
         this._resultOpen = true;
 
@@ -2317,9 +2237,6 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
         var col = TongitsDefs.C.gold;
         if (r.type === 'TONGITS') {
             head = (r.winner === 0) ? 'TONGITS!' : (this.names[r.winner] + ' GOES OUT');
-            col = (r.winner === 0) ? TongitsDefs.C.win : TongitsDefs.C.lose;
-        } else if (r.type === 'BISAKLAT') {
-            head = (r.winner === 0) ? 'BISAKLAT!' : (this.names[r.winner] + ' - BISAKLAT');
             col = (r.winner === 0) ? TongitsDefs.C.win : TongitsDefs.C.lose;
         } else if (r.type === 'STOCK_OUT') {
             head = 'STOCK OUT';
@@ -2550,7 +2467,6 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
         // 'YOU HAS'. Va STOCK OUT hoa diem la CHIA tien, khong phai mot nguoi.
         var me = (r.winner === 0), who = this.names[r.winner] || '';
         if (r.type === 'TONGITS') return (me ? 'YOU WENT' : who + ' WENT') + ' TONGITS!';
-        if (r.type === 'BISAKLAT') return 'BISAKLAT! ' + (me ? 'YOUR' : who + '\'S') + ' WHOLE HAND IS MELDS';
         if (r.type === 'STOCK_OUT') {
             if (r.winners && r.winners.length > 1) return 'STOCK OUT - ' + this._splitNames(r.winners) + ' TIE FOR LOWEST';
             return 'STOCK OUT - ' + (me ? 'YOU HAVE' : who + ' HAS') + ' THE LOWEST HAND';
@@ -2573,7 +2489,7 @@ var TongitsTable = CardTable.extend(TgKit.mix((function (o) {
         return (r.winner === 0) ? 'YOU TAKE THE POT' : (this.names[r.winner] || '') + ' TAKES THE POT';
     },
 
-})));
+}));
 
 /* ═══ hang so hinh hoc ═══════════════════════════════════════════════════ */
 
@@ -2659,8 +2575,7 @@ TongitsTable.RULES_PAGES = [
             [ { lab: 'SAPAW', cards: [C(0, 4), C(2, 4), C(3, 4), C(1, 4)],
                 note: 'add a card to ANY meld on the table - yours or an opponent\'s' },
               { t: 'Sapaw a meld and its OWNER cannot call a fight on their next turn - even when the meld is your own.' },
-              // 04/11/2026 v6: nhan SPECIAL va luat mien CHAY cung mot nguon (TongitsState.specialMelds)
-              { t: 'A meld kept IN HAND still scores 0 and nobody can sapaw it. Four of a rank or a run of 5+ is marked SPECIAL - holding one also saves you from BURNED.' } ]
+              { t: 'A meld kept IN HAND still scores 0 and nobody can sapaw it. Four of a rank or a run of 5+ is marked SPECIAL - often worth hiding.' } ]
           ],
           tail: [
             { h: '2. YOUR TURN' },
@@ -2676,10 +2591,8 @@ TongitsTable.RULES_PAGES = [
                       C(0, 12), C(1, 12), C(2, 12), -1,
                       C(3, 0), C(3, 1), C(3, 2)],
               note: 'all 12 cards in melds - hand empty' },
-            // 04/11/2026 v6 (anh chot): nut TONGITS! (TongitsState.goOutPlan) - gop vao cung doan cho trang khong tran
-            // 05/11/2026 v7: nut chi hien khi tay = cac bo + TOI DA MOT la le
-            { t: 'Play your last card and you win at once - the gold TONGITS! button shows when your hand is all melds plus at most ONE loose card. Everyone pays you ' + R.tongitsMul + ' x stake' +
-                 (B > 1 ? ' - a burned player pays double, ' + (R.tongitsMul * B) + ' x.' : '.') },
+            { t: 'Play your last card and you win the hand at once. Everyone pays you ' + R.tongitsMul + ' x stake' +
+                 (B > 1 ? ' - a burned player pays double that, ' + (R.tongitsMul * B) + ' x.' : '.') },
             { h: '4. FIGHT (DRAW)' },
             { t: 'No points limit: with a meld down that nobody has sapawed, you may call a fight before you draw. Others fold or challenge - the LOWEST hand wins, so call light.' },
             { lab: 'LIGHT HAND', labW: 92, cards: [C(2, 0), C(0, 1)],
@@ -2696,11 +2609,8 @@ TongitsTable.RULES_PAGES = [
             { ind: 14, r: [ { x: 0, t: 'Folded a fight' }, { x: 340, t: P.FOLD + ' x stake' } ] },
             { ind: 14, r: [ { x: 0, t: 'Lost a fight you joined' }, { x: 340, t: P.FIGHT + ' x stake' } ] },
             { ind: 14, r: [ { x: 0, t: 'Someone made tongits' }, { x: 340, t: R.tongitsMul + ' x stake' } ] }
-          ].concat(R.bisaklat ? [
-            // 03/11/2026 (anh chot): BISAKLAT - them vao bang luat.
-            { ind: 14, r: [ { x: 0, t: 'Someone had BISAKLAT' }, { x: 340, t: P.BISAKLAT + ' x stake' } ] }
-          ] : []).concat(B > 1 ? [
-            { ind: 14, r: [ { x: 0, t: 'BURNED - no meld, no SPECIAL' }, { x: 340, t: 'pays DOUBLE' } ] },
+          ].concat(B > 1 ? [
+            { ind: 14, r: [ { x: 0, t: 'BURNED - no meld down' }, { x: 340, t: 'pays DOUBLE' } ] },
             { gap: 4 },
             { t: 'Burned doubles what you pay when the stock runs out, when you fold, or when someone makes tongits - not the ' +
                  P.FIGHT + ' x of a fight you joined, since you cannot join one without a meld down.' }
@@ -2712,20 +2622,6 @@ TongitsTable.RULES_PAGES = [
                  '. Out of coins? The lobby gives daily support.' }
           ]) }
     ];
-    // 03/11/2026 (anh chot "them vao rule book"): BISAKLAT o trang TONGITS & FIGHT,
-    // ngay sau muc TONGITS - cung la mot cach "het bai" thang ngay.
-    if (R.bisaklat) {
-        var pg = TongitsTable.RULES_PAGES[1].head;
-        pg.splice(3, 0,
-            { lab: 'BISAKLAT', labW: 92, gapW: 12,
-              cards: [C(2, 2), C(2, 3), C(2, 4), -1,
-                      C(3, 6), C(1, 6), C(0, 6), -1,
-                      C(0, 8), C(0, 9), C(0, 10), -1,
-                      C(3, 12), C(2, 12), C(1, 12)],
-              note: 'dealt hand already all melds' },
-            { t: 'Dealt a hand that is ALL melds (dealer: all 13 cards)? You win before anyone moves - each player pays ' +
-                 P.BISAKLAT + ' x stake.' });
-    }
 })();
 
 TongitsTable.RULES = [
@@ -2741,15 +2637,9 @@ TongitsTable.RULES = [
     'Everyone else pays the winner: fold x' + TongitsDefs.PAY.FOLD + ', lost showdown x' + TongitsDefs.PAY.FIGHT + '.',
     'Ties: taker beats caller, earlier taker beats later. Burned cannot take.',
     'STOCK OUT: lowest hand wins, each other player pays x' + TongitsDefs.PAY.STOCK_OUT + '.',
-    'TONGITS: everyone pays x' + TongitsDefs.RULES.tongitsMul + '. The gold TONGITS! button lights up when',
-    'your hand is all melds plus at most ONE loose card: it lays the melds,',
-    'then sapaws or discards that last card for you.'
-].concat(TongitsDefs.RULES.bisaklat ? [
-    'BISAKLAT: dealt hand already all melds (dealer: all 13) - instant win,',
-    'everyone pays x' + TongitsDefs.PAY.BISAKLAT + ' (never doubled).'
-] : []).concat(TongitsDefs.RULES.burnedDouble ? [
-    'BURNED: no meld down and no SPECIAL in hand (four of a rank, run of 5+)',
-    'when the hand ends - you pay double (x' + (TongitsDefs.PAY.FOLD * 2) +
+    'TONGITS: everyone pays x' + TongitsDefs.RULES.tongitsMul + '.'
+].concat(TongitsDefs.RULES.burnedDouble ? [
+    'BURNED: no meld down when the hand ends - you pay double (x' + (TongitsDefs.PAY.FOLD * 2) +
         ' / x' + (TongitsDefs.RULES.tongitsMul * 2) + ').'
 ] : []).concat([
     'BLOCKED: if an opponent sapaws your meld, you cannot fight this turn.',

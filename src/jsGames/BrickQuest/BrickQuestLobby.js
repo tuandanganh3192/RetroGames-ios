@@ -90,19 +90,6 @@
  * SẢNH KHÔNG CÓ BANNER (xem onEnter). Banner chỉ sống trong ván, và neo ĐÁY —
  * xem BrickQuestGameLayer.onEnter.
  *
- * ── ĐỢT "WOW" 05/11 (anh: "vào sảnh, mở popup chưa có hiệu ứng") ──────
- * Chỉ thêm chuyển động, bố cục cuối giữ nguyên từng điểm ảnh (harness so khung
- * cuối trước / sau). Thời gian: BQ_FX_UI (Defs); hàm dựng: BQWow (Ui).
- *  - MỞ sảnh: các cụm hiện lần lượt (_grpBegin / _playIntro): BACK bật + ví trượt
- *    vào đếm từ 0; logo rơi nảy, chạm chỗ thì nhún + loé + vòng sóng + chùm sao;
- *    bảng thành tích bung, sáu con số đếm lên; dải DAILY trượt từ trái; khung xem
- *    trước trồi lên, năm viên gạch bung lần lượt; PLAY bung; ba hàng booster trượt
- *    từ phải. Mua / nhận thưởng dựng lại sảnh thì KHÔNG chạy lại cú vào.
- *  - Vòng lặp: PLAY thở + vệt sáng; logo trôi khẽ + loé lại; đường ngắm chạy sáng,
- *    bệ phóng sáng nhịp, bóng sao lướt; chấm đỏ DAILY đập nhịp; nền trời lấp lánh +
- *    sao chổi (_ambient, dựng MỘT lần).
- *  - Điểm danh tự bật sau BQ_FX_UI.dailyAt (bật cùng lúc thì lớp phủ che cú vào).
- *
  * File còn chứa popup điểm danh (BrickQuestDaily) ở cuối.
  */
 
@@ -153,39 +140,26 @@ var BrickQuestLobby = cc.Layer.extend({
         this._uiFont = BQ_FONT;  // popup thoát dùng chung (Popups.js) đọc font này
         this._hit = [];
 
-        // Màu lót dưới ảnh nền (ảnh nạp xong mới dựng, xem preload bên dưới).
         var base = new cc.DrawNode();
-        base.drawSolidRect(cc.p(0, 0), cc.p(this._W, this._H0), cc.color(8, 10, 32));
-        this.addChild(base, -11);
+        // Nền phủ CẢ màn: banner về chậm vài giây, chỗ nó sắp chiếm không được để trống.
+        base.drawSolidRect(cc.p(0, 0), cc.p(this._W, this._H0), cc.color(12, 16, 34));
+        this.addChild(base, -10);
 
-        // Mọi thứ của sảnh nằm trong _root, toạ độ ẢO theo đúng mockup 500 x
-        // BQ_LOBBY_V (đv); _buildUI co / dời _root theo khổ máy. Bốn lớp con giữ
-        // thứ tự cũ: khung ảnh < nét vẽ < chữ < icon.
-        //
-        // Cụm hiện lần lượt (anh 05/11 "vào sảnh chưa wow"): mỗi cụm của sảnh có
-        // một node CỤM riêng trong từng lớp (xem _grpBegin), nên this._art / _dn /
-        // _txt / _icons là con trỏ "lớp đang dựng" — trỏ vào node cụm trong lúc
-        // dựng một cụm, trỏ về lớp gốc (_artL / _dnL / _txtL / _iconsL) ngoài cụm.
-        // Nét vẽ giờ là MỘT DrawNode mỗi cụm (cụm bung / trượt thì nét đi theo),
-        // dựng lại cùng _buildUI chứ không bao giờ mỗi khung hình.
-        this._root = new cc.Node();
-        this.addChild(this._root, 1);
-        // Hạt lấp lánh / sao chổi nền trời: DƯỚI khung ảnh (chỉ lộ ở chỗ trống),
-        // dựng MỘT lần (_ambient) nên mua booster dựng lại sảnh không làm chúng giật.
-        this._amb = new cc.Node();
-        this._root.addChild(this._amb, 0);
-        this._art = this._artL = new cc.Node();      // khung / nút bằng ảnh
-        this._root.addChild(this._artL, 1);
-        this._dnL = new cc.Node();                    // nét chia trong bảng thành tích (DrawNode theo cụm)
-        this._root.addChild(this._dnL, 2);
-        this._dn = null;
-        this._txt = this._txtL = new cc.Node();
-        this._root.addChild(this._txtL, 3);
-        this._icons = this._iconsL = new cc.Node();
-        this._root.addChild(this._iconsL, 4);
-        // Loé / chùm sao / lấp lánh nằm TRÊN mọi thứ của sảnh (quanh logo, ví).
-        this._ambTop = new cc.Node();
-        this._root.addChild(this._ambTop, 5);
+        // Dải nền của thanh trên cùng. Phải là DrawNode RIÊNG, đặt giữa nền
+        // (z=-10) và _art (z=1): _buildUI chạy lại nhiều lần nên nó cần một mặt
+        // vẽ xoá đi vẽ lại được, mà vẽ chung vào _dn (z=2) thì mảng nền này nằm
+        // ĐÈ lên chính mấy cái nút của thanh.
+        this._headDn = new cc.DrawNode();
+        this.addChild(this._headDn, 0);
+
+        this._art = new cc.Node();      // khung/nút bằng ảnh gốc
+        this.addChild(this._art, 1);
+        this._dn = new cc.DrawNode();   // nét neon + nền mờ
+        this.addChild(this._dn, 2);
+        this._txt = new cc.Node();
+        this.addChild(this._txt, 3);
+        this._icons = new cc.Node();
+        this.addChild(this._icons, 4);
 
         BrickQuestSoundEngine.init();
 
@@ -211,27 +185,10 @@ var BrickQuestLobby = cc.Layer.extend({
                 // là sảnh câm lặng không vẽ gì. Sảnh trắng trơn sau khi thoát ván
                 // ra là lỗi tệ hơn hẳn cái nó định phòng.
                 if (self._dead) return;
-                // Nền sảnh SPACE (một hành tinh góc phải trên), phủ kín màn, neo giữa.
-                var bg = new cc.Sprite(BQUi.BGL);
-                var bcs = bg.getContentSize();
-                bg.setScale(Math.max(self._W / bcs.width, self._H0 / bcs.height));
-                bg.setPosition(self._W / 2, self._H0 / 2);
-                self.addChild(bg, -10);
                 self._ready = true;
-                self._introPending = true;     // lần dựng ĐẦU sau khi mở sảnh: các cụm hiện lần lượt
                 self._buildUI();
-                self._ambient();
-                // Điểm danh tự bật SAU khi sảnh vào xong (BQ_FX_UI.dailyAt): bật
-                // cùng lúc thì lớp phủ tối che mất cả cú vào sảnh. scheduleOnce
-                // gọi trong lòng ctor vẫn đúng: node chưa chạy thì bộ hẹn giờ chờ
-                // tới onEnter. Rời sảnh trước lúc đó thì hẹn giờ chết theo layer;
-                // đang mở LEAVE GAME? thì thôi (dải DAILY vẫn là cửa mở lại).
                 if (BQProfile.dailyStatus().canClaim) {
-                    self.scheduleOnce(function () {
-                        if (self._dead || self._leaveDlg || self._leaveOut) return;
-                        if (!BQProfile.dailyStatus().canClaim) return;
-                        self._openDaily();
-                    }, BQ_FX_UI.dailyAt);
+                    self.addChild(new BrickQuestDaily(function () { self._buildUI(); }), 200);
                 }
             });
         });
@@ -268,7 +225,6 @@ var BrickQuestLobby = cc.Layer.extend({
         } catch (ex) {
             cc.log('BQ lobby: khong an duoc banner - ' + ex);
         }
-        BrickQuestSoundEngine.music(0.38);   // nhạc nền khẽ ở sảnh, vào ván thì to lên (cùng bài, không phát lại)
     },
 
     onExit: function () {
@@ -283,371 +239,360 @@ var BrickQuestLobby = cc.Layer.extend({
         if (this._gemRoll) this._tickGemRoll(dt);
     },
 
+    /**
+     * Dựng cả sảnh.
+     *
+     * Thứ tự tính toán là TỪ HAI ĐẦU VÀO GIỮA, không phải từ trên xuống: dải tiêu
+     * đề ghim ở đỉnh, quầy booster ghim ở đáy, PLAY ghim theo một tỉ lệ trong
+     * khoảng còn lại, và mảng minh hoạ nhận đúng phần thừa. Làm ngược lại (xếp
+     * dần từ trên xuống) thì màn 4:3 — cao chỉ ~667 thay vì ~889 — sẽ đẩy quầy
+     * booster tụt xuống dưới mép dưới màn hình, đúng kiểu lỗi chỉ hiện trên một
+     * cỡ máy.
+     *
+     * ═══ BỐ CỤC MỚI (task #351) — SÁU KHOANG, KHÔNG CÒN MỘT CỘT GIỮA ═══
+     *
+     * Bản trước xếp MỌI THỨ vào một cột căn giữa: tên game, BEST, LAST RUN, PLAY,
+     * quầy — bảy dòng chồng lên nhau ở đúng W/2. Hệ quả là không có khoang nào
+     * tách khỏi khoang nào; mắt phải đọc từ trên xuống hết cả sảnh mới biết đâu
+     * là thông tin, đâu là chỗ bấm. Và ba thứ nhỏ (DAILY kẹp giữa BACK với ví,
+     * BEST, LAST RUN) tranh nhau vai trò "dòng thứ hai".
+     *
+     * Bản này chia sáu khoang, mỗi khoang một VIỆC và một HÌNH DẠNG khác nhau:
+     *
+     *   1. THANH TRÊN   — BACK trái, ví phải. Chỉ còn hai món, không nhồi DAILY
+     *                     vào giữa nữa: ba nút trong một dải cao 78 là ba khung
+     *                     viền chạm nhau, và cái ở giữa thì không ai tìm ở đó.
+     *   2. TÊN GAME     — một khối chữ, không khung. Đây là chỗ DUY NHẤT của sảnh
+     *                     không có viền, nên nó tự tách ra làm nhãn hiệu.
+     *   3. HAI THẺ SỐ   — BEST và LAST RUN nằm CẠNH NHAU chứ không xếp chồng. Đổi
+     *                     trục là đổi hẳn cách đọc: hai con số cùng cỡ, cạnh nhau,
+     *                     đọc ra ngay là "kỷ lục / vừa rồi" — trước kia BEST cỡ 21
+     *                     còn LAST RUN cỡ 12 nằm dưới, nhìn ra một dòng chú thích.
+     *                     Bỏ luôn viên kim cương cạnh chữ BEST: BEST là ĐIỂM, đeo
+     *                     icon tiền vào là nói sai đơn vị.
+     *   4. DẢI DAILY    — một băng ngang trọn bề rộng, chỉ hiện khi còn nhận được.
+     *                     Đây là chỗ DAILY dọn về từ thanh trên: ở đây nó có chỗ
+     *                     nói cả "ngày mấy" lẫn "được bao nhiêu", và nó nằm trên
+     *                     đường mắt đi từ tên game xuống nút PLAY.
+     *   5. PLAY         — to hơn hẳn bản cũ (0,098H thay 0,086H, rộng 0,78W thay
+     *                     0,66W) và là khung rộng nhất phần thân. Đây là "nút PLAY
+     *                     phải nổi hơn nhiều" của yêu cầu.
+     *   6. QUẦY BOOSTER — giữ nguyên ba hàng ngang, đã cân xong ở đợt trước.
+     *
+     * Tông màu KHÔNG đổi: vẫn nền (12,16,34), vẫn bảng neon BQ_C, vẫn khung ảnh
+     * gốc viền mỏng. Đổi bố cục chứ không đổi theme.
+     */
     _buildUI: function () {
         var W = this._W, H = this._H;
         if (!this._ready || this._dead) return;
-        // Con trỏ lớp về lớp gốc trước khi dọn (một cụm dở dang vì ngoại lệ không được kéo theo lần dựng sau).
-        this._grpEnd();
-        this._artL.removeAllChildren();
-        this._dnL.removeAllChildren();
-        this._txtL.removeAllChildren();
-        this._iconsL.removeAllChildren();
-        this._dn0 = new cc.DrawNode();
-        this._dnL.addChild(this._dn0);
-        this._dn = this._dn0;
+        this._art.removeAllChildren();
+        this._dn.clear();
+        this._headDn.clear();
+        this._txt.removeAllChildren();
+        this._icons.removeAllChildren();
         this._hit = [];
-        this._grps = [];
-        this._ill = null;
-
-        // Cú vào (các cụm hiện lần lượt, BQ_FX_UI.grp) CHỈ ở lần dựng đầu sau khi mở sảnh. Mua booster / nhận
-        // điểm danh dựng lại sảnh thì mọi thứ hiện đứng sẵn — người chơi vừa bấm, không phải xem lại cả màn bay vào.
-        var intro = !!this._introPending;
-        this._introPending = false;
-        var F = BQ_FX_UI, self = this;
-        // lúc cụm ở `slot` bung xong (vòng lặp của cụm bắt đầu từ đây); không có cú vào thì 0
-        var done = function (slot) { return intro ? slot * F.grpGap + F.grpT : 0; };
 
         // Ví bám số thật, TRỪ khi đang có bầy đá quý trên đường bay: lúc đó số
-        // phải đứng yên chờ chúng tới (xem _gemLand).
+        // phải đứng yên chờ chúng tới (xem _gemLand). Cú bò đang chạy dở thì bỏ —
+        // nhãn cũ sắp bị gỡ, để nó chạy tiếp trên nhãn mới là kéo ngược con số về
+        // giá trị cũ ngay sau khi vừa in số thật lên.
         this._gemRoll = null;
         if (!this._gemPending) this._gemShown = BQProfile.gems();
 
-        // ══ KHỔ: mockup anh duyệt là 500 x 889 đv (9:16) ══════════════════
-        // Máy thấp hơn thì co cả _root; máy cao hơn thì phần dư chia 40% lên
-        // trên / 60% xuống dưới, riêng thanh trên cùng (BACK + ví) ghim sát đỉnh.
-        var V = BQ_LOBBY_V;
-        var k = Math.min(1, H / V, W / 500);
-        var ox = (W - 500 * k) / 2;
-        var extra = H - V * k;
-        var oy = extra * 0.6;
-        this._root.setScale(k);
-        this._root.setPosition(ox, oy);
-        this._rk = k; this._rox = ox; this._roy = oy;
-        var P = extra * 0.4 / k;                     // dời thêm cho thanh trên cùng
-        this._topP = P;
-        var T = function (yTop) { return V - yTop; };
+        var M = Math.round(W * 0.032);          // lề trái/phải
 
-        // ══ thanh trên: BACK (ảnh in sẵn chữ) + ví kim cương ════════════
-        // Cụm dẫn đầu (slot 0): BACK bật ra, ví trượt vào từ mép phải.
-        var by = T(36) + P;
-        var back = BQUi.spH('back', 32);
-        var bw = back.getContentSize().width * back.getScale();
-        this._grpBegin(46 + bw / 2, by, 'pop', 0);
-        back.setAnchorPoint(cc.p(0, 0.5));
-        back.setPosition(46, by);
-        this._art.addChild(back, 0);
-        this._grpEnd();
-        this._hit.push({ x: 40, y: by - 22, w: bw + 12, h: 44, act: 'back' });
+        // ══ dải tiêu đề: BACK + ví ══════════════════════════════════════
+        //
+        // KHÔNG dùng BQUi.banner nữa. Ảnh bq_ui_banner.png là dải đen có sẵn HAI
+        // nét lơ chạy hết bề ngang, một trên một dưới — đúng "2 đường trên dưới"
+        // chủ dự án bảo bỏ. Và vì trong dải đó còn ba tấm panel nữa (BACK, DAILY,
+        // ví), mỗi tấm lại mang viền riêng, nên chỗ đó là bốn lớp viền chồng nhau:
+        // một nửa của "border đậm, đè nhau".
+        //
+        // Thay bằng một mảng ĐẶC không viền, sáng hơn nền một chút. Nó vẫn tách
+        // được thanh trên cùng khỏi phần thân sảnh, nhưng không thêm nét nào.
+        // Dải thấp hơn bản cũ (0,092H -> 0,082H, sàn 78 -> 72) vì nó chỉ còn hai
+        // món: DAILY đã dọn xuống khoang riêng.
+        var headH = Math.max(72, Math.round(H * 0.082));
+        this._headDn.drawSolidRect(cc.p(0, H - headH), cc.p(W, H),
+                                   cc.color(19, 25, 50));
 
-        var chip = BQUi.spH('gemchip', 32);
-        var cw = chip.getContentSize().width * chip.getScale();
-        this._grpBegin(454 - cw / 2, by, 'right', 0);
-        chip.setAnchorPoint(cc.p(1, 0.5));
-        chip.setPosition(454, by);
-        this._art.addChild(chip, 0);
-        var lx = 454 - cw * 0.40;
-        var wLbl = this._label('' + this._gemShown, lx, by, 16, BQ_C.white);
-        this._grpEnd();
+        var midY = H - headH / 2;
+
+        // Nút BACK cao 0,52 dải chứ không 0,42: viền 9-slice ăn theo pixel gốc nên
+        // nút càng thấp thì ruột phẳng còn lại càng mỏng, và chữ 14px nằm trên một
+        // dải ruột 10px chính là cái nhìn ra "border đè vào text".
+        var backW = Math.round(W * 0.19), backH = Math.round(headH * 0.52);
+        this._button(M, midY - backH / 2, backW, backH,
+                     { label: 'BACK', size: 14, color: BQ_C.cyan, act: 'back' });
+
+        // Ví kim cương. Nhớ lại vị trí ba mảnh để _shakeWallet giật rồi trả về đúng
+        // chỗ, và nhớ chỗ đứng của viên đá để _flyGems biết bay về đâu.
+        var pw = Math.round(W * 0.26), ph = Math.round(headH * 0.50);
+        var px = W - M - pw, py = midY - ph / 2;
+        var wPill = this._pill(px, py, pw, ph);
+        var gem = BQUi.gem(Math.round(ph * 0.62));
+        var gemX = px + ph * 0.52, gemY = midY;
+        gem.setPosition(cc.p(gemX, gemY));
+        this._icons.addChild(gem);
+        var wLbl = this._label('' + this._gemShown, px + ph * 0.95, midY, 17, BQ_C.gold, 0);
         this._gemLbl = wLbl;
-        var gx = 454 - cw * 0.77;
-        this._gemIcon = cc.p(ox + gx * k, oy + by * k);
+        this._gemIcon = cc.p(gemX, gemY);
         this._wallet = [
-            { n: chip, x: 454, y: by },
-            { n: wLbl, x: lx,  y: by }
+            { n: wPill, x: px,             y: py },
+            { n: gem,   x: gemX,           y: gemY },
+            { n: wLbl,  x: px + ph * 0.95, y: midY }
         ];
-        this._gemSpot = cc.p(gx, by);               // chỗ viên đá in trên ví (toạ độ ảo) — lấp lánh nhẹ
-        // MỞ sảnh: ví đếm từ 0 lên số thật khi vừa trượt vào (bò bằng _rollGemTo như lúc nhận thưởng, nảy chốt ở cuối).
-        if (intro && !this._gemPending && BQProfile.gems() > 0) {
-            this._gemShown = 0;
-            wLbl.setString('0');
-            wLbl.runAction(cc.sequence(cc.delayTime(F.walletAt), cc.callFunc(function () {
-                if (self._dead || self._gemPending || self._gemLbl !== wLbl) return;
-                self._rollGemTo(BQProfile.gems());
-            })));
-        }
 
-        // ══ logo + khẩu hiệu ═════════════════════════════════════════════
-        // Logo RƠI từ trên xuống nảy nhẹ; chạm chỗ thì nhún + loé (bản cộng màu của chính logo) + vòng sóng + chùm
-        // sao. Sau đó trôi lên xuống rất khẽ, cứ logoFlashGap giây loé lại một lần.
-        var lgx = 250, lgy = T(101);
-        var gr = this._grpBegin(lgx, lgy, 'drop', 1);
-        var logo = BQUi.spW('logo', 341);
-        logo.setPosition(lgx, lgy);
-        this._art.addChild(logo, 0);
-        this._grpEnd();
-        var ls = logo.getScale(), lw = 341, lh = logo.getContentSize().height * ls;
-        var flash = BQWow.flashOf(logo, 'logo');
-        BQWow.flashLoop(flash, F.logoFlashGap, done(1));
-        logo.runAction(cc.sequence(cc.delayTime(done(1) + 0.3), cc.callFunc(function () {
-            logo.runAction(cc.repeatForever(cc.sequence(
-                cc.moveBy(1.6, cc.p(0, 4)).easing(cc.easeSineInOut()),
-                cc.moveBy(1.6, cc.p(0, -4)).easing(cc.easeSineInOut()))));
-        })));
-        this._logoBox = [lgx - lw * 0.46, lgy - lh * 0.42, lw * 0.92, lh * 0.84];
-        gr.land = function () {
-            if (self._dead) return;
-            logo.runAction(cc.sequence(
-                cc.scaleTo(0.06, ls * 1.06, ls * 0.9),
-                cc.scaleTo(0.08, ls * 0.98, ls * 1.04),
-                cc.scaleTo(0.08, ls, ls)));
-            BQWow.flash(flash, 0);
-            BQWow.ringFlash(self._ambTop, lgx, lgy, lw * 1.1, lh * 2.4, 0, cc.color(150, 220, 255));
-            BQWow.sparkBurst(self._ambTop, lgx, lgy, F.burstN, lw * 0.62, lh * 1.25, F.sparkSize, 0.02,
-                             cc.color(255, 236, 170));
-        };
+        // ══ quầy booster (ghim ĐÁY) ═════════════════════════════════════
+        //
+        // Vì sao quầy nằm ở đáy chứ không phải một popup riêng: booster là thứ mua
+        // NGAY TRƯỚC khi bấm PLAY, nên nó phải nằm trong tầm mắt cùng lúc với nút
+        // PLAY. Giấu sau một nút SHOP thì cả vòng kinh tế biến mất khỏi màn hình
+        // và kim cương lại thành con số vô nghĩa — đúng cái vừa phải sửa.
+        //
+        // BA HÀNG NGANG, không còn ba thẻ dọc. Thẻ dọc chia bề ngang 468 làm ba
+        // nên mỗi thẻ chỉ còn ~150 đơn vị, và chừng ấy bề ngang bắt bốn thứ (icon,
+        // tên, mô tả, giá) phải XẾP CHỒNG lên nhau theo chiều dọc trong một ô cao
+        // chưa tới 122 — hết chỗ, nên tên phải hạ xuống 11, mô tả xuống 9, còn giá
+        // bị đẩy vào đúng dải viền đáy. Hàng ngang dùng trọn 468 đơn vị đó theo
+        // chiều mắt đọc: icon | tên + mô tả | giá, mỗi thứ một cột, không thứ nào
+        // phải né thứ nào.
+        var rowH   = Math.max(46, Math.min(56, Math.round(H * 0.058)));
+        var rowGap = 8;
+        var shopBot = 12;
+        var shopH = BQ_BOOSTERS.length * rowH + (BQ_BOOSTERS.length - 1) * rowGap;
+        // +30 chừa cho dòng tiêu đề quầy: _shopRow đặt tâm cụm icon+chữ ở
+        // (đáy quầy + shopH + 13) và cỡ chữ 13 nên mép trên cụm rơi vào +22.
+        // Lấy 30 để còn 8 đơn vị thoáng, không cho PLAY chạm vào tiêu đề quầy.
+        var shopTop = shopBot + shopH + 30;
+        this._shopRow(M, shopBot, W - 2 * M, rowH, rowGap);
 
-        this._grpBegin(250, T(141), 'pop', 2);
-        this._label('BREAK  -  BOUNCE  -  SURVIVE', 250, T(141), 11, BQ_C.mute);
-        this._grpEnd();
+        // ══ tên game (ghim ĐỈNH) ════════════════════════════════════════
+        var top = H - headH - Math.round(H * 0.012);
 
-        // ══ bảng thành tích: BEST / LAST RUN + bốn số bền (task #225) ════
+        // Cỡ chữ tên game co theo bề ngang: 500 đơn vị là mốc thiết kế, máy hẹp
+        // hơn thì "BRICK QUEST" (11 ký tự) chạm hai mép.
+        var titleSize = Math.max(30, Math.min(42, Math.round(W * 0.084)));
+        var titleY = top - Math.round(titleSize * 0.85);
+        this._label('BRICK QUEST', W / 2, titleY, titleSize, BQ_C.white);
+        var tagY = titleY - titleSize * 0.60;
+        this._label('BREAK - BOUNCE - SURVIVE', W / 2, tagY, 11, BQ_C.mute);
+
+        // ══ hai thẻ số, NẰM CẠNH NHAU ═══════════════════════════════════
         var cr = BQProfile.career();
-        // Kỷ lục lấy SỐ LỚN HƠN giữa khoá chính và bản đi cùng ví: hai nguồn đo
-        // cùng một thứ nên max() luôn đúng, kỷ lục không tự tụt về 0.
+        // Lấy số LỚN HƠN giữa hai nguồn. BQ_BEST_KEY là khoá chính, nhưng nó là
+        // một khoá trần dễ bị bản cũ/dọn dẹp xoá lẻ, còn cr.bestScore đi cùng ví
+        // trong 'bq_profile'. Hai nguồn đo cùng một thứ nên max() luôn đúng, và
+        // kỷ lục không bao giờ tự nhiên tụt về 0.
         var best = Math.max(this._loadBest(), cr.bestScore);
         var career = this._loadCareer();
-        gr = this._grpBegin(250, T(268) + 55, 'pop', 3);
-        this._statPanel(59, T(268), 382, 110, best, career, cr, gr);
-        this._grpEnd();
+        var statH = 54, statGap = 10;
+        var statW = Math.floor((W - 2 * M - statGap) / 2);
+        var statY = Math.round(tagY - 16 - statH);
+        this._statCard(M, statY, statW, statH, 'BEST SCORE', '' + best, BQ_C.gold);
+        this._statCard(M + statW + statGap, statY, statW, statH, 'LAST RUN',
+                       career.last > 0 ? ('' + career.last) : '-', BQ_C.cyan);
 
-        // Luật của chế độ nói thẳng trên màn: số còn, ván làm lại.
-        this._grpBegin(250, T(282), 'pop', 4);
+        // ══ bảng thành tích dài hạn (task #225) ═════════════════════════
+        // "Thoát ra lobby cũng ko có thông số": hai thẻ trên chỉ nói được ván
+        // VỪA RỒI và ván HAY NHẤT, không nói được cả quá trình. Dải này là chỗ
+        // trả lời — bốn con số bền, đọc từ BQProfile chứ không từ BQ_CAREER_KEY
+        // (xem chú thích khối career đầu BrickQuestProfile.js).
+        var crH = 58;
+        var crY = statY - 10 - crH;
+        this._careerRow(M, crY, W - 2 * M, crH, cr);
+
+        // Một dòng nói thẳng luật của chế độ, ngay dưới bảng thành tích: người
+        // chơi thua xong về sảnh, thấy bốn con số vẫn còn nguyên nhưng vào ván
+        // lại bắt đầu từ chương 1, và họ hiểu nhầm là tiến độ bị mất. Dòng này
+        // nói rõ cái gì giữ lại, cái gì làm lại. Một dòng chữ nhỏ, không popup —
+        // luật của game thì phải nằm sẵn trên màn, không bắt bấm mới đọc được.
+        var noteY = crY - 14;
         this._label('ENDLESS RUN - EVERY GAME STARTS OVER, ONLY RECORDS CARRY ON',
-                    250, T(282), 9, BQ_C.dim);
-        this._grpEnd();
+                    W / 2, noteY, 10, BQ_C.dim);
 
-        // ══ dải điểm danh — chỉ hiện khi CÒN NHẬN ĐƯỢC ══════════════════
-        // Popup tự bật lúc vào sảnh, nhưng đóng nhầm thì dải này là cửa mở lại.
-        // Có dải thì khung xem trước nhường chỗ (thấp đi 52 đv).
-        var vTop = 295;
+        // ══ dải điểm danh ═══════════════════════════════════════════════
+        // Chỉ hiện khi CÒN NHẬN ĐƯỢC. Popup tự bật lúc vào sảnh, nhưng đóng nhầm
+        // thì không còn cửa nào mở lại — dải này là cửa đó. Đã nhận rồi thì giấu
+        // hẳn, vì một chỗ bấm vào chỉ để nghe "quay lại mai" là rác.
+        var bodyBot = noteY - 12;
         var dst = BQProfile.dailyStatus();
         if (dst.canClaim) {
-            this._grpBegin(250, T(340) + 22, 'left', 4);
-            this._dailyStrip(44, T(340), 412, 44, dst, done(4));
-            this._grpEnd();
-            vTop = 348;
+            var dh = 46;
+            bodyBot = bodyBot - 10 - dh;
+            this._dailyStrip(M, bodyBot, W - 2 * M, dh, dst);
         }
 
-        // ══ khung xem trước (cửa sổ phi thuyền) + mẩu sân thật ══════════
-        var vh = 469 - vTop;
-        this._grpBegin(250, T(469) + vh / 2, 'rise', 5);
-        var vp = BQUi.nine('viewport', 412, vh, 0.4, BQ_ART.viewport);
-        vp.setAnchorPoint(cc.p(0, 0));
-        vp.setPosition(44, T(469));
-        this._art.addChild(vp, 1);
-        this._dn.drawSolidRect(cc.p(52, T(469) + 8), cc.p(448, T(vTop) - 8), cc.color(4, 8, 30, 90));
-        this._illustration(62, T(469) + 10, 376, vh - 20);
-        this._grpEnd();
-        this._illLoop(intro, done(5));
+        // ══ PLAY ════════════════════════════════════════════════════════
+        // To hơn hẳn bản cũ: 0,098H (cũ 0,086) và 0,78W (cũ 0,66). Nó là khung
+        // rộng nhất của phần thân — rộng hơn cả hai thẻ số cộng lại — nên mắt
+        // rơi vào đây trước mọi thứ khác, không cần thêm một nét neon nào.
+        var playH = Math.max(76, Math.round(H * 0.098));
+        var playW = Math.min(Math.round(W * 0.78), W - 2 * M);
+        // Đặt PLAY ở 30% chiều cao khoảng trống — cùng tỉ lệ Block Blast dùng.
+        // Thấp hơn giữa nên ngón cái với tới được, nhưng vẫn chừa một khoảng thoáng
+        // bên dưới để nó không dính vào quầy booster.
+        var freeTop = bodyBot - 14, freeBot = shopTop + 10;
+        var playCY = freeBot + Math.max(playH / 2 + 6, (freeTop - freeBot) * 0.30);
+        var playY = Math.round(playCY - playH / 2);
 
-        // ══ PLAY (ảnh in sẵn chữ) + dòng cách tính điểm (task #352) ══════
-        // Bung vào rồi "thở" (cả ảnh lẫn dòng chữ, cùng tâm nút) + vệt sáng quét qua lòng nút.
-        var play = BQUi.spW('play', 408);
-        var ph = play.getContentSize().height * play.getScale();
-        gr = this._grpBegin(250, T(529), 'pop', 6);
-        play.setPosition(250, T(529));
-        this._art.addChild(play, 2);
-        this._label('ENDLESS  -  10 / BRICK  +  COMBO & TURN BONUS', 250, T(529) - ph * 0.27,
-                    10, BQ_C.white);
-        this._grpEnd();
-        this._hit.push({ x: 46, y: T(529) - ph / 2, w: 408, h: ph, act: 'play' });
-        BQWow.breathe(gr.nodes[0], done(6));
-        BQWow.breathe(gr.nodes[2], done(6));
-        BQWow.shine(gr.nodes[0], 250, T(529) + ph * 0.04, 396, ph * 0.8, done(6) + 0.5, 3, 0.42);
+        // ĐÚNG MỘT ĐƯỜNG VIỀN, và là viền của chính tấm ảnh nút.
+        //
+        // Trước đây ở đây còn một _neonRect nữa, vẽ lùi vào 3 đơn vị. Nó là bốn
+        // nét DrawNode nên GÓC VUÔNG, trong khi viền ảnh thì BO TRÒN — hai đường
+        // khác dáng chạy song song cách nhau 3 đơn vị, mắt đọc ra ngay là hai
+        // lớp, đúng cái chủ dự án chỉ ra. Lớp bị bỏ là _neonRect chứ không phải
+        // viền ảnh, vì viền ảnh là art gốc và không gỡ ra khỏi tấm nút được.
+        //
+        // Dòng phụ giờ NÓI RA CÁCH TÍNH ĐIỂM (task #352) thay vì hô khẩu hiệu:
+        // "score as high as you can" không dạy được gì, còn ba con số thì dạy
+        // người chơi biết đập nhiều viên trong MỘT lượt mới là chỗ ăn điểm.
+        this._button((W - playW) / 2, playY, playW, playH, {
+            label: 'PLAY', size: 30, color: BQ_C.green,
+            sub: 'ENDLESS  -  10 / BRICK  +  COMBO & TURN BONUS',
+            subColor: BQ_C.mute, act: 'play'
+        });
 
-        // ══ quầy booster (task #351: ba hàng ngang) ══════════════════════
-        this._shopRow(44, 412, T(594), [610, 677, 744], T);
-
-        this._grpEnd();
-        if (intro) this._playIntro();
+        // ══ mảng minh hoạ (nhận phần thừa) ══════════════════════════════
+        // Vẽ bằng CHÍNH gạch, bóng và đường ngắm của ván chơi, không phải hình
+        // trang trí riêng: sảnh nói trước cho người chơi biết trong bàn sẽ thấy
+        // cái gì. Chỉ vẽ khi còn đủ chỗ — màn 4:3 hết chỗ thì bỏ hẳn, tốt hơn là
+        // bóp méo cả bố cục.
+        //
+        // Ngưỡng 74 -> 92: mảng minh hoạ giờ có thêm đường ngắm nảy vách chạy từ
+        // quả bóng lên tới hàng gạch, mà đường đó cần khoảng đứng riêng. Dưới 92
+        // đơn vị thì bóng dính vào gạch và đường ngắm chỉ còn hai ba chấm — thà
+        // bỏ hẳn.
+        var artTop = bodyBot - 14, artBot = playY + playH + 12;
+        if (artTop - artBot > 92) this._illustration(artBot, artTop - artBot);
     },
 
     /**
-     * Mở một CỤM của sảnh quanh tâm (cx, cy) (đv ảo): mỗi lớp (_art / _dn / _txt / _icons) có một node cụm phủ
-     * khổ mockup, mỏ neo đặt đúng (cx, cy) — con đặt toạ độ y như cũ mà cả cụm co / dời quanh tâm đó. Trong lúc dựng
-     * cụm, các hàm vẽ cũ (this._art.addChild, _label, this._dn.draw...) rơi vào cụm mà không phải sửa gì.
-     * `kind` = kiểu vào (BQ_FX_UI.grp), `slot` = thứ tự hiện. Trả { nodes: [art, dn, txt, icons], land }.
+     * Một thẻ số của khoang 3 (task #351).
+     *
+     * Hai dòng, căn giữa theo chiều dọc quanh tâm thẻ: nhãn nhỏ ở trên, con số to
+     * ở dưới. Tính khoảng hở từ TỔNG chiều cao hai dòng chứ không đóng cứng hai
+     * mốc y, nên thẻ cao 54 hay 60 thì trên/dưới vẫn hở đều — không có cỡ máy nào
+     * con số tì vào viền.
+     *
+     * Thẻ KHÔNG bấm được: nó là thông tin, không phải nút. Nên nó dùng _pill chứ
+     * không _button, và không đẩy gì vào _hit.
      */
-    _grpBegin: function (cx, cy, kind, slot) {
-        var V = BQ_LOBBY_V, gr = { kind: kind, slot: slot, nodes: [], land: null, counts: [] };
-        gr.nodes.push(BQWow.group(this._artL, cx, cy, 500, V));
-        var dg = BQWow.group(this._dnL, cx, cy, 500, V), dn = new cc.DrawNode();
-        dg.addChild(dn);
-        gr.nodes.push(dg);
-        gr.nodes.push(BQWow.group(this._txtL, cx, cy, 500, V));
-        gr.nodes.push(BQWow.group(this._iconsL, cx, cy, 500, V));
-        this._art = gr.nodes[0];
-        this._dn = dn;
-        this._txt = gr.nodes[2];
-        this._icons = gr.nodes[3];
-        this._grps.push(gr);
-        return gr;
-    },
-
-    _grpEnd: function () {
-        this._art = this._artL;
-        this._dn = this._dn0 || null;
-        this._txt = this._txtL;
-        this._icons = this._iconsL;
+    _statCard: function (x, y, w, h, cap, val, color) {
+        this._pill(x, y, w, h);
+        var mid = y + h / 2;
+        this._label(cap, x + w / 2, mid + 12, 11, BQ_C.dim);
+        this._label(val, x + w / 2, mid - 10, 21, color);
     },
 
     /**
-     * Cú vào sảnh: cụm slot 0 (BACK + ví) cùng nhịp đầu, các cụm sau cách nhau grpGap (cả màn ~0,9 s). Vùng chạm
-     * (_hit) tính theo toạ độ CUỐI nên bấm được ngay từ khung đầu, không có cửa sổ điếc nào.
+     * Dải thành tích dài hạn: bốn cột trong MỘT tấm nền (task #225).
+     *
+     * Một tấm chứ không bốn thẻ rời: bốn tấm panel cạnh nhau là bốn cặp viền
+     * chạm nhau, đúng cái "border đậm, đè nhau" cả sảnh vừa gỡ xong. Bốn cột
+     * chia đều bề rộng, mỗi cột hai dòng căn giữa — không kẻ nét ngăn nào, vì
+     * khoảng trắng giữa hai cột đã đủ tách và mỗi nét thêm vào là một nét nữa
+     * phải nhìn.
+     *
+     * Chữ cố ý to hơn thẻ số ở trên một bậc về nhãn (11) và chỉ nhỏ hơn một bậc
+     * về con số (18 so với 21): đây là thông tin phải ĐỌC ĐƯỢC TỪ XA, không phải
+     * chú thích.
      */
-    _playIntro: function () {
-        var F = BQ_FX_UI, gs = this._grps || [];
-        for (var i = 0; i < gs.length; i++) {
-            var gr = gs[i], at = gr.slot * F.grpGap;
-            BQWow.grpIn(gr.nodes, gr.kind, at, gr.land);
-            for (var c = 0; c < gr.counts.length; c++) {
-                var q = gr.counts[c];
-                BQWow.countUp(q.lbl, 0, q.to, F.countT, at + F.grpT * 0.5);
-            }
-        }
-    },
+    _careerRow: function (x, y, w, h, cr) {
+        this._pill(x, y, w, h);
 
-    /**
-     * Nền trời sống (dựng MỘT lần sau lần dựng sảnh đầu): hạt sao lấp lánh rải khắp nền (dưới khung ảnh nên chỉ lộ ở
-     * chỗ trống), lấp lánh quanh logo + viên đá trên ví (trên cùng), và thỉnh thoảng một sao chổi vạch ngang trời.
-     */
-    _ambient: function () {
-        if (this._ambOn || this._dead) return;
-        this._ambOn = true;
-        var F = BQ_FX_UI, k = this._rk || 1;
-        var x0 = -(this._rox || 0) / k, y0 = -(this._roy || 0) / k;
-        var vw = this._W / k, vh = this._H0 / k;
-        var star = [cc.color(255, 255, 255), cc.color(150, 225, 255), cc.color(255, 225, 150)];
-        BQWow.sparkleZone(this._amb, [[x0, y0, vw, vh]], F.twkAt, F.twkGap * 0.8, F.twkSize * 0.75, star, 0);
-        if (this._logoBox) {
-            BQWow.sparkleZone(this._ambTop, [this._logoBox], F.twkAt + 0.4, F.twkGap * 1.3, F.twkSize,
-                              [cc.color(255, 240, 190), cc.color(255, 255, 255)], 0);
-        }
-        if (this._gemSpot) {
-            var g = this._gemSpot;
-            BQWow.sparkleZone(this._ambTop, [[g.x - 9, g.y - 9, 18, 18]], F.twkAt + 1.1, 2.4, F.twkSize * 0.8,
-                              [cc.color(200, 240, 255)], 0);
-        }
-        // Sao chổi: bóng sao + vệt của chính ván chơi, bay chéo xuống từ mép phải nửa trên màn.
-        var self = this, host = new cc.Node();
-        this._amb.addChild(host, 1);
-        var comet = function () {
-            if (self._dead) return;
-            // dải trời trống quanh logo (từ đỉnh màn xuống tới mép trên bảng thành tích), dốc xuống về bên trái
-            var sy = BQ_LOBBY_V - 110 + Math.random() * (110 + (self._topP || 0));
-            var ex = x0 - 60, ey = sy - 90 - Math.random() * 70;
-            var sx = x0 + vw + 60;
-            var ball = BQAssets.makeBall(4);
-            ball.setScale(ball.getScale() * 0.75);
-            var tr = BQAssets.makeFx('trail');
-            tr.setBlendFunc(cc.SRC_ALPHA, cc.ONE_MINUS_SRC_ALPHA);
-            tr.setAnchorPoint(cc.p(0.94, 0.5));
-            tr.setScaleX(BQ_TRAIL_LEN * 1.5 / ball.getScale() / tr.getContentSize().width);
-            tr.setScaleY(BQ_TRAIL_THICK * 0.8 / ball.getScale() / tr.getContentSize().height);
-            tr.setPosition(ball.getContentSize().width / 2, ball.getContentSize().height / 2);
-            tr.setColor(BQ_BALL_TRAIL[4]);
-            ball.addChild(tr, -1);
-            ball.setCascadeOpacityEnabled(true);
-            ball.setRotation(-Math.atan2(ey - sy, ex - sx) * 57.29578);
-            ball.setPosition(sx, sy);
-            ball.setOpacity(0);
-            host.addChild(ball, 0);
-            ball.runAction(cc.sequence(
-                cc.spawn(cc.moveTo(F.cometT, cc.p(ex, ey)),
-                         cc.sequence(cc.fadeTo(F.cometT * 0.2, 190), cc.delayTime(F.cometT * 0.55),
-                                     cc.fadeTo(F.cometT * 0.25, 0))),
-                cc.removeSelf()));
-        };
-        host.runAction(cc.sequence(cc.delayTime(1.6), cc.callFunc(function () {
-            comet();
-            host.runAction(cc.repeatForever(cc.sequence(cc.delayTime(F.cometGap), cc.callFunc(comet))));
-        })));
-    },
-
-    /**
-     * Bảng thành tích: hai ô BEST SCORE / LAST RUN ở hàng trên, bốn số bền
-     * RUNS / BEST TURN / CHAPTER / BRICKS (đọc từ BQProfile) ở hàng dưới, trong
-     * MỘT khung kính, nét chia mảnh cyan như mockup. Không bấm được.
-     * `gr` = cụm đang dựng: lúc mở sảnh sáu con số đếm từ 0 lên khi bảng vừa bung (_playIntro).
-     */
-    _statPanel: function (x, y, w, h, best, career, cr, gr) {
-        var pn = BQUi.panel(w, h);
-        pn.setAnchorPoint(cc.p(0, 0));
-        pn.setPosition(x, y);
-        this._art.addChild(pn, 0);
-
-        var top = y + h, mid = y + h * 0.50;
-        var line = cc.color(90, 200, 255, 110);
-        this._dn.drawSegment(cc.p(x + 16, mid), cc.p(x + w - 16, mid), 0.6, line);
-        this._dn.drawSegment(cc.p(x + w / 2, mid + 8), cc.p(x + w / 2, top - 10), 0.6, line);
-        for (var i = 1; i < 4; i++) {
-            this._dn.drawSegment(cc.p(x + w * i / 4, y + 10), cc.p(x + w * i / 4, mid - 8), 0.6, line);
-        }
-
-        var cnt = function (lbl, v) { if (gr && v > 0) gr.counts.push({ lbl: lbl, to: v }); };
-        this._label('BEST SCORE', x + w / 4, top - 17, 10, BQ_C.mute);
-        cnt(this._label('' + best, x + w / 4, top - 38, 22, BQ_C.white), best);
-        this._label('LAST RUN', x + w * 3 / 4, top - 17, 10, BQ_C.mute);
-        var last = this._label(career.last > 0 ? ('' + career.last) : '-', x + w * 3 / 4, top - 38, 22, BQ_C.white);
-        if (career.last > 0) cnt(last, career.last);
-
+        // BEST TURN chứ không BEST SCORE: điểm đã có thẻ riêng ngay trên. Bốn con
+        // số ở đây cố ý đo bốn thứ khác nhau — bền bỉ (RUNS), trụ lâu (TURN), đi
+        // xa (CHAPTER), phá nhiều (BRICKS) — nên không cột nào lặp lại cột nào.
         var caps = ['RUNS', 'BEST TURN', 'CHAPTER', 'BRICKS'];
-        var nums = [cr.runs, cr.bestTurn, cr.bestChapter, cr.bricks];
-        for (var j = 0; j < 4; j++) {
-            var cx = x + w * (j + 0.5) / 4;
-            this._label(caps[j], cx, mid - 14, 9, BQ_C.mute);
-            cnt(this._label('' + nums[j], cx, mid - 34, 19, BQ_C.white), nums[j]);
+        var vals = ['' + cr.runs, '' + cr.bestTurn,
+                    '' + cr.bestChapter, '' + cr.bricks];
+        var cols = [BQ_C.white, BQ_C.cyan, BQ_C.pink, BQ_C.green];
+
+        var cw = w / caps.length;
+        var mid = y + h / 2;
+        for (var i = 0; i < caps.length; i++) {
+            var cx = x + cw * (i + 0.5);
+            this._label(caps[i], cx, mid + 13, 11, BQ_C.dim);
+            this._label(vals[i], cx, mid - 11, 18, cols[i]);
         }
     },
 
     /**
-     * Dải điểm danh trọn bề rộng (task #351): chấm báo + chữ ở trái, phần
-     * thưởng ở phải, cả dải là chỗ bấm. Khung là thanh kính của hàng booster.
-     * Chấm đỏ đập nhịp (BQ_FX_UI.dot) từ lúc dải vào xong (`at` giây).
+     * Dải điểm danh trọn bề rộng (task #351).
+     *
+     * Bố cục ba cột theo chiều mắt đọc, KHÔNG căn giữa: chấm báo + chữ ở trái,
+     * chỗ bấm ở phải. Căn giữa như nút DAILY cũ thì nó lại thành một cái nhãn
+     * nữa giữa màn, mà cả sảnh vừa bỏ kiểu xếp đó đi.
      */
-    _dailyStrip: function (x, y, w, h, st, at) {
-        var fr = BQUi.row(w, h);
-        fr.setAnchorPoint(cc.p(0, 0));
-        fr.setPosition(x, y);
-        this._art.addChild(fr, 0);
+    _dailyStrip: function (x, y, w, h, st) {
+        this._pill(x, y, w, h);
         var mid = y + h / 2;
 
-        var dot = BQUi.dot(12);
-        dot.setPosition(cc.p(x + 24, mid));
+        var dot = BQUi.dot(13);
+        dot.setPosition(cc.p(x + 20, mid));
         this._icons.addChild(dot);
-        var F = BQ_FX_UI, ds = dot.getScale();
-        dot.runAction(cc.sequence(cc.delayTime(at || 0), cc.callFunc(function () {
-            dot.runAction(cc.repeatForever(cc.sequence(
-                cc.scaleTo(F.dotT, ds * F.dotK).easing(cc.easeSineInOut()),
-                cc.scaleTo(F.dotT, ds).easing(cc.easeSineInOut()))));
-        })));
 
-        this._label('DAILY CHECK-IN READY', x + 38, mid + 8, 13, BQ_C.gold, 0);
-        this._label('DAY ' + st.day + '  -  STREAK ' + st.streak, x + 38, mid - 10, 9, BQ_C.mute, 0);
-        this._icons.addChild(BQUi.gemLabel('+' + st.reward, BQ_FONT, 16, x + w - 58, mid, BQ_C.gold));
-        // phần thưởng lấp lánh nhẹ (mời bấm)
-        BQWow.sparkleZone(this._icons, [[x + w - 92, mid - 12, 26, 24]], (at || 0) + 0.3, 1.3, 18,
-                          [cc.color(200, 240, 255)], 1);
+        this._label('DAILY CHECK-IN READY', x + 36, mid + 10, 13, BQ_C.gold, 0);
+        this._label('DAY ' + st.day + '  -  STREAK ' + st.streak,
+                    x + 36, mid - 10, 10, BQ_C.dim, 0);
+
+        // Số thưởng đeo icon kim cương: đây LÀ kim cương, khác hẳn hai thẻ số ở
+        // trên (điểm), nên icon ở đây nói đúng đơn vị.
+        this._icons.addChild(BQUi.gemLabel('+' + st.reward, BQ_FONT, 15,
+                                           x + w - 56, mid, BQ_C.gold));
 
         this._hit.push({ x: x, y: y, w: w, h: h, act: 'daily' });
     },
 
     /**
-     * Mẩu sân THẬT trong khung xem trước (x, y, w, h là lòng khung, đv ảo):
-     * hàng gạch số máu thật (tam giác hai đầu đổ mái ra ngoài), bệ phóng vòng
-     * cổng, đường ngắm sao nảy MỘT lần vách phải rồi cắm vào tường, và một quả
-     * bóng sao đang bay kéo vệt sao chổi — đúng những thứ trong bàn.
+     * Mảng minh hoạ: một MẨU SÂN THẬT, không phải hình trang trí.
      *
-     * Vẽ MỘT lần vào _icons rồi thôi, không có gì chạy mỗi khung. Gạch / sao ngắm / bệ / bóng được ghi vào
-     * this._ill để _illLoop thêm chuyển động (action, không vẽ lại gì).
-     * setBlockWidth là trạng thái chung của BQAssets, nhưng lớp game gọi lại nó
-     * mỗi lần vào bàn nên đặt ở đây không ảnh hưởng ván.
+     * ── VÌ SAO VẼ LẠI ───────────────────────────────────────────────────
+     * Bản cũ là năm viên gạch vuông TRƠN cộng hai chấm bóng. Nó lấp được chỗ
+     * trống nhưng không nói gì cả: người mở app lần đầu nhìn vào chỉ thấy năm ô
+     * màu, không đoán ra đây là game bắn bóng phá gạch. Chủ dự án bảo "thêm số,
+     * thêm tam giác, thêm đường line bắn cho sinh động" — cả ba đều là thứ trong
+     * bàn CÓ THẬT, nên bản này chép nguyên ba thứ đó về:
+     *
+     *   1. SỐ MÁU trên mặt gạch, dựng đúng cách _attachLabel bên GameLayer làm:
+     *      nhãn là CON của sprite gạch và được co ngược 1/scale, nên chữ ra đúng
+     *      cỡ điểm dù viên gạch bị thu nhỏ bao nhiêu. Số truyền vào là MÁU THẬT
+     *      rồi cho bqHpColor() tự suy ra bậc màu — y hệt _spawnBlock. Làm ngược
+     *      lại (chọn màu rồi bịa số) là sảnh nói dối: người chơi học được "ô tím
+     *      là số to" ở sảnh rồi vào bàn thấy khác.
+     *
+     *   2. HAI VIÊN TAM GIÁC ở hai đầu hàng, góc vuông quay xuống phía trong
+     *      (br bên trái, bl bên phải) nên hai cạnh huyền đổ ra ngoài thành một
+     *      mái dốc. Đó vừa là dáng đẹp vừa là lời giải thích: nhìn ra ngay rằng
+     *      bóng chạm mái đó thì văng chéo.
+     *
+     *   3. ĐƯỜNG NGẮM CHẤM CHẤM có MỘT lần nảy vách, đúng số lần _drawAim mô
+     *      phỏng. Cộng thêm hai nét vách sân mờ ở hai bên để cú gãy của đường
+     *      ngắm đọc ra là "nảy tường" chứ không phải một chỗ gấp khúc vô cớ.
+     *
+     * ĐƯỜNG NGẮM VẼ MỘT LẦN vào _dn rồi thôi. Tuyệt đối không đặt nó vào update
+     * và clear()+vẽ lại mỗi khung: rác cc.p làm hỏng bộ nhớ SpiderMonkey rồi
+     * SIGSEGV — đã trả giá một lần ở màn chơi.
+     *
+     * _dn nằm ở z=2 còn gạch và bóng ở _icons z=4, nên đường ngắm luôn chạy PHÍA
+     * SAU gạch và bóng; không phải cắt đường cho khỏi đè lên chúng.
+     *
+     * setBlockWidth là trạng thái toàn cục của BQAssets, nhưng lớp game gọi lại
+     * nó ngay trong _boot mỗi lần vào bàn, nên đặt cỡ ở đây không ảnh hưởng ván.
      */
-    _illustration: function (x, y, w, h) {
-        var cell = Math.min(60, Math.floor(h * 0.42), Math.floor((w - 20) / 5));
-        if (cell < 22) return;
+    _illustration: function (y, h) {
+        var W = this._W;
+        // 0,42 -> 0,36 chiều cao: hàng gạch phải nhường bớt chỗ cho đường ngắm
+        // bên dưới. Trần 58 và ràng buộc bề ngang giữ nguyên.
+        var cell = Math.min(58, Math.floor(h * 0.36), Math.floor((W - 80) / 5));
+        if (cell < 24) return;
 
         BQAssets.setBlockWidth(cell);
+
+        // Máu thật, không phải chỉ số màu. Đối xứng thoai thoải để mắt đọc ra một
+        // bức tường; hai đầu là tam giác.
         var wall = [
             { sh: 'br', hp: 8  },
             { sh: '',   hp: 24 },
@@ -655,82 +600,119 @@ var BrickQuestLobby = cc.Layer.extend({
             { sh: '',   hp: 16 },
             { sh: 'bl', hp: 8  }
         ];
-        var step = cell + 4;
-        var cxm = x + w / 2;
-        var cy = y + h - cell / 2 - 6;
-        var left = x + 4, right = x + w - 4;
-        var ill = this._ill = { bricks: [], stars: [], ring: null, ball: null, dir: null };
+
+        var step = cell + 3;
+        var rowW = wall.length * step - 3;
+        // Hàng gạch ghim mép TRÊN của khoảng được cấp (chứ không đặt theo một tỉ
+        // lệ giữa): phần thừa khi máy cao phải rơi hết xuống dưới cho đường ngắm,
+        // đặt theo tỉ lệ thì phần thừa bị chia đôi và nửa trên thành khoảng trống.
+        var cy = y + h - cell * 0.62 - 4;
+        var left  = W / 2 - rowW / 2;
+        var right = W / 2 + rowW / 2;
 
         try {
-            var fs = Math.max(15, Math.round(cell * 0.40));
+            var fs = Math.max(15, Math.round(cell * 0.42));
             for (var i = 0; i < wall.length; i++) {
                 var b = wall[i];
                 var tier = bqHpColor(b.hp);
                 var sp = b.sh ? BQAssets.makeTri(b.sh, tier) : BQAssets.makeSquare(tier);
-                sp.setPosition(cxm + (i - 2) * step, cy);
+                sp.setPosition(W / 2 + (i - 2) * step, cy);
                 this._icons.addChild(sp);
                 this._brickLabel(sp, b.hp, b.sh, fs);
-                ill.bricks.push(sp);
             }
 
-            // Bệ phóng ở đáy, lệch phải; đường ngắm lên PHẢI tới vách, nảy lại
-            // lên TRÁI cắm vào giữa tường gạch.
-            var bx = cxm + step * 0.9, by = y + 20;
-            var tx = cxm - step * 0.35, ty = cy - cell / 2 - 4;
-            var dx1 = right - bx, dx2 = right - tx;
-            var f = dx1 / (dx1 + dx2);
-            var py = by + (ty - by) * f;
+            // ── đường ngắm ──────────────────────────────────────────────
+            // Dựng bằng HÌNH HỌC chứ không mô phỏng từng bước như _drawAim: ở đây
+            // không có gạch để đâm vào, chỉ cần một chữ V đúng luật phản xạ. Chọn
+            // điểm chạm vách theo tỉ lệ f = dx1/(dx1+dx2) thì hai đoạn tự có cùng
+            // độ dốc — tức là một cú nảy đúng, không phải một chỗ gấp khúc vẽ đại.
+            var bx = W / 2 + step * 1.10;      // chỗ quả bóng đứng
+            var by = y + 20;
+            var tx = W / 2 - step * 0.40;      // chỗ đường ngắm cắm vào tường gạch
+            var ty = cy - cell / 2 - 3;
+
+            // CHẶN GÓC THOẢI. Độ dốc của cả chữ V chỉ phụ thuộc (chiều cao leo
+            // được) / (tổng quãng ngang), mà chiều cao thì co theo máy còn bề
+            // ngang hàng gạch thì gần như không: trên máy 4:3 khoảng minh hoạ chỉ
+            // cao ~126 nên đường ngắm tụt xuống 13 độ — nhìn ra một nét gạch ngang
+            // chứ không ra một tia bắn. Kéo cả hai đầu về phía vách cho tới khi
+            // đạt 24 độ thì chữ V nhỏ lại nhưng vẫn là chữ V.
+            //
+            // Máy 16:9 trở lên không bao giờ chạm nhánh này (32-48 độ sẵn), nên
+            // đây thuần là lưới an toàn cho máy thấp.
+            var run    = (right - bx) + (right - tx);
+            var maxRun = (ty - by) / Math.tan(24 * Math.PI / 180);
+            if (run > maxRun) {
+                var sh = maxRun / run;
+                bx = right - (right - bx) * sh;
+                tx = right - (right - tx) * sh;
+            }
+
+            var dx1 = right - bx;              // đoạn 1: đi lên PHẢI tới vách
+            var dx2 = right - tx;              // đoạn 2: nảy lại, đi lên TRÁI
+            var f   = dx1 / (dx1 + dx2);
+            var py  = by + (ty - by) * f;      // độ cao chỗ chạm vách
             var dy1 = py - by, dy2 = ty - py;
             var len1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
             var len2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
 
-            var ring = BQAssets.makePad(true);
-            ring.setScale(ring.getScale() * 0.8);
-            ring.setPosition(bx, by - 7);
-            this._icons.addChild(ring);
-            ill.ring = ring;
+            // Hai vách sân, mờ hẳn: chúng chỉ cần đủ để giải thích cú nảy, không
+            // được thành thêm một cặp đường viền nữa trên màn.
+            var wallCol = cc.color(120, 170, 235, 60);
+            this._dn.drawSegment(cc.p(left,  by - 6), cc.p(left,  cy + cell / 2), 1.0, wallCol);
+            this._dn.drawSegment(cc.p(right, by - 6), cc.p(right, cy + cell / 2), 1.0, wallCol);
+
+            // Chấm cách nhau 30 đơn vị, bán kính 3 — cùng cỡ với đường ngắm trong
+            // bàn (_drawAim: bước 13, cứ 3 bước một chấm). Bắt đầu từ 22 để chấm
+            // đầu không chui vào trong quả bóng, dừng trước đích 6 để không đâm
+            // vào mặt gạch. Đoạn sau cú nảy mờ hơn, cũng đúng như trong bàn.
+            for (var d = 22; d < len1 + len2 - 6; d += 30) {
+                var px, pz, a;
+                if (d <= len1) {
+                    a = d / len1;
+                    px = bx + dx1 * a; pz = by + dy1 * a;
+                    this._dn.drawDot(cc.p(px, pz), 3, cc.color(255, 255, 255, 165));
+                } else {
+                    a = (d - len1) / len2;
+                    px = right - dx2 * a; pz = py + dy2 * a;
+                    this._dn.drawDot(cc.p(px, pz), 3, cc.color(255, 255, 255, 95));
+                }
+            }
+
+            // Quả bóng đang chờ bắn: ảnh ball_out — đúng viên vẽ bệ phóng trong
+            // bàn, nên chỗ này đọc ra là "bệ" chứ không phải một quả bị kẹt.
             var pad = BQAssets.makeBall(0);
             pad.setPosition(bx, by);
             this._icons.addChild(pad);
 
-            for (var d = 24; d < len1 + len2 - 10; d += 20) {
-                var px, pz, a, op;
-                if (d <= len1) { a = d / len1; px = bx + dx1 * a; pz = by + dy1 * a; op = 230; }
-                else { a = (d - len1) / len2; px = right - dx2 * a; pz = py + dy2 * a; op = 120; }
-                var star = BQAssets.makeFx('spark');
-                star.setScale(BQ_AIM_DOT * 0.75 / star.getContentSize().width);
-                star.setColor(cc.color(110, 225, 255));
-                star.setOpacity(op);
-                star.setPosition(px, pz);
-                this._icons.addChild(star);
-                ill.stars.push(star);
+            // Một quả đang bay, đặt trên đoạn SAU cú nảy: nó vừa nói "đường chấm
+            // chấm kia là quỹ đạo, không phải nét trang trí", vừa nói cú nảy đã
+            // xảy ra thật chứ không phải chỗ gấp khúc.
+            //
+            // Bỏ quả này khi nó rơi quá gần bệ phóng (máy thấp, chữ V bị chặn góc
+            // nên co lại): hai quả bóng bán kính 16 nằm cách nhau 30 đơn vị là
+            // hai vòng tròn dính vào nhau thành hình số 8.
+            var fx = right - dx2 * 0.55, fy = py + dy2 * 0.55;
+            if ((fx - bx) * (fx - bx) + (fy - by) * (fy - by) >= 38 * 38) {
+                var fly = BQAssets.makeBall(3);
+                fly.setPosition(fx, fy);
+                this._icons.addChild(fly);
             }
-
-            // Quả bóng đang bay trên đoạn nảy, vệt sao chổi kéo sau lưng.
-            var t2 = 0.45;
-            var fx = right - dx2 * t2, fy = py + dy2 * t2;
-            var fly = BQAssets.makeBall(4);
-            fly.setPosition(fx, fy);
-            var tr = BQAssets.makeFx('trail');
-            tr.setBlendFunc(cc.SRC_ALPHA, cc.ONE_MINUS_SRC_ALPHA);
-            tr.setAnchorPoint(cc.p(0.94, 0.5));
-            tr.setScaleX(BQ_TRAIL_LEN / fly.getScale() / tr.getContentSize().width);
-            tr.setScaleY(BQ_TRAIL_THICK / fly.getScale() / tr.getContentSize().height);
-            tr.setPosition(fly.getContentSize().width / 2, fly.getContentSize().height / 2);
-            tr.setColor(BQ_BALL_TRAIL[4]);
-            fly.addChild(tr, -1);
-            fly.setRotation(-Math.atan2(dy2, -dx2) * 57.29578);
-            this._icons.addChild(fly);
-            ill.ball = fly;
-            ill.dir = cc.p(-dx2 / len2, dy2 / len2);
         } catch (ex) {
+            // Thiếu một file ảnh thì bỏ cả mảng minh hoạ, không để nửa vời.
             cc.log('BQ lobby: khong ve duoc minh hoa - ' + ex);
         }
     },
 
     /**
-     * Dán số máu lên mặt một viên gạch — chép đúng BrickQuestGameLayer._attachLabel:
-     * nhãn là CON của sprite, co ngược 1/scale, tam giác thì đẩy chữ về GÓC VUÔNG.
+     * Dán số máu lên mặt một viên gạch của mảng minh hoạ.
+     *
+     * Chép nguyên cách BrickQuestGameLayer._attachLabel làm, và phải chép cả ba
+     * chi tiết chứ không chỉ hai:
+     *  - nhãn là CON của sprite gạch, nên nó đi theo mọi phép đặt vị trí;
+     *  - setScale(1/k) bù lại phép co của sprite, nếu không chữ bé lại theo gạch;
+     *  - với tam giác thì đẩy chữ về phía GÓC VUÔNG, vì nửa ô bên kia là vùng
+     *    trong suốt và chữ đặt giữa ô sẽ có một nửa nằm trên khoảng không.
      */
     _brickLabel: function (sp, hp, shape, size) {
         var cs = sp.getContentSize();
@@ -749,117 +731,205 @@ var BrickQuestLobby = cc.Layer.extend({
         return lbl;
     },
 
+    // ── quầy booster ────────────────────────────────────────────────────
+
     /**
-     * Khung xem trước "sống" (anh 05/11): lúc mở sảnh năm viên gạch bung lần lượt khi khung vừa trồi lên (`intro`);
-     * sau đó (từ giây `at`) đường ngắm sáng chạy từng sao từ bệ ra tới tường, vòng cổng bệ phóng sáng nhịp, quả bóng
-     * sao lướt tới lui trên đường bay. Toàn action trên sprite đã có — không vẽ lại gì.
+     * Quầy booster: một dòng tiêu đề + ba HÀNG NGANG xếp chồng.
+     *
+     * `y` là đáy quầy, `rowH` chiều cao một hàng, `gap` khe giữa hai hàng. Hàng
+     * ĐẦU tiên của bảng vẽ ở TRÊN CÙNG, không phải dưới cùng: trục y của cocos đi
+     * từ dưới lên, mà mắt đọc danh sách từ trên xuống, nên thứ tự trong
+     * BQ_BOOSTERS (rẻ -> đắt) chỉ đọc ra đúng khi hàng i nằm càng cao càng nhỏ.
      */
-    _illLoop: function (intro, at) {
-        var ill = this._ill, F = BQ_FX_UI, i;
-        if (!ill) return;
-        if (intro) {
-            for (i = 0; i < ill.bricks.length; i++) BQWow.popIn(ill.bricks[i], at - F.grpT * 0.4 + i * 0.05, 0.26, 0.3);
-        }
-        var n = ill.stars.length, period = n * F.chaseT + F.chaseRest;
-        for (i = 0; i < n; i++) {
-            (function (st, d) {
-                var s = st.getScale(), op = st.getOpacity();
-                st.runAction(cc.sequence(cc.delayTime(d), cc.callFunc(function () {
-                    st.runAction(cc.repeatForever(cc.sequence(
-                        cc.spawn(cc.scaleTo(0.1, s * 1.7), cc.fadeTo(0.1, 255)),
-                        cc.spawn(cc.scaleTo(0.3, s), cc.fadeTo(0.3, op)),
-                        cc.delayTime(Math.max(0.1, period - 0.4)))));
-                })));
-            })(ill.stars[i], at + 0.2 + i * F.chaseT);
-        }
-        var ring = ill.ring;
-        if (ring) {
-            ring.runAction(cc.sequence(cc.delayTime(at), cc.callFunc(function () {
-                ring.runAction(cc.repeatForever(cc.sequence(
-                    cc.fadeTo(0.7, 130).easing(cc.easeSineInOut()),
-                    cc.fadeTo(0.7, 255).easing(cc.easeSineInOut()))));
-            })));
-        }
-        var ball = ill.ball, dv = ill.dir;
-        if (ball && dv) {
-            ball.runAction(cc.sequence(cc.delayTime(at), cc.callFunc(function () {
-                ball.runAction(cc.repeatForever(cc.sequence(
-                    cc.moveBy(0.9, cc.p(dv.x * 7, dv.y * 7)).easing(cc.easeSineInOut()),
-                    cc.moveBy(0.9, cc.p(-dv.x * 7, -dv.y * 7)).easing(cc.easeSineInOut()))));
-            })));
+    _shopRow: function (x, y, w, rowH, gap) {
+        var n = BQ_BOOSTERS.length;
+        var shopH = n * rowH + (n - 1) * gap;
+
+        // Dòng tiêu đề quầy. Ba thay đổi, cả ba đều nhằm đúng lời chê "chữ mờ xám
+        // trên nền xanh đậm, khó đọc":
+        //   - cỡ 12 -> 13;
+        //   - đi kèm ICON kim cương thật (BQUi.gemLabel) thay vì chữ trần: mắt
+        //     bắt được cái icon từ xa rồi mới đọc chữ, nên dòng này không còn
+        //     phải một mình gánh việc thu hút chú ý;
+        //   - cả cụm icon+chữ tự căn giữa quanh tâm quầy, không đoán offset tay.
+        // Dòng này nằm trên nền trơn (12,16,34) chứ không trên tấm panel nào.
+        this._icons.addChild(BQUi.gemLabel('BOOSTERS - SPEND YOUR GEMS', BQ_FONT, 13,
+                                           x + w / 2, y + shopH + 13, BQ_C.gold));
+
+        for (var i = 0; i < n; i++) {
+            var top = y + shopH - (i + 1) * rowH - i * gap;
+            this._boosterRow(BQ_BOOSTERS[i], x, top, w, rowH);
         }
     },
 
     /**
-     * Quầy booster: dòng tiêu đề kẹp giữa hai nét sáng + ba HÀNG NGANG.
-     * `tops` là mép trên từng hàng theo mockup (đv tính từ đỉnh), T đổi sang
-     * toạ độ ảo. Thứ tự BQ_BOOSTERS (rẻ -> đắt) đọc từ trên xuống.
-     */
-    _shopRow: function (x, w, headY, tops, T) {
-        // Tiêu đề quầy bung (slot 7), ba hàng trượt vào từ phải lần lượt (slot 8, 9, 10).
-        this._grpBegin(x + w / 2, headY, 'pop', 7);
-        var head = this._label('BOOSTERS  -  SPEND YOUR GEMS', x + w / 2, headY, 11, BQ_C.mute);
-        var tw = head.getContentSize().width;
-        var dl = BQUi.spW('divider', 92), dr = BQUi.spW('divider', 92);
-        dl.setPosition(x + w / 2 - tw / 2 - 58, headY);
-        dr.setPosition(x + w / 2 + tw / 2 + 58, headY);
-        this._art.addChild(dl, 0);
-        this._art.addChild(dr, 0);
-        this._grpEnd();
-
-        for (var i = 0; i < BQ_BOOSTERS.length && i < tops.length; i++) {
-            var y = T(tops[i] + 59);
-            var gr = this._grpBegin(x + w / 2, y + 59 / 2, 'right', 8 + i);
-            this._boosterRow(BQ_BOOSTERS[i], x, y, w, 59);
-            this._grpEnd();
-            // Vừa mua món này: cả hàng nảy + chùm sao quanh icon (sảnh dựng lại không có cú vào nên đây là phản hồi).
-            if (this._justBought === BQ_BOOSTERS[i].id) this._boughtPop(gr, x + 34, y + 59 / 2);
-        }
-        this._justBought = null;
-    },
-
-    /** Phản hồi mua booster thành công: các node của hàng `gr` nảy 0,86 -> 1, vòng sóng + chùm sao ở icon (cx, cy). */
-    _boughtPop: function (gr, cx, cy) {
-        var F = BQ_FX_UI;
-        for (var j = 0; j < gr.nodes.length; j++) BQWow.popIn(gr.nodes[j], 0, 0.26, 0.86);
-        BQWow.ringFlash(this._ambTop, cx, cy, 70, 70, 0, cc.color(150, 230, 255));
-        BQWow.sparkBurst(this._ambTop, cx, cy, 7, 70, 50, F.sparkSize * 0.8, 0.03, cc.color(220, 245, 255));
-    },
-
-    /**
-     * Một hàng booster: icon tròn | tên + mô tả | (đang có) [chip giá].
-     * CẢ HÀNG là vùng bấm. Thiếu kim cương thì _onButton giật ví — nói ra
-     * "thiếu tiền" rõ hơn một cái nút chết.
+     * Một hàng booster.
+     *
+     * ── VÌ SAO ĐỔI TỪ THẺ DỌC SANG HÀNG NGANG ───────────────────────────
+     * Đợt trước đã gỡ được cái lồng-panel-trong-panel, nhưng cái còn lại thì
+     * không gỡ được bằng cách sửa vặt: ba thẻ chia đôi bề ngang 468 thành ba cột
+     * ~150, mà bốn thứ phải nói (icon, tên, mô tả, giá) thì buộc phải XẾP CHỒNG
+     * theo chiều dọc trong một ô cao chưa tới 122. Hệ quả dây chuyền:
+     *   - tên phải hạ xuống 11, mô tả xuống 9 mới nhét vừa bề ngang -> khó đọc;
+     *   - bốn mốc dọc bị nén tới mức mốc thấp nhất (giá, y+15) rơi vào đúng dải
+     *     viền đáy của tấm ảnh (dày 20 đơn vị) -> "số coin đè vào border";
+     *   - và phải kẻ thêm một nét ngăn + một nét gạch chân để tách bốn tầng ấy
+     *     ra -> mép dưới mỗi thẻ có tới ba nét sáng chồng nhau.
+     * Cả ba đều là triệu chứng của MỘT nguyên nhân: thiếu bề ngang.
+     *
+     * Hàng ngang dùng trọn 468 đơn vị theo đúng chiều mắt đọc, mỗi thứ một cột:
+     *
+     *   ┌────────────────────────────────────────────────────────────┐
+     *   │ [icon]   EXTRA BALLS                  x2      [gem] 60     │
+     *   │          START WITH +5 BALLS                               │
+     *   └────────────────────────────────────────────────────────────┘
+     *     34        cột chữ (~300 đơn vị)      đang có     giá
+     *
+     * Đổi được ba thứ cùng lúc: tên lên 14 và mô tả lên 11 (bề ngang thừa mứa);
+     * giá đứng giữa hàng theo chiều dọc nên cách viền trên/dưới đều nhau, không
+     * còn dính mép nào; và KHÔNG CẦN nét kẻ nào nữa — bốn cột đã tự tách nhau
+     * bằng khoảng trắng, nên cả hàng chỉ còn ĐÚNG MỘT đường viền là viền ảnh.
+     *
+     * Giá của nó là chiều cao: 3 hàng + 2 khe ≈ 154..184 đơn vị, hơn thẻ dọc
+     * (96..122) chừng 55. Chỗ ấy lấy từ khoảng trống giữa sảnh, và cả trên máy
+     * 4:3 — chỗ chật nhất — mảng minh hoạ vẫn còn hơn 110 đơn vị (xem script quét
+     * bố cục), tức vẫn vẽ được.
+     *
+     * CẢ HÀNG là vùng bấm. Luôn bấm được: thiếu kim cương thì _onButton giật ví,
+     * nói ra "thiếu tiền" rõ hơn hẳn một cái nút chết không phản ứng gì.
      */
     _boosterRow: function (def, x, y, w, h) {
-        var fr = BQUi.row(w, h);
-        fr.setAnchorPoint(cc.p(0, 0));
-        fr.setPosition(x, y);
-        this._art.addChild(fr, 0);
+        this._pill(x, y, w, h);
 
         var have = BQProfile.propCount(def.id);
         var afford = BQProfile.gems() >= def.cost;
         var midY = y + h / 2;
 
-        var ico = BQUi.spW(BQ_BOOSTER_ICON[def.id] || 'ic_ammo', 50);
-        ico.setPosition(x + 34, midY);
-        this._icons.addChild(ico);
+        // ── cột 1: icon ────────────────────────────────────────────────
+        // Icon dùng lại ĐÚNG vật phẩm trong bàn là cố ý: viên ball3 trong bàn cho
+        // thêm bóng, nên hàng "EXTRA BALLS" đeo đúng viên đó thì không cần ai giải
+        // thích. Người chơi học luật một lần rồi dùng lại được ở cả hai nơi.
+        //
+        // Cỡ icon chặn theo CHIỀU CAO HÀNG trừ 16 (8 đơn vị hở mỗi mép), trần 34:
+        // to hơn nữa thì nó cao bằng cả hai dòng chữ cộng lại và cột đầu nặng hơn
+        // phần nội dung.
+        var icoW = Math.max(22, Math.min(34, h - 16));
+        var icoCX = x + 14 + icoW / 2;
+        try {
+            var ico = BQAssets.makeItem(def.ico);
+            var cur = ico.getContentSize().width * ico.getScale();
+            if (cur > 0) ico.setScale(ico.getScale() * (icoW / cur));
+            ico.setPosition(icoCX, midY);
+            this._icons.addChild(ico);
+        } catch (ex) {
+            this._dn.drawDot(cc.p(icoCX, midY), icoW * 0.32, BQ_C.cyan);
+        }
 
-        this._label(def.name, x + 68, midY + 9, 15, BQ_C.white, 0);
-        this._label(def.note, x + 68, midY - 11, 9, BQ_C.mute, 0);
+        // ── cột 2: tên + mô tả, căn TRÁI ───────────────────────────────
+        // Căn trái chứ không căn giữa cột: ba cái tên dài ngắn khác nhau, căn giữa
+        // thì ba chữ cái đầu nằm ba chỗ và mắt phải đi tìm lại mỗi hàng.
+        //
+        // Cụm hai dòng căn giữa theo chiều dọc quanh midY, tính từ tổng chiều cao
+        // của chính hai dòng đó — nên hàng cao 46 hay 56 thì khoảng hở trên/dưới
+        // vẫn luôn bằng nhau, không có cỡ máy nào chữ tì vào viền.
+        var nameSize = (h >= 50) ? 14 : 13;
+        var noteSize = (h >= 50) ? 11 : 10;
+        var halfTxt = (nameSize + noteSize + 3) / 2;
+        var textX = x + 24 + icoW;
 
-        var chip = BQUi.spH('price', 32);
-        chip.setAnchorPoint(cc.p(1, 0.5));
-        chip.setPosition(x + w - 12, midY);
-        this._art.addChild(chip, 1);
-        var cw = chip.getContentSize().width * chip.getScale();
-        this._label('' + def.cost, x + w - 12 - cw * 0.38, midY, 16, afford ? BQ_C.white : BQ_C.off);
+        // Tên luôn TRẮNG, kể cả khi thiếu tiền: thiếu tiền không phải lý do để
+        // giấu tên món đồ đi.
+        this._label(def.name, textX, midY + halfTxt - nameSize / 2, nameSize,
+                    BQ_C.white, 0);
+        this._label(def.note, textX, midY - halfTxt + noteSize / 2, noteSize,
+                    BQ_C.dim, 0);
 
+        // ── cột 4: giá ─────────────────────────────────────────────────
+        // Tâm cụm ghim ở x+w-42 chứ không căn phải theo bề rộng cụm: gemLabel căn
+        // GIỮA, nên ghim tâm là ba cái giá thẳng một cột dù "60" ngắn hơn "180".
+        // Cụm rộng nhất (icon 18 + khe 6 + "180" ~26) là 50, tức mép phải rơi vào
+        // x+w-17 — còn 17 đơn vị hở, quá đủ cho dải viền 10 đơn vị.
+        this._icons.addChild(BQUi.gemLabel('' + def.cost, BQ_FONT, 16,
+                                           x + w - 42, midY,
+                                           afford ? BQ_C.gold : BQ_C.off));
+
+        // ── cột 3: số lượng đang có ────────────────────────────────────
+        // Chỉ hiện khi khác 0 — "x0" trên cả ba hàng là ba con số vô nghĩa chiếm
+        // chỗ. Căn PHẢI, mép phải cách mép trái cụm giá 11 đơn vị.
         if (have > 0) {
-            this._label('x' + have, x + w - 22 - cw, midY, 13, BQ_C.green, 1);
+            this._label('x' + have, x + w - 78, midY, 12, BQ_C.green, 1);
         }
 
         this._hit.push({ x: x, y: y, w: w, h: h, act: 'buy:' + def.id });
+    },
+
+    // ── chrome: mọi thứ dưới đây là ẢNH GỐC ────────────────────────────
+
+    /**
+     * Ô nền của sảnh — VIỀN MỎNG.
+     *
+     * Mọi khung của sảnh (ví, nút, hàng booster) đều đi qua đây hoặc qua _button,
+     * và cả hai dùng BQUi.panelThin: đó là chỗ DUY NHẤT quyết bề dày viền của cả
+     * màn, nên chỉnh BQ_BORDER_K một chỗ là cả sảnh đổi theo, không sót cái nào.
+     * Xem mục A ở đầu file và chú thích BQUi._sliceThin.
+     */
+    _pill: function (x, y, w, h) {
+        var sp = BQUi.panelThin(w, h, BQ_BORDER_K);
+        sp.setAnchorPoint(cc.p(0, 0));
+        sp.setPosition(cc.p(x, y));
+        this._art.addChild(sp, 0);
+        return sp;
+    },
+
+    /**
+     * Nút bấm được.
+     *
+     * cfg: { label, size, color, sub, subSize, subColor, icon, act }
+     *
+     * ── KHÔNG CÒN GẠCH CHÂN, VÀ VÌ SAO BỎ ĐƯỢC ──────────────────────────
+     * Trước đây mỗi nút được kẻ thêm một nét ngang ở y+5 để phân biệt với ô nền
+     * tĩnh, vì BQUi.button và BQUi.panel là CÙNG một tấm ảnh. Nét ấy nằm ở y+5,
+     * tức nằm gọn TRONG dải viền của tấm ảnh, nên nó chỉ làm mép dưới dày thêm —
+     * và sau khi viền đã được làm mỏng đi một nửa thì nó thành thứ dày nhất còn
+     * lại trên nút. Đúng chỗ chủ dự án chỉ.
+     *
+     * Bỏ được vì việc nó gánh đã hết: sau đợt xếp lại này, cả sảnh chỉ còn ĐÚNG
+     * MỘT ô nền tĩnh là ví kim cương — mà ví thì đeo viên đá, nằm trên thanh tiêu
+     * đề, và không nằm cạnh nút nào để mà so. Mọi khung còn lại trong thân sảnh
+     * đều bấm được. Không còn sự nhầm lẫn nào để phòng.
+     *
+     * KHÔNG có tham số nhuộm nền — xem chú thích đầu file: setColor nhân màu nên
+     * nhuộm sáng một khối tối chỉ làm nó tối thêm, và đó chính là nguyên nhân
+     * "btn khó nhìn". Muốn nút nổi thì đổi MÀU CHỮ và cỡ chữ.
+     */
+    _button: function (x, y, w, h, cfg) {
+        var sp = BQUi.panelThin(w, h, BQ_BORDER_K);
+        sp.setAnchorPoint(cc.p(0, 0));
+        sp.setPosition(cc.p(x, y));
+        this._art.addChild(sp, 0);
+
+        var cx = x + w / 2;
+        var hasSub = !!cfg.sub;
+        var ly = hasSub ? (y + h * 0.60) : (y + h / 2);
+        var size = cfg.size || 16;
+
+        if (cfg.icon === 'gem') {
+            this._icons.addChild(
+                BQUi.gemLabel(cfg.label, BQ_FONT, size, cx, ly, cfg.color));
+        } else if (cfg.icon === 'ad') {
+            this._icons.addChild(
+                BQUi.adLabel(cfg.label, BQ_FONT, size, cx, ly, cfg.color));
+        } else {
+            this._label(cfg.label, cx, ly, size, cfg.color);
+        }
+
+        if (hasSub) {
+            this._label(cfg.sub, cx, y + h * 0.26, cfg.subSize || 10,
+                        cfg.subColor || BQ_C.mute);
+        }
+
+        this._hit.push({ x: x, y: y, w: w, h: h, act: cfg.act });
+        return sp;
     },
 
     _label: function (str, x, y, size, color, anchorX) {
@@ -1084,13 +1154,10 @@ var BrickQuestLobby = cc.Layer.extend({
             swallowTouches: true,
             onTouchBegan: function (touch) {
                 var loc = touch.getLocation();
-                // _hit ghi theo toạ độ ẢO của _root (mockup 500 x 889), đổi ngược.
-                var k = self._rk || 1;
-                var vx = (loc.x - (self._rox || 0)) / k, vy = (loc.y - (self._roy || 0)) / k;
                 for (var i = 0; i < self._hit.length; i++) {
                     var b = self._hit[i];
-                    if (vx >= b.x && vx <= b.x + b.w &&
-                        vy >= b.y && vy <= b.y + b.h) { self._onButton(b.act); return true; }
+                    if (loc.x >= b.x && loc.x <= b.x + b.w &&
+                        loc.y >= b.y && loc.y <= b.y + b.h) { self._onButton(b.act); return true; }
                 }
                 return false;
             }
@@ -1126,163 +1193,26 @@ var BrickQuestLobby = cc.Layer.extend({
                 if (code !== cc.KEY.back && code !== cc.KEY.backspace &&
                     code !== cc.KEY.escape) return;
                 if (self._dead || cc.director.isPaused()) return;
-                if (self._leaveDlg) { self._closeLeave(); return; }
-                self._showLeave();
+                _showExitPopup(self);
             }
         });
         cc.eventManager.addListener(this._keyListener, this);
     },
 
-    /**
-     * Popup LEAVE GAME? kiểu kính SPACE, thay _showExitPopup dùng chung (khối
-     * DrawNode phẳng, lệch hẳn tông sảnh mới). Cùng hành vi: QUIT -> về danh
-     * sách game (GameUtils.backToMainScene), KEEP PLAYING / chạm ngoài / back ->
-     * đóng. Sảnh không có vòng chơi nên KHÔNG pause director — khỏi dính lại vụ
-     * "LEAVE GAME? làm treo noti" của popup chung (và nhờ vậy lấp lánh / nút thở
-     * của chính popup mới chạy được).
-     *
-     * Chuyển động (anh 05/11, BQ_FX_UI): nền mờ dần vào, khung + chữ + nút là con
-     * của MỘT khối bung 0,55 -> 1,04 -> 1; tiêu đề đóng dấu, dòng phụ + hai nút bung
-     * so le; KEEP PLAYING (đường an toàn) thở + vệt sáng; quầng vàng sau tiêu đề
-     * sáng nhịp + sao lấp lánh quanh tiêu đề và bốn góc. Đóng = rút khối + nhạt nền
-     * rồi mới gỡ; trong lúc rút popup vẫn nuốt chạm nhưng không nhận nút nữa.
-     * Vùng chạm tính theo chỗ / cỡ CUỐI nên bấm được ngay từ khung đầu.
-     */
-    _showLeave: function () {
-        if (this._leaveDlg || this._leaveOut || this._dead) return;
-        var self = this, W = this._W, H = this._H0, F = BQ_FX_UI;
-        var dlg = new cc.Node();
-        this.addChild(dlg, 250);
-        this._leaveDlg = dlg;
-
-        var dim = new cc.DrawNode();
-        dim.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(2, 4, 20, 200));
-        dlg.addChild(dim, 0);
-
-        var pw = Math.min(W - 24, 430), ph = 236;
-        var px = Math.round((W - pw) / 2), py = Math.round((H - ph) / 2);
-        // khối chung neo ở tâm khung: con giữ toạ độ màn y như cũ
-        var box = BQWow.group(dlg, px + pw / 2, py + ph / 2, W, H, 1);
-        dlg.__bqBox = box;
-        dlg.__bqDim = dim;
-        var pop = BQUi.popup(pw, ph);
-        pop.setAnchorPoint(cc.p(0, 0));
-        pop.setPosition(px, py);
-        box.addChild(pop, 1);
-
-        // Tiêu đề chữ vàng Exo 2 + bóng đổ tối (atlas không có ảnh chữ LEAVE GAME?).
-        // Hai lớp chữ chung một node con để đóng dấu cùng nhau.
-        var ty = py + ph - 52;
-        var tn = BQWow.group(box, W / 2, ty, W, H, 3);
-        var glow = BQWow.glowPulse(tn, W / 2, ty, pw * 0.72, 74, 40, 120, 0.9, cc.color(255, 200, 90), 0);
-        var t0 = new ccui.Text('LEAVE GAME?', BQ_FONT_TITLE, 30);
-        t0.setColor(cc.color(10, 14, 50));
-        t0.setPosition(W / 2 + 1.5, ty - 2);
-        tn.addChild(t0, 2);
-        var t1 = new ccui.Text('LEAVE GAME?', BQ_FONT_TITLE, 30);
-        t1.setColor(cc.color(255, 214, 100));
-        t1.setPosition(W / 2, ty);
-        tn.addChild(t1, 3);
-        var sub = new ccui.Text('BACK TO THE GAME LIST', BQ_FONT, 14);
-        sub.setColor(cc.color(215, 230, 255));
-        sub.setPosition(W / 2, py + ph - 94);
-        box.addChild(sub, 3);
-
-        var bh = 58, by = py + 32, gap = 14;
-        var yes = BQUi.spH('btn_quit', bh), no = BQUi.spH('btn_keep', bh);
-        var yw = yes.getContentSize().width * yes.getScale();
-        var nw = no.getContentSize().width * no.getScale();
-        var sum = yw + gap + nw;
-        if (sum > pw - 40) {
-            var sk = (pw - 40) / sum;
-            yes.setScale(yes.getScale() * sk);
-            no.setScale(no.getScale() * sk);
-            yw *= sk; nw *= sk; gap *= sk; bh *= sk;
-            sum = pw - 40;
-        }
-        var yx = Math.round(W / 2 - sum / 2), nx = Math.round(yx + yw + gap);
-        yes.setAnchorPoint(cc.p(0, 0));
-        yes.setPosition(yx, by);
-        box.addChild(yes, 2);
-        // KEEP PLAYING trong node con neo ở tâm nút: thở quanh tâm, vệt sáng đi theo
-        var nb = BQWow.group(box, nx + nw / 2, by + bh / 2, W, H, 2);
-        no.setAnchorPoint(cc.p(0, 0));
-        no.setPosition(nx, by);
-        nb.addChild(no, 0);
-
-        // ── chuyển động mở ──
-        BQWow.boxIn(box, dim, 1);
-        var t = BQWow.stampIn(tn, F.itemAt);
-        BQWow.popIn(sub, F.itemAt + F.itemGap);
-        BQWow.popIn(yes, F.itemAt + 2 * F.itemGap);
-        t = BQWow.popIn(nb, F.itemAt + 3 * F.itemGap);
-        BQWow.breathe(nb, t);
-        BQWow.shine(nb, nx + nw / 2, by + bh / 2, nw * 0.94, bh * 0.8, t + 0.35, 2, 0.4);
-        var c = 24;
-        BQWow.sparkleZone(box, [[W / 2 - pw * 0.34, ty - 18, pw * 0.68, 36], [W / 2 - pw * 0.34, ty - 18, pw * 0.68, 36],
-                                [px - c / 2, py + ph - c / 2, c, c], [px + pw - c / 2, py + ph - c / 2, c, c],
-                                [px - c / 2, py - c / 2, c, c], [px + pw - c / 2, py - c / 2, c, c]],
-                          F.popT1 + F.popT2, F.twkGap * 0.75, F.twkSize, [cc.color(255, 230, 160), cc.color(200, 240, 255)], 6);
-
-        this._leaveTouch = cc.EventListener.create({
-            event: cc.EventListener.TOUCH_ONE_BY_ONE,
-            swallowTouches: true,
-            onTouchBegan: function (t, ev) {
-                if (ev && ev.stopPropagation) ev.stopPropagation();
-                if (self._leaveDlg !== dlg) return true;     // đang rút: nuốt chạm, không nhận nút
-                var l = t.getLocation();
-                if (l.y >= by && l.y <= by + bh && l.x >= yx && l.x <= yx + yw) {
-                    self._closeLeave();
-                    GameUtils.backToMainScene();
-                } else if ((l.y >= by && l.y <= by + bh && l.x >= nx && l.x <= nx + nw) ||
-                           l.x < px || l.x > px + pw || l.y < py || l.y > py + ph) {
-                    self._closeLeave();
-                }
-                return true;
-            }
-        });
-        cc.eventManager.addListener(this._leaveTouch, dlg);
-    },
-
-    /**
-     * Đóng LEAVE GAME?: rút khối + nhạt nền (BQ_FX_UI.outT) rồi mới gỡ. _leaveDlg buông NGAY (back / chạm lần nữa
-     * không đóng hai lần); _leaveOut giữ popup đang rút để back cứng lúc đó không mở chồng popup mới.
-     */
-    _closeLeave: function () {
-        var dlg = this._leaveDlg;
-        this._leaveDlg = null;
-        if (!dlg) return;
-        var lt = this._leaveTouch, self = this;
-        this._leaveTouch = null;
-        this._leaveOut = dlg;
-        var gone = function () {
-            if (lt) cc.eventManager.removeListener(lt);
-            if (self._leaveOut === dlg) self._leaveOut = null;
-            if (dlg.getParent()) dlg.removeFromParent();
-        };
-        if (dlg.__bqBox) BQWow.boxOut(dlg.__bqBox, dlg.__bqDim, 1, gone);
-        else gone();
-    },
-
-    /** Mở popup điểm danh (tự bật lúc vào sảnh, hoặc bấm dải DAILY). Không bao giờ mở chồng hai cái. */
-    _openDaily: function () {
-        if (this._dailyOn || this._dead) return;
-        var self = this;
-        this._dailyOn = new BrickQuestDaily(function () { self._dailyOn = null; self._buildUI(); });
-        this.addChild(this._dailyOn, 200);
-    },
-
     _onButton: function (act) {
+        var self = this;
         if (!act) return;
         if (act === 'play') { this._scene.startGame(); return; }
-        if (act === 'back') { this._showLeave(); return; }
-        if (act === 'daily') { this._openDaily(); return; }
+        if (act === 'back') { _showExitPopup(this); return; }
+        if (act === 'daily') {
+            this.addChild(new BrickQuestDaily(function () { self._buildUI(); }), 200);
+            return;
+        }
         if (act.indexOf('buy:') === 0) {
             var id = act.slice(4);
             if (BQProfile.buyProp(id)) {
                 Analytics.logEvent('bq_buy_prop', 'count');
                 if (BrickQuestSoundEngine.playBest) BrickQuestSoundEngine.playBest();
-                this._justBought = id;          // hàng vừa mua nảy + chùm sao khi dựng lại (_shopRow)
                 this._buildUI();
             } else {
                 // Thiếu kim cương. Giật ví thay vì im lặng: người chơi bấm mà không
@@ -1293,6 +1223,7 @@ var BrickQuestLobby = cc.Layer.extend({
         }
     }
 });
+
 
 /**
  * BrickQuestDaily — popup điểm danh, dựng theo đúng khuôn GalaxyWingDaily.
@@ -1309,8 +1240,7 @@ var BrickQuestLobby = cc.Layer.extend({
  *  - Nhận xong phần thưởng phải BAY vào ví của sảnh, và số trên ví chỉ nhảy khi
  *    nó tới nơi. Xem BrickQuestLobby._flyGems; ở đây chỉ cần nhớ chỗ viên đá của
  *    ô hôm nay và gọi sang sảnh TRƯỚC khi sảnh dựng lại.
- *  - Popup phải nảy vào chứ không hiện đứng sẵn (_open; anh 05/11 thêm: nội dung hiện so le,
- *    ô hôm nay sáng nhịp + vệt sáng, số thưởng đếm lên, đóng thì rút rồi mới gỡ).
+ *  - Popup phải nảy vào chứ không hiện đứng sẵn (_popIn).
  *
  * Bản này đổi đồng xu thành KIM CƯƠNG cho khớp ví mới (xem đầu file). Thang
  * thưởng giữ nguyên vì giá booster được dựng đúng theo thang cũ.
@@ -1328,19 +1258,18 @@ var BrickQuestDaily = cc.Layer.extend({
 
         this._dn = new cc.DrawNode();   // CHỈ nền mờ, nằm dưới cùng
         this.addChild(this._dn, 1);
-        // Khung + chữ + icon + nét neon là con của MỘT khối (_box) neo ở tâm màn: bung / rút cùng nhau. Nền mờ đứng
-        // NGOÀI khối — nó là DrawNode phủ kín màn, co theo khối là hở bốn mép.
-        this._box = BQWow.group(this, this._W / 2, this._H / 2, this._W, this._H, 2);
-        this._art = this._artL = new cc.Node();
-        this._box.addChild(this._artL, 2);
-        this._txt = this._txtL = new cc.Node();
-        this._box.addChild(this._txtL, 3);
-        this._icons = this._iconsL = new cc.Node();
-        this._box.addChild(this._iconsL, 4);
-        // Nét neon để riêng, TRÊN _art: vẽ chung với nền mờ thì nó nằm dưới ảnh
-        // nút và mất hút.
+        this._art = new cc.Node();
+        this.addChild(this._art, 2);
+        this._txt = new cc.Node();
+        this.addChild(this._txt, 3);
+        this._icons = new cc.Node();
+        this.addChild(this._icons, 4);
+        // Nét neon để riêng, TRÊN _art. Hai lý do: vẽ chung với nền mờ thì nó nằm
+        // dưới ảnh nút và mất hút; và _popIn phóng cả cụm khung, mà nền mờ thì
+        // KHÔNG được phóng (phủ kín màn, phóng là hở bốn mép) — hai thứ đó phải
+        // ở hai node khác nhau mới xử lý được riêng.
         this._neon = new cc.DrawNode();
-        this._box.addChild(this._neon, 5);
+        this.addChild(this._neon, 5);
 
         this._build();
         this._initTouch();
@@ -1351,43 +1280,57 @@ var BrickQuestDaily = cc.Layer.extend({
         var W = this._W, H = this._H;
         this._dn.clear();
         this._neon.clear();
-        this._artL.removeAllChildren();
-        this._txtL.removeAllChildren();
-        this._iconsL.removeAllChildren();
+        this._art.removeAllChildren();
+        this._txt.removeAllChildren();
+        this._icons.removeAllChildren();
         this._hit = [];
-        this._items = [];                // thứ tự hiện so le sau cú bung (_open)
-        this._today = null;
-        this._dn.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(2, 4, 20, 205));
+        this._dn.drawSolidRect(cc.p(0, 0), cc.p(W, H), cc.color(0, 0, 0, 200));
 
-        // Bộ SPACE (mockup anh duyệt 01/11): khung kính popup, tiêu đề ảnh chữ vàng
-        // DAILY CHECK-IN, lưới ô kính (ô hôm nay viền vàng, ô ngày 7 rộng gấp đôi),
-        // hai nút ảnh: CLAIM xanh lá / x2 vàng có icon video in sẵn.
-        var pw = Math.min(W - 16, 464), ph = 530;
+        // ── VÌ SAO ĐỔI TỪ MỘT DẢI NGANG SANG LƯỚI 4+3 (task #350, #351) ─────
+        //
+        // Bản cũ xếp CẢ BẢY ô thành một hàng ngang trong khung rộng 470. Bề ngang
+        // là thứ đắt nhất ở đây (màn thiết kế chỉ 500 đơn vị), nên mỗi ô còn 57.
+        // Mà tấm 'panel' là ảnh 90x90 với cap inset 20, và _slice kẹp viền về 30%
+        // cạnh ngắn → viền vẫn ăn 17 đơn vị mỗi bên, tức ô 57 chỉ còn ~23 đơn vị
+        // ruột phẳng cho một viên đá và một con số ba chữ số. ĐÓ là "ô quá nhỏ,
+        // viền dày đè vào chữ" — không sửa được bằng cách chỉnh cỡ chữ, vì gốc
+        // của nó là hình học.
+        //
+        // Lưới 4+3 đổi chiều nén: bảy ô chia hai hàng nên mỗi ô rộng gấp gần hai
+        // lần (104), và ô cuối — ngày 7, phần thưởng to nhất — chiếm hai cột để
+        // nó nhìn ra là phần thưởng đích chứ không phải ô thứ bảy giống hệt sáu ô
+        // trước. Cộng thêm panelThin (viền mỏng một nửa: 10 đơn vị thay vì 17)
+        // thì ruột phẳng đi từ ~23 lên ~84 đơn vị, gấp ba lần rưỡi.
+        // ── ĐỢT #226: PHÓNG TO CẢ BẢNG ──────────────────────────────────
+        // Chủ dự án vẫn chê "các slot bé quá, button cũng bé". Bản #350 đã đổi
+        // được CHIỀU nén (dải ngang -> lưới 4+3) nhưng vẫn giữ nguyên cỡ ô 104x94
+        // trong một khung cao 428 — tức khung còn thừa chỗ mà ô thì không lớn
+        // theo. Bản này lấy nốt chỗ thừa đó: khung cao 480, ô cao 110, chữ mỗi
+        // dòng lên một bậc, nút 190x64.
+        //
+        // Trần 480 là con số ĐO ĐƯỢC chứ không phải chọn đẹp: màn hẹp nhất repo
+        // hỗ trợ là 4:3, tức cao 667 đơn vị (bề ngang ghim 500), nên khung 480
+        // còn chừa 93 đơn vị mỗi mép trên/dưới. Cao hơn nữa là bảng chạm mép trên
+        // máy 4:3 — lỗi chỉ hiện trên một cỡ máy, loại khó thấy nhất.
+        var pw = Math.min(W - 12, 486), ph = 480;
         var px = (W - pw) / 2, py = (H - ph) / 2;
         var top = py + ph;
         var pop = BQUi.popup(pw, ph);
         pop.setAnchorPoint(cc.p(0, 0));
         pop.setPosition(cc.p(px, py));
         this._art.addChild(pop, 0);
-        this._frameR = [px, py, pw, ph];
 
         var st = BQProfile.dailyStatus();
         var rewards = BQProfile.dailyRewards();
-        var title = BQUi.spH('t_daily', 38);
-        var tk = Math.min(1, (pw - 70) / (title.getContentSize().width * title.getScale()));
-        title.setScale(title.getScale() * tk);
-        title.setPosition(W / 2, top - 52);
-        this._art.addChild(title, 2);
-        this._items.push({ nodes: [title], stamp: true });
-        this._titleR = [W / 2 - (pw - 70) * 0.45, top - 52 - 18, (pw - 70) * 0.9, 36];
-        this._items.push({ nodes: [this._label('DAY ' + st.day + '   STREAK ' + st.streak, W / 2, top - 92, 14, BQ_C.white)] });
+        this._label('DAILY CHECK-IN', W / 2, top - 36, 24, BQ_C.gold);
+        this._label('DAY ' + st.day + '   STREAK ' + st.streak, W / 2, top - 64,
+                    13, BQ_C.mute);
 
-        // Lưới 4 + 3 ô, ô ngày 7 (phần thưởng to nhất) rộng gấp đôi.
-        var pad = 24, gap = 10, cols = 4, cellH = 116;
+        var pad = 12, gap = 9, cols = 4, cellH = 110;
         var cellW = Math.floor((pw - 2 * pad - (cols - 1) * gap) / cols);
         var gridW = cols * cellW + (cols - 1) * gap;
         var gx = px + Math.round((pw - gridW) / 2);
-        var row1 = top - 116 - cellH;
+        var row1 = top - 86 - cellH;
         var row2 = row1 - gap - cellH;
 
         for (var i = 0; i < rewards.length; i++) {
@@ -1396,140 +1339,156 @@ var BrickQuestDaily = cc.Layer.extend({
             else if (i < 6) { cx = gx + (i - 4) * (cellW + gap); cy = row2; }
             else            { cx = gx + 2 * (cellW + gap);       cy = row2;
                               cw = cellW * 2 + gap; }
-            var g = this._grp(cx + cw / 2, cy + cellH / 2);
             this._dayCell(cx, cy, cw, cellH, i + 1, rewards[i], st.day);
-            this._grpEnd();
-            this._items.push({ nodes: g, gap: 0.045 });
-            if (this._today && !this._today.nodes) this._today.nodes = g;
         }
 
-        this._items.push({ nodes: [this._label('COME BACK TOMORROW OR THE STREAK', W / 2, row2 - 22, 11, BQ_C.mute),
-                                   this._label('RESTARTS AT DAY 1', W / 2, row2 - 38, 11, BQ_C.mute)] });
+        // Nói ra luật chuỗi ngày. Bảy ô tăng dần 40 -> 350 tự nó không giải thích
+        // vì sao ngày mai lại nhiều hơn hôm nay, và nghỉ một ngày thì mất gì.
+        //
+        // GỘP về MỘT dòng (task #226). Bản cũ tách làm hai dòng 11/10; gộp lại
+        // được hai thứ cùng lúc: chữ lên 12 nên đọc được, và dành ra 20 đơn vị
+        // cho dòng nhắc trạng thái quảng cáo — thứ trước nay không có chỗ nào nói.
+        this._label('COME BACK TOMORROW OR THE STREAK RESTARTS AT DAY 1',
+                    W / 2, row2 - 30, 12, BQ_C.mute);
 
-        var reward = st.reward, bh = 64, by = py + 34;
+        // ── HAI NÚT, VÀ NÚT QUẢNG CÁO LUÔN CÓ MẶT ───────────────────────
+        //
+        // Căn ĐỐI XỨNG quanh tâm popup: khối gộp (bw + gap + bw) chia đôi ở W/2
+        // nên không nút nào tràn ra mép khung, dù chữ trong nút dài ngắn ra sao.
+        //
+        // BẢN CŨ CHỈ VẼ NÚT x2 KHI isRewardedForRewardReady() TRẢ TRUE, và đó là
+        // lời chê "btn watch ads ko có icon": mediation no-fill khoảng chín phần
+        // mười số lần đo (xem bài học banner), nên phần lớn lượt mở bảng điểm danh
+        // KHÔNG có nút quảng cáo nào trên màn — người chơi không thấy cái icon
+        // cuộn phim vì không có cái nút nào để mà đeo icon.
+        //
+        // Giờ nút LUÔN vẽ, và trạng thái quảng cáo chỉ đổi MÀU CHỮ (vàng = xem
+        // được, xám off = chưa có hàng) chứ không giấu nút. Bấm lúc chưa có hàng
+        // thì hiện một dòng nhắc ngay dưới, xem _onButton — thà nói "chưa có
+        // quảng cáo" còn hơn để cái nút biến mất không lời giải thích.
+        var reward = st.reward, bh = 64, by = py + 40;
         var canAd = false;
         try { canAd = MyGameAds.getInstance().isRewardedForRewardReady(); }
         catch (ex) { canAd = false; }
 
-        var bw = Math.min(196, (pw - 2 * pad - 14) / 2);
-        this._btn(W / 2 - 7 - bw, by, bw, bh, 'CLAIM +' + reward, 'claim1', 19, false, false);
-        this._btn(W / 2 + 7, by, bw, bh, 'x2 +' + (reward * 2), 'claim2', 19, true, !canAd);
+        var bw = 190, bgap = 16, half = (bw + bgap) / 2;
+        this._btn(W / 2 - half - bw / 2, by, bw, bh, 'CLAIM +' + reward, 'claim1', 19);
+        // Bỏ chữ "AD" khỏi nhãn: icon cuộn phim đã nói đúng chuyện đó rồi, giữ
+        // lại thì nút không đủ chỗ cho cả ba món.
+        this._btn(W / 2 + half - bw / 2, by, bw, bh, 'x2 +' + (reward * 2),
+                  'claim2', 19, true, !canAd);
 
-        // Chỗ báo "chưa có video" — ngay trên hai nút.
-        this._hintLbl = this._label('', W / 2, by + bh + 12, 11, BQ_C.gold);
+        // Dòng nhắc dùng chung, dựng SẴN rỗng ở đây chứ không tạo lúc cần: tạo
+        // trong _onButton thì bấm nhiều lần là xếp nhiều nhãn chồng lên nhau, và
+        // _txt chỉ được dọn ở _build nên chúng nằm đó cho tới lúc đóng bảng.
+        //
+        // Đặt TRÊN hai nút (giữa dòng luật chuỗi ngày và mép trên nút) chứ không
+        // dưới: mép dưới khung chỉ còn 40 đơn vị, mà dải viền của bq_ui_popup ăn
+        // 20 — nhét chữ xuống đó là chữ nằm đúng trên viền.
+        this._hintLbl = this._label('', W / 2, by + bh + 11, 11, BQ_C.gold);
 
-        this._open();
-    },
-
-    /** Cụm con quanh tâm (cx, cy) trong cả ba lớp ảnh / chữ / icon (xem BQWow.group). Trả [art, txt, icons]. */
-    _grp: function (cx, cy) {
-        var W = this._W, H = this._H;
-        var g = [BQWow.group(this._artL, cx, cy, W, H), BQWow.group(this._txtL, cx, cy, W, H),
-                 BQWow.group(this._iconsL, cx, cy, W, H)];
-        this._art = g[0]; this._txt = g[1]; this._icons = g[2];
-        return g;
-    },
-
-    _grpEnd: function () {
-        this._art = this._artL; this._txt = this._txtL; this._icons = this._iconsL;
+        this._popIn();
     },
 
     /**
-     * Một ô ngày: ô kính (hôm nay: viền vàng phát sáng), "DAY n" trên đầu, viên
-     * kim cương giữa, số thưởng dưới đáy. Ngày đã qua thay viên đá bằng dấu tích.
-     * Ô hôm nay có thêm quầng vàng sau viên đá (sáng nhịp từ lúc _open), ghi vào this._today.
+     * Một ô ngày của lưới điểm danh.
+     *
+     * `w` khác cellW ở đúng một chỗ: ô ngày 7 rộng hai cột. Mọi thứ bên trong đo
+     * theo w/h chứ không theo hằng số, nên ô rộng gấp đôi tự có viên đá và con số
+     * to hơn — không cần một nhánh riêng cho nó.
+     *
+     * VIỀN đi qua BQUi.panelThin chứ không BQUi.panel: xem lý do dài ở _build.
      */
     _dayCell: function (x, y, w, h, day, reward, todayDay) {
         var isToday = (day === todayDay), passed = (day < todayDay);
 
-        var cell = BQUi.nine(isToday ? 'day_on' : 'day', w, h, 0.5);
+        var cell = BQUi.panelThin(w, h, BQ_BORDER_K);
         cell.setAnchorPoint(cc.p(0, 0));
         cell.setPosition(cc.p(x, y));
         this._art.addChild(cell, 0);
 
+        // Ô hôm nay được viền neon vàng thay vì nhuộm nền: setColor NHÂN màu,
+        // nhuộm khối xanh đêm bằng màu sáng chỉ làm nó tối thêm — đúng cái bẫy
+        // đã làm cả sảnh "btn khó nhìn".
+        if (isToday) this._neonRect(x + 4, y + 4, w - 8, h - 8, BQ_C.gold, 1.2);
+
+        // Cỡ chữ và cỡ viên đá đều lên một bậc theo ô cao 110 (task #226). Viên đá
+        // đo theo CẠNH NGẮN của ô nên ô ngày 7 rộng gấp đôi không cho ra một viên
+        // to méo mó — chiều cao mới là thứ giới hạn nó.
         var cxm = x + w / 2;
-        this._label('DAY ' + day, cxm, y + h - 18, 12,
-                    isToday ? BQ_C.gold : (passed ? BQ_C.off : BQ_C.white));
+        this._label('DAY ' + day, cxm, y + h - 20, 14,
+                    isToday ? BQ_C.gold : (passed ? BQ_C.off : BQ_C.mute));
 
         if (passed) {
-            var ck = BQUi.check(Math.min(44, Math.round(h * 0.38)));
-            ck.setPosition(cc.p(cxm, y + h * 0.46));
+            var ck = BQUi.check(Math.min(46, Math.round(h * 0.42)));
+            ck.setPosition(cc.p(cxm, y + h * 0.42));
             this._art.addChild(ck, 1);
             return;
         }
 
         var gemY = y + h * 0.50;
-        var gs = Math.round(Math.min(w > 140 ? 64 : 50, h * 0.46));
-        var glow = null;
-        if (isToday) {
-            glow = BQAssets.makeFx('glow');
-            var gcs = glow.getContentSize();
-            glow.setScale(gs * 1.9 / Math.max(1, gcs.width), gs * 1.9 / Math.max(1, gcs.height));
-            glow.setColor(cc.color(255, 210, 110));
-            glow.setPosition(cc.p(cxm, gemY));
-            glow.setOpacity(0);
-            this._art.addChild(glow, 1);
-        }
-        var g = BQUi.gem(gs);
+        var g = BQUi.gem(Math.min(62, Math.round(Math.min(w, h) * 0.52)));
         g.setPosition(cc.p(cxm, gemY));
         this._art.addChild(g, 1);
-        var rl = this._label('' + reward, cxm, y + 17, (w > 140) ? 20 : 17, BQ_C.white);
+        this._label('' + reward, cxm, y + 18, (w > 140) ? 20 : 17, BQ_C.gold);
 
-        if (isToday) {
-            this._todayGem = cc.p(cxm, gemY);
-            this._today = { x: x, y: y, w: w, h: h, glow: glow, gem: g, lbl: rl, reward: reward, nodes: null };
+        // Nhớ chỗ viên đá của ĐÚNG ô hôm nay: nhận xong bầy đá xuất phát từ đây
+        // bay lên ví. Bay từ nút CLAIM thì không nói được là của ngày nào.
+        if (isToday) this._todayGem = cc.p(cxm, gemY);
+    },
+
+    /**
+     * Popup nảy vào màn thay vì hiện đứng sẵn.
+     *
+     * Phóng từ tâm màn: node _art/_txt/_icons không có contentSize nên mỏ neo vô
+     * nghĩa, phải tự dời gốc — con ở (x,y) với tỉ lệ s rơi vào (node.x + s·x).
+     * Muốn tâm C đứng yên thì node.pos phải là C·(1−s). Cho vị trí và tỉ lệ chạy
+     * cùng một hàm easing thì hệ thức đó đúng ở MỌI khung hình chứ không riêng
+     * lúc đầu và lúc cuối, nên khung không trượt khỏi tâm giữa chừng.
+     *
+     * Nền mờ không tham gia: nó là DrawNode phủ kín màn, phóng nó là hở bốn mép.
+     */
+    _popIn: function () {
+        if (this._poppedIn) return;
+        this._poppedIn = true;
+
+        var self = this;
+        // Nuốt mọi cú chạm trong lúc khung còn đang nảy: ngón tay vừa bấm mở sảnh
+        // rất dễ chạm tiếp vào đúng chỗ nút CLAIM sắp bay tới.
+        this._popBusy = true;
+        this.scheduleOnce(function () { self._popBusy = false; }, 0.32);
+
+        var s0 = 0.62;
+        var c = cc.p(this._W / 2 * (1 - s0), this._H / 2 * (1 - s0));
+        var pair = [this._art, this._txt, this._icons, this._neon];
+        for (var i = 0; i < pair.length; i++) {
+            pair[i].setScale(s0);
+            pair[i].setPosition(c.x, c.y);
+            pair[i].runAction(cc.spawn(
+                cc.scaleTo(0.30, 1).easing(cc.easeBackOut()),
+                cc.moveTo(0.30, 0, 0).easing(cc.easeBackOut())
+            ));
         }
     },
 
     /**
-     * Mở popup (anh 05/11 "mở popup chưa wow", BQ_FX_UI): nền mờ dần vào, cả khối bung 0,55 -> 1,04 -> 1; rồi tiêu
-     * đề đóng dấu, dòng ngày, bảy ô, dòng nhắc, hai nút bung lần lượt. Ô hôm nay: quầng vàng sáng nhịp + cả ô thở +
-     * vệt sáng quét + lấp lánh + số thưởng đếm lên. CLAIM (nút chính) thở + vệt sáng.
+     * Viền neon mảnh, kẻ bằng bốn nét thay vì một drawRect có màu tô: drawRect vẽ
+     * cả ruột, mà ruột ở đây đã là ảnh gốc rồi — tô đè lên là phủ mất khối xanh
+     * đêm. Bốn drawSegment chỉ đụng vào mép.
      *
-     * Nuốt mọi cú chạm trong busyT đầu: ngón tay vừa bấm mở sảnh rất dễ chạm tiếp vào đúng chỗ nút CLAIM sắp bay
-     * tới. Nút bấm được theo chỗ CUỐI ngay sau cửa sổ đó, kể cả khi còn đang bung.
+     * Bề dày mặc định 1.0 chứ không 1.5-1.8: drawSegment vẽ nét có hai mép mềm,
+     * ở 1.8 nó ra một dải sáng rộng gần 3 px chứ không ra một nét.
+     *
+     * Chỉ POPUP còn dùng hàm này, và chỉ để đánh dấu Ô HÔM NAY — tức nó là một
+     * cái highlight, không phải một cái khung. Sảnh đã bỏ hẳn viền neon: ở đó nó
+     * chồng lên viền bo góc của tấm ảnh thành hai lớp (xem mục B đầu file).
      */
-    _open: function () {
-        if (this._opened) return;
-        this._opened = true;
-        var F = BQ_FX_UI, self = this;
-        this._popBusy = true;
-        this.scheduleOnce(function () { self._popBusy = false; }, F.busyT);
-
-        BQWow.boxIn(this._box, this._dn, 1);
-        var t = F.itemAt, i, j, end = 0;
-        for (i = 0; i < this._items.length; i++) {
-            var it = this._items[i];
-            for (j = 0; j < it.nodes.length; j++) {
-                end = it.stamp ? BQWow.stampIn(it.nodes[j], t) : BQWow.popIn(it.nodes[j], t);
-            }
-            if (it.after) it.after(end);
-            t += (it.gap === undefined) ? F.itemGap : it.gap;
-        }
-
-        var d = this._today;
-        if (d) {
-            var ready = F.itemAt + 0.5;
-            if (d.nodes) for (j = 0; j < d.nodes.length; j++) BQWow.breathe(d.nodes[j], ready + 0.3);
-            if (d.glow) {
-                d.glow.runAction(cc.sequence(cc.delayTime(ready - 0.2), cc.callFunc(function () {
-                    d.glow.runAction(cc.repeatForever(cc.sequence(
-                        cc.fadeTo(F.todayT, F.todayOp[1]).easing(cc.easeSineInOut()),
-                        cc.fadeTo(F.todayT, F.todayOp[0]).easing(cc.easeSineInOut()))));
-                })));
-            }
-            if (d.lbl) BQWow.countUp(d.lbl, 0, d.reward, F.countT, ready - 0.15);
-            if (d.nodes) {
-                BQWow.shine(d.nodes[0], d.x + d.w / 2, d.y + d.h / 2, d.w, d.h * 0.86, ready + 0.4, 3, 0.16);
-                BQWow.sparkleZone(d.nodes[2], [[d.x + 8, d.y + 10, d.w - 16, d.h - 20]], ready, 0.55, 20,
-                                  [cc.color(255, 230, 150), cc.color(255, 255, 255)], 2);
-            }
-        }
-        // sao lấp lánh quanh tiêu đề
-        if (this._titleR) {
-            BQWow.sparkleZone(this._iconsL, [this._titleR], F.popT1 + F.popT2 + 0.2, F.twkGap, F.twkSize,
-                              [cc.color(255, 230, 160), cc.color(255, 255, 255)], 9);
-        }
+    _neonRect: function (x, y, w, h, color, lw) {
+        var d = this._neon, t = lw || 1.0;
+        d.drawSegment(cc.p(x, y),         cc.p(x + w, y),     t, color);
+        d.drawSegment(cc.p(x + w, y),     cc.p(x + w, y + h), t, color);
+        d.drawSegment(cc.p(x + w, y + h), cc.p(x, y + h),     t, color);
+        d.drawSegment(cc.p(x, y + h),     cc.p(x, y),         t, color);
     },
 
     _label: function (str, x, y, size, color) {
@@ -1542,29 +1501,45 @@ var BrickQuestDaily = cc.Layer.extend({
     },
 
     /**
-     * Nút ảnh: CLAIM = btn_green trơn, x2 = btn_gold có icon video in sẵn ở đầu
-     * trái (chữ dồn sang phải icon). Hết video thì nút x2 nhuộm tối + chữ xám —
-     * vẫn bấm được, _onButton báo "NO VIDEO RIGHT NOW".
-     * Mỗi nút là một cụm (ảnh + chữ cùng tâm nút) để bung / thở cùng nhau; CLAIM là nút chính (thở + vệt sáng).
+     * Một nút của bảng điểm danh.
+     *
+     * `isAd` bật thì nhãn đi kèm ICON CUỘN PHIM (BQUi.adLabel — cùng ảnh, cùng
+     * công thức căn với Galaxy Wing, xem BQUi._iconLabel). `dimmed` bật thì đổi
+     * sang màu off: nút vẫn ở đó, vẫn bấm được, chỉ nói rằng bấm bây giờ chưa
+     * chắc có hàng.
+     *
+     * Cụm icon+chữ bọc trong try/catch và RƠI VỀ nhãn trần nếu hỏng. Đây không
+     * phải phòng xa vô cớ: thiếu đúng một file bq_ui_ad.png (phần CDN về dở
+     * dang) là new cc.Sprite ném lỗi giữa lòng _build, và cả bảng điểm danh
+     * trống trơn chứ không phải chỉ mất cái icon.
      */
     _btn: function (x, y, w, h, label, act, size, isAd, dimmed) {
-        var g = this._grp(x + w / 2, y + h / 2);
-        var sp = BQUi.nine(isAd ? 'btn_gold' : 'btn_green', w, h, h / 96,
-                           isAd ? [100, 30, 40, 30] : [40, 30, 40, 30]);
+        // Viền mỏng như mọi khung khác của popup sau đợt #350: BQUi.button dựng
+        // nguyên bản thì hai cái nút là thứ dày viền nhất còn lại trên màn, đứng
+        // ngay dưới bảy ô vừa được làm mỏng.
+        var sp = BQUi.panelThin(w, h, BQ_BORDER_K);
         sp.setAnchorPoint(cc.p(0, 0));
         sp.setPosition(cc.p(x, y));
-        if (dimmed) sp.setColor(cc.color(120, 120, 130));
         this._art.addChild(sp, 1);
-        var cx = isAd ? (x + w * 0.60) : (x + w / 2);
-        this._label(label, cx, y + h / 2, size || 16, dimmed ? BQ_C.off : BQ_C.white);
-        this._grpEnd();
+        // Nét neon dưới chân: BQUi.button và BQUi.panel là cùng một tấm ảnh, không
+        // có nét này thì nút bấm được trông y hệt ô nền tĩnh. Kéo từ y+5 lên y+9
+        // cho khớp viền mới — y+5 giờ nằm lọt trong dải viền và chỉ làm mép dưới
+        // dày thêm chứ không đọc ra một nét riêng.
+        var col = dimmed ? BQ_C.off : (isAd ? BQ_C.gold : BQ_C.green);
+        var done = false;
+        if (isAd) {
+            try {
+                this._icons.addChild(
+                    BQUi.adLabel(label, BQ_FONT, size || 16, x + w / 2, y + h / 2, col));
+                done = true;
+            } catch (ex) {
+                cc.log('BQ daily: thieu icon quang cao - ' + ex);
+            }
+        }
+        if (!done) this._label(label, x + w / 2, y + h / 2, size || 16, col);
+        this._neon.drawSegment(cc.p(x + w * 0.20, y + 9), cc.p(x + w * 0.80, y + 9),
+                               1.1, col);
         this._hit.push({ x: x, y: y, w: w, h: h, act: act });
-        var main = (act === 'claim1');
-        this._items.push({ nodes: g, after: main ? function (end) {
-            BQWow.breathe(g[0], end);
-            BQWow.breathe(g[1], end);
-            BQWow.shine(g[0], x + w / 2, y + h / 2, w * 0.96, h * 0.78, end + 0.45, 3, 0.4);
-        } : null });
     },
 
     _initTouch: function () {
@@ -1666,19 +1641,17 @@ var BrickQuestDaily = cc.Layer.extend({
         ));
     },
 
-    /**
-     * Đóng popup (nhận xong, hoặc back = đóng KHÔNG nhận). Đá bay + sảnh dựng lại chạy NGAY; khối popup rút + nền
-     * nhạt (BQ_FX_UI.outT) rồi mới gỡ. Trong lúc rút hai listener vẫn còn: chạm / back bị nuốt (_claimed, _gone)
-     * nên không lọt xuống nút của Sảnh nằm ngay dưới, cũng không đóng hai lần.
-     */
     _finish: function (got) {
-        if (this._gone) return;
         this._claimed = true;
         this._gone = true;
+        if (this._listener) { cc.eventManager.removeListener(this._listener); this._listener = null; }
+        if (this._keyListener) { cc.eventManager.removeListener(this._keyListener); this._keyListener = null; }
 
-        // Lấy sảnh TRƯỚC: popup gỡ xong thì getParent() trả null, không còn chỗ nào thả bầy đá quý.
+        // Lấy sảnh TRƯỚC khi tự gỡ mình ra: sau removeFromParent thì getParent()
+        // trả null, không còn chỗ nào thả bầy đá quý.
         var lobby = this.getParent();
         var from = this._todayGem;
+        this.removeFromParent();
 
         // Thả đá TRƯỚC _onDone: _onDone dựng lại sảnh, mà _flyGems mới là chỗ cắm
         // cờ giữ số trên ví đứng yên. Gọi ngược lại là ví nhảy số ngay lúc bầy đá
@@ -1687,22 +1660,11 @@ var BrickQuestDaily = cc.Layer.extend({
         // không có — bảng dựng lúc không ô nào là hôm nay, hoặc ô hôm nay đã đánh dấu
         // `passed` — thì vẫn phải thả đá, chỉ là xuất phát từ giữa màn. Bỏ qua cả cú
         // bay là người chơi bấm CLAIM xong không thấy gì động đậy, đúng cái anh kêu.
-        // Đá bay ở z 300 của sảnh, trên popup (z 200) đang rút.
         if (lobby && got > 0 && lobby._flyGems) {
             var fx = from ? from.x : this._W / 2;
             var fy = from ? from.y : this._H / 2;
             lobby._flyGems(fx, fy, Math.min(10, 4 + Math.round(got / 40)));
         }
         this._onDone();
-
-        var self = this;
-        BQWow.boxOut(this._box, this._dn, 1, function () { self._remove(); });
-    },
-
-    /** Gỡ hẳn sau cú rút: hai listener rồi chính popup. */
-    _remove: function () {
-        if (this._listener) { cc.eventManager.removeListener(this._listener); this._listener = null; }
-        if (this._keyListener) { cc.eventManager.removeListener(this._keyListener); this._keyListener = null; }
-        if (this.getParent()) this.removeFromParent();
     }
 });

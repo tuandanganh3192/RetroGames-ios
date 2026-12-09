@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>frames</key><dict>
-<key>on_jungle_board</key><dict><key>frame</key><string>{{0,0},{1353,663}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{1353,663}}</string><key>sourceSize</key><string>{1353,663}</string></dict>
-<key>on_jungle_bt_hint</key><dict><key>frame</key><string>{{1506,0},{108,111}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{108,111}}</string><key>sourceSize</key><string>{108,111}</string></dict>
-<key>on_jungle_bt_shuffle</key><dict><key>frame</key><string>{{1506,113},{109,111}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{109,111}}</string><key>sourceSize</key><string>{109,111}</string></dict>
-<key>on_jungle_bt_time</key><dict><key>frame</key><string>{{1506,226},{108,111}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{108,111}}</string><key>sourceSize</key><string>{108,111}</string></dict>
-<key>on_jungle_rail</key><dict><key>frame</key><string>{{1355,0},{149,520}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{149,520}}</string><key>sourceSize</key><string>{149,520}</string></dict>
-</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>on_jungle_frame.webp</string><key>size</key><string>{1615,663}</string><key>textureFileName</key><string>on_jungle_frame.webp</string></dict></dict></plist>

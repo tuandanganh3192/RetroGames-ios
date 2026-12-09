@@ -15,19 +15,7 @@
  * File nay chi VE PusoyDosState va DUA nuoc di vao no. Luat o State/Bot (sim).
  */
 
-/**
- * 03/11 (reskin MANILA SKYLINE NIGHTS): `PusoyDosSkyline.table` (PusoyDosSkylineTable.js + PusoyDosSkylineShow.js)
- * GHI DE ham cung ten o day; ban goc giu lai duoi ten `_pt<ten>` (vd `_pt_build`) cho ban Skyline goi ve khi chi
- * them mot buoc.
- */
-var PusoyDosTable = CardTable.extend(TgKit.mix((function (o) {
-    var mix = (typeof PusoyDosSkyline !== 'undefined' && PusoyDosSkyline.table) ? PusoyDosSkyline.table : {};
-    for (var k in mix) {
-        if (o[k] !== undefined) o['_pt' + k] = o[k];
-        o[k] = mix[k];
-    }
-    return o;
-})({
+var PusoyDosTable = CardTable.extend(TgKit.mix({
 
     ctor: function (scene, opts) {
         this._super({
@@ -929,7 +917,7 @@ var PusoyDosTable = CardTable.extend(TgKit.mix((function (o) {
                         function () { go(true); }, function () { go(false); });
     }
 
-})));
+}));
 
 PusoyDosTable.SQUEEZE_Y  = 132;
 PusoyDosTable.SEL_LIFT   = 12;   // 16/09: bang Tongits (anh chot dong bo tay bai)

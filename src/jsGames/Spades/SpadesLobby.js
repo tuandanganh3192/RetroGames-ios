@@ -8,15 +8,7 @@
  * `extra` dưới đây), nên sảnh này không còn gì bày sẵn ngoài sáu món của khung.
  */
 
-/**
- * 04/11 (reskin FAMILY REUNION): hinh sanh + popup sanh do `SpadesReunion.lobby` (SpadesReunionLobby.js) ghi de -
- * tron vao bang khai bao duoi day (cac ham TgLobby/CardLobby cung ten bi thay, `_super` van goi duoc len lop cha).
- */
-var SpadesLobby = TgLobby.extend((function (o) {
-    var mix = (typeof SpadesReunion !== 'undefined' && SpadesReunion.lobby) ? SpadesReunion.lobby : {};
-    for (var k in mix) if (o[k] === undefined) o[k] = mix[k];
-    return o;
-})({
+var SpadesLobby = TgLobby.extend({
 
     setup: function () {
         var self = this;
@@ -39,8 +31,7 @@ var SpadesLobby = TgLobby.extend((function (o) {
             // "TEAM" phải in ra: Spades là game ĐÁNH ĐÔI, và người mới hay tưởng
             // ba máy kia đều là đối thủ rồi chơi ngược lợi ích của đồng đội.
             chips: function () {
-                // 09/11 vong 6 (anh: "first to 500 nghe hoi kho hieu"): FIRST TO 500 -> WIN AT 500 PTS
-                return ['2 vs 2 TEAMS', 'WIN AT ' + SpadesDefs.MATCH_TARGET + ' PTS'];
+                return ['2 vs 2 TEAMS', 'FIRST TO ' + SpadesDefs.MATCH_TARGET];
             },
 
             rows: function () {
@@ -80,27 +71,5 @@ var SpadesLobby = TgLobby.extend((function (o) {
     },
 
     level: function () { return CardProfile.autoLevel('spades'); },
-    unit:  function () { return TgKit.pref('spades', 'unit', SpadesDefs.UNIT_CHOICES, SpadesDefs.UNIT_DEFAULT); },
-
-    /**
-     * Cua hang Reunion (SpadesReunionShop.js) - cua SHOP, dau + cua vi va menu ban goi openShop. Back cung:
-     * goc cua hang (z Z_POPUP) khai `_onBack` nen CardTable.backTop trong phim back cua CardLobby dong no truoc.
-     */
-    openShop: function () {
-        var self = this;
-        if (typeof SpadesReunion !== 'undefined' && SpadesReunion.openShop) {
-            return SpadesReunion.openShop(this, {
-                onChange: function () { if (self.repaintFelt) self.repaintFelt(); self._sync(); },
-                onClose: function () { self._sync(); }
-            });
-        }
-        return this._super();
-    },
-
-    /** Bang luat Reunion (SpadesReunionLobby.js) - dung chung voi ban choi. */
-    _openRules: function () {
-        if (this._busy) return;
-        if (typeof SpadesReunion !== 'undefined' && SpadesReunion.openRules) return SpadesReunion.openRules(this);
-        return this._super();
-    }
-}));
+    unit:  function () { return TgKit.pref('spades', 'unit', SpadesDefs.UNIT_CHOICES, SpadesDefs.UNIT_DEFAULT); }
+});

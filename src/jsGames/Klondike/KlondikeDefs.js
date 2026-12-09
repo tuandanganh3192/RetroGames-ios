@@ -137,18 +137,6 @@ var KlondikeDefs = {
     PRICE_CARD_BACK: 1200,    // = CardSkins.BACKS[*].price (18/09: 500 -> 1200)
     PRICE_FELT: 2400,         // = CardSkins.FELTS[*].price (18/09: 800 -> 2400)
 
-    /* 06/11 (reskin KLONDIKE GOLD RUSH, anh: "Them phan mua skin theme ban choi va mat sau la bai nhe"): GIA RIENG
-     * Klondike - agent Fable can bang sim (scratch-mh/klondike-reskin-art/econ/gia_skin_klondike.md, bang B): mon dau
-     * ngay 3, ban dau ~ngay 6 (de danh), mon dat nhat ~ngay 19, ca shop ~2,7 thang voi nguoi choi deu.
-     * Khoa = id CardSkins (giu id: do da mua luu theo id). KlondikeGold.install() ghi de `price` cua BACKS/FELTS luc vao
-     * game va tra lai luc ra (8 game ngang van 1.200 / 2.400). File nay khong co `cc` - sim / tool require duoc.
-     *   lung: CLASSIC 0, NUGGET / TIMBER 600, COMPASS / LANTERN / SNOWFLAKE 1200, AURORA / GOLD LEAF 2000
-     *   ban : DAWSON PARLOR 0, YUKON RIVER 1500, MINER'S CABIN 2400, NORTHERN LIGHTS 3600, GOLD VAULT 5000 */
-    SKIN_PRICE: {
-        back: { red: 0, dots: 600, xmas: 600, unicorn: 1200, shield: 1200, cake: 1200, paw: 2000, diamond: 2000 },
-        felt: { casino: 0, green: 1500, garden: 2400, carpet: 3600, ocean: 5000 }
-    },
-
     // ---- Vị trí (dùng cho move.from / move.to) ----------------------------
     //
     // Nước đi là 6 số nguyên, không phải object lồng nhau: một ván đi hơn 200

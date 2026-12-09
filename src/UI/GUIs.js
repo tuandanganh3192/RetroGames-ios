@@ -18,8 +18,7 @@ var GuiStart = BaseGui.extend({
 
         var layout = new ccui.Layout();
         layout.setContentSize(cc.winSize);
-        // Bản dọc (GameUtils.PORTRAIT_PORTAL): cùng logic, khác phần dựng hình - GUIsPortrait.js.
-        this.guiRetroGames = GameUtils.PORTRAIT_PORTAL ? new GuiRetroGamesPortrait() : new GuiRetroGames();
+        this.guiRetroGames = new GuiRetroGames();
         layout.addChild(this.guiRetroGames);
         this.pageView.addPage(layout);
 
@@ -433,7 +432,7 @@ var GuiGameMenu = BaseGui.extend({
                 element.name.setVisible(true);
                 var game = this.gameList[index];
                 var iconRes = game.res || this.DEFAULT_ICON_GAME_RES;
-                if ((game.type === "js") || (game.type === "web") || (this.isShowRealIconNESGame))
+                if ((game.type === "js") || (this.isShowRealIconNESGame))
                     element.icon.loadTextures(iconRes, iconRes);
                 else
                     element.icon.loadTextures(this.DEFAULT_ICON_GAME_RES, this.DEFAULT_ICON_GAME_RES);
@@ -586,54 +585,17 @@ var GuiGameMenu = BaseGui.extend({
     // cũng quá 15s. 30s chịu được tới ~17 KB/s. Bản cũ đặt 6s tuyệt đối nên game
     // cloud nặng (Galaxy Wing ~228 file) đang tải dở bị báo "DOWNLOAD FAILED" ở
     // vài chục %, rồi bấm lại đẻ ra lượt tải song song, thanh % nhảy loạn.
-    //
-    // 12/2026: CdnUpdater gửi thêm nhịp "còn sống" (onProgress(d, t, true), mỗi
-    // ALIVE_PING_MS = 5 s) trong lúc lượt tải đợi một việc CÓ HẠN (manifest, mảnh
-    // đang về chậm, chờ thử lại, băm mảnh to). Nhịp đó chỉ lùi đồng hồ canh này,
-    // không lùi lời nhắc "mạng chậm". Nên đồng hồ chỉ còn nổ khi chính bộ tải kẹt
-    // (CdnUpdater tự huỷ lượt không một byte quá FLIGHT_SILENCE_MAX_MS = 20 s; chạm lại mở lượt
-    // mới vì FLIGHT_STALL_MS = 25 s < 30 s).
     CASUAL_WATCHDOG_MS: 30000,
     // Im lặng bấy nhiêu thì nhắc "mạng chậm, vẫn đang tải" — để người chơi biết
     // app còn làm việc, khỏi chạm lại hay tắt app giữa chừng. Nhắc chứ không kết
     // luận; kết luận là việc của đồng hồ canh bên trên.
-    // 12/2026: 15 -> 8 s — CdnUpdater giờ bỏ lượt sau 20 s không một byte
-    // (FLIGHT_SILENCE_MAX_MS) để báo "cần mạng / thử lại", lời nhắc phải tới trước đó.
-    CASUAL_SLOW_HINT_MS: 8000,
-    // Game ĐÃ có trên máy: TRẦN TỔNG tính từ lúc chạm ô. Quá trần thì VÀO GAME bằng bản
-    // đang có; lượt cập nhật chạy tiếp nền vào staging (CdnUpdater.detachGame), không
-    // đụng game đang chơi, lần chạm sau mới ghi. Anh 02/12: "người ta mất mạng thì không
-    // bao giờ cho vào game à?" — mất mạng / mạng chậm / CDN lỗi không được giữ người
-    // chơi ở sảnh khi đã có bản chơi được. CdnUpdater tự làm việc này ở PRESENT_MAX_MS =
-    // 8 s (sớm hơn nếu đứng 5 s / lỗi mảnh đầu); đây là lưới thứ hai phía sảnh.
-    CASUAL_PRESENT_WAIT_MS: 9000,
+    CASUAL_SLOW_HINT_MS: 15000,
 
     // Chờ bấy nhiêu giây rồi mới vẽ panel tải cho game ĐÃ có mã trên máy. Lượt
     // 304 thường ngày xong trước mốc này nên người chơi không thấy gì — hết cảnh
     // "mỗi lần ấn banner game lại thấy progress nháy một cái". Đủ ngắn để mạng
     // rác vẫn kịp báo là app đang làm việc chứ không đứng hình.
     CASUAL_REVEAL_DELAY: 0.35,
-
-    /**
-     * Game web (type "web" trong GameList): Java mở WebGameActivity, màn đó tự tải gói
-     * từ cdn/web/<game.web>/ rồi chạy trong WebView. Quay về menu đi đường
-     * returningFromGame -> backToGameMenu như game giả lập.
-     *
-     * Quảng cáo mở game chiếu ở đây, trước khi rời menu — giống game pixel nướng sẵn:
-     * không có lượt tải nào bên JS để chờ.
-     */
-    launchWebGame: function (game) {
-        // Đang tải một game cloud: lượt tải đó chạy trên luồng GL của menu, mà mở màn
-        // khác lên là menu dừng vẽ, lượt tải đứng theo. Cùng luật với ô casual.
-        if (this.casualDl) {
-            this.hintCasualBusy();
-            return;
-        }
-        Analytics.logEvent("open_" + this.analyticsGameName(game.name), "web");
-        this.showOpenAdThen(function () {
-            NativeUtils.openWebGame(game.web, game.name);
-        });
-    },
 
     launchJSGame: function (index) {
         this.launchJSGameEntry(this.gameList[index]);
@@ -666,16 +628,13 @@ var GuiGameMenu = BaseGui.extend({
      * review thì list luôn phải có game chủ ở đầu") và lưới pixel ở MỌI chế độ — review, khoá theo nước,
      * đang delay — vì app có game chủ thì không màn nào được thiếu nó (anh chốt 29/10).
      * Trả mảng MỚI — PixelGames / list của tab là mảng dùng chung, không sửa tại chỗ.
-     * onlyIfIn: chỉ kéo lên đầu khi list vốn có game chủ (tab thường ngoài review, anh 14/11/2026: "game chủ luôn
-     * đặt lên đầu tiên trong lưới bìa game"), không chèn nó vào tab khác.
      */
-    mainGameFirst: function (list, onlyIfIn) {
+    mainGameFirst: function (list) {
         var scene = GameUtils.MAIN_GAME_SCENE;
         if (!scene || !list) return list;
         var main = null, i;
-        for (i = 0; i < (onlyIfIn ? list : CasualGameList).length; i++) {
-            var g = onlyIfIn ? list[i] : CasualGameList[i];
-            if (g && g.scene === scene) { main = g; break; }
+        for (i = 0; i < CasualGameList.length; i++) {
+            if (CasualGameList[i].scene === scene) { main = CasualGameList[i]; break; }
         }
         if (!main) return list;
         var out = [main];
@@ -738,11 +697,7 @@ var GuiGameMenu = BaseGui.extend({
         // trong hai nhịp chỉ thành một cái nháy khó chịu ở mỗi lần chạm ô. Chưa
         // rõ thì đợi REVEAL_DELAY: hoặc lượt xong trước (không ai thấy gì), hoặc
         // nó thật sự lâu (panel hiện lên, và đúng lúc cần).
-        this.casualDl = { scene: game.scene, name: game.name, part: part, percent: 0, cloud: cloud, shown: cloud, cancelled: false, finish: null,
-                          present: !cloud };
-        // Lượt tải của cú chạm NÀY. Nhịp tiến độ muộn của một lượt cũ (đã chốt bằng
-        // đồng hồ canh, lượt tải vẫn chạy nền) không được ghi % vào ô của lượt mới.
-        var dl = this.casualDl;
+        this.casualDl = { scene: game.scene, name: game.name, part: part, percent: 0, cloud: cloud, shown: cloud, cancelled: false, finish: null };
         if (cloud) this.refreshVisibleCells();
 
         // Khung hình dài nhất trong lúc tải, ghi ra log lúc xong: cách duy nhất soi
@@ -754,33 +709,15 @@ var GuiGameMenu = BaseGui.extend({
 
         // Đồng hồ canh im-lặng: mỗi byte về thì lùi hạn. Nổ chỉ khi tải ĐỨNG hẳn,
         // không phải khi tải lâu — nhờ vậy game cloud nặng tải dở không bị báo lỗi oan.
-        // Bộ tải đang GHI vào live/ (vài khung, review 02/12 P1): đợi nó xong — vào game
-        // lúc này là chạy trên cây nửa cũ nửa mới. Bộ tải cũ không có hàm: không bao giờ đợi.
-        var committing = function () { return !!(CdnUpdater.isCommitting && CdnUpdater.isCommitting(part)); };
-        var watchdog = function () {
-            if (committing()) { self.scheduleOnce(watchdog, 0.25); return; }
-            finish(true);
-        };
-        // Game đã có: quá CASUAL_PRESENT_WAIT_MS từ lúc chạm là vào game luôn (trần tổng,
-        // hẹn MỘT lần, byte về không lùi).
-        var presentStall = function () {
-            if (cloud) return;
-            if (committing()) { self.scheduleOnce(presentStall, 0.25); return; }
-            finish(true);
-        };
+        var watchdog = function () { finish(true); };
         var slowHint = function () {
             if (!self.casualDl) return;
-            // Vừa hiện "đang thử lại" thì thôi: hai dòng chữ cùng khung đè lên nhau.
-            if (self.casualRetryAt && Date.now() - self.casualRetryAt < 3000) return;
             UIUtils.flyText("SLOW CONNECTION, STILL DOWNLOADING...");
         };
-        // keepHint: nhịp "còn sống" (không có byte mới) chỉ lùi đồng hồ canh, để lời
-        // nhắc "mạng chậm" vẫn hiện khi mạng đứng.
-        var armWatchdog = function (keepHint) {
+        var armWatchdog = function () {
             self.unschedule(watchdog);
-            self.scheduleOnce(watchdog, self.CASUAL_WATCHDOG_MS / 1000);
-            if (keepHint) return;
             self.unschedule(slowHint);
+            self.scheduleOnce(watchdog, self.CASUAL_WATCHDOG_MS / 1000);
             self.scheduleOnce(slowHint, self.CASUAL_SLOW_HINT_MS / 1000);
         };
 
@@ -791,16 +728,8 @@ var GuiGameMenu = BaseGui.extend({
             self.refreshVisibleCells();
         };
 
-        var onProgress = function (done, total, alive) {
-            if (!self.casualDl || self.casualDl !== dl) return;
-            if (alive) {
-                // { retry: n, of: m }: bộ tải đang thử lại sau lỗi mạng — nói cho người
-                // chơi biết app không treo (anh 02/12: "không có mạng thì chờ bao lâu?").
-                if (alive.retry) self.hintCasualRetry(alive.retry, alive.of);
-                armWatchdog(true);
-                return;
-            }
-            if (!total) return;
+        var onProgress = function (done, total) {
+            if (!self.casualDl || !total) return;
             // Có byte thật đang về: đây là TẢI, không phải chỉ hỏi CDN. Bật cờ
             // cloud để panel ghi DOWNLOADING kèm % thay vì LOADING trống trơn —
             // game đã nằm sẵn trên máy nhưng có BẢN VÁ mới rơi đúng vào đây, và
@@ -821,11 +750,10 @@ var GuiGameMenu = BaseGui.extend({
 
         // Chốt một lần duy nhất, dù callback hay đồng hồ canh tới trước.
         var settled = false;
-        var finish = function (timedOut, why) {
+        var finish = function (timedOut) {
             if (settled) return;
             settled = true;
             self.unschedule(watchdog);
-            self.unschedule(presentStall);
             self.unschedule(slowHint);
             self.unschedule(reveal);
             self.unschedule(frameWatch);
@@ -849,11 +777,8 @@ var GuiGameMenu = BaseGui.extend({
             var popupOpen = !!popup && gv.guiMgr.getGuiById(GuiId.POPUP_CONFIRM) === popup;
             if (popupOpen) popup.destroy();
 
-            // Game chưa có trên máy (hay vừa thành "chưa có": ghi vào game hỏng giữa chừng,
-            // live/ lai — CdnUpdater._journalHeld): không có gì để chạy. Báo rõ + nút thử
-            // lại; phần đã tải nằm trong staging, thử lại là tải TIẾP / làm nốt.
-            if (!CdnUpdater.hasGame(part)) {
-                self.showCasualRetryPopup(game, why);
+            if (cloud && !CdnUpdater.hasGame(part)) {
+                UIUtils.flyText("DOWNLOAD FAILED! CHECK CONNECTION");
                 return;
             }
 
@@ -864,15 +789,8 @@ var GuiGameMenu = BaseGui.extend({
                 UIUtils.flyText("READY! TAP TO PLAY");
                 return;
             }
-            // Bản mới không ghi được (đầy bộ nhớ) nhưng bản cũ còn nguyên: vào bản cũ, báo nhẹ.
-            if (why === "storage") UIUtils.flyText("NOT ENOUGH STORAGE TO UPDATE");
-            if (timedOut) {
+            if (timedOut)
                 cc.log("launchJSGame: " + part + " qua han cho CDN, mo ban dang co");
-                // Lượt cập nhật còn chạy thì cho chạy NỀN vào staging (không đổi file dưới
-                // chân game đang chơi), lần chạm sau ghi vào game.
-                if (CdnUpdater.detachGame) CdnUpdater.detachGame(part);
-                else CdnUpdater.cancelGame(part);
-            }
 
             CdnUpdater.requireGame(part);
             self.showOpenAdThen(function () { self.runJSGameScene(game.scene); });
@@ -880,62 +798,13 @@ var GuiGameMenu = BaseGui.extend({
 
         this.casualDl.finish = finish;
         armWatchdog();
-        if (!cloud) {
-            self.scheduleOnce(presentStall, self.CASUAL_PRESENT_WAIT_MS / 1000);
-            self.scheduleOnce(reveal, self.CASUAL_REVEAL_DELAY);
-        }
-        CdnUpdater.checkGame(part, function (why) { finish(false, why); }, onProgress);
-        // Móc test cdn_wipe (chỉ hai gói test) xoá game NGAY trong checkGame: ô vừa tính
-        // "đã có" giờ là chưa có — đi luật game chưa có (không mở game rỗng ở mốc
-        // CASUAL_PRESENT_WAIT_MS, lỗi thì popup thử lại). Máy người chơi: hasGame không
-        // đổi giữa hai dòng này, nhánh không bao giờ chạy.
-        if (!cloud && !settled && !CdnUpdater.hasGame(part)) {
-            cloud = true;
-            self.unschedule(presentStall);
-            if (self.casualDl === dl) { self.casualDl.cloud = true; self.casualDl.present = false; }
-        }
-    },
-
-    /**
-     * Game chưa có trên máy mà lượt tải hỏng: hỏi thử lại. why = "offline" (không tới
-     * được CDN) -> nói thẳng là cần mạng; còn lại -> tải hỏng, tiến độ đã giữ. YES = chạm lại ô.
-     */
-    showCasualRetryPopup: function (game, why, tries) {
-        var self = this;
-        if (gv.guiMgr.getGuiById(GuiId.POPUP_CONFIRM)) {
-            // Popup cũ (vd chính popup này vừa bấm YES) còn đang đóng dở: đợi nó đi hẳn
-            // rồi mở, đừng thay bằng dòng chữ bay (máy bay: lỗi về trước khi popup đóng xong).
-            if ((tries || 0) < 3) {
-                this.scheduleOnce(function () { self.showCasualRetryPopup(game, why, (tries || 0) + 1); }, 0.35);
-                return;
-            }
-            UIUtils.flyText(why === "offline" ? "NO INTERNET CONNECTION!" :
-                (why === "storage" ? "NOT ENOUGH STORAGE!" : (why === "storage_io" ? "STORAGE ERROR!" : "DOWNLOAD FAILED! CHECK CONNECTION")));
-            return;
-        }
-        var offline = why === "offline";
-        // "storage": đầy bộ nhớ; "storage_io": lỗi bộ nhớ khi ghi vào game (thử lại vài lần
-        // thì bộ tải tự cài lại sạch) — không phải lỗi mạng.
-        var storage = why === "storage", storageIo = why === "storage_io";
-        var title = offline ? "NO INTERNET. RETRY?" : (storage ? "NOT ENOUGH STORAGE. RETRY?" :
-            (storageIo ? "STORAGE ERROR. RETRY?" : "DOWNLOAD FAILED. RETRY?"));
-        var sub = offline ? "Connect to download " + game.name : (storage ? "Free up space for " + game.name :
-            (storageIo ? "Could not save " + game.name : "Progress saved: " + game.name));
-        var popup = new PopupConfirm(title, sub, function () { self.launchJSGameEntry(game); });
-        gv.guiMgr.addGui(popup, GuiId.POPUP_CONFIRM, LayerId.LAYER_POPUP);
+        if (!cloud) self.scheduleOnce(reveal, self.CASUAL_REVEAL_DELAY);
+        CdnUpdater.checkGame(part, function () { finish(false); }, onProgress);
     },
 
     // Chữ bay "đang tải game X" không lặp dày hơn mức này khi người chơi chạm
     // liên tiếp: mỗi flyText là một dòng chữ mới đè lên, chạm năm lần là năm dòng.
     CASUAL_HINT_GAP_MS: 1500,
-
-    /** Bộ tải đang thử lại lần n / m sau lỗi mạng: chữ bay, không dày hơn CASUAL_HINT_GAP_MS. */
-    hintCasualRetry: function (n, m) {
-        var now = Date.now();
-        if (this.casualRetryAt && now - this.casualRetryAt < this.CASUAL_HINT_GAP_MS) return;
-        this.casualRetryAt = now;
-        UIUtils.flyText(m > 1 ? "WEAK CONNECTION, RETRYING " + n + "/" + m + "..." : "WEAK CONNECTION, RETRYING...");
-    },
 
     /** Chạm ô khác trong lúc đang tải một game casual: nói đang tải gì, bao nhiêu %. */
     hintCasualBusy: function () {
@@ -961,20 +830,8 @@ var GuiGameMenu = BaseGui.extend({
         var popup = new PopupConfirm("CANCEL DOWNLOAD?", game.name, function () {
             var dl = self.casualDl;
             if (!dl || dl.scene !== game.scene) return;
-            // Đang ghi vào game (vài khung): không huỷ được nữa — xong là tự vào.
-            if (CdnUpdater.isCommitting && CdnUpdater.isCommitting(dl.part)) {
-                dl.popup = null;
-                return;
-            }
-            CdnUpdater.cancelGame(dl.part);
-            if (dl.present) {
-                // Game ĐÃ có: huỷ bản cập nhật (phần đã tải giữ trong staging) và vào luôn
-                // bản đang có — không bắt người chơi chạm thêm lần nữa.
-                dl.popup = null;
-                if (dl.finish) dl.finish(false);
-                return;
-            }
             dl.cancelled = true;
+            CdnUpdater.cancelGame(dl.part);
             // Đóng ngay tại sảnh, không đợi bộ tải báo về (nó chỉ báo sau khi
             // mảnh đang về hạ xong, có thể vài giây): ô phải trông như đã huỷ
             // ngay lúc bấm, nếu không người chơi bấm huỷ tiếp.
@@ -1169,34 +1026,6 @@ var GuiGameMenu = BaseGui.extend({
             // Game CŨ là case 'FlappyBirdGameScene' ở trên (nhãn hiển thị "Pixel
             // Bird"); đây là game MỚI — lớp khác, thư mục khác. Đừng gộp hai case.
             case 'FlappyBirdHDGameScene': cc.director.runScene(new FlappyBirdHDGameScene()); break;
-            // Monster Catch (clone Poke Clash, chỉ bản dọc): scene ở src/jsGames/MonsterHunter/MHController.js.
-            case 'MonsterHunterGameScene': cc.director.runScene(new MonsterHunterGameScene()); break;
-            // Battle Match (clone Battle Match 3, chỉ bản dọc): scene ở src/jsGames/BattleMatch/BMController.js.
-            case 'BattleMatchGameScene': cc.director.runScene(new BattleMatchGameScene()); break;
-            // Meowdoku (clone Meowdoku 1.19.1, chỉ bản dọc): scene ở src/jsGames/Meowdoku/MDController.js.
-            case 'MeowdokuGameScene': cc.director.runScene(new MeowdokuGameScene()); break;
-            // Sky Sand: Airport Jam (tranh cát + sân bay, chỉ bản dọc): scene ở src/jsGames/SandHaul/SHController.js.
-            case 'SandHaulGameScene': cc.director.runScene(new SandHaulGameScene()); break;
-            // Witchy Feast (18/11; trước là Witch Bites, Brew Pop; quán ăn phù thuỷ, chỉ bản dọc): scene ở src/jsGames/BrewPop/BPController.js.
-            case 'BrewPopGameScene': cc.director.runScene(new BrewPopGameScene()); break;
-            // Attic Stash (20/11, gác mái bừa bộn + khay 7 ô bộ 3, chỉ bản dọc): scene ở src/jsGames/AtticStash/ASController.js.
-            case 'AtticStashGameScene': cc.director.runScene(new AtticStashGameScene()); break;
-            // Manor Mysteries (30/11, suy luận đặt nghi phạm lên sơ đồ dinh thự, chỉ bản dọc): src/jsGames/ManorMysteries/MNController.js.
-            case 'ManorMysteriesGameScene': cc.director.runScene(new ManorMysteriesGameScene()); break;
-            // Sweet Dash (01/12, runner chạy tự động, chỉ bản dọc nhưng CHƠI NGANG): scene ở src/jsGames/SweetDash/SDController.js
-            case 'SweetDashGameScene': cc.director.runScene(new SweetDashGameScene()); break;
-            // Chick Carton (20/11, kéo khay rơm hứng gà con cùng màu, chỉ bản dọc): scene ở src/jsGames/HopBox/HBController.js.
-            case 'HopBoxGameScene': cc.director.runScene(new HopBoxGameScene()); break;
-            // Skewer Sort (Sort xiên Halloween, chỉ bản dọc): scene ở src/jsGames/SkewerSort/SSController.js.
-            case 'SkewerSortGameScene': cc.director.runScene(new SkewerSortGameScene()); break;
-            // Super Pipo Run (platformer, bản dọc nhưng chơi ngang): scene ở src/jsGames/PipoRun/PRController.js.
-            case 'PipoRunGameScene': cc.director.runScene(new PipoRunGameScene()); break;
-            // Bomb Knight: Dragon Castle (Dyna Blaster 2D, bản dọc nhưng chơi ngang): scene ở src/jsGames/DragonCastle/DCController.js.
-            case 'DragonCastleGameScene': cc.director.runScene(new DragonCastleGameScene()); break;
-            // Street Knuckle: World Tour (đối kháng 1v1, bản dọc nhưng chơi ngang): scene ở src/jsGames/PixelFist/PFController.js.
-            case 'PixelFistGameScene': cc.director.runScene(new PixelFistGameScene()); break;
-            // Ludo Beast (id AnimalLudo; cờ cá ngựa đấu boss, bản dọc nhưng chơi ngang): scene ở src/jsGames/AnimalLudo/ALController.js.
-            case 'AnimalLudoGameScene': cc.director.runScene(new AnimalLudoGameScene()); break;
             // ── nhóm bài ────────────────────────────────────────────────────
             // switch này KHÔNG có nhánh default, và đó là cái bẫy đã ăn hai lần
             // (#398 Minesweeper, #516 King Match): thiếu một case thì chạm ô
@@ -1570,7 +1399,6 @@ var GuiGameMenu = BaseGui.extend({
     gameKeyOf: function (game) {
         if (!game) return "";
         if (game.type === "js") return "js/" + (game.scene || game.name);
-        if (game.type === "web") return "web/" + game.web;
         return (game.system || game.type || "nes") + "/" + (game.path || game.name);
     },
 
@@ -1903,17 +1731,7 @@ var GuiGameMenu = BaseGui.extend({
         if (!(table === this.tableGames && this.currentCellFocused)) {
             return;
         }
-        this.openGameAt(index);
-    },
-
-    /**
-     * Mở game ở vị trí `index` của this.gameList. Tách khỏi onGameClick (22/10/2026) cho băng chuyền YOU MIGHT
-     * LIKE của menu dọc (GUIsPortrait.js) gọi thẳng: cú chạm ở đó không đi qua TableView nên không có
-     * currentCellFocused để qua cửa chặn chạm nhầm ở trên. Mọi việc bên dưới giữ nguyên.
-     */
-    openGameAt: function (index) {
         var game = this.gameList[index];
-        if (!game) return;
 
         // Ghi vào bộ nhớ "đã chơi" NGAY tại cú chạm, trước mọi nhánh rẽ: hàng gợi ý chỉ
         // đề xuất game chưa có trong bộ nhớ này (xem applySuggestRow). Ghi ở đây vì đây
@@ -1939,10 +1757,6 @@ var GuiGameMenu = BaseGui.extend({
         // dính vì nó tự nối click sang hàm riêng.
         if (game.type === "js") {
             this.launchJSGame(index);
-            return;
-        }
-        if (game.type === "web") {
-            this.launchWebGame(game);
             return;
         }
 
@@ -2399,39 +2213,9 @@ var GuiRetroGames = GuiGameMenu.extend({
             // Tab reviewOnly (PIXEL) chi di qua reviewTabs(), khong vao dai tab day du.
             if (!this.systemTabs[i].reviewOnly) all.push(this.systemTabs[i].systemId);
         }
-        var vis;
-        if (this.reviewMode) vis = this.reviewTabs();
-        else if (this.unlockedAll()) vis = all;
-        else vis = this.reviewTabs();
-        return this.withoutLockedCards(vis);
-    },
-
-    /**
-     * 03/12 (anh): ban app co game chu la game casual, hoac ban app KHONG co list mo san (reviewTabs rong,
-     * phai bam SEARCH nhu app retro) thi tab CARDS chi hien sau cardsTabDelayDays ngay ke tu luc cai
-     * (DATE_INSTALLED_KEY). Ban app game chu la game bai (Card Games) / ban co list mo san: khong ap.
-     */
-    cardsTabGated: function () {
-        var scene = GameUtils.MAIN_GAME_SCENE;
-        if (scene) return this.mainGameTab() === "casual";
-        return JsonRemoteConfig.getInstance().getReviewTabs().length === 0;
-    },
-
-    /** Con khoa tab CARDS khong (chua du so ngay). */
-    cardsTabLocked: function () {
-        if (!this.cardsTabGated()) return false;
-        var days = JsonRemoteConfig.getInstance().getCardsTabDelayDays();
-        if (!(days > 0)) return false;
-        var installed = CacheUtils.getNumberFromKey(CacheKey.DATE_INSTALLED_KEY, 0);
-        if (!installed) return true;                       // chua ghi ngay cai (khong le) -> coi nhu vua cai
-        return Date.now() - installed < days * 24 * 60 * 60 * 1000;
-    },
-
-    withoutLockedCards: function (ids) {
-        if (ids.indexOf("cards") < 0 || !this.cardsTabLocked()) return ids;
-        var out = [];
-        for (var i = 0; i < ids.length; i++) if (ids[i] !== "cards") out.push(ids[i]);
-        return out;
+        if (this.reviewMode) return this.reviewTabs();
+        if (this.unlockedAll()) return all;
+        return this.reviewTabs();
     },
 
     /**
@@ -2474,8 +2258,6 @@ var GuiRetroGames = GuiGameMenu.extend({
         // Bản app có game chủ (GameUtils.MAIN_GAME_SCENE) bỏ hẳn bước SEARCH (anh 29/10/2026: "Khi có game chủ
         // rồi thì ko cần bước search game files nữa"): hết review + hết delay là vào thẳng đủ tab.
         if (GameUtils.MAIN_GAME_SCENE) return true;
-        // Remote `showSearchGames` = false (anh 07/12): bỏ bước nút SEARCH, coi như đã tìm -> hết delay là hiện thẳng.
-        if (!JsonRemoteConfig.getInstance().getShowSearchGames()) return true;
         var isSearched = CacheUtils.getBoolFromKey(CacheKey.SEARCHED_GAMES_KEY, false);
         return isSearched;
     },
@@ -2654,12 +2436,6 @@ var GuiRetroGames = GuiGameMenu.extend({
     },
 
     backToGameMenu: function () {
-        // iOS (P2 08/12): lan dau thoat game thi xin quyen thong bao giu chan (ban iOS cua
-        // RetentionScheduler.onFirstGameExit). Android khong vao dong nay.
-        if (cc.sys.os === cc.sys.OS_IOS) NativeUtils.onGameExitIOS();
-        // iOS (Premium 07/12): ve menu tu game gia lap -> xet loi moi Premium sau NEW GAME / RATE
-        // (IOSPremiumUI.onMenuReturn, hang cho chung). Android khong vao dong nay.
-        if (cc.sys.os === cc.sys.OS_IOS && typeof IOSPremiumUI !== "undefined") IOSPremiumUI.onMenuReturn("native");
         // Vua choi xong mot game: dieu kien mo khoa tab co the vua doi (du 2 luot).
         this.refreshTabs();
 
@@ -2711,8 +2487,7 @@ var GuiRetroGames = GuiGameMenu.extend({
             });
         }
 
-        // Game chủ đứng ô đầu lưới bìa: lúc review chèn vào đầu mọi tab, ngoài review kéo lên đầu tab có nó.
-        this.gameList = this.mainGameFirst(this.gameList, !this.reviewMode);
+        if (this.reviewMode) this.gameList = this.mainGameFirst(this.gameList);
 
         // Chèn hàng gợi ý SAU khi đã gắn system: hàng đầu dùng chung đúng những object
         // trong gameList nên bấm vào ô gợi ý hay ô thật đều mở cùng một game.
@@ -2839,10 +2614,6 @@ var GuiRetroGames = GuiGameMenu.extend({
         }
         if (game.type === "js") {
             return this.needsCasualDownload(game);
-        }
-        // Game web tự tải trong màn chơi của nó (có thanh tiến độ riêng), ô không mang huy hiệu.
-        if (game.type === "web") {
-            return false;
         }
         var systemId = game.system || "nes";
         var key = this.downloadKeyOf(systemId, game.path);

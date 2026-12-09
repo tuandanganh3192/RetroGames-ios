@@ -27,19 +27,7 @@ var MinesweeperGameScene = cc.Scene.extend({
     onEnter: function () {
         this._super();
         this._content = null;
-        // Atlas skin Hầm mỏ: nạp khi vào game, gỡ khi rời (ảnh ~1 MB VRAM, các game khác
-        // không cần). msArtLoad tự gỡ bản cũ nếu CDN vừa đổi ảnh giữa phiên.
-        msArtLoad();
-        // Nhạc ZPS (m_cave 05/11): một bài chạy suốt sảnh + bàn chơi, tắt khi rời hẳn cảnh.
-        MinesweeperSound.init();
-        MinesweeperSound.music();
         this._showLobby();
-    },
-
-    onExit: function () {
-        this._super();
-        MinesweeperSound.stopAll();
-        msArtUnload();
     },
 
     _swap: function (node) {

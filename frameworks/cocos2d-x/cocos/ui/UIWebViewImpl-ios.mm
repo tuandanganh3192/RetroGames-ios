@@ -35,7 +35,6 @@
 #include "platform/ios/CCEAGLView-ios.h"
 #include "platform/CCFileUtils.h"
 #include "ui/UIWebView.h"
-#import <WebKit/WebKit.h>
 
 static std::string getFixedBaseUrl(const std::string& baseUrl)
 {
@@ -108,9 +107,8 @@ static std::string getFixedBaseUrl(const std::string& baseUrl)
 @end
 
 
-// App Store chan app moi dung UIWebView (ITMS-90809, build 4 ngay 08/12/2026) -> WKWebView, giu nguyen API wrapper.
-@interface UIWebViewWrapper () <WKNavigationDelegate>
-@property(nonatomic, retain) WKWebView *uiWebView;
+@interface UIWebViewWrapper () <UIWebViewDelegate>
+@property(nonatomic, retain) UIWebView *uiWebView;
 @property(nonatomic, copy) NSString *jsScheme;
 @end
 
@@ -134,8 +132,9 @@ static std::string getFixedBaseUrl(const std::string& baseUrl)
 }
 
 - (void)dealloc {
-    self.uiWebView.navigationDelegate = nil;
+    self.uiWebView.delegate = nil;
     [self.uiWebView removeFromSuperview];
+    [self.uiWebView release];
     self.uiWebView = nil;
     self.jsScheme = nil;
     [super dealloc];
@@ -143,10 +142,8 @@ static std::string getFixedBaseUrl(const std::string& baseUrl)
 
 - (void)setupWebView {
     if (!self.uiWebView) {
-        WKWebView *wv = [[WKWebView alloc] initWithFrame:CGRectZero configuration:[[[WKWebViewConfiguration alloc] init] autorelease]];
-        self.uiWebView = wv;
-        [wv release];
-        self.uiWebView.navigationDelegate = self;
+        self.uiWebView = [[UIWebView alloc] init];
+        self.uiWebView.delegate = self;
     }
     if (!self.uiWebView.superview) {
         auto view = cocos2d::Director::getInstance()->getOpenGLView();
@@ -193,10 +190,9 @@ static std::string getFixedBaseUrl(const std::string& baseUrl)
 }
 
 - (void)loadData:(const std::string &)data MIMEType:(const std::string &)MIMEType textEncodingName:(const std::string &)encodingName baseURL:(const std::string &)baseURL {
-    if (!self.uiWebView) {[self setupWebView];}
     [self.uiWebView loadData:[NSData dataWithBytes:data.c_str() length:data.length()]
                     MIMEType:@(MIMEType.c_str())
-       characterEncodingName:@(encodingName.c_str())
+            textEncodingName:@(encodingName.c_str())
                      baseURL:[NSURL URLWithString:@(getFixedBaseUrl(baseURL).c_str())]];
 }
 
@@ -223,7 +219,8 @@ static std::string getFixedBaseUrl(const std::string& baseUrl)
 - (void)loadFile:(const std::string &)filePath {
     if (!self.uiWebView) {[self setupWebView];}
     NSURL *url = [NSURL fileURLWithPath:@(filePath.c_str())];
-    [self.uiWebView loadFileURL:url allowingReadAccessToURL:[url URLByDeletingLastPathComponent]];
+    NSURLRequest *request = [NSURLRequest requestWithURL:url];
+    [self.uiWebView loadRequest:request];
 }
 
 - (void)stopLoading {
@@ -252,54 +249,43 @@ static std::string getFixedBaseUrl(const std::string& baseUrl)
 
 - (void)evaluateJS:(const std::string &)js {
     if (!self.uiWebView) {[self setupWebView];}
-    [self.uiWebView evaluateJavaScript:@(js.c_str()) completionHandler:nil];
+    [self.uiWebView stringByEvaluatingJavaScriptFromString:@(js.c_str())];
 }
 
 - (void)setScalesPageToFit:(const bool)scalesPageToFit {
-    // WKWebView khong co scalesPageToFit (trang tu co viewport) - bo qua.
     if (!self.uiWebView) {[self setupWebView];}
+    self.uiWebView.scalesPageToFit = scalesPageToFit;
 }
 
 
 
-#pragma mark - WKNavigationDelegate
-- (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
-    NSURL *reqUrl = navigationAction.request.URL;
-    NSString *url = [reqUrl absoluteString];
-    if (self.jsScheme && [[reqUrl scheme] isEqualToString:self.jsScheme]) {
-        if (self.onJsCallback && url) { self.onJsCallback([url UTF8String]); }
-        decisionHandler(WKNavigationActionPolicyCancel);
-        return;
+#pragma mark - UIWebViewDelegate
+- (BOOL)webView:(UIWebView *)webView shouldStartLoadWithRequest:(NSURLRequest *)request navigationType:(UIWebViewNavigationType)navigationType {
+    NSString *url = [[request URL] absoluteString];
+    if ([[[request URL] scheme] isEqualToString:self.jsScheme]) {
+        self.onJsCallback([url UTF8String]);
+        return NO;
     }
     if (self.shouldStartLoading && url) {
-        decisionHandler(self.shouldStartLoading([url UTF8String]) ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
-        return;
+        return self.shouldStartLoading([url UTF8String]);
     }
-    decisionHandler(WKNavigationActionPolicyAllow);
+    return YES;
 }
 
-- (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+- (void)webViewDidFinishLoad:(UIWebView *)webView {
     if (self.didFinishLoading) {
-        NSString *url = [webView.URL absoluteString];
-        self.didFinishLoading(url ? [url UTF8String] : "");
+        NSString *url = [[webView.request URL] absoluteString];
+        self.didFinishLoading([url UTF8String]);
     }
 }
 
-- (void)rgFail:(NSError *)error {
+- (void)webView:(UIWebView *)webView didFailLoadWithError:(NSError *)error {
     if (self.didFailLoading) {
         NSString *url = error.userInfo[NSURLErrorFailingURLStringErrorKey];
         if (url) {
             self.didFailLoading([url UTF8String]);
         }
     }
-}
-
-- (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
-    [self rgFail:error];
-}
-
-- (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
-    [self rgFail:error];
 }
 
 @end

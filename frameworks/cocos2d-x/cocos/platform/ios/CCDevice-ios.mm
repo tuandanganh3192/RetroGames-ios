@@ -36,9 +36,6 @@
 #include "base/CCEventAcceleration.h"
 #include "base/CCDirector.h"
 #include "platform/apple/CCDevice-apple.h"
-#include "platform/CCFileUtils.h"
-#include "base/CCData.h"
-#include <string>
 
 // Accelerometer
 #if !defined(CC_TARGET_OS_TVOS)
@@ -375,66 +372,8 @@ static CGSize _calculateStringSize(NSAttributedString *str, id font, CGSize *con
     return dim;
 }
 
-// Nhánh ios (08/12/2026, anh: "1 số game lỗi font chữ, font xấu hơn hẳn android - Skewer Sort, Manor"):
-// cc.LabelTTF(str, "res/fonts/x.ttf", ...) đi đường chữ hệ thống. Android (Cocos2dxBitmap.java) nạp Typeface
-// thẳng từ FILE; bản gốc iOS chỉ lấy tên file ("x") gọi [UIFont fontWithName:] -> không có font tên đó -> lùi về
-// chữ hệ thống (Helvetica). Nay: tên có đuôi .ttf / .otf mà FileUtils tìm ra file (gói app, CDN live/, tên băm
-// rgpack) thì đọc qua FileUtils (giải mã RGRS nếu có), đăng ký font với CoreText, dùng tên PostScript thật.
-// Nhớ theo đường dẫn đầy đủ; đăng ký trùng (2 file cùng tên PostScript) thì dùng luôn font đã có tên đó.
-static NSString* _rgFontNameForFile(const char * fontName)
-{
-    static NSMutableDictionary *s_cache = nil;
-    if (!s_cache) s_cache = [[NSMutableDictionary alloc] init];
-    std::string path(fontName ? fontName : "");
-    std::string low = path;
-    for (auto &c : low) c = (char)tolower((unsigned char)c);
-    if (low.size() < 5) return nil;
-    const std::string ext = low.substr(low.size() - 4);
-    if (ext != ".ttf" && ext != ".otf") return nil;
-    auto fu = cocos2d::FileUtils::getInstance();
-    const std::string full = fu->fullPathForFilename(path);
-    if (full.empty()) return nil;
-    NSString *key = [NSString stringWithUTF8String:full.c_str()];
-    if (!key) return nil;
-    id hit = [s_cache objectForKey:key];
-    if (hit) return hit == [NSNull null] ? nil : (NSString*)hit;
-
-    NSString *name = nil;
-    cocos2d::Data data = fu->getDataFromFile(full);
-    if (!data.isNull() && data.getSize() > 0)
-    {
-        CFDataRef cfData = CFDataCreate(kCFAllocatorDefault, data.getBytes(), (CFIndex)data.getSize());
-        CGDataProviderRef provider = cfData ? CGDataProviderCreateWithCFData(cfData) : nullptr;
-        CGFontRef cgFont = provider ? CGFontCreateWithDataProvider(provider) : nullptr;
-        if (cgFont)
-        {
-            CFStringRef ps = CGFontCopyPostScriptName(cgFont);
-            if (ps)
-            {
-                CFErrorRef err = nullptr;
-                if (!CTFontManagerRegisterGraphicsFont(cgFont, &err) && err) CFRelease(err);   // trùng tên: đã có, dùng luôn
-                name = [[(NSString*)ps copy] autorelease];
-                CFRelease(ps);
-            }
-            CGFontRelease(cgFont);
-        }
-        if (provider) CGDataProviderRelease(provider);
-        if (cfData) CFRelease(cfData);
-    }
-    if (name && ![UIFont fontWithName:name size:12]) name = nil;
-    [s_cache setObject:(name ? (id)name : (id)[NSNull null]) forKey:key];
-    if (!name) NSLog(@"CCDevice-ios: khong nap duoc font %s", fontName);
-    return name;
-}
-
 static id _createSystemFont( const char * fontName, int size)
 {
-    NSString *fileFont = _rgFontNameForFile(fontName);
-    if (fileFont)
-    {
-        id f = [UIFont fontWithName:fileFont size:size];
-        if (f) return f;
-    }
     NSString * fntName      = [NSString stringWithUTF8String:fontName];
     // On iOS custom fonts must be listed beforehand in the App info.plist (in order to be usable) and referenced only the by the font family name itself when
     // calling [UIFont fontWithName]. Therefore even if the developer adds 'SomeFont.ttf' or 'fonts/SomeFont.ttf' to the App .plist, the font must

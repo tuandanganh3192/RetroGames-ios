@@ -2,10 +2,6 @@
  * Game2048Tutorial.js — ba trang hướng dẫn, hiện đúng LẦN ĐẦU bấm chơi.
  *
  * Nội dung ba trang nằm ở G2_TUT_PAGES (Game2048Defs.js), file này chỉ lo dựng hình.
- *
- * Reskin khối gỗ (01/11/2026): nền phòng đồ chơi phủ tối, bàn minh hoạ là khay gỗ + khối thật (g2MiniBoard — y hệt
- * bàn chơi), nút NEXT / START là nút gỗ xanh của popup. Mũi tên / dấu cộng / dấu bằng vẫn là DrawNode vàng vẽ một
- * lần mỗi trang (không có trên tờ art).
  * Tách như vậy vì trang 3 là trang tự nghĩ đang chờ chủ dự án duyệt — sửa lời hay đổi
  * hẳn bài học thì chỉ động vào bảng dữ liệu, không phải mò trong code vẽ.
  *
@@ -38,30 +34,23 @@ var Game2048Tutorial = cc.Layer.extend({
         this._page = null;
 
         // Nền đục kín màn: tutorial phải che hẳn sảnh, thấy lờ mờ bàn cờ sảnh phía sau
-        // là mắt không biết nhìn bàn cờ nào. Nền phòng đồ chơi + lớp phủ tối cho chữ vàng nổi.
-        // Mở: nền + lớp phủ hiện dần (sảnh mờ đi phía sau, G2_FX.scrim) trong lúc trang 1 bung từng phần. Đóng: cả lớp mờ
-        // đi (cascade opacity) rồi mới gỡ — xem _finish.
-        this.setCascadeOpacityEnabled(true);
-        this._closing = false;
-        var bg = g2BgSprite(this._W, this._H), sc = new cc.LayerColor(g2c(G2_C.scrim, 150), this._W, this._H);
+        // là mắt không biết nhìn bàn cờ nào.
+        var bg = new cc.DrawNode();
+        g2FillRect(bg, 0, 0, this._W, this._H, G2_C.tutBg);
+        g2DrawGrain(bg, this._W, this._H, G2_C.grain);
         this.addChild(bg, 0);
-        this.addChild(sc, 1);
-        var bo = bg.getOpacity(), so = sc.getOpacity();
-        bg.setOpacity(0);
-        sc.setOpacity(0);
-        bg.runAction(cc.fadeTo(G2_FX.scrim, bo));
-        sc.runAction(cc.fadeTo(G2_FX.scrim, so));
 
-        this._buildPage(true);
+        this._buildPage();
         this._setupInput();
         return true;
     },
 
     _text: function (parent, str, size, col, x, y, ax) {
-        var t = g2Txt(str, size, col, 2);
+        var t = new ccui.Text(str, G2_FONT, size);
         t.setAnchorPoint(cc.p(ax === undefined ? 0.5 : ax, 0.5));
         t.setPosition(x, y);
-        parent.addChild(t, 6);
+        t.setColor(g2c(col));
+        parent.addChild(t, 3);
         return t;
     },
 
@@ -74,29 +63,16 @@ var Game2048Tutorial = cc.Layer.extend({
      * tiêu đề, nên đường cập nhật tại chỗ sẽ là một mớ ẩn/hiện và chỉ cần sót một node
      * là trang sau dính mũi tên của trang trước. Ba trang tổng cộng dựng đúng ba lần
      * trong cả đời một lần cài app — không có gì để tiết kiệm ở đây.
-     *
-     * Hoạt cảnh (anh 05/11, G2_FX): trang sau trượt vào từ phải; tiêu đề bung từng dòng, khối trên bàn bung lan chéo (khối
-     * + số cùng nhịp), mũi tên hiện sau cùng rồi nhích lặp theo hướng vuốt, nút NEXT / START bung rồi thở.
-     *
-     * @param first  trang đầu (vừa mở): không trượt, nền đang hiện dần ở ctor
      */
-    _buildPage: function (first) {
+    _buildPage: function () {
         if (this._page) { this._page.removeFromParent(true); this._page = null; }
-        var F = G2_FX;
 
         var page = new cc.Node();
-        page.setCascadeOpacityEnabled(true);
         this.addChild(page, 5);
         this._page = page;
 
-        // Dấu cộng / dấu bằng + ba chấm — vẽ MỘT lần mỗi trang, nằm trên khối số. Mũi tên vẽ riêng (dnA, cũng một lần)
-        // để nhích được theo hướng vuốt mà dấu cộng / bằng đứng yên.
         var dn = new cc.DrawNode();
-        page.addChild(dn, 5);
-        var dnA = new cc.DrawNode();
-        page.addChild(dnA, 5);
-        this._dns = [dn, dnA];
-        var fxt = [];     // dòng tiêu đề -> bung so le
+        page.addChild(dn, 0);
 
         var W = this._W, H = this._H;
         var p = G2_TUT_PAGES[this._idx];
@@ -109,7 +85,7 @@ var Game2048Tutorial = cc.Layer.extend({
         var lines = ('' + p.title).split('\n');
         var lh = 34, titleTop = H - 78;
         for (i = 0; i < lines.length; i++) {
-            fxt.push(this._text(page, lines[i], 28, G2_C.gold, W / 2, titleTop - i * lh));
+            this._text(page, lines[i], 25, G2_C.tutTitle, W / 2, titleTop - i * lh);
         }
         var titleBot = titleTop - (lines.length - 1) * lh - 26;
 
@@ -125,23 +101,12 @@ var Game2048Tutorial = cc.Layer.extend({
         var by = Math.round(bandBot + (bandTop - bandBot - size) / 2);
         if (by < 96) by = 96;
 
-        // Khay gỗ ôm ngoài bàn minh hoạ, ruột khay = bàn (như g2Metrics của bàn thật).
-        var A = G2_ART.tray;
-        var tsx = size / (A.w - A.win[0] - A.win[2]), tsy = size / (A.h - A.win[1] - A.win[3]);
-        var tray = g2Sp('tray');
-        tray.setAnchorPoint(cc.p(0, 0));
-        tray.setPosition(bx - A.win[0] * tsx, by - A.win[3] * tsy);
-        tray.setScale(tsx, tsy);
-        page.addChild(tray, 0);
-
-        var tiles = [];
-        var geo = g2MiniBoard(page, bx, by, size, p.n, p.cells, {
-            nums: true,
-            tiles: tiles,
+        var geo = g2DrawMiniBoard(dn, bx, by, size, p.n, p.cells, {
+            host: page,
             wallCol: p.wallCol,
             // Khe rộng gấp ba bàn thật: dấu cộng và dấu bằng phải nằm LỌT trong khe
-            // giữa hai ô. Để khe mặc định thì hai icon ấy phủ gần kín hai ô hai bên và
-            // không còn đọc được số nào.
+            // giữa hai ô. Để khe mặc định (1.8% bề ngang, cỡ 6 điểm) thì hai icon ấy
+            // phủ gần kín hai ô hai bên và không còn đọc được số nào.
             gapRatio: 0.062
         });
         var cell = geo.cell, gap = geo.gap, pad = geo.pad;
@@ -151,9 +116,8 @@ var Game2048Tutorial = cc.Layer.extend({
         // ── Nhãn "Wall" ────────────────────────────────────────────────
         // Ngoài mép trái bàn, canh giữa theo chiều cao bàn. Nó giải thích cột vàng
         // trong bàn: các ô dồn về đó rồi DỪNG, chứ không chạy ra khỏi bàn.
-        var wall = null;
         if (p.wallLabel) {
-            wall = this._text(page, p.wallLabel, 20, G2_C.gold, (bx - A.win[0] * tsx) / 2, by + size / 2);
+            this._text(page, p.wallLabel, 15, G2_C.tutTitle, bx / 2, by + size / 2);
         }
 
         // ── Dấu cộng / dấu bằng ────────────────────────────────────────
@@ -165,8 +129,8 @@ var Game2048Tutorial = cc.Layer.extend({
             var gx = cx(g.gapAfterCol) + cell + gap / 2;
             var gy = cy(g.row) + cell / 2;
             var gs = cell * 0.42;
-            if (g.kind === 'plus') g2DrawPlus(dn, gx, gy, gs, G2_C.gold);
-            else                   g2DrawEquals(dn, gx, gy, gs, G2_C.gold);
+            if (g.kind === 'plus') g2DrawPlus(dn, gx, gy, gs, G2_C.tutTitle);
+            else                   g2DrawEquals(dn, gx, gy, gs, G2_C.tutTitle);
         }
 
         // ── Mũi tên ────────────────────────────────────────────────────
@@ -181,74 +145,44 @@ var Game2048Tutorial = cc.Layer.extend({
             var ay = cy(a.row) + cell / 2;
             var len = Math.abs(xTo - xFrom);
             if (len < 20) continue;
-            g2DrawArrow(dnA, (xFrom + xTo) / 2, ay, len, cell * 0.40, a.dir, G2_C.gold, 235);
+            g2DrawArrow(dn, (xFrom + xTo) / 2, ay, len, cell * 0.40, a.dir, G2_C.tutTitle, 235);
         }
 
         // ── Dòng ghi chú (chỉ trang 3) ─────────────────────────────────
-        var note = p.note ? this._text(page, p.note, 20, G2_C.cream, W / 2, by - A.win[3] * tsy - 24) : null;
+        if (p.note) this._text(page, p.note, 15, G2_C.inkSoft, W / 2, by - 26);
 
         // ── Nút chính ──────────────────────────────────────────────────
         var last = (this._idx === G2_TUT_PAGES.length - 1);
-        var bw = 220, bh = 70;
-        this._btnNext = { x: (W - bw) / 2, y: 104, w: bw, h: bh };
-        var nb = g2PopBtn('green', bw, bh, last ? 'START' : 'NEXT', 28);
-        nb.setPosition(W / 2, this._btnNext.y + bh / 2);
-        page.addChild(nb, 6);
+        var bw = 210, bh = 54;
+        this._btnNext = { x: (W - bw) / 2, y: 116, w: bw, h: bh };
+        g2FillRound(dn, this._btnNext.x, this._btnNext.y - 4, bw, bh, 16,
+                    [Math.round(G2_C.play[0] * 0.72), Math.round(G2_C.play[1] * 0.72),
+                     Math.round(G2_C.play[2] * 0.72)]);
+        g2FillRound(dn, this._btnNext.x, this._btnNext.y, bw, bh, 16, G2_C.play);
+        this._text(page, last ? 'START' : 'NEXT', 20, G2_C.onDark, W / 2, this._btnNext.y + bh / 2);
 
         // ── Ba chấm phân trang ─────────────────────────────────────────
         var dr = 5, dgap = 20;
         var dx0 = W / 2 - (G2_TUT_PAGES.length - 1) * dgap / 2;
         for (i = 0; i < G2_TUT_PAGES.length; i++) {
             dn.drawDot(cc.p(dx0 + i * dgap, 74), i === this._idx ? dr + 1 : dr,
-                       g2c(i === this._idx ? G2_C.gold : [190, 160, 120]));
+                       g2c(i === this._idx ? G2_C.tutTitle : [168, 156, 144]));
         }
 
         // ── SKIP ───────────────────────────────────────────────────────
         // Người chơi đã biết 2048 (phần lớn người chơi) phải có đường ra ngay ở trang
         // 1. Vùng chạm nới rộng hơn chữ nhiều vì chữ 14 điểm ở góc màn là mục tiêu rất
         // khó bấm trúng bằng ngón cái.
-        this._text(page, 'SKIP', 22, G2_C.cream, W - 26, H - 44, 1);
+        this._text(page, 'SKIP', 15, G2_C.inkSoft, W - 26, H - 44, 1);
         this._btnSkip = { x: W - 96, y: H - 66, w: 88, h: 44 };
-
-        // ── Hoạt cảnh trang (mọi thứ kết thúc đúng chỗ / cỡ lúc dựng) ──
-        if (!first) {
-            page.setPosition(F.tutSlide, 0);
-            page.runAction(cc.moveTo(0.28, 0, 0).easing(cc.easeBackOut()));
-        }
-        for (i = 0; i < fxt.length; i++) g2FxPop(fxt[i], 0.04 + i * F.rowGap);
-        var tEnd = 0.16;
-        for (i = 0; i < tiles.length; i++) {
-            var tl = tiles[i], td = 0.16 + ((p.n - 1 - tl.r) + tl.c) * 0.04;
-            g2FxPop(tl.sp, td, 0.3, 1.15, 0.18);
-            if (tl.lbl) g2FxPop(tl.lbl, td, 0.3, 1.15, 0.18);
-            if (td > tEnd) tEnd = td;
-        }
-        tEnd += 0.18;
-        if (wall) g2FxPop(wall, tEnd);
-        if (note) g2FxPop(note, tEnd);
-        // Mũi tên: hiện khi khối đã bung xong, rồi nhích lặp theo hướng vuốt (DrawNode chỉ dời chỗ, không vẽ lại).
-        if (ar.length) {
-            var sx = ar[0].dir === 'left' ? -F.tutNudge : F.tutNudge;
-            dnA.setVisible(false);
-            dnA.runAction(cc.sequence(cc.delayTime(tEnd), cc.callFunc(function () {
-                dnA.setVisible(true);
-                dnA.runAction(cc.repeatForever(cc.sequence(
-                    cc.moveTo(0.45, sx, 0).easing(cc.easeSineInOut()),
-                    cc.moveTo(0.45, 0, 0).easing(cc.easeSineInOut()),
-                    cc.delayTime(0.35))));
-            })));
-        }
-        g2FxPop(nb, 0.3);
-        g2FxBreath(nb, 1, 1, 0.3 + F.item + 0.05);
     },
 
     // ══ ĐIỀU HƯỚNG ═════════════════════════════════════════════════════
 
     _next: function () {
-        if (this._closing) return;
         this._idx += 1;
         if (this._idx >= G2_TUT_PAGES.length) { this._finish(); return; }
-        this._buildPage(false);
+        this._buildPage();
     },
 
     /**
@@ -257,22 +191,13 @@ var Game2048Tutorial = cc.Layer.extend({
      * Đánh dấu đã xem KỂ CẢ khi bấm SKIP: bấm skip là một lời tuyên bố "tôi biết rồi",
      * bắt xem lại ở lần vào sau là không nghe lời người chơi. Ai muốn xem lại thì có
      * nút "?" ở sảnh.
-     *
-     * Rút nhanh (G2_FX.out): cả lớp mờ đi rồi mới gỡ + gọi onDone. Trong lúc mờ lớp này vẫn nuốt chạm và bỏ qua mọi lệnh
-     * (_closing), sảnh cũng tự chặn vì _tut còn đó. DrawNode không ăn opacity (màu nằm ở từng đỉnh) nên giấu hẳn ngay.
      */
     _finish: function () {
-        if (this._closing) return;
-        this._closing = true;
         G2Profile.markTutorial();
-        var self = this, i;
-        for (i = 0; this._dns && i < this._dns.length; i++) this._dns[i].setVisible(false);
-        this.runAction(cc.sequence(cc.fadeTo(G2_FX.out, 0), cc.callFunc(function () {
-            var cb = self._onDone;
-            self._onDone = null;
-            self.removeFromParent(true);
-            if (cb) cb();
-        })));
+        var cb = this._onDone;
+        this._onDone = null;
+        this.removeFromParent(true);
+        if (cb) cb();
     },
 
     _hit: function (b, x, y) {
@@ -287,7 +212,6 @@ var Game2048Tutorial = cc.Layer.extend({
             swallowTouches: true,
             onTouchBegan: function () { return true; },   // nuốt hết, sảnh ở dưới không được ăn
             onTouchEnded: function (t) {
-                if (self._closing) return;
                 var loc = t.getLocation();
                 if (self._hit(self._btnSkip, loc.x, loc.y)) { self._finish(); return; }
                 // Chạm chỗ nào cũng sang trang. Nút NEXT vẫn có, vì nút là thứ nói cho
@@ -301,7 +225,6 @@ var Game2048Tutorial = cc.Layer.extend({
         var kb = cc.EventListener.create({
             event: cc.EventListener.KEYBOARD,
             onKeyPressed: function (key) {
-                if (self._closing) return;
                 if (key === cc.KEY.escape) { self._finish(); return; }
                 self._next();
             }

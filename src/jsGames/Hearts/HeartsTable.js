@@ -11,20 +11,7 @@
  * Tang nay KHONG BIET LUAT: hoi HeartsState (legalMoves / play / lastHand).
  */
 
-/**
- * 04/11 (reskin GRAND OCEAN LINER): `HeartsLiner.table` (HeartsLinerTable.js + HeartsLinerShow.js) GHI DE ham cung ten
- * o day VA ham cung ten cua TrickTable / TgKit (hai lop do chi tron vao cho con trong); ban goc cua file nay giu lai
- * duoi ten `_pt<ten>` (vd `_pt_turnText`), ban goc TrickTable / TgKit goi qua `TrickTable.table.<ten>.call(this)` /
- * `TgKit.table.<ten>.call(this)`.
- */
-var HeartsTable = CardTable.extend(TgKit.mix(TrickTable.mix((function (o) {
-    var mix = (typeof HeartsLiner !== 'undefined' && HeartsLiner.table) ? HeartsLiner.table : {};
-    for (var k in mix) {
-        if (o[k] !== undefined) o['_pt' + k] = o[k];
-        o[k] = mix[k];
-    }
-    return o;
-})({
+var HeartsTable = CardTable.extend(TgKit.mix(TrickTable.mix({
 
     ctor: function (scene, levelIdx, resume) {
         this._super({
@@ -120,11 +107,7 @@ var HeartsTable = CardTable.extend(TgKit.mix(TrickTable.mix((function (o) {
         // `score` (HAND_END / MATCH_END) ma `pointsTaken` van con nguyen toi
         // van sau - cong them lan nua la bang ket van ghi MATCH 12 con avatar
         // ghi TOTAL: 24. Chi cong diem DANG AN khi van con dang danh.
-        // 09/11 (anh soi ban trang): la thu 13 roi xuong la `scoreHand()` cong luon - TOTAL nhay khi vong cuoi con nam tren
-        // ban (ban trang: nguoi ban 24 -> 0, ba nguoi kia +26), lo ket qua truoc man SHOOT THE MOON. Chua toi `_handEnd`
-        // (`_shownDet`) thi van la diem dau van + diem dang hien.
-        var st = this.state, live = (st.phase === 'PASS' || st.phase === 'PLAY'), det = st.lastHand;
-        if (!live && det && det !== this._shownDet) return 'TOTAL: ' + (st.score[s] - det.delta[s] + this._ptsShownOf(s));
+        var st = this.state, live = (st.phase === 'PASS' || st.phase === 'PLAY');
         return 'TOTAL: ' + (st.score[s] + (live ? this._ptsShownOf(s) : 0));
     },
     /** Huy hieu nho canh avatar bot: diem dang an trong VAN nay. */
@@ -801,10 +784,6 @@ var HeartsTable = CardTable.extend(TgKit.mix(TrickTable.mix((function (o) {
     },
 
     _trickTaken: function (res) {
-        // 09/11: vong cuoi chot BAN TRANG - bo cam xuc theo vong (minh om diem -> bot 'win' (cool) dung luc bi +26), de
-        // `_handEnd` bat cam xuc theo ket qua van.
-        var det = res.handDone && this.state && this.state.lastHand;
-        if (det && det.moon >= 0) return;
         if (res.points > 0) this._emoBot(res.winner, res.points >= HeartsDefs.REPLAY_MIN_PTS ? 'lose' : 'think', 0.5);
         if (res.winner === 0 && res.points > 0) {
             for (var s = 1; s < 4; s++) this._emoBot(s, 'win', 0.25);
@@ -929,7 +908,6 @@ var HeartsTable = CardTable.extend(TgKit.mix(TrickTable.mix((function (o) {
         if (this._resultOpen) return;
         if (!det) { if (st.phase === 'MATCH_END') this._matchEnd(); else this._newHand(); return; }
         this._resultOpen = true;
-        this._shownDet = det;   // 09/11: tu day TOTAL moi hien diem sau van (_seatInfo)
         this.mode = 'WAIT';
         this.busy = true;
         this._clockStop();
@@ -1112,7 +1090,7 @@ var HeartsTable = CardTable.extend(TgKit.mix(TrickTable.mix((function (o) {
         catch (e) { cc.log('HEARTS: ghi ban luu that bai: ' + e); }
     }
 
-}))));
+})));
 
 HeartsTable.TAG_WAVE  = 771;   // 16/09: tag cua song tay bai trong pha chuyen bai
 HeartsTable.SUIT_NAME = ['CLUBS', 'DIAMONDS', 'HEARTS', 'SPADES'];
@@ -1226,7 +1204,7 @@ HeartsTable.RULES_PAGES = [
                  TgKit.MATCH_REWARD.win + ' coins.' },
             { gap: 6 },
             { h: '6. CONTROLS' },
-            { t: 'Tap a card to lift it, then tap PLAY, drag it to the middle or double-tap it to play. SORT tidies your hand, HINT picks a safe card, PEEK (video) shows the hand of an opponent - each one once per hand.' }
+            { t: 'Tap a card to lift it, then tap PLAY, drag it to the middle or double-tap it to play. SORT tidies your hand, HINT picks a safe card, PEEK (video) shows one opponent hand.' }
           ] }
     ];
 })();

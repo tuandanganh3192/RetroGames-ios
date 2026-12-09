@@ -120,13 +120,11 @@ var BQ_OVERTIME_G = 2400;
 // lời xác nhận, hai màu lệch nhau thì tín hiệu tự phá nhau. Ghi bằng {r,g,b}
 // thuần chứ không cc.color() vì đây là cấp cao nhất của file — giữ thói quen của
 // Defs cho file nào cũng nạp được kể cả khi cc chưa sẵn sàng.
-// Bộ SPACE: quả cầu +1 / +3 bóng đều là cầu năng lượng cyan, sét là cầu đỏ,
-// kim cương lơ — màu quầng theo đúng màu art mới.
 var BQ_ITEM_GLOW = {
-    plus:  { r: 120, g: 240, b: 255 },   // +1 bóng  — cyan
-    ball3: { r: 160, g: 200, b: 255 },   // +3 bóng  — lam nhạt
+    plus:  { r: 150, g: 255, b: 170 },   // +1 bóng  — xanh lá
+    ball3: { r: 230, g: 170, b: 255 },   // +3 bóng  — tím
     gem:   { r: 130, g: 210, b: 255 },   // kim cương — lơ
-    bolt:  { r: 255, g: 120, b: 120 }    // sát thương x2 — đỏ
+    bolt:  { r: 255, g: 130, b: 130 }    // sát thương x2 — đỏ
 };
 
 var BrickQuestGameLayer = cc.Layer.extend({
@@ -163,7 +161,6 @@ var BrickQuestGameLayer = cc.Layer.extend({
         CasualAds.attachBanner(this, 'BrickQuest', function (h) {
             self._onBannerHeight(h);
         }, MyGameAds.BannerAnchor.Bottom);
-        BrickQuestSoundEngine.music(0.5);
     },
 
     /** Dựng trạng thái ván. Tách khỏi onEnter vì onEnter còn chạy lại khi vào lại cảnh. */
@@ -205,23 +202,14 @@ var BrickQuestGameLayer = cc.Layer.extend({
         this._chapter = 1;
         this._tone    = this._toneOf(this._toneChapter());
 
-        // Nền SPACE: ảnh bq_bg_board phủ kín màn (_layoutField dựng sau preload),
-        // _bgDn chỉ còn lớp kính tối rất mờ trong lòng sân cho số trên gạch nổi.
         this._bgDn = new cc.DrawNode();
-        this.addChild(this._bgDn, -19);
+        this.addChild(this._bgDn, -20);
 
-        // Đường ngắm = chuỗi sao nhỏ dựng sẵn (_aimPool, _layoutField), không vẽ
-        // lại DrawNode mỗi khung.
-        this._aimLayer = new cc.Node();
-        this.addChild(this._aimLayer, 6);
+        this._aimDn = new cc.DrawNode();
+        this.addChild(this._aimDn, 6);
 
         this._fxDn = new cc.DrawNode();
         this.addChild(this._fxDn, 7);
-
-        // Hiệu ứng sprite cộng sáng (sóng xung kích, chớp, tia laser): mỗi cái tự
-        // chạy action rồi removeSelf. Trên gạch (z=1) và mảnh vỡ, dưới bóng (z=8).
-        this._glowLayer = new cc.Node();
-        this.addChild(this._glowLayer, 7);
 
         // Vùng chứa mảnh gạch vỡ. Mỗi mảnh là một cc.DrawNode con TỰ chạy action
         // (bay ra + rơi + mờ) rồi removeSelf, nên không đụng gì tới vòng update và
@@ -237,15 +225,17 @@ var BrickQuestGameLayer = cc.Layer.extend({
         // rơi từ trong bảng điểm ra.
         //
         // Không dùng node cắt (ClippingRectangleNode): binding JSB của nó không chắc
-        // có, mà thiếu binding thì release im lặng chứ không báo. Rèm là CHÍNH ẢNH
-        // NỀN, cắt đúng dải trên trần (_bgTop, dựng ở _layoutField) đặt giữa gạch
-        // (z=1, kèm mảnh vỡ z=5) và HUD (z>=9): nhìn liền với nền nên không ai thấy
-        // nó là tấm che. Chừa 2px để không gặm mất nét trần.
+        // có, mà thiếu binding thì release im lặng chứ không báo. Một hình chữ nhật
+        // ĐẶC đúng màu nền, chèn giữa gạch (z=1, kèm mảnh vỡ z=5) và HUD (z>=9), làm
+        // đúng việc đó bằng thứ chắc chắn chạy. Chừa 2px để không gặm mất nét trần.
+        this._maskDn = new cc.DrawNode();
+        this.addChild(this._maskDn, 6);
 
-        // Khung sân kính cyan + hàng rào laser ở vạch chết (sprite, _layoutField).
-        // _drawWarn chỉ đổi độ sáng / bề dày của tia laser, không vẽ lại gì.
-        this._fieldLayer = new cc.Node();
-        this.addChild(this._fieldLayer, 8);
+        // Vạch chết nhấp nháy khi tường sắp chạm. Phải là DrawNode RIÊNG chứ
+        // không vẽ chung vào _bgDn: _bgDn vẽ đúng một lần lúc khởi động, còn cái
+        // này xoá và vẽ lại mỗi khung để nhịp nhấp nháy chạy được.
+        this._warnDn = new cc.DrawNode();
+        this.addChild(this._warnDn, 8);
 
         // Chỗ treo chữ bay ("+3 BALLS", "COMBO x8"...). Gom vào một node để
         // _clearFloats dọn được sạch trong một lệnh khi bắt đầu ván mới — chữ
@@ -288,7 +278,6 @@ var BrickQuestGameLayer = cc.Layer.extend({
         // biết TRƯỚC khi dựng viên gạch đầu tiên.
         BQAssets.setBlockWidth(this._cell - 2 * BQ_BLOCK_INSET);
 
-        this._layoutField();
         this._drawBg();
         this._initHUD();
         this._initInput();
@@ -345,9 +334,7 @@ var BrickQuestGameLayer = cc.Layer.extend({
             this._quitKey = null;
         }
         this._quitDlg = null;
-        this._quitOut = null;
         if (cc.director.isPaused && cc.director.isPaused()) cc.director.resume();
-        BrickQuestSoundEngine.musicHold(false);
         this._clearShards();
         this._clearFloats();
         this._clearBanner();
@@ -408,7 +395,6 @@ var BrickQuestGameLayer = cc.Layer.extend({
             for (var c = 0; c < this._cols; c++) if (top[c]) this._dropBlock(top[c]);
         }
 
-        this._layoutField();
         this._drawBg();
         this._layoutHUD();
         this._layoutBack();
@@ -779,27 +765,37 @@ var BrickQuestGameLayer = cc.Layer.extend({
      */
     _haloItem: function (b) {
         var cs = b.sp.getContentSize();
-        var col = BQ_ITEM_GLOW[b.kind] || { r: 255, g: 235, b: 150 };
+        var col = BQ_ITEM_GLOW[b.kind] || cc.color(255, 235, 150);
+        // Bán kính tính theo TỈ LỆ ảnh chứ không theo số pixel cố định, vì bốn
+        // ảnh gốc không cùng cỡ (bq_bolt là 134 px, ba cái kia 61-63 px). Sprite
+        // đã được co về đúng ITEM_TW = 46, mà node con nằm trong hệ toạ độ đã co
+        // đó, nên 0.40 * bề ngang ảnh luôn quy ra 0.40 * 46 = 18,4 đơn vị màn —
+        // giống hệt nhau cho cả bốn món, không phải chỉnh tay từng cái.
+        //
+        // Nhờ vậy vòng nét ở r * 1.16 rơi đúng ~21 đơn vị, tức gần trùng
+        // BQ_PICK_R = 20: cái vòng sáng CHÍNH LÀ vùng nhặt được vẽ ra, bóng lướt
+        // qua mép vòng là ăn. Người chơi ngắm theo cái nhìn thấy là ngắm đúng.
+        var r = Math.min(cs.width, cs.height) * 0.40;
 
-        // Quầng = sprite chấm sáng cộng sáng (bq_glow) sau lưng quả cầu, to ~1,5
-        // lần art, nở-bóp nhẹ. Node con nằm trong hệ toạ độ đã co của sprite vật
-        // phẩm nên tỉ lệ theo bề ngang ảnh là đủ.
-        var g = BQAssets.makeFx('glow');
-        g.setColor(cc.color(col.r, col.g, col.b));
-        var k = cs.width * 1.55 / g.getContentSize().width;
-        g.setScale(k * 0.92);
-        g.setOpacity(200);
-        g.setPosition(cs.width / 2, cs.height / 2);
-        b.sp.addChild(g, -1);
+        var dn = new cc.DrawNode();
+        dn.drawDot(cc.p(0, 0), r * 1.30, cc.color(col.r, col.g, col.b, 26));
+        dn.drawDot(cc.p(0, 0), r * 1.02, cc.color(col.r, col.g, col.b, 46));
+        // drawCircle: (tâm, bán kính, góc, số đoạn, nối tâm, bề dày, màu) — BẢY
+        // tham số. Nhét màu vào ô thứ sáu là ra NaN và ném lỗi câm.
+        dn.drawCircle(cc.p(0, 0), r * 1.16, 0, 28, false, 2, cc.color(col.r, col.g, col.b, 165));
+        dn.setPosition(cs.width / 2, cs.height / 2);
+        b.sp.addChild(dn, -1);
 
-        // RepeatForever phải là action NGOÀI CÙNG (nhét trong cc.sequence là chết
-        // im ở khung đầu). Lệch pha theo vị trí sinh ra bằng thời lượng nhịp đầu
-        // ngẫu nhiên chứ không bằng delayTime đứng trước.
-        var t = 0.55 + 0.2 * Math.random();
-        g.runAction(cc.repeatForever(cc.sequence(
-            cc.scaleTo(t, k * 1.12),
-            cc.scaleTo(t, k * 0.92)
-        )));
+        // Lệch pha theo vị trí sinh ra để cả hàng không nở bóp cùng nhịp — cùng
+        // nhịp thì nhìn ra một cái đèn nháy chứ không ra mấy món đồ rời.
+        dn.setScale(0.94);
+        dn.runAction(cc.sequence(
+            cc.delayTime(0.35 * Math.random()),
+            cc.repeatForever(cc.sequence(
+                cc.scaleTo(0.62, 1.10),
+                cc.scaleTo(0.62, 0.94)
+            ))
+        ));
     },
 
     /**
@@ -981,10 +977,12 @@ var BrickQuestGameLayer = cc.Layer.extend({
     _initBackToLobby: function () {
         var self = this;
 
-        // Nút "< LOBBY" là ảnh in sẵn chữ (bq_u_lobby), góc trên-trái như mockup.
-        this._backSp = BQUi.spH('lobby', BQ_BACK_H);
-        this._backSp.setAnchorPoint(cc.p(0, 1));
-        this.addChild(this._backSp, 100);
+        this._backDn = new cc.DrawNode();
+        this.addChild(this._backDn, 100);
+
+        this._backLbl = new ccui.Text('< LOBBY', BQ_FONT, 15);
+        this._backLbl.setColor(cc.color(255, 255, 255));
+        this.addChild(this._backLbl, 101);
 
         this._layoutBack();
 
@@ -1028,18 +1026,12 @@ var BrickQuestGameLayer = cc.Layer.extend({
      *  • lượt 0 và 0 điểm — vừa vào bàn, chưa bắn phát nào.
      *
      * ── HAI CÁI BẪY ĐÃ TRÁNH ─────────────────────────────────────────────
-     *  1. cc.director.pause() DỪNG cả scheduler lẫn action: pause ngay thì cú bung
-     *     đứng im ở tỉ lệ 0,55 rồi treo ở đó. Nên (anh 05/11 "mở popup chưa wow")
-     *     hộp bung + nội dung hiện so le TRƯỚC, director chỉ pause ở callFunc cuối
-     *     (BQ_FX_UI.pauseAt), nhạc dừng cùng nhịp đó (musicHold). Trong quãng chờ
-     *     ván KHÔNG được chạy tiếp: update tự đứng khi _quitDlg còn đó (xem
-     *     update) — y như hồi pause ngay khung đầu. Sau pause mọi thứ đứng im, nên
-     *     popup này không có vòng lặp (nút thở / lấp lánh) — chỉ quầng vàng sau
-     *     tiêu đề sáng lên rồi đứng.
+     *  1. cc.director.pause() DỪNG cả scheduler lẫn action, nên popup này KHÔNG
+     *     có hoạt cảnh nảy vào: chạy scaleTo sau khi đã pause là một khung hình
+     *     đứng ở tỉ lệ 0,6 rồi treo ở đó. Hiện thẳng, không nảy.
      *  2. Phải resume TRƯỚC runScene ở nhánh YES. Đổi cảnh trong lúc director còn
      *     paused thì sảnh dựng xong nhưng không có nhịp update nào chạy — sảnh
-     *     đứng hình, và không còn ai để bấm resume nữa. Đóng trước lúc pause thì
-     *     cú pause hẹn sẵn bị huỷ cùng dlg.stopAllActions (và tự hỏi lại _quitDlg).
+     *     đứng hình, và không còn ai để bấm resume nữa.
      *
      * Listener gắn theo NODE popup (scene-graph priority): node con được phát sự
      * kiện trước node cha, nên phím back lúc này đóng hộp thoại chứ không rơi
@@ -1047,18 +1039,20 @@ var BrickQuestGameLayer = cc.Layer.extend({
      */
     _showQuitConfirm: function () {
         var self = this;
-        if (this._dead || this._leaving || this._quitDlg || this._quitOut) return;
+        if (this._dead || this._leaving || this._quitDlg) return;
         if (this._state === 'waitad') return;
         if (this._state === 'over' || (this._turn === 0 && this._score === 0)) {
             this._quitToLobby();
             return;
         }
 
-        var W = this._W, H = this._H, F = BQ_FX_UI;
+        var W = this._W, H = this._H;
         var dlg = new cc.Node();
         dlg.setPosition(0, 0);
         this.addChild(dlg, 200);
         this._quitDlg = dlg;
+
+        cc.director.pause();
 
         // Nền mờ phủ TRỌN 0.._H0 kể cả dải banner: banner là View của Android nằm
         // đè lên mặt GL nên nó vẫn hiện, nhưng nền game phía sau nó mà không tối
@@ -1067,96 +1061,66 @@ var BrickQuestGameLayer = cc.Layer.extend({
         dim.drawSolidRect(cc.p(0, 0), cc.p(W, this._H0), cc.color(6, 8, 20, 214));
         dlg.addChild(dim, 0);
 
-        // Bộ SPACE (mockup anh duyệt): khung kính popup, tiêu đề là ảnh chữ vàng
-        // phát sáng, hai nút ảnh in sẵn chữ QUIT (đỏ) / KEEP PLAYING (cyan).
-        // Mọi thứ trừ nền mờ là con của MỘT khối neo ở tâm khung (bung cùng nhau).
-        var pw = Math.min(W - 24, 440), ph = 258;
+        var pw = Math.min(W - 36, 396), ph = 236;
         var px = Math.round((W - pw) / 2), py = Math.round((H - ph) / 2);
-        var box = BQWow.group(dlg, px + pw / 2, py + ph / 2, W, this._H0, 1);
         var pop = BQUi.popup(pw, ph);
         pop.setAnchorPoint(cc.p(0, 0));
         pop.setPosition(cc.p(px, py));
-        box.addChild(pop, 1);
+        dlg.addChild(pop, 1);
 
         var mk = function (str, x, y, size, col, font) {
             var t = new ccui.Text(str, font || BQ_FONT, size);
             t.setAnchorPoint(cc.p(0.5, 0.5));
             t.setPosition(x, y);
             t.setColor(col);
-            box.addChild(t, 3);
+            dlg.addChild(t, 3);
             return t;
         };
 
-        var title = BQUi.spH('t_quit', 38);
-        var tk = Math.min(1, (pw - 60) / (title.getContentSize().width * title.getScale()));
-        title.setScale(title.getScale() * tk);
-        title.setPosition(W / 2, py + ph - 48);
-        // quầng vàng sau tiêu đề: sáng lên trong lúc hộp bung rồi đứng (director pause)
-        BQWow.glowPulse(box, W / 2, py + ph - 48, pw * 0.74, 78, 0, 120, 0, cc.color(255, 200, 90), 2);
-        box.addChild(title, 3);
-        var l1 = mk('SCORE ' + this._score + '  -  TURN ' + this._turn,
-                    W / 2, py + ph - 96, 17, cc.color(225, 235, 255), BQ_FONT_TITLE);
-        var l2 = mk('YOU LOSE THIS RUN AND ITS GEMS', W / 2, py + ph - 124, 12,
-                    cc.color(255, 120, 120));
+        mk('QUIT THIS RUN?', W / 2, py + ph - 44, 24,
+           cc.color(255, 214, 120), BQ_FONT_TITLE);
+        // Nói ra CÁI GIÁ, không chỉ nói ra hành động. Người chơi cần biết bỏ ván
+        // thì mất gì mới quyết được, mà cái mất lớn nhất là kim cương cuối ván.
+        mk('SCORE ' + this._score + '  -  TURN ' + this._turn,
+           W / 2, py + ph - 78, 16, cc.color(200, 216, 248));
+        mk('YOU LOSE THIS RUN AND ITS GEMS', W / 2, py + ph - 102, 12,
+           cc.color(255, 150, 150));
 
-        var bh = 60, by = py + 34;
-        var yesSp = BQUi.spH('btn_quit', bh), noSp = BQUi.spH('btn_keep', bh);
-        var yw = yesSp.getContentSize().width * yesSp.getScale();
-        var nw = noSp.getContentSize().width * noSp.getScale();
-        var gap = 14, sum = yw + gap + nw;
-        if (sum > pw - 40) {
-            var sk = (pw - 40) / sum;
-            yesSp.setScale(yesSp.getScale() * sk);
-            noSp.setScale(noSp.getScale() * sk);
-            yw *= sk; nw *= sk; gap *= sk; bh *= sk;
-            sum = pw - 40;
-        }
-        var yesX = Math.round(W / 2 - sum / 2), noX = Math.round(yesX + yw + gap);
-        yesSp.setAnchorPoint(cc.p(0, 0));
-        yesSp.setPosition(yesX, by);
-        noSp.setAnchorPoint(cc.p(0, 0));
-        noSp.setPosition(noX, by);
-        box.addChild(yesSp, 2);
-        box.addChild(noSp, 2);
+        var bw = Math.min(158, (pw - 66) / 2), bh = 56, by = py + 30;
+        var yesX = Math.round(W / 2 - bw - 11);
+        var noX  = Math.round(W / 2 + 11);
 
-        // ── chuyển động mở, rồi mới pause ──
-        BQWow.boxIn(box, dim, 1);
-        BQWow.stampIn(title, F.itemAt);
-        BQWow.sparkBurst(box, W / 2, py + ph - 48, 6, pw * 0.36, 34, F.sparkSize * 0.8, F.itemAt + 0.1,
-                         cc.color(255, 230, 160), 4);
-        BQWow.popIn(l1, F.itemAt + F.itemGap);
-        BQWow.popIn(l2, F.itemAt + 2 * F.itemGap);
-        BQWow.popIn(yesSp, F.itemAt + 3 * F.itemGap);
-        BQWow.popIn(noSp, F.itemAt + 4 * F.itemGap);
-        dlg.runAction(cc.sequence(cc.delayTime(F.pauseAt), cc.callFunc(function () {
-            if (self._quitDlg !== dlg || self._dead) return;
-            cc.director.pause();
-            BrickQuestSoundEngine.musicHold(true);   // director dừng thì bộ lặp nhạc cũng đứng -> dừng nhạc theo
-        })));
-
-        var qt = null, qk = null;
-        var unhook = function () {
-            if (qt) cc.eventManager.removeListener(qt);
-            if (qk) cc.eventManager.removeListener(qk);
-            if (self._quitTouch === qt) self._quitTouch = null;
-            if (self._quitKey === qk) self._quitKey = null;
-            qt = qk = null;
+        // Hai nút CÙNG CỠ, chỉ khác cỡ CHỮ. "KEEP PLAYING" dài gấp ba "QUIT" nên
+        // nới nút theo chữ là ra hai nút lệch cỡ, mà mắt đọc cái to hơn thành cái
+        // "đúng" — ở đây thì đúng thật, nhưng đó là một tín hiệu vô tình chứ không
+        // phải cố ý, và lần sau đổi chữ là nó lật ngược. Hạ cỡ chữ thì cân bằng
+        // đến từ chỗ mình kiểm soát được.
+        var btn = function (x, label, col, size) {
+            // panelThin chứ không button: cap inset của Scale9 tính bằng pixel ảnh
+            // gốc nên nút cao 56 vẫn đeo viền 16 mỗi mép, chỉ chừa 24 đơn vị ruột
+            // cho chữ 22 — đúng kiểu "viền đè vào chữ" đã phải sửa khắp sảnh.
+            var sp = BQUi.panelThin(bw, bh, 0.5);
+            sp.setAnchorPoint(cc.p(0, 0));
+            sp.setPosition(cc.p(x, by));
+            dlg.addChild(sp, 2);
+            mk(label, x + bw / 2, by + bh / 2, size, col);
         };
-        var close = function (fast) {
+        btn(yesX, 'QUIT',         cc.color(255, 150, 150), 22);
+        btn(noX,  'KEEP PLAYING', cc.color(140, 255, 190), 15);
+
+        var close = function () {
             if (self._quitDlg !== dlg) return;
             self._quitDlg = null;
-            dlg.stopAllActions();                    // huỷ cú pause hẹn sẵn nếu chưa tới lúc
+            if (self._quitTouch) {
+                cc.eventManager.removeListener(self._quitTouch);
+                self._quitTouch = null;
+            }
+            if (self._quitKey) {
+                cc.eventManager.removeListener(self._quitKey);
+                self._quitKey = null;
+            }
+            if (dlg.getParent()) dlg.removeFromParent();
             cc.director.resume();
-            BrickQuestSoundEngine.musicHold(false);
-            // Rời ván (YES) thì gỡ luôn. Ở lại thì rút khối + nhạt nền rồi mới gỡ; trong lúc rút hai listener vẫn
-            // còn và nuốt chạm / back (không lọt xuống thành một cú ngắm), _quitOut chặn mở chồng hộp mới.
-            if (fast) { unhook(); if (dlg.getParent()) dlg.removeFromParent(); return; }
-            self._quitOut = dlg;
-            BQWow.boxOut(box, dim, 1, function () {
-                unhook();
-                if (self._quitOut === dlg) self._quitOut = null;
-                if (dlg.getParent()) dlg.removeFromParent();
-            });
         };
 
         this._quitTouch = cc.EventListener.create({
@@ -1164,16 +1128,15 @@ var BrickQuestGameLayer = cc.Layer.extend({
             swallowTouches: true,
             onTouchBegan: function (touch, event) {
                 if (event && event.stopPropagation) event.stopPropagation();
-                if (self._quitDlg !== dlg) return true;     // đang rút: nuốt, không nhận nút
                 var loc = touch.getLocation();
-                var hit = function (x, w) {
-                    return loc.x >= x && loc.x <= x + w &&
+                var hit = function (x) {
+                    return loc.x >= x && loc.x <= x + bw &&
                            loc.y >= by && loc.y <= by + bh;
                 };
-                if (hit(yesX, yw)) {
-                    close(true);           // resume nằm trong close, TRƯỚC runScene
+                if (hit(yesX)) {
+                    close();               // resume nằm trong close, TRƯỚC runScene
                     self._quitToLobby();
-                } else if (hit(noX, nw)) {
+                } else if (hit(noX)) {
                     close();
                 } else if (loc.x < px || loc.x > px + pw ||
                            loc.y < py || loc.y > py + ph) {
@@ -1184,7 +1147,6 @@ var BrickQuestGameLayer = cc.Layer.extend({
                 return true;
             }
         });
-        qt = this._quitTouch;
         cc.eventManager.addListener(this._quitTouch, dlg);
 
         this._quitKey = cc.EventListener.create({
@@ -1196,7 +1158,6 @@ var BrickQuestGameLayer = cc.Layer.extend({
                 if (ev && ev.stopPropagation) ev.stopPropagation();
             }
         });
-        qk = this._quitKey;
         cc.eventManager.addListener(this._quitKey, dlg);
     },
 
@@ -1208,12 +1169,15 @@ var BrickQuestGameLayer = cc.Layer.extend({
      * SpiderMonkey). Đây chạy vài lần cả ván, đúng lúc chiều cao banner đổi.
      */
     _layoutBack: function () {
-        var sp = this._backSp;
-        var bw = sp.getContentSize().width * sp.getScale(), bh = BQ_BACK_H;
-        var bx = 12, by = this._H - 12 - bh;
-        sp.setPosition(bx, this._H - 12);
-        // Vùng chạm nới 6 đv mỗi phía: nút thấp, ngón cái hay chạm hụt mép dưới.
-        this._backRect = { x: bx - 6, y: by - 6, w: bw + 12, h: bh + 12 };
+        var bw = 96, bh = 34, bx = 8, by = this._H - bh - 8;
+        this._backRect = { x: bx, y: by, w: bw, h: bh };
+
+        this._backDn.clear();
+        this._backDn.drawSolidRect(cc.p(bx, by), cc.p(bx + bw, by + bh), cc.color(30, 30, 50, 210));
+        this._backDn.drawPoly([cc.p(bx, by), cc.p(bx + bw, by), cc.p(bx + bw, by + bh), cc.p(bx, by + bh)],
+                              cc.color(0, 0, 0, 0), 1.5, cc.color(180, 200, 255, 200));
+
+        UIUtils.setOpticalCenter(this._backLbl, bx + bw / 2, by + bh / 2, 15, BQ_FONT);
     },
 
     _quitToLobby: function () {
@@ -1295,7 +1259,7 @@ var BrickQuestGameLayer = cc.Layer.extend({
             },
             onTouchCancelled: function () {
                 self._aiming = false;
-                self._hideAim();
+                self._aimDn.clear();
             }
         });
         cc.eventManager.addListener(this._touchLsn, this);
@@ -1333,7 +1297,7 @@ var BrickQuestGameLayer = cc.Layer.extend({
         this._landed   = 0;
         this._balls    = [];
         this._combo    = 0;   // combo đo theo TỪNG lượt bắn, xem _addCombo
-        this._hideAim();
+        this._aimDn.clear();
 
         var vx = Math.cos(this._aimAng) * BQ_BALL_SPEED;
         var vy = Math.sin(this._aimAng) * BQ_BALL_SPEED;
@@ -1347,31 +1311,16 @@ var BrickQuestGameLayer = cc.Layer.extend({
         // ngoài vòng lặp: nó chỉ phụ thuộc độ dài băng.
         var gap = bqBallGap(this._ballsOwned);
 
-        // Vệt sao chổi là CON của quả bóng (z -1, cùng atlas, trộn alpha thường)
-        // chứ không phải node rời: gỡ bóng là gỡ luôn vệt, và bóng + vệt chung
-        // texture/blend nên cả đàn vẫn gộp chung lượt vẽ. Quả bóng xoay theo hướng
-        // bay (_syncBalls) nên vệt luôn kéo sau lưng nó.
-        var tc = BQ_BALL_TRAIL[tier] || BQ_BALL_TRAIL[1];
         for (var i = 0; i < this._ballsOwned; i++) {
             var sp = BQAssets.makeBall(tier);
             sp.setPosition(this._padX, this._ballY);
-            var tr = BQAssets.makeFx('trail');
-            tr.setBlendFunc(cc.SRC_ALPHA, cc.ONE_MINUS_SRC_ALPHA);
-            tr.setAnchorPoint(cc.p(0.94, 0.5));
-            tr.setScaleX(BQ_TRAIL_LEN / sp.getScale() / tr.getContentSize().width);
-            tr.setScaleY(BQ_TRAIL_THICK / sp.getScale() / tr.getContentSize().height);
-            tr.setPosition(sp.getContentSize().width / 2, sp.getContentSize().height / 2);
-            tr.setColor(tc);
-            tr.setVisible(false);
-            sp.addChild(tr, -1);
-            sp.setRotation(-this._aimAng * 180 / Math.PI);
             this.addChild(sp, 8);
             this._balls.push({
                 x: this._padX, y: this._ballY,
                 vx: vx, vy: vy,
                 delay: i * gap,
                 landed: false, done: false, anchor: false,
-                sp: sp, tr: tr, trailOn: false
+                sp: sp
             });
         }
 
@@ -1395,9 +1344,6 @@ var BrickQuestGameLayer = cc.Layer.extend({
         // khung hình — nên vẫn còn đúng một nhịp update chạy sau khi _quitToLobby
         // đã quyết định rời đi. Nhịp đó đụng vào sprite sắp bị thả.
         if (this._dead) return;
-        // QUIT THIS RUN? đang mở: ván đứng yên ngay từ khung đầu. Director chỉ pause khi hộp bung xong
-        // (BQ_FX_UI.pauseAt, xem _showQuitConfirm) — trong quãng đó bóng / tường không được chạy tiếp.
-        if (this._quitDlg) return;
         try {
             // Bàn thử chạy nhanh bằng cách gọi THÊM khung, không phải bằng cách
             // nhân dt — xem ghi chú soakSpeed ở BQ_CHEAT. Kẹp trần 8 để một số
@@ -1651,14 +1597,11 @@ var BrickQuestGameLayer = cc.Layer.extend({
         // dây chuyền nhiều tầng thì một cú chạm may mắn quét sạch nửa sân và cả
         // đường cong độ khó thành vô nghĩa.
         if (kind === 'laser_h') {
-            BrickQuestSoundEngine.playLaser(); this._shake(BQ_SHAKE_MAG);
-            this._beam(x, y, false); this._clearRow(r);
+            BrickQuestSoundEngine.playLaser(); this._shake(BQ_SHAKE_MAG); this._clearRow(r);
         } else if (kind === 'laser_v') {
-            BrickQuestSoundEngine.playLaser(); this._shake(BQ_SHAKE_MAG);
-            this._beam(x, y, true); this._clearCol(c);
+            BrickQuestSoundEngine.playLaser(); this._shake(BQ_SHAKE_MAG); this._clearCol(c);
         } else if (kind === 'bomb') {
-            BrickQuestSoundEngine.playBomb(); this._shake(BQ_SHAKE_MAG * 1.6);
-            this._ring(x, y, [255, 170, 80], this._cell * 2.2); this._clearAround(r, c);
+            BrickQuestSoundEngine.playBomb(); this._shake(BQ_SHAKE_MAG * 1.6); this._clearAround(r, c);
         }
     },
 
@@ -1696,8 +1639,8 @@ var BrickQuestGameLayer = cc.Layer.extend({
         this._combo++;
         if (this._combo > this._bestCombo) this._bestCombo = this._combo;
         if (this._combo >= BQ_COMBO_MIN && this._combo % 5 === 0) {
-            this._floatText('COMBO x' + this._combo + '!', x, y,
-                            cc.color(130, 235, 255), 26);
+            this._floatText('COMBO x' + this._combo, x, y,
+                            cc.color(255, 225, 120), 22);
             BrickQuestSoundEngine.playCombo(this._combo);
         }
     },
@@ -1821,11 +1764,11 @@ var BrickQuestGameLayer = cc.Layer.extend({
 
         if (kind === 'ball3') {
             this._pending += 3;
-            this._floatText('+3 BALLS', x, y, cc.color(160, 200, 255), 21);
+            this._floatText('+3 BALLS', x, y, cc.color(230, 170, 255), 21);
             BrickQuestSoundEngine.playPickup();
         } else if (kind === 'bolt') {
             this._boltTurns = BQ_BOLT_TURNS;
-            this._floatText('POWER x2', x, y, cc.color(255, 120, 120), 21);
+            this._floatText('POWER x2', x, y, cc.color(255, 130, 130), 21);
             BrickQuestSoundEngine.playPower();
         } else if (kind === 'gem') {
             // Viên kim cương giờ làm HAI việc, và đó là chủ ý.
@@ -1845,7 +1788,7 @@ var BrickQuestGameLayer = cc.Layer.extend({
             BrickQuestSoundEngine.playPower();
         } else {
             this._pending++;
-            this._floatText('+1 BALL', x, y, cc.color(120, 240, 255), 20);
+            this._floatText('+1 BALL', x, y, cc.color(150, 255, 170), 20);
             BrickQuestSoundEngine.playPickup();
         }
         this._updateHUD();
@@ -1888,23 +1831,10 @@ var BrickQuestGameLayer = cc.Layer.extend({
         }
     },
 
-    /**
-     * Đặt sprite theo vị trí mô phỏng. Bóng đang bay xoay theo vận tốc để vệt
-     * sao chổi (con z -1) kéo đúng sau lưng; bóng chờ trong băng hoặc đã về đáy
-     * thì tắt vệt. Chỉ setPosition / setRotation / setVisible: không cấp phát gì
-     * trong vòng nóng này.
-     */
     _syncBalls: function () {
         for (var i = 0; i < this._balls.length; i++) {
             var b = this._balls[i];
-            if (!b.sp) continue;
-            b.sp.setPosition(b.x, b.y);
-            var fly = !b.landed && b.delay <= 0;
-            if (fly) b.sp.setRotation(-Math.atan2(b.vy, b.vx) * 57.29578);
-            if (fly !== b.trailOn) {
-                b.trailOn = fly;
-                if (b.tr) b.tr.setVisible(fly);
-            }
+            if (b.sp) b.sp.setPosition(b.x, b.y);
         }
     },
 
@@ -2349,132 +2279,12 @@ var BrickQuestGameLayer = cc.Layer.extend({
         var onEnd    = function () { self._endGame(); };
 
         if (CasualAds.canRevive()) {
-            this._showRevive(function () { CasualAds._playRevive(onRevive, onEnd); },
-                             onEnd);
+            _showRevivePopup(this,
+                function () { CasualAds._playRevive(onRevive, onEnd); },
+                onEnd);
             return;
         }
         onEnd();
-    },
-
-    /**
-     * Popup hồi sinh CONTINUE? theo mockup SPACE (anh duyệt 01/11).
-     *
-     * Dựng RIÊNG trong game thay vì _showRevivePopup của Popups.js: popup chung
-     * vẽ bằng DrawNode cho cả bộ game casual, đổi nó là đổi cả game khác và phải
-     * đẩy portal. Luồng giữ nguyên y hệt: WATCH -> onYes (CasualAds._playRevive
-     * đếm suất + chiếu), NO THANKS hoặc back -> onNo (_endGame). Mỗi nút chỉ ăn
-     * MỘT lần: chạm đúp lúc popup đang gỡ không gọi quảng cáo hai lượt.
-     *
-     * Chuyển động (anh 05/11, BQ_FX_UI): nền mờ dần vào (đứng NGOÀI khối — bản trước
-     * co cả nền theo khối nên hở bốn mép lúc bung), khối bung 0,55 -> 1,04 -> 1, tiêu
-     * đề đóng dấu + quầng vàng sáng nhịp + sao lấp lánh quanh tiêu đề / bốn góc, dòng
-     * phụ + hai nút bung so le, WATCH (nút chính) thở + vệt sáng. KHÔNG pause director:
-     * popup gắn CasualAds (setTimeout treo scheduler). Chọn xong thì gọi tiếp NGAY
-     * (quảng cáo / bảng tổng kết không phải chờ), khối rút rồi mới gỡ; trong lúc rút
-     * popup vẫn nuốt chạm.
-     */
-    _showRevive: function (onYes, onNo) {
-        var self = this, W = this._W, H = this._H, F = BQ_FX_UI;
-        var dlg = new cc.Node();
-        this.addChild(dlg, 200);
-
-        var dim = new cc.DrawNode();
-        dim.drawSolidRect(cc.p(0, 0), cc.p(W, this._H0), cc.color(4, 6, 22, 200));
-        dlg.addChild(dim, 0);
-
-        var pw = Math.min(W - 24, 440), ph = 230;
-        var px = Math.round((W - pw) / 2), py = Math.round((H - ph) / 2);
-        var box = BQWow.group(dlg, px + pw / 2, py + ph / 2, W, this._H0, 1);
-        var pop = BQUi.popup(pw, ph);
-        pop.setAnchorPoint(cc.p(0, 0));
-        pop.setPosition(px, py);
-        box.addChild(pop, 1);
-
-        var ty = py + ph - 50;
-        BQWow.glowPulse(box, W / 2, ty, pw * 0.74, 84, 50, 130, 0.9, cc.color(255, 200, 90), 2);
-        var title = BQUi.spH('t_continue', 42);
-        title.setPosition(W / 2, ty);
-        box.addChild(title, 3);
-
-        var sub = new ccui.Text('WATCH A VIDEO TO REVIVE', BQ_FONT, 15);
-        sub.setColor(cc.color(215, 230, 255));
-        sub.setPosition(W / 2, py + ph - 96);
-        box.addChild(sub, 3);
-
-        var bh = 60, by = py + 32, gap = 14;
-        var yes = BQUi.spH('btn_watch', bh), no = BQUi.spH('btn_nothanks', bh);
-        var yw = yes.getContentSize().width * yes.getScale();
-        var nw = no.getContentSize().width * no.getScale();
-        var sum = yw + gap + nw;
-        if (sum > pw - 40) {
-            var sk = (pw - 40) / sum;
-            yes.setScale(yes.getScale() * sk);
-            no.setScale(no.getScale() * sk);
-            yw *= sk; nw *= sk; gap *= sk; bh *= sk;
-            sum = pw - 40;
-        }
-        var yx = Math.round(W / 2 - sum / 2), nx = Math.round(yx + yw + gap);
-        // WATCH trong node con neo ở tâm nút: thở quanh tâm, vệt sáng đi theo
-        var yb = BQWow.group(box, yx + yw / 2, by + bh / 2, W, this._H0, 2);
-        yes.setAnchorPoint(cc.p(0, 0));
-        yes.setPosition(yx, by);
-        yb.addChild(yes, 0);
-        no.setAnchorPoint(cc.p(0, 0));
-        no.setPosition(nx, by);
-        box.addChild(no, 2);
-
-        // ── chuyển động mở ──
-        BQWow.boxIn(box, dim, 1);
-        BQWow.stampIn(title, F.itemAt);
-        BQWow.sparkBurst(box, W / 2, ty, 7, pw * 0.38, 36, F.sparkSize * 0.85, F.itemAt + 0.1,
-                         cc.color(255, 230, 160), 4);
-        BQWow.popIn(sub, F.itemAt + F.itemGap);
-        var t = BQWow.popIn(yb, F.itemAt + 2 * F.itemGap);
-        BQWow.popIn(no, F.itemAt + 3 * F.itemGap);
-        BQWow.breathe(yb, t);
-        BQWow.shine(yb, yx + yw / 2, by + bh / 2, yw * 0.94, bh * 0.8, t + 0.35, 2, 0.4);
-        var c = 24;
-        BQWow.sparkleZone(box, [[W / 2 - pw * 0.34, ty - 20, pw * 0.68, 40], [W / 2 - pw * 0.34, ty - 20, pw * 0.68, 40],
-                                [px - c / 2, py + ph - c / 2, c, c], [px + pw - c / 2, py + ph - c / 2, c, c],
-                                [px - c / 2, py - c / 2, c, c], [px + pw - c / 2, py - c / 2, c, c]],
-                          F.popT1 + F.popT2, F.twkGap * 0.75, F.twkSize, [cc.color(255, 230, 160), cc.color(200, 240, 255)], 6);
-
-        var done = false;
-        var close = function (cb) {
-            if (done) return;
-            done = true;
-            if (cb) cb();
-            BQWow.boxOut(box, dim, 1, function () {
-                cc.eventManager.removeListener(touch);
-                cc.eventManager.removeListener(key);
-                if (dlg.getParent()) dlg.removeFromParent();
-            });
-        };
-        var touch = cc.EventListener.create({
-            event: cc.EventListener.TOUCH_ONE_BY_ONE,
-            swallowTouches: true,
-            onTouchBegan: function (t, ev) {
-                if (ev && ev.stopPropagation) ev.stopPropagation();
-                if (done || self._dead) return true;
-                var l = t.getLocation();
-                if (l.y >= by && l.y <= by + bh) {
-                    if (l.x >= yx && l.x <= yx + yw) { close(onYes); return true; }
-                    if (l.x >= nx && l.x <= nx + nw) { close(onNo); return true; }
-                }
-                return true;
-            }
-        });
-        cc.eventManager.addListener(touch, dlg);
-        var key = cc.EventListener.create({
-            event: cc.EventListener.KEYBOARD,
-            onKeyReleased: function (code, ev) {
-                if (code !== cc.KEY.back && code !== cc.KEY.backspace &&
-                    code !== cc.KEY.escape) return;
-                if (ev && ev.stopPropagation) ev.stopPropagation();
-                close(onNo);
-            }
-        });
-        cc.eventManager.addListener(key, dlg);
     },
 
     /**
@@ -2540,25 +2350,27 @@ var BrickQuestGameLayer = cc.Layer.extend({
 
         // Tiêu đề tách khỏi con số: trước kia chuỗi 'NEW BEST  1234' làm con số
         // trôi sang phải đúng lúc nó đáng được nhìn nhất.
-        this._ovBest.setVisible(isBest);
-        this._ovOver.setVisible(!isBest);
+        this._ovTitle.setString(isBest ? 'NEW BEST!' : 'RUN OVER');
+        this._ovTitle.setColor(isBest ? cc.color(255, 214, 120)
+                                      : cc.color(186, 202, 238));
         this._bigLbl.setString('' + this._score);
+        this._bigLbl.setColor(isBest ? cc.color(255, 214, 120)
+                                     : cc.color(255, 255, 255));
 
         // Ba hàng lấy số từ ba cuốn sổ của _addScore, nên cột phải cộng đúng
         // bằng con số to phía trên. Cột giữa nói CÁI GÌ sinh ra chỗ điểm đó —
         // kỷ lục combo là con số duy nhất trên bảng nói chơi HAY tới đâu chứ
         // không phải chơi LÂU tới đâu.
-        this._ovRows[0].det.setString(this._runBricks + ' x ' + BQ_PT_PER_BRICK);
+        this._ovRows[0].det.setString('' + this._runBricks);
         this._ovRows[0].pts.setString('' + this._ptBricks);
         this._ovRows[1].det.setString('BEST x' + this._bestCombo);
         this._ovRows[1].pts.setString('' + this._ptCombo);
-        this._ovRows[2].det.setString('TURN ' + this._turn);
+        this._ovRows[2].det.setString(this._turn + ' TURNS');
         this._ovRows[2].pts.setString('' + this._ptTurns);
 
         this._ovGemLbl.setString('+' + earned);
 
-        this._setOverlay(true);
-        this._ovAnim(isBest, earned, [this._ptBricks, this._ptCombo, this._ptTurns]);
+        this._setOverlay(true, 'PLAY AGAIN');
         this._updateHUD();
     },
 
@@ -2665,11 +2477,10 @@ var BrickQuestGameLayer = cc.Layer.extend({
      * Sửa đồ hoạ gạch thì phải đo lại bảng này, không đoán.
      */
     _shardColor: function (tier) {
-        // Bộ gạch pha lê SPACE (01/11): trung bình nửa sáng của bq_sq_0..10.
         var pal = [
-            [44, 231, 237], [246, 196, 44], [139, 232, 42], [45, 158, 251],
-            [70, 235, 82], [250, 161, 43], [136, 87, 251], [48, 219, 205],
-            [250, 95, 200], [245, 72, 92], [195, 81, 249]
+            [71, 222, 255], [255, 225, 126], [222, 255, 134], [117, 178, 255],
+            [113, 209, 100], [255, 185, 122], [116, 129, 255], [109, 196, 173],
+            [249, 173, 252], [255, 146, 146], [187, 137, 244]
         ];
         var t = tier;
         if (t < 0) t = 0;
@@ -2678,113 +2489,58 @@ var BrickQuestGameLayer = cc.Layer.extend({
     },
 
     /**
-     * Hiệu ứng gạch VỠ: năm-bảy mảnh pha lê (sprite bq_shard_*, tô màu viên vừa
-     * vỡ, cộng sáng) bắn ra tứ phía theo một cung rồi rơi, vừa xoay vừa mờ; kèm
-     * một vòng sóng xung kích nở ra tại chỗ (_ring).
+     * Hiệu ứng gạch VỠ RƠI: bắn vài mảnh tam giác nhỏ ra tứ phía, mỗi mảnh bay
+     * theo một cung (ra ngoài + lên nhẹ rồi rơi xuống theo trọng lực), vừa xoay
+     * vừa mờ dần, xong thì tự removeSelf.
      *
-     * Mỗi mảnh tự chạy action rồi removeSelf — không đụng vòng update, không cần
-     * dọn tay. Trần số mảnh sống cùng lúc để một quả bom nổ giữa sân không sinh
-     * hàng trăm node một frame.
+     * Mỗi mảnh là một cc.DrawNode ĐỘC LẬP chạy action riêng — không đụng vòng
+     * update, không cần dọn tay (action cuối là cc.removeSelf). Trần số mảnh sống
+     * cùng lúc để một quả bom nổ giữa sân không sinh hàng trăm node một frame.
      */
     _shatter: function (x, y, tier, half) {
         if (!this._shardLayer) return;
         if (this._shardLayer.getChildrenCount() > 90) return;
 
         var col = this._shardColor(tier);
-        var tint = cc.color(col[0], col[1], col[2]);
         var n = 5 + Math.floor(Math.random() * 3);   // 5..7 mảnh
-        var len = Math.max(8, (half || 8) * 0.95);   // mảnh dài ~ nửa ô
+        var sz = Math.max(3, (half || 8) * 0.35);
 
         for (var i = 0; i < n; i++) {
-            var sp = BQAssets.makeFx('shard_' + (i % 5));
-            sp.setColor(tint);
-            sp.setScale(len * (0.55 + Math.random() * 0.6) / 56);
-            sp.setRotation(Math.random() * 360);
-            sp.setPosition(x + (Math.random() - 0.5) * half, y + (Math.random() - 0.5) * half);
-            this._shardLayer.addChild(sp);
+            var dn = new cc.DrawNode();
+            // Một tam giác nhỏ đặc, tô bằng drawPoly (drawSolidPoly KHÔNG tồn tại
+            // trong bản JSB này). drawPoly với fillColor mờ vẫn tô được phần trong.
+            var a0 = Math.random() * Math.PI * 2;
+            var p1 = cc.p(Math.cos(a0) * sz, Math.sin(a0) * sz);
+            var p2 = cc.p(Math.cos(a0 + 2.2) * sz, Math.sin(a0 + 2.2) * sz);
+            var p3 = cc.p(Math.cos(a0 + 4.2) * sz, Math.sin(a0 + 4.2) * sz);
+            dn.drawPoly([p1, p2, p3],
+                        cc.color(col[0], col[1], col[2], 235),
+                        1, cc.color(255, 255, 255, 90));
+            dn.setPosition(x, y);
+            this._shardLayer.addChild(dn);
 
             // Cung bay: pha 1 bắn ra ngoài (có thành phần lên), pha 2 rơi xuống
             // xa hơn — hai đoạn moveBy nối nhau đọc như một parabol.
             var ang  = Math.random() * Math.PI * 2;
-            var dist = 26 + Math.random() * 40;
+            var dist = 22 + Math.random() * 34;
             var ux = Math.cos(ang) * dist;
-            var uy = Math.abs(Math.sin(ang)) * dist * 0.6 + 12;
-            var fall = 80 + Math.random() * 100;
+            var uy = Math.abs(Math.sin(ang)) * dist * 0.6 + 10;   // pha 1: luôn hơi lên
+            var fall = 70 + Math.random() * 90;                    // pha 2: rơi
             var t1 = 0.14 + Math.random() * 0.06;
-            var t2 = 0.36 + Math.random() * 0.16;
+            var t2 = 0.34 + Math.random() * 0.14;
 
-            sp.runAction(cc.sequence(
+            dn.runAction(cc.sequence(
                 cc.spawn(
                     cc.sequence(
                         cc.moveBy(t1, cc.p(ux, uy)),
                         cc.moveBy(t2, cc.p(ux * 0.5, -fall))
                     ),
-                    cc.rotateBy(t1 + t2, (Math.random() < 0.5 ? -1 : 1) * (200 + Math.random() * 220)),
-                    cc.sequence(cc.delayTime(t1 * 0.8), cc.fadeOut(t1 + t2 - t1 * 0.8))
+                    cc.rotateBy(t1 + t2, (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 180)),
+                    cc.sequence(cc.delayTime(t1 * 0.6), cc.fadeOut(t1 + t2 - t1 * 0.6))
                 ),
                 cc.removeSelf()
             ));
         }
-        this._ring(x, y, col, half * 1.9);
-    },
-
-    /**
-     * Vòng sóng xung kích + chớp sáng tại (x, y), bán kính cuối ~r. Sprite cộng
-     * sáng tự chạy rồi removeSelf; trần 40 node để bom / laser dọn cả hàng không
-     * sinh vài chục vòng một khung.
-     */
-    _ring: function (x, y, col, r) {
-        var L = this._glowLayer;
-        if (!L || L.getChildrenCount() > 40) return;
-        var c = cc.color(Math.min(255, col[0] + 50), Math.min(255, col[1] + 50), Math.min(255, col[2] + 50));
-
-        var ring = BQAssets.makeFx('ring');
-        var k = (r * 2) / ring.getContentSize().width;
-        ring.setColor(c);
-        ring.setPosition(x, y);
-        ring.setScale(k * 0.25);
-        L.addChild(ring);
-        ring.runAction(cc.sequence(
-            cc.spawn(cc.scaleTo(0.30, k).easing(cc.easeOut(2.2)), cc.fadeOut(0.30)),
-            cc.removeSelf()));
-
-        var fl = BQAssets.makeFx('flash');
-        var kf = (r * 1.3) / fl.getContentSize().width;
-        fl.setColor(c);
-        fl.setPosition(x, y);
-        fl.setScale(kf * 0.5);
-        fl.setRotation(Math.random() * 90);
-        L.addChild(fl);
-        fl.runAction(cc.sequence(
-            cc.spawn(cc.scaleTo(0.18, kf), cc.fadeOut(0.22)),
-            cc.removeSelf()));
-    },
-
-    /**
-     * Tia điện quét trọn hàng (laser ngang) hoặc trọn cột (laser dọc) — đúng
-     * hàng / cột mà _clearRow / _clearCol vừa dọn. Mảnh bq_beam nằm ngang, dọc
-     * thì xoay 90°. Loé lên rồi mảnh dần trong ~0,4 s.
-     */
-    _beam: function (x, y, vertical) {
-        var L = this._glowLayer;
-        if (!L) return;
-        var bm = BQAssets.makeFx('beam');
-        var cs = bm.getContentSize();
-        var len = vertical ? (this._gridTop - this._floorY) : (this._right - this._left);
-        bm.setScaleX(len / cs.width);
-        bm.setScaleY(this._cell * 0.9 / cs.height);
-        if (vertical) {
-            bm.setRotation(90);
-            bm.setPosition(x, (this._gridTop + this._floorY) / 2);
-        } else {
-            bm.setPosition((this._left + this._right) / 2, y);
-        }
-        L.addChild(bm);
-        bm.runAction(cc.sequence(
-            cc.delayTime(0.12),
-            cc.spawn(cc.scaleTo(0.28, bm.getScaleX(), 0.05), cc.fadeOut(0.28)),
-            cc.removeSelf()));
-        this._ring(x, y, [150, 230, 255], this._cell * 1.2);
     },
 
     _clearShards: function () {
@@ -2817,32 +2573,18 @@ var BrickQuestGameLayer = cc.Layer.extend({
         if (!this._textLayer) return null;
         var d = dur || 0.9;
         var h = hold || 0;
-        var fs = size || 20;
 
-        // Bộ SPACE: chữ Exo 2 đậm + một bản tối lệch xuống dưới làm bóng đổ (viền
-        // enableOutline không chắc chạy trên JSB). Cả cụm nảy to lên một nhịp lúc
-        // xuất hiện; hai nhãn tự mờ theo đúng nhịp cũ, node cha removeSelf khi hết.
-        var node = new cc.Node();
-        node.setPosition(x, y);
-        var sh = new cc.LabelTTF('' + text, BQ_FONT_TITLE, fs);
-        sh.setColor(cc.color(6, 10, 36));
-        sh.setPosition(1.5, -2);
-        node.addChild(sh, 0);
-        var lbl = new cc.LabelTTF('' + text, BQ_FONT_TITLE, fs);
+        var lbl = new cc.LabelTTF('' + text, BQ_FONT, size || 20);
+        lbl.setPosition(x, y);
         lbl.setColor(col || cc.color(255, 255, 255));
-        node.addChild(lbl, 1);
-        this._textLayer.addChild(node);
+        this._textLayer.addChild(lbl);
 
-        sh.runAction(cc.sequence(cc.delayTime(d * 0.45 + h), cc.fadeOut(d * 0.55)));
-        lbl.runAction(cc.sequence(cc.delayTime(d * 0.45 + h), cc.fadeOut(d * 0.55)));
-        node.setScale(0.55);
-        node.runAction(cc.sequence(
+        lbl.runAction(cc.sequence(
             cc.spawn(cc.moveBy(d, 0, 46), cc.sequence(
-                cc.scaleTo(0.12, 1.12).easing(cc.easeOut(2)),
-                cc.scaleTo(0.10, 1.0))),
-            cc.delayTime(h),
+                cc.delayTime(d * 0.45 + h),
+                cc.fadeOut(d * 0.55))),
             cc.removeSelf()));
-        return node;
+        return lbl;
     },
 
     _clearFloats: function () {
@@ -2921,42 +2663,34 @@ var BrickQuestGameLayer = cc.Layer.extend({
      * tạm dừng, nên vạch không nhấp nháy sau lưng bảng kết thúc ván.
      */
     _drawWarn: function () {
-        var f = this._fence;
-        if (!f) return;
+        var dn = this._warnDn;
+        dn.clear();
+        if (!this._grid || !this._grid.length) return;
 
         // Hàng gạch (không tính vật phẩm) thấp nhất đang ở đâu.
-        var gap = 99;
-        if (this._grid && this._grid.length) {
-            var low = -1;
-            for (var r = this._grid.length - 1; r >= 0; r--) {
-                for (var c = 0; c < this._cols; c++) {
-                    var b = this._grid[r][c];
-                    if (b && !BQAssets.isItem(b.kind)) { low = r; break; }
-                }
-                if (low >= 0) break;
+        var low = -1;
+        for (var r = this._grid.length - 1; r >= 0; r--) {
+            for (var c = 0; c < this._cols; c++) {
+                var b = this._grid[r][c];
+                if (b && !BQAssets.isItem(b.kind)) { low = r; break; }
             }
-            if (low >= 0) gap = this._maxRows - 1 - low;   // còn mấy hàng đệm trước vạch
+            if (low >= 0) break;
         }
+        if (low < 0) return;
 
-        // Bộ SPACE: vạch chết là hàng rào laser đỏ (sprite bq_fence). Lúc yên nó
-        // sáng đều; còn <= 2 hàng đệm thì đập nhịp, dày và sáng lên. Chỉ đổi
-        // opacity / scaleY của sprite có sẵn — không vẽ lại gì mỗi khung.
-        if (gap > 2) {
-            if (this._warnOn) {
-                this._warnOn = false;
-                f.setOpacity(BQ_FENCE_IDLE);
-                f.setScaleY(this._fenceK);
-            }
-            return;
-        }
-        this._warnOn = true;
+        var gap = this._maxRows - 1 - low;   // còn mấy hàng đệm trước vạch
+        if (gap > 2) return;
 
         // gap 2 → nhịp thong thả, gap 0 → gấp gáp. Người chơi đọc được mức nguy
         // hiểm qua TỐC ĐỘ nhấp nháy chứ không phải qua việc đếm hàng.
         var hz    = (gap <= 0) ? 5.0 : (gap === 1 ? 3.2 : 2.0);
         var pulse = 0.5 + 0.5 * Math.sin(this._clock * hz * Math.PI * 2);
-        f.setOpacity(Math.round(120 + 135 * pulse));
-        f.setScaleY(this._fenceK * (1 + 1.3 * pulse));
+        var a     = Math.round(70 + 170 * pulse);
+        var col   = cc.color(255, 70, 60, a);
+        var y     = this._deathY;
+
+        dn.drawSegment(cc.p(this._left + 2, y), cc.p(this._right - 2, y),
+                       1.6 + 1.4 * pulse, col);
     },
 
     _stepFx: function (dt) {
@@ -2990,15 +2724,15 @@ var BrickQuestGameLayer = cc.Layer.extend({
      * chéo vào góc trở nên tính được, phần còn lại vẫn phải tự đoán.
      */
     _drawAim: function () {
-        var pool = this._aimPool;
-        if (!pool) return;
-        if (this._state !== 'aim' || !this._aiming) { this._hideAim(); return; }
+        var dn = this._aimDn;
+        dn.clear();
+        if (this._state !== 'aim' || !this._aiming) return;
 
         var x = this._padX, y = this._ballY;
         var dx = Math.cos(this._aimAng), dy = Math.sin(this._aimAng);
-        var step = 13, bounced = false, n = 0;
+        var step = 13, bounced = false;
 
-        for (var i = 0; i < 120 && n < pool.length; i++) {
+        for (var i = 0; i < 120; i++) {
             x += dx * step;
             y += dy * step;
 
@@ -3016,25 +2750,10 @@ var BrickQuestGameLayer = cc.Layer.extend({
             var blk = this._blockAt(this._rowAt(y), this._colAt(x));
             if (blk && !BQAssets.isItem(blk.kind)) break;
 
-            // Chuỗi sao cyan dựng sẵn: chỉ dời chỗ + bật/tắt, không cấp phát. Sao
-            // trắng nhỏ lẫn vào trời sao của nền (đo trên máy 01/11), nên sao to
-            // hơn, màu cyan, dày gấp rưỡi và mờ dần về cuối đường.
-            if (i % 2 === 1) {
-                var d = pool[n++];
-                d.setPosition(x, y);
-                d.setOpacity(Math.max(70, (bounced ? 150 : 255) - n * 4));
-                d.setVisible(true);
+            if (i % 3 === 0) {
+                dn.drawDot(cc.p(x, y), 3, cc.color(255, 255, 255, bounced ? 90 : 165));
             }
         }
-        for (var k = n; k < this._aimShown; k++) pool[k].setVisible(false);
-        this._aimShown = n;
-    },
-
-    _hideAim: function () {
-        var pool = this._aimPool;
-        if (!pool) return;
-        for (var i = 0; i < this._aimShown; i++) pool[i].setVisible(false);
-        this._aimShown = 0;
     },
 
     // ── nền, HUD, bảng kết thúc ─────────────────────────────────────
@@ -3103,140 +2822,152 @@ var BrickQuestGameLayer = cc.Layer.extend({
         }
     },
 
-    /**
-     * Tông nền theo chương: nhuộm ảnh nền (và rèm cắt từ chính ảnh đó) về phía
-     * màu sân của chương — 45% theo màu, 55% giữ nguyên ảnh. Chương MIDNIGHT ra
-     * xanh đêm, EMBER ửng đỏ, TOXIC ngả lục... nền vẫn là một cái đồng hồ đo độ
-     * nguy hiểm như bản màu trơn cũ. Chỉ setColor: _toneStep gọi mỗi khung lúc
-     * chuyển chương.
-     */
     _drawBg: function () {
-        var f = this._tone.field;
-        var m = Math.max(f[0], f[1], f[2], 1);
-        var tint = cc.color(Math.round(255 * (0.55 + 0.45 * f[0] / m)),
-                            Math.round(255 * (0.55 + 0.45 * f[1] / m)),
-                            Math.round(255 * (0.55 + 0.45 * f[2] / m)));
-        if (this._bgSp) this._bgSp.setColor(tint);
-        if (this._bgTop) this._bgTop.setColor(tint);
+        var dn = this._bgDn;
+        var t  = this._tone;
+        var outer = cc.color(t.outer[0] | 0, t.outer[1] | 0, t.outer[2] | 0);
+        var field = cc.color(t.field[0] | 0, t.field[1] | 0, t.field[2] | 0);
+
+        dn.clear();
+        // Tô TỪ 0 tới _H0, tức cả dải mà banner sắp chiếm ở đáy: banner có thể về
+        // muộn hoặc không lấp được chỗ, và trong quãng đó một dải trong suốt vắt
+        // ngang đáy màn nhìn ra ngay — phía sau lớp này là màu xoá của director,
+        // không phải nền game.
+        dn.drawSolidRect(cc.p(0, 0), cc.p(this._W, this._H0), outer);
+        dn.drawSolidRect(cc.p(this._left, this._floorY),
+                         cc.p(this._right, this._gridTop), field);
+
+        // ── KHOANG BỆ PHÓNG (dưới sàn) ──
+        //
+        // Trước bản này cả dải cao 118 px dưới sàn là một mảng màu nền trơn, và bệ
+        // phóng là một quả bóng mờ lơ lửng giữa hư không — chủ dự án chê đúng chỗ
+        // này. Giờ nó là một KHOANG có ranh giới: nền đậm hơn sân một chút, hai
+        // đường ray dọc nối xuống từ hai vách, và vệt sáng dưới chân quả bóng
+        // (xem _initHUD). Mắt đọc ra "chỗ bóng nằm chờ", không ra "khoảng trống".
+        //
+        // Màu khoang pha 26% từ outer về field: sáng hơn viền ngoài đủ để tách ra,
+        // nhưng vẫn tối hơn mặt sân nên sân vẫn là chỗ mắt nhìn vào trước.
+        var mix = function (a, b, k) {
+            return cc.color(Math.round(a[0] + (b[0] - a[0]) * k),
+                            Math.round(a[1] + (b[1] - a[1]) * k),
+                            Math.round(a[2] + (b[2] - a[2]) * k));
+        };
+        // Khoang dừng ở _botY chứ không ở 0: dưới mốc đó là chỗ của banner. Kéo
+        // xuống 0 thì mảng màu này chui ra sau quảng cáo, và lúc quảng cáo chưa
+        // về thì khoang trông cao hơn hẳn lúc nó về — một cú giật thấy rõ.
+        var dock = mix(t.outer, t.field, 0.26);
+        dn.drawSolidRect(cc.p(this._left, this._botY),
+                         cc.p(this._right, this._floorY), dock);
+
+        // Hai vách và trần: bóng nảy đúng vào ba đường này, phải nhìn thấy chúng.
+        var wall = cc.color(90, 110, 180, 170);
+        dn.drawSegment(cc.p(this._left, this._floorY), cc.p(this._left, this._gridTop), 1.5, wall);
+        dn.drawSegment(cc.p(this._right, this._floorY), cc.p(this._right, this._gridTop), 1.5, wall);
+        dn.drawSegment(cc.p(this._left, this._gridTop), cc.p(this._right, this._gridTop), 1.5, wall);
+
+        // Ray dọc kéo nốt hai vách xuống đáy KHOANG, mờ hơn hẳn (alpha 70 so 170).
+        // Mờ là có chủ ý: dưới sàn KHÔNG có va chạm nào, vẽ đậm bằng vách thật thì
+        // người chơi tưởng bóng còn nảy ở đó.
+        var rail = cc.color(90, 110, 180, 70);
+        dn.drawSegment(cc.p(this._left, this._botY),
+                       cc.p(this._left, this._floorY), 1.5, rail);
+        dn.drawSegment(cc.p(this._right, this._botY),
+                       cc.p(this._right, this._floorY), 1.5, rail);
+
+        // Sàn: chỗ bóng bị bắt lại.
+        dn.drawSegment(cc.p(this._left, this._floorY), cc.p(this._right, this._floorY),
+                       2, cc.color(150, 175, 240, 200));
+
+        this._drawCutline(dn);
+
+        // Rèm che phần trên trần, cùng màu nền để không ai thấy nó là một tấm che.
+        // Phải lấy ĐÚNG màu ngoài đang chạy chứ không phải hằng số cũ (13,16,32):
+        // từ khi nền đổi tông theo chương, một cái rèm màu cố định biến thành một
+        // mảng tối lù lù nằm vắt ngang đầu sân ở mọi chương không phải MIDNIGHT.
+        // Che tới _H0 vì cùng lý do với nền ngoài ở trên.
+        this._maskDn.clear();
+        this._maskDn.drawSolidRect(cc.p(0, this._gridTop + 2), cc.p(this._W, this._H0),
+                                   outer);
     },
 
     /**
-     * Dựng / đặt lại mọi thứ của SÂN theo hình học hiện tại (_applyCols): ảnh nền
-     * phủ kín màn, rèm trên trần, lớp kính tối trong lòng sân, khung kính cyan,
-     * hàng rào laser ở vạch chết + hai đầu phát, chuỗi sao đường ngắm.
+     * Vạch chết: gạch chạm tới đây là thua.
      *
-     * Chỉ chạy lúc khởi động và lúc banner đổi chiều cao (_applyBannerH) — không
-     * bao giờ mỗi khung hình.
+     * Vẽ tay thành nét ĐỨT ĐỎ chứ không dùng bq_cutline.png nữa. Ảnh đó là một mẩu
+     * nâu đặc, kéo giãn hết bề ngang sân thì ra một thanh gỗ liền khối nằm ngay
+     * trên bệ phóng — mắt đọc thành cái sàn thứ hai, không ai đoán được đó là mức
+     * thua. Nét đứt đỏ thì thuộc về ngôn ngữ "nguy hiểm" mà ai cũng biết, lại còn
+     * hở giữa các gạch nên không che mất viên gạch đang tụt xuống sát vạch.
      */
-    _layoutField: function () {
-        var W = this._W, H0 = this._H0;
-
-        // ── nền: phủ kín màn (cover), neo giữa ──
-        if (!this._bgSp) {
-            this._bgSp = new cc.Sprite(BQAssets.BG);
-            this.addChild(this._bgSp, -20);
-        }
-        var cs = this._bgSp.getContentSize();
-        var k = Math.max(W / cs.width, H0 / cs.height);
-        this._bgSp.setScale(k);
-        this._bgSp.setPosition(W / 2, H0 / 2);
-
-        // ── rèm trên trần = đúng dải ảnh nền phía trên trần, đặt đè lên gạch ──
-        var y0 = this._gridTop + 2;
-        var rect = cc.rect((cs.width - W / k) / 2, (cs.height - H0 / k) / 2,
-                           W / k, Math.max(1, (H0 - y0) / k));
-        if (!this._bgTop) {
-            this._bgTop = new cc.Sprite(BQAssets.BG, rect);
-            this._bgTop.setAnchorPoint(cc.p(0.5, 1));
-            this.addChild(this._bgTop, 6);
-        } else {
-            this._bgTop.setTextureRect(rect);
-        }
-        this._bgTop.setScale(k);
-        this._bgTop.setPosition(W / 2, H0);
-
-        // ── kính tối rất mờ trong lòng sân: số trắng trên gạch pha lê nổi hơn ──
-        this._bgDn.clear();
-        this._bgDn.drawSolidRect(cc.p(this._left, this._floorY), cc.p(this._right, this._gridTop),
-                                 cc.color(4, 8, 30, BQ_FIELD_GLASS));
-
-        // ── khung kính cyan ôm sân, đáy khung đi qua bệ phóng như mockup ──
-        if (this._frame) this._frame.removeFromParent();
-        var fx0 = this._left - 7, fx1 = this._right + 7;
-        var fy0 = this._floorY - 3, fy1 = this._gridTop + 7;
-        this._frame = BQUi.nine('frame', fx1 - fx0, fy1 - fy0, 0.5, BQ_ART.frame);
-        this._frame.setAnchorPoint(cc.p(0, 0));
-        this._frame.setPosition(fx0, fy0);
-        this._fieldLayer.addChild(this._frame, 0);
-
-        // ── hàng rào laser ở vạch chết ──
-        if (!this._fence) {
-            this._fence = BQAssets.makeFx('fence');
-            this._fieldLayer.addChild(this._fence, 2);
-            this._emitL = BQUi.spH('emitter', 15);
-            this._fieldLayer.addChild(this._emitL, 3);
-            this._emitR = BQUi.spH('emitter', 15);
-            this._emitR.setFlippedX(true);
-            this._fieldLayer.addChild(this._emitR, 3);
-        }
-        var fcs = this._fence.getContentSize();
-        this._fenceK = 9 / fcs.height;
-        this._fence.setScaleX((this._right - this._left) / fcs.width);
-        this._fence.setScaleY(this._fenceK);
-        this._fence.setOpacity(BQ_FENCE_IDLE);
-        this._fence.setPosition((this._left + this._right) / 2, this._deathY);
-        this._warnOn = false;
-        this._emitL.setPosition(this._left - 3, this._deathY);
-        this._emitR.setPosition(this._right + 3, this._deathY);
-
-        // ── chuỗi sao đường ngắm, dựng một lần ──
-        if (!this._aimPool) {
-            this._aimPool = [];
-            this._aimShown = 0;
-            for (var i = 0; i < 62; i++) {
-                var d = BQAssets.makeFx('spark');
-                d.setScale(BQ_AIM_DOT / d.getContentSize().width);
-                d.setColor(cc.color(110, 225, 255));
-                d.setVisible(false);
-                this._aimLayer.addChild(d);
-                this._aimPool.push(d);
-            }
+    _drawCutline: function (dn) {
+        var y = this._deathY;
+        var dash = 16, gap = 11, warn = cc.color(255, 80, 70, 190);
+        for (var x = this._left + 2; x < this._right - 2; x += dash + gap) {
+            var x2 = Math.min(x + dash, this._right - 2);
+            dn.drawSegment(cc.p(x, y), cc.p(x2, y), 1.6, warn);
         }
     },
 
+    /**
+     * Dựng mọi node của HUD. Chỗ ĐẶT chúng nằm ở _layoutHUD.
+     *
+     * Tách đôi vì banner có thể đổi chiều cao giữa ván: lúc đó _H đổi và cả khối
+     * HUD phải trôi theo. Gộp dựng với đặt chỗ thì đường duy nhất để xếp lại là
+     * xoá đi dựng lại toàn bộ — vừa tốn, vừa làm mất mọi trạng thái đang hiện
+     * (bảng kết thúc, chữ trên nút) đúng lúc người chơi đang nhìn vào nó.
+     */
     _initHUD: function () {
         var W = this._W, H = this._H;
 
-        // Bộ SPACE (mockup anh duyệt 01/11): số điểm to Exo 2 đậm ở giữa đỉnh,
-        // dưới là dòng BEST / TURN / BALLS, thanh năng lượng cyan và dòng mục tiêu
-        // màu chanh. Cả khối nằm gọn trong BQ_TOP_PAD (120) phía trên khung sân.
-        this._scoreLbl = new ccui.Text('0', BQ_FONT_TITLE, 42);
-        this._scoreLbl.setAnchorPoint(cc.p(0.5, 0.5));
+        this._scoreLbl = new ccui.Text('0', BQ_FONT_TITLE, 40);
+        this._scoreLbl.setAnchorPoint(cc.p(0.5, 1));
         this._scoreLbl.setColor(cc.color(255, 255, 255));
         this.addChild(this._scoreLbl, 50);
 
-        // Nhãn "SCORE" cạnh con số (task #352): một con số trần ở đỉnh màn không
-        // đọc ra là ĐIỂM. Neo phải tại W/2-96, lùi đủ xa cho số sáu chữ số.
-        this._scoreCap = new ccui.Text('SCORE', BQ_FONT, 12);
+        // Nhãn "SCORE" cạnh con số (task #352).
+        //
+        // Bản cũ để một con số trần ở đỉnh màn, không chú thích gì. Người chơi
+        // đọc ra "một con số đang tăng" chứ không đọc ra ĐIỂM — mà cả game giờ
+        // đua bằng điểm (kỷ lục đo bằng điểm, kim cương quy từ điểm). Một chữ
+        // nhỏ là đủ để con số có tên.
+        //
+        // Đặt BÊN TRÁI con số chứ không đặt trên/dưới: cả khối đỉnh chỉ có 120
+        // đơn vị (BQ_TOP_PAD) và bốn dòng đã chiếm hết; chèn thêm một dòng là đè
+        // lên hàng gạch mới. Neo phải tại W/2-96 nên nó lùi ra xa tâm đủ cho số
+        // sáu chữ số, và vẫn cách nút '< LOBBY' (hết ở x=104) một quãng.
+        this._scoreCap = new ccui.Text('SCORE', BQ_FONT, 13);
         this._scoreCap.setAnchorPoint(cc.p(1, 0.5));
-        this._scoreCap.setColor(cc.color(120, 170, 230));
+        this._scoreCap.setColor(cc.color(130, 150, 200));
         this.addChild(this._scoreCap, 50);
 
-        this._infoLbl = new ccui.Text('', BQ_FONT, 13);
-        this._infoLbl.setAnchorPoint(cc.p(0.5, 0.5));
-        this._infoLbl.setColor(cc.color(205, 220, 245));
+        this._infoLbl = new ccui.Text('', BQ_FONT, 15);
+        this._infoLbl.setAnchorPoint(cc.p(0.5, 1));
+        this._infoLbl.setColor(cc.color(150, 165, 220));
         this.addChild(this._infoLbl, 50);
 
         // Dòng mục tiêu ngắn hạn: "còn bao nhiêu gạch nữa thì được thêm một quả",
         // và khi bolt đang chạy thì nhường chỗ cho trạng thái x2.
-        this._goalLbl = new ccui.Text('', BQ_FONT, 12);
-        this._goalLbl.setAnchorPoint(cc.p(0.5, 0.5));
-        this._goalLbl.setColor(BQ_GOAL_C);
+        //
+        // Đây là thứ bản cũ thiếu hẳn. Người chơi chỉ có mỗi số lượt để nhìn, mà
+        // số lượt thì tăng dù chơi hay hay dở — nên không có gì để đuổi theo
+        // trong lúc chơi, và đó là một nửa của "nhạt nhẽo". Một cái đích cách vài
+        // chục giây cho người ta lý do bắn cú tiếp theo cho tử tế.
+        this._goalLbl = new ccui.Text('', BQ_FONT, 14);
+        this._goalLbl.setAnchorPoint(cc.p(0.5, 1));
+        this._goalLbl.setColor(cc.color(150, 255, 170));
         this.addChild(this._goalLbl, 50);
 
-        // Thanh tiến độ MỐC GẠCH -> +1 BÓNG: liếc là biết, khỏi đọc số.
+        // Thanh tiến độ, giờ đo MỐC GẠCH → +1 BÓNG chứ không đo tiến độ map.
+        //
+        // Bản cũ chỉ dựng thanh này ở chế độ LEVEL, để trả lời "còn bao lâu nữa
+        // thì xong?". Chế độ vô tận không có câu hỏi đó, nhưng nó có một câu khác
+        // đáng hỏi không kém: "còn bao nhiêu gạch nữa thì được thêm bóng?" — và
+        // dòng chữ NEXT BALL IN n BRICKS đã trả lời bằng số rồi. Một cái thanh
+        // đọc được bằng LIẾC MẮT thì hơn hẳn một con số phải đọc, nhất là khi mắt
+        // đang bận nhìn đàn bóng. Dùng lại đúng cặp ảnh gốc bq_ui_gauge_bg +
+        // bq_ui_gauge, không phải vẽ mới.
         this._gaugeH = 9;
-        this._gaugeW = 260;
+        this._gaugeW = Math.round(W * 0.62);
 
         this._gaugeBg = BQUi.gaugeBg(this._gaugeW, this._gaugeH);
         this._gaugeBg.setAnchorPoint(cc.p(0, 0.5));
@@ -3247,28 +2978,57 @@ var BrickQuestGameLayer = cc.Layer.extend({
         this._gauge.setVisible(false);   // 0% thì giấu hẳn, xem _updateGauge
         this.addChild(this._gauge, 51);
 
-        // ── BỆ PHÓNG ──
+        // ── KHOANG BỆ PHÓNG ──
         //
-        // Vòng cổng cyan (bq_pad) + quả bóng sao nằm trong lòng nó, gói chung MỘT
-        // node: dịch bệ theo ngón tay chỉ là setPosition trên node cha, hai mảnh
-        // không bao giờ rời nhau. Không DrawNode nào ở đây, không vẽ lại gì.
+        // Cả cụm gói trong MỘT node: nền ổ (DrawNode) + quả bóng bệ. Dịch bệ theo
+        // ngón tay giờ chỉ là setPosition trên node cha, hai mảnh không bao giờ
+        // rời nhau. Trước đây chỉ có mỗi quả bóng mờ trôi qua trôi lại giữa một
+        // khoảng trống — đúng chỗ chủ dự án chê.
+        //
+        // DrawNode vẽ ĐÚNG MỘT LẦN, bằng toạ độ CỤC BỘ. Đây là điểm sống còn: vẽ
+        // lại mỗi khung (dn.clear + drawDot) sinh rác cc.p làm hỏng bộ nhớ
+        // SpiderMonkey và crash SIGSEGV giữa trận. Vẽ cục bộ rồi chỉ setPosition
+        // node cha thì cả ván không có thêm một lệnh vẽ nào.
         this._padNode = new cc.Node();
         this.addChild(this._padNode, 9);
 
-        this._padRing = BQAssets.makePad(true);
-        this._padRing.setPosition(0, -BQ_BALL_R * 0.62);
-        this._padNode.addChild(this._padRing, 0);
+        // ── CHỈ CÒN ĐÚNG MỘT QUẢ BÓNG Ở ĐÂY ──
+        //
+        // Bản trước vẽ "lòng chén": một đĩa đặc bán kính 1,55R kèm vòng viền sáng,
+        // tâm đặt tại y = -R. Trên máy nó KHÔNG đọc ra là cái chén — nó to hơn quả
+        // bóng thật, tròn như quả bóng thật, chỉ thấp hơn một quãng bằng đúng một
+        // bán kính. Mắt đọc ra HAI quả bóng, một to một nhỏ, dính vào nhau. Đó là
+        // "1 ball to thừa" mà chủ dự án thấy.
+        //
+        // Giờ chỉ còn: một quầng sáng ĐỒNG TÂM với quả bóng (đồng tâm nên không
+        // tách ra thành vật thứ hai được, dù có sáng hơn), một vệt sáng ngắn trên
+        // đường sàn ngay dưới bóng, và hai gờ đỡ hai bên. Cả ba đều là nét chứ
+        // không phải khối tròn, nên không cái nào giả làm quả bóng được nữa.
+        var R  = BQ_BALL_R;
+        var pd = new cc.DrawNode();
+        pd.drawDot(cc.p(0, 0), R * 1.35, cc.color(90, 130, 220, 45));
+        // Vệt sáng dưới chân bóng: nói "quả này đang ĐỨNG trên sàn". Nằm ở y = -R
+        // vì node cha đặt tại ballY = floorY + R, nên -R rơi đúng đường sàn.
+        pd.drawSegment(cc.p(-R * 1.7, -R), cc.p(R * 1.7, -R), 2.2,
+                       cc.color(170, 205, 255, 210));
+        // Hai gờ đỡ hai bên, cùng nằm trên đường sàn: kéo mắt về đúng chỗ bắn.
+        pd.drawSegment(cc.p(-R * 3.6, -R), cc.p(-R * 1.9, -R), 1.4, cc.color(120, 160, 240, 110));
+        pd.drawSegment(cc.p(R * 1.9, -R),  cc.p(R * 3.6, -R),  1.4, cc.color(120, 160, 240, 110));
+        this._padNode.addChild(pd, 0);
 
+        // Bệ phóng: ảnh "bóng đã về đáy" nên nó nhìn khác hẳn bóng đang bay, người
+        // chơi không nhầm cái bệ đứng yên với một quả bị kẹt dưới sàn.
         this._padSp = BQAssets.makeBall(0);
         this._padSp.setPosition(0, 0);
         this._padNode.addChild(this._padSp, 1);
 
-        this._ballLbl = new ccui.Text('x1', BQ_FONT_TITLE, 17);
+        this._ballLbl = new ccui.Text('x1', BQ_FONT, 18);
         this._ballLbl.setAnchorPoint(cc.p(0.5, 1));
-        this._ballLbl.setColor(cc.color(255, 222, 120));
+        this._ballLbl.setColor(cc.color(255, 235, 150));
         this.addChild(this._ballLbl, 50);
 
-        // Màn tối phủ toàn bộ vẫn là DrawNode: chỉ là một mảng đen mờ.
+        // Màn tối phủ toàn bộ vẫn là DrawNode: nó chỉ là một mảng đen mờ, không có
+        // gì để "vẽ tay" sai, và bản gốc cũng không có ảnh nào làm việc đó.
         this._overDn = new cc.DrawNode();
         this.addChild(this._overDn, 68);
 
@@ -3278,21 +3038,32 @@ var BrickQuestGameLayer = cc.Layer.extend({
     },
 
     /**
-     * Bảng tổng kết cuối ván (task #355), dựng lại theo mockup SPACE.
+     * Bảng tổng kết cuối ván (task #355).
      *
-     *  1. MỘT NODE BỌC (_ovBox) chứa tất cả, bố cục bằng toạ độ CỤC BỘ quanh tâm
-     *     khung; _layoutHUD chỉ đặt MỘT vị trí, _setOverlay chỉ bật/tắt một cái.
-     *  2. KHỔ CỐ ĐỊNH BQ_OV_W x BQ_OV_H rồi co cả cụm bằng setScale nếu màn
-     *     hẹp/thấp hơn — bố cục chỉ có đúng một bản.
+     * ── VÌ SAO DỰNG LẠI TỪ ĐẦU ──────────────────────────────────────────
+     * Bản cũ có bốn node rời nhau, mỗi node tự đặt chỗ theo một phần trăm của H:
+     * khung ở 0,585H, nút ở 0,30H. Trên máy cao thì nút RỚT HẲN RA NGOÀI khung —
+     * đó là "trống trải" mà chủ dự án thấy: một tấm khung to gần rỗng, chữ dồn
+     * lên nửa trên, rồi một cái nút lơ lửng bên dưới không dính vào đâu. Và cả
+     * bảng chỉ có ba dòng chữ nhồi trong một chuỗi xuống dòng, nên ba nguồn điểm
+     * (gạch / combo / trụ lượt) không đọc ra được — chính là nửa còn lại của
+     * task #352.
      *
-     * Tiêu đề là ẢNH chữ phát sáng in sẵn (NEW BEST! vàng / RUN OVER cyan) — hai
-     * sprite, _endGame bật đúng một cái. Nút PLAY AGAIN cũng in sẵn chữ.
+     * ── HAI QUYẾT ĐỊNH CẤU TRÚC ─────────────────────────────────────────
+     *  1. MỘT NODE BỌC (_ovBox) chứa tất cả: khung, hai nét kẻ, mọi nhãn, cái
+     *     nút. Bố cục viết bằng toạ độ CỤC BỘ quanh tâm khung, nên không có gì
+     *     trôi khỏi khung được nữa; _layoutHUD chỉ còn đặt MỘT vị trí và
+     *     _setOverlay chỉ còn bật/tắt MỘT setVisible.
+     *  2. KHỔ CỐ ĐỊNH 434x392 rồi co cả cụm bằng setScale nếu màn hẹp/thấp hơn.
+     *     Bảng có mười mấy mốc y; cho từng mốc chạy theo H là mười mấy công thức
+     *     phải cân lại mỗi lần sửa một dòng. Một khổ chuẩn + một hệ số co thì bố
+     *     cục chỉ có đúng một bản, và bản đó luôn cân.
      *
-     * _ovSeq ghi các hàng theo thứ tự hiện (anh 05/11, xem _ovAnim); _ovFxB / _ovFx là
-     * hai node chứa quầng / lấp lánh / chùm sao của MỘT lần hiện, dọn sạch khi ẩn bảng.
+     * Nét kẻ vẽ MỘT LẦN ở đây bằng toạ độ cục bộ — không clear/vẽ lại theo khung
+     * hình, đúng luật DrawNode của repo này.
      */
     _initOverBox: function () {
-        var w = BQ_OV_W, h = BQ_OV_H;
+        var w = 434, h = 392;
         this._ovW = w;
         this._ovH = h;
 
@@ -3302,19 +3073,15 @@ var BrickQuestGameLayer = cc.Layer.extend({
         this._ovBox = box;
 
         var top = h / 2;
-        var xL  = -w / 2 + 34;   // cột TÊN,      neo trái
-        var xM  = 62;            // cột CHI TIẾT, neo phải
-        var xR  = w / 2 - 34;    // cột ĐIỂM,     neo phải
+        var xL  = -w / 2 + 24;   // cột TÊN,      neo trái
+        var xM  = 46;            // cột CHI TIẾT, neo phải
+        var xR  = w / 2 - 24;    // cột ĐIỂM,     neo phải
 
+        // Khung dùng ảnh gốc bq_ui_popup, không vẽ tay.
         var panel = BQUi.popup(w, h);
         panel.setAnchorPoint(cc.p(0.5, 0.5));
         panel.setPosition(0, 0);
         box.addChild(panel, 0);
-        this._ovFxB = new cc.Node();     // quầng sau tiêu đề
-        box.addChild(this._ovFxB, 1);
-        this._ovFx = new cc.Node();      // lấp lánh / chùm sao / vòng sóng, trên chữ
-        box.addChild(this._ovFx, 4);
-        var seq = this._ovSeq = [];
 
         function lbl(str, font, size, col, ax, x, y) {
             var t = new ccui.Text(str, font, size);
@@ -3325,215 +3092,151 @@ var BrickQuestGameLayer = cc.Layer.extend({
             return t;
         }
 
-        var cDim  = cc.color(140, 175, 225);
-        var cMute = cc.color(200, 220, 250);
-        var cGold = cc.color(255, 214, 110);
+        var cDim  = cc.color(132, 152, 196);
+        var cMute = cc.color(186, 202, 238);
+        var cGold = cc.color(255, 214, 120);
 
-        this._ovBest = BQUi.spH('t_newbest', 44);
-        this._ovBest.setPosition(0, top - 50);
-        box.addChild(this._ovBest, 2);
-        this._ovOver = BQUi.spH('t_runover', 40);
-        this._ovOver.setPosition(0, top - 50);
-        box.addChild(this._ovOver, 2);
+        this._ovTitle = lbl('', BQ_FONT_TITLE, 22, cMute, 0.5, 0, top - 26);
 
-        this._bigLbl = lbl('0', BQ_FONT_TITLE, 46, cc.color(255, 255, 255), 0.5, 0, top - 110);
-        seq.push([this._bigLbl, lbl('SCORE', BQ_FONT, 12, cDim, 0.5, 0, top - 142)]);
+        this._bigLbl = lbl('0', BQ_FONT_TITLE, 44, cc.color(255, 255, 255),
+                           0.5, 0, top - 76);
+        lbl('SCORE', BQ_FONT, 12, cDim, 0.5, 0, top - 114);
 
-        var d1 = BQUi.spW('divider', w - 70);
-        d1.setPosition(0, top - 160);
-        box.addChild(d1, 1);
-        seq.push([d1]);
+        var line = new cc.DrawNode();
+        line.drawSegment(cc.p(xL, top - 132), cc.p(xR, top - 132), 0.8,
+                         cc.color(90, 110, 160, 190));
+        line.drawSegment(cc.p(xL, top - 258), cc.p(xR, top - 258), 0.8,
+                         cc.color(90, 110, 160, 190));
+        box.addChild(line, 1);
 
         // Ba nguồn điểm, mỗi nguồn một hàng "tên | chi tiết | điểm". Ba con số ở
-        // cột phải CỘNG ĐÚNG BẰNG tổng ở trên, lấy thẳng từ ba cuốn sổ
-        // _ptBricks/_ptCombo/_ptTurns chứ không tính lại.
+        // cột phải CỘNG ĐÚNG BẰNG tổng ở trên — đó là cả mục đích của hàng này,
+        // nên chúng lấy thẳng từ ba cuốn sổ _ptBricks/_ptCombo/_ptTurns chứ
+        // không tính lại (tính lại là có ngày lệch tổng).
         var names = ['BRICKS', 'COMBOS', 'SURVIVAL'];
         this._ovRows = [];
         for (var i = 0; i < 3; i++) {
-            var y = top - 186 - i * 31;
-            var nm = lbl(names[i], BQ_FONT, 15, cMute, 0, xL, y);
-            var rw = {
+            var y = top - 154 - i * 30;
+            lbl(names[i], BQ_FONT, 15, cMute, 0, xL, y);
+            this._ovRows.push({
                 det: lbl('', BQ_FONT, 14, cDim, 1, xM, y),
-                pts: lbl('', BQ_FONT_TITLE, 18, cc.color(255, 255, 255), 1, xR, y),
-                at: seq.length
-            };
-            this._ovRows.push(rw);
-            seq.push([nm, rw.det, rw.pts]);
+                pts: lbl('', BQ_FONT, 17, cc.color(255, 255, 255), 1, xR, y)
+            });
         }
 
         // Công thức, in thẳng ra chứ không để người chơi đoán (task #352).
-        seq.push([lbl('10 PER BRICK    10 PER COMBO BRICK    5 x TURN No.',
-                      BQ_FONT, 10, cDim, 0.5, 0, top - 274)]);
+        lbl('10 PER BRICK    10 PER COMBO BRICK    5 x TURN No.',
+            BQ_FONT, 11, cDim, 0.5, 0, top - 240);
 
-        var d2 = BQUi.spW('divider', w - 70);
-        d2.setPosition(0, top - 292);
-        box.addChild(d2, 1);
-        seq.push([d2]);
-
-        // Hàng kim cương: chữ trái, viên đá to giữa-phải, số vàng neo phải.
-        var gcap = lbl('GEMS EARNED', BQ_FONT, 15, cMute, 0, xL, top - 330);
-        var gemIco = BQUi.gem(46);
-        gemIco.setPosition(xR - 104, top - 330);
+        // Hàng kim cương. ICON ĐỨNG SAU SỐ theo đúng yêu cầu #355, nên KHÔNG
+        // dùng được BQUi.gemLabel (hàm đó luôn đặt icon trước chữ). Số neo phải
+        // tại xR-30, icon rộng 24 nằm giữa tại xR-12 → mép phải icon chạm đúng
+        // xR, thẳng cột với ba con số điểm ở trên dù số dài ngắn thế nào.
+        lbl('GEMS EARNED', BQ_FONT, 15, cMute, 0, xL, top - 282);
+        this._ovGemLbl = lbl('0', BQ_FONT, 19, cGold, 1, xR - 30, top - 282);
+        var gemIco = BQUi.gem(24);
+        gemIco.setAnchorPoint(cc.p(0.5, 0.5));
+        gemIco.setPosition(xR - 12, top - 282);
         box.addChild(gemIco, 2);
-        this._ovGemLbl = lbl('+0', BQ_FONT_TITLE, 26, cGold, 1, xR, top - 330);
-        this._ovGemIco = gemIco;
-        this._ovGemAt = seq.length;
-        seq.push([gcap, gemIco, this._ovGemLbl]);
 
-        this._overBtn = BQUi.spW('btn_again', 320);
-        this._overBtn.setPosition(0, -h / 2 + 58);
+        // panelThin: nút cao 54 dựng bằng BQUi.button đeo viền 16 mỗi mép, chỉ
+        // chừa 22 đơn vị ruột cho chữ 22 — chữ ngồi luôn trên viền.
+        this._overBtn = BQUi.panelThin(260, 54, 0.5);
+        this._overBtn.setAnchorPoint(cc.p(0.5, 0.5));
+        this._overBtn.setPosition(0, top - 344);
         box.addChild(this._overBtn, 1);
-        seq.push([this._overBtn]);
+
+        this._retryLbl = lbl('', BQ_FONT, 22, cc.color(255, 255, 255),
+                             0.5, 0, top - 344);
     },
 
     /**
-     * Bảng tổng kết hiện ra (anh 05/11 "mở popup chưa wow", BQ_FX_UI): nền mờ dần vào, cả bảng bung 0,55 -> 1,04
-     * -> 1; tiêu đề đóng dấu (NEW BEST! đóng TO hơn + vòng sóng vàng + chùm sao + lấp lánh quanh chữ; RUN OVER
-     * quầng lơ); rồi điểm to, nét chia, ba hàng điểm, công thức, hàng kim cương, nút PLAY AGAIN bung lần lượt. Điểm
-     * to, điểm từng hàng và số kim cương đếm từ 0 lên (bậc cuối luôn đúng chuỗi _endGame vừa in); viên đá nảy +
-     * toả sao khi số kim cương đếm xong; PLAY AGAIN thở + vệt sáng.
+     * Đặt chỗ toàn bộ HUD theo _H hiện tại.
      *
-     * Chạm vào bảng vẫn nhận NGAY (như trước) — _tapOver -> _reset -> _setOverlay(false) dừng hết ở _ovStop.
-     */
-    _ovAnim: function (isBest, earned, pts) {
-        var F = BQ_FX_UI, box = this._ovBox, i, j;
-        this._ovStop();
-        BQWow.boxIn(box, this._overDn, this._ovK || 1);
-
-        var top = this._ovH / 2, ty = top - 50;
-        var title = isBest ? this._ovBest : this._ovOver;
-        var t = isBest ? BQWow.stampIn(title, F.itemAt, F.bestSteps, F.bestHold) : BQWow.stampIn(title, F.itemAt);
-        if (isBest) {
-            var gold = cc.color(255, 225, 140);
-            BQWow.glowPulse(this._ovFxB, 0, ty, 340, 100, 70, 160, 0.8, cc.color(255, 200, 80), 0);
-            BQWow.ringFlash(this._ovFx, 0, ty, 380, 120, t - 0.05, gold, 0);
-            BQWow.sparkBurst(this._ovFx, 0, ty, 10, 210, 64, F.sparkSize, t - 0.05, gold, 1);
-            BQWow.sparkleZone(this._ovFx, [[-165, ty - 24, 330, 48]], t + 0.35, F.twkGap * 0.75, F.twkSize,
-                              [gold, cc.color(255, 255, 255)], 2);
-        } else {
-            BQWow.glowPulse(this._ovFxB, 0, ty, 300, 84, 30, 90, 0.9, cc.color(120, 210, 255), 0);
-        }
-
-        var at = F.itemAt + F.itemGap * 2, when = [];
-        for (i = 0; i < this._ovSeq.length; i++) {
-            when.push(at);
-            for (j = 0; j < this._ovSeq[i].length; j++) BQWow.popIn(this._ovSeq[i][j], at);
-            at += F.itemGap;
-        }
-        BQWow.countUp(this._bigLbl, 0, this._score, 0.7, when[0] + 0.08);
-        for (i = 0; i < this._ovRows.length && pts && i < pts.length; i++) {
-            BQWow.countUp(this._ovRows[i].pts, 0, pts[i], F.countT, when[this._ovRows[i].at] + 0.1);
-        }
-        var gd = when[this._ovGemAt] + 0.1;
-        var gEnd = BQWow.countUp(this._ovGemLbl, 0, earned, F.countT, gd, function (v) { return '+' + v; });
-        var ico = this._ovGemIco, gs = BQWow.base(ico);
-        ico.runAction(cc.sequence(cc.delayTime(gEnd),
-            cc.scaleTo(0.09, gs[0] * 1.35, gs[1] * 1.35),
-            cc.scaleTo(0.18, gs[0], gs[1]).easing(cc.easeBackOut())));
-        BQWow.sparkBurst(this._ovFx, ico.getPositionX(), ico.getPositionY(), 7, 64, 50, F.sparkSize * 0.8, gEnd,
-                         cc.color(170, 230, 255), 2);
-
-        var btn = this._overBtn, bend = when[when.length - 1] + F.itemT, cs = btn.getContentSize();
-        BQWow.breathe(btn, bend);
-        this._ovShine = BQWow.shine(btn, cs.width / 2, cs.height / 2, cs.width * 0.94, cs.height * 0.8,
-                                    bend + 0.4, 2, 0.4);
-    },
-
-    /** Dừng mọi chuyển động của bảng tổng kết, trả từng món về đúng cỡ / hiện, dọn quầng / sao của lần hiện trước. */
-    _ovStop: function () {
-        var i, j, n;
-        var all = [this._ovBest, this._ovOver, this._ovGemIco];
-        if (this._ovBox) {
-            this._ovBox.stopAllActions();
-            if (this._ovK) this._ovBox.setScale(this._ovK);
-        }
-        for (i = 0; i < all.length; i++) {
-            n = all[i];
-            if (!n) continue;
-            n.stopAllActions();
-            if (n.__bqS) n.setScale(n.__bqS[0], n.__bqS[1]);
-        }
-        for (i = 0; i < (this._ovSeq || []).length; i++) {
-            for (j = 0; j < this._ovSeq[i].length; j++) {
-                n = this._ovSeq[i][j];
-                n.stopAllActions();
-                if (n.__bqS) n.setScale(n.__bqS[0], n.__bqS[1]);
-                n.setVisible(true);
-            }
-        }
-        if (this._ovShine) {
-            if (this._ovShine.getParent()) this._ovShine.removeFromParent();
-            this._ovShine = null;
-        }
-        if (this._ovFx) this._ovFx.removeAllChildren();
-        if (this._ovFxB) this._ovFxB.removeAllChildren();
-        if (this._overDn) {
-            this._overDn.stopAllActions();
-            this._overDn.setOpacity(255);
-        }
-    },
-
-    /**
-     * Đặt chỗ toàn bộ HUD theo _H hiện tại — số đo lấy từ mockup bàn chơi
-     * (500 đv ngang): nút LOBBY góc trái, điểm tâm ở H-28, dòng info H-58,
-     * thanh H-76, dòng mục tiêu H-94; khung sân bắt đầu ở H-113.
+     * Cả khối trên đỉnh phải nằm gọn trong BQ_TOP_PAD (120) đơn vị phía trên sân,
+     * nếu không nó đè lên nét khung trên và lên hàng gạch mới. Bốn mốc dưới đây
+     * đã đo cho vừa đúng 120:
+     *   điểm  : mép trên ở H-12, cỡ chữ 40  -> chiếm tới ~H-56
+     *   info  : mép trên ở H-62, cỡ chữ 15  -> tới ~H-80
+     *   thanh : tâm ở H-89, cao 9           -> H-84,5 .. H-93,5
+     *   goal  : mép trên ở H-96, cỡ chữ 14  -> tới ~H-113
      */
     _layoutHUD: function () {
         var W = this._W, H = this._H;
 
-        this._scoreLbl.setPosition(cc.p(W / 2, H - 28));
-        this._placeScoreCap();
-        this._infoLbl.setPosition(cc.p(W / 2, H - 58));
-        this._goalLbl.setPosition(cc.p(W / 2, H - 94));
+        this._scoreLbl.setPosition(cc.p(W / 2, H - 12));
+        this._scoreCap.setPosition(cc.p(W / 2 - 96, H - 34));
+        this._infoLbl.setPosition(cc.p(W / 2, H - 62));
+        this._goalLbl.setPosition(cc.p(W / 2, H - 96));
 
-        var gx = Math.round((W - this._gaugeW) / 2), gy = H - 76;
+        var gx = Math.round((W - this._gaugeW) / 2), gy = H - 89;
         this._gaugeBg.setPosition(cc.p(gx, gy));
         this._gauge.setPosition(cc.p(gx, gy));
 
         this._padTo(this._padX);
-        this._ballLbl.setPosition(cc.p(this._padX, this._floorY - 12));
+        this._ballLbl.setPosition(cc.p(this._padX, this._floorY - 10));
 
-        // Bảng tổng kết: một vị trí, một hệ số co (chỉ khác 1 trên màn quá hẹp /
-        // quá thấp).
-        var k = Math.min(1, (W - 24) / this._ovW, (H * 0.80) / this._ovH);
-        this._ovK = k;                   // cỡ CUỐI của bảng (cú bung _ovAnim về đúng số này)
+        // Bảng tổng kết: một vị trí, một hệ số co. Hệ số chỉ khác 1 trên màn quá
+        // hẹp (khổ 434 + 12 lề mỗi bên) hoặc quá thấp (khổ 392 vượt 72% chiều
+        // cao dùng được) — mọi máy thường thì k = 1.
+        var k = Math.min(1, (W - 24) / this._ovW, (H * 0.72) / this._ovH);
         this._ovBox.setScale(k);
         this._ovBox.setPosition(cc.p(W / 2, this._botY + (H - this._botY) * 0.52));
 
+        // Bảng kết thúc đang hiện thì cả tấm che cũng phải phủ lại theo chiều cao
+        // mới, nếu không nó hụt đúng bằng chiều cao banner.
+        //
+        // 'waitad' cũng tính: sau khi chạm PLAY AGAIN, bảng vẫn đứng nguyên trên màn
+        // trong lúc chờ quảng cáo chèn (xem _tapOver), và banner rất hay đổi chiều cao
+        // đúng nhịp đó.
         if (this._state === 'over' || this._state === 'waitad') this._drawOverlayDim();
     },
 
-    /** Dịch cả bệ phóng. Vòng cổng và quả bóng chờ chung một node. */
+    /** Dịch cả khoang bệ phóng. Bóng và ổ luôn đi cùng nhau vì chung một node. */
     _padTo: function (x) {
         this._padX = x;
         if (this._padNode) this._padNode.setPosition(x, this._ballY);
     },
 
     /**
-     * Ẩn/hiện QUẢ BÓNG chờ trên bệ, không ẩn vòng cổng — nó là một phần của sân.
-     * Lúc đàn bóng đang bay thì vòng cổng tắt đèn (bq_pad_off), về đủ thì sáng lại.
+     * Ẩn/hiện QUẢ BÓNG bệ, không ẩn cái ổ.
+     *
+     * Lúc đàn bóng đang bay thì không còn quả nào nằm chờ, nhưng cái ổ vẫn phải
+     * ở đó: nó là một phần của sân, không phải một quả bóng. Ẩn cả cụm thì đáy
+     * màn hình rỗng toác mỗi lượt bắn, đúng cái cảm giác "trống trải" cần bỏ.
      */
     _padShow: function (v) {
         if (this._padSp) this._padSp.setVisible(!!v);
-        if (this._padRing && this._padLit !== !!v) {
-            this._padLit = !!v;
-            var f = BQAssets.frame(v ? 'pad' : 'pad_off');
-            if (f) this._padRing.setSpriteFrame(f);
-        }
     },
 
-    _setOverlay: function (show) {
+    /**
+     * Bật/tắt bảng kết thúc. `label` là chữ trên nút.
+     *
+     * Chỉ còn một tình huống dùng tới nó (thua → PLAY AGAIN) từ khi chế độ LEVEL
+     * bị gỡ, nhưng tham số vẫn giữ: nó không tốn gì và nó là chỗ mở sẵn cho bảng
+     * kết thúc kiểu khác sau này, thay vì lại đóng cứng chuỗi vào trong hàm.
+     */
+    _setOverlay: function (show, label) {
         this._overDn.clear();
         this._ovBox.setVisible(!!show);
-        if (!show) { this._ovStop(); return; }
+        if (!show) return;
+
         this._drawOverlayDim();
+        this._retryLbl.setString(label || 'PLAY AGAIN');
     },
 
-    /** Tấm che mờ của bảng kết thúc, phủ TRỌN 0.._H0 kể cả dải banner. */
+    /**
+     * Tấm che mờ của bảng kết thúc. Tách hàm vì _layoutHUD phải vẽ lại nó khi
+     * banner đổi chiều cao giữa lúc bảng đang hiện.
+     *
+     * Phủ TRỌN 0.._H0, kể cả dải banner ở đáy: quảng cáo là View của Android nằm
+     * ĐÈ lên mặt GL nên nó vẫn hiện nguyên, còn phần nền game phía sau nó thì
+     * phải tối đi cùng với cả màn — để hở đúng dải đó nhìn ra ngay là bị hụt.
+     */
     _drawOverlayDim: function () {
         this._overDn.clear();
         this._overDn.drawSolidRect(cc.p(0, 0), cc.p(this._W, this._H0),
-                                   cc.color(4, 6, 22, 200));
+                                   cc.color(8, 10, 24, 205));
     },
 
     // ── ĐIỂM: cộng, khoe, và bò tới nơi (task #352) ─────────────────
@@ -3585,7 +3288,7 @@ var BrickQuestGameLayer = cc.Layer.extend({
             this._gainT += dt;
             if (this._gainT >= 0.30 || this._gainAcc >= 200) {
                 this._floatText('+' + this._gainAcc,
-                                this._W / 2 + 128, this._H - 40,
+                                this._W / 2 + 78, this._H - 72,
                                 cc.color(255, 236, 160), 20, 0.8);
                 this._gainAcc = 0;
                 this._gainT = 0;
@@ -3604,22 +3307,11 @@ var BrickQuestGameLayer = cc.Layer.extend({
         var step = Math.max(1, Math.min(400, Math.ceil(Math.abs(diff) / 4)));
         this._scoreShown += (diff > 0) ? Math.min(step, diff) : Math.max(-step, diff);
         this._scoreLbl.setString('' + this._scoreShown);
-        this._placeScoreCap();
 
         if (this._scoreShown === this._score) this._bumpScore();
     },
 
     /** Cái nảy chốt hạ của con số điểm — dấu chấm câu cho một cụm vừa cộng xong. */
-    /**
-     * Chữ "SCORE" đứng ngay bên trái con số (cách 8 đv) chứ không neo cứng: neo
-     * cứng ở W/2-96 thì nó dính vào nút LOBBY của bộ SPACE. Chỉ gọi khi số đổi.
-     */
-    _placeScoreCap: function () {
-        if (!this._scoreCap || !this._scoreLbl) return;
-        var w = this._scoreLbl.getContentSize().width;
-        this._scoreCap.setPosition(cc.p(this._W / 2 - w / 2 - 8, this._H - 32));
-    },
-
     _bumpScore: function () {
         var l = this._scoreLbl;
         if (!l || !l.getParent()) return;
@@ -3652,7 +3344,6 @@ var BrickQuestGameLayer = cc.Layer.extend({
             this._scoreShown = 0;
             this._gainAcc = 0;
             this._scoreLbl.setString('0');
-            this._placeScoreCap();
         }
 
         // Số lượt tụt xuống dòng phụ. Nó vẫn đáng hiện — nó là nhịp của cả game,
@@ -3672,13 +3363,13 @@ var BrickQuestGameLayer = cc.Layer.extend({
         } else {
             var left = this._nextMilestone - this._runBricks;
             if (left < 0) left = 0;
-            this._goalLbl.setColor(BQ_GOAL_C);
+            this._goalLbl.setColor(cc.color(150, 255, 170));
             this._goalLbl.setString('NEXT BALL IN ' + left + ' BRICKS');
         }
 
         var n = this._ballsOwned + this._pending;
         this._ballLbl.setString('x' + n);
-        this._ballLbl.setPosition(cc.p(this._padX, this._floorY - 12));
+        this._ballLbl.setPosition(cc.p(this._padX, this._floorY - 10));
     },
 
     /**
@@ -3702,11 +3393,11 @@ var BrickQuestGameLayer = cc.Layer.extend({
         if (k > 1) k = 1;
 
         var w   = Math.round(this._gaugeW * k);
-        var min = 12;   // hai đầu tròn của thanh (cap 24 px x 9/48) + vài đv phần giữa
+        var min = 30;   // 2 x cap inset (13) + vài px cho phần giữa
         if (w < min) { this._gauge.setVisible(false); return; }
 
         this._gauge.setVisible(true);
-        BQUi.resize(this._gauge, w, this._gaugeH);
+        this._gauge.setContentSize(cc.size(w, this._gaugeH));
     },
 
     // ── lưu trữ ─────────────────────────────────────────────────────
