@@ -85,12 +85,61 @@ public final class RGPremiumStore: NSObject {
 
     // ── trạng thái ───────────────────────────────────────────────────────────
 
-    @objc public static func isPremium() -> Bool { active }
+    /** Quyền Premium THẬT trừ khi đang bật chế độ thử "giả user thường" (debugFree). Mọi chỗ chặn quảng cáo đi qua đây. */
+    @objc public static func isPremium() -> Bool { active && !debugFree }
+
+    // ── chế độ thử "giả user thường" (anh 09/12: gói TestFlight đã mua, cần test đủ flow user thường) ─────────────
+    // Hai lớp khoá: (1) chỉ môi trường thử — Simulator hoặc biên lai sandboxReceipt (TestFlight; App Review cũng là
+    // sandbox!); (2) JS cho phép mỗi lần mở app (IOSPremiumUI.CFG.TEST_FREE_SWITCH — PHẢI TẮT trước khi nộp App Review).
+    // Không cho phép thì cờ đã lưu bị bỏ qua hoàn toàn. Mua / khôi phục thành công -> tự tắt (thấy đúng popup mừng).
+    private static let kDebugFree = "rg.premium.debugFree"
+    private static var debugAllowed = false
+
+    @objc public static func isTestEnvironment() -> Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }
+
+    static var debugFree: Bool { debugAllowed && UserDefaults.standard.bool(forKey: kDebugFree) }
+
+    @objc public static func setDebugAllowed(_ on: Bool) {
+        let was = isPremium()
+        debugAllowed = on && isTestEnvironment()
+        plog("che do thu: cho phep=\(debugAllowed) (moi truong thu=\(isTestEnvironment())) gia user thuong=\(debugFree)")
+        postState(was, "debug-allowed")
+    }
+
+    @objc public static func setDebugFree(_ on: Bool) {
+        guard debugAllowed else { return plog("che do thu: KHONG cho phep -> bo qua setDebugFree") }
+        let was = isPremium()
+        UserDefaults.standard.set(on, forKey: kDebugFree)
+        plog("che do thu: gia user thuong = \(on)")
+        postState(was, "debug-free")
+    }
+
+    /** Tắt giả user thường sau mua / khôi phục thành công (luồng chính). */
+    static func clearDebugFree(_ reason: String) {
+        guard UserDefaults.standard.bool(forKey: kDebugFree) else { return }
+        let was = isPremium()
+        UserDefaults.standard.set(false, forKey: kDebugFree)
+        plog("che do thu: tu tat gia user thuong (\(reason))")
+        postState(was, reason)
+    }
+
+    static func postState(_ was: Bool, _ reason: String) {
+        NotificationCenter.default.post(name: Notification.Name(changedNotification), object: nil,
+                                        userInfo: ["premium": isPremium(), "changed": was != isPremium(), "reason": reason])
+    }
 
     static func stateDict() -> [String: Any] {
         [
             "supported": isSupported(),
-            "premium": active,
+            "premium": isPremium(),
+            "debugFree": debugFree,
+            "testSwitch": debugAllowed,
             "productId": productId,
             "plan": plan(ofProduct: productId),
             "expiresMs": expiresMs,
@@ -313,6 +362,7 @@ public final class RGPremiumStore: NSObject {
                     switch v {
                     case .verified(let t):
                         await t.finish()
+                        await MainActor.run { clearDebugFree("debug-purchase") }
                         await refreshAsync("purchase")
                         out = ["status": "success", "message": "Premium is active. Ads removed.", "transactionId": "\(t.id)"]
                     case .unverified(let t, let err):
@@ -346,7 +396,10 @@ public final class RGPremiumStore: NSObject {
             do {
                 try await AppStore.sync()
                 await refreshAsync("restore")
-                let on = await MainActor.run { active }
+                let on = await MainActor.run { () -> Bool in
+                    if active { clearDebugFree("debug-restore") }
+                    return active
+                }
                 out = on ? ["status": "restored", "message": "Premium restored. Ads removed."]
                          : ["status": "nothing", "message": "No active Premium subscription was found for this Apple ID."]
             } catch {

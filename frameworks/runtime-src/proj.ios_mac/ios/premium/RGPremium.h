@@ -27,6 +27,10 @@ extern NSString *const RGPremiumChangedNotification;
 + (BOOL)isSupported;
 /** Đọc nhanh (bộ nhớ, có cache UserDefaults từ lần trước): YES = không chiếu interstitial / banner. */
 + (BOOL)isPremium;
+/** Chế độ thử "giả user thường" (chỉ Simulator / TestFlight + JS cho phép mỗi lần mở app; tắt trước khi nộp review). */
++ (BOOL)isTestEnvironment;
++ (void)setDebugAllowed:(BOOL)on;
++ (void)setDebugFree:(BOOL)on;
 /** {"premium", "plan", "productId", "expiresMs", "inGrace", "isTrial", "willRenew", "checked", "supported"} */
 + (NSString *)stateJSON;
 /** Tiền tố mã sản phẩm (mặc định Info.plist RGPremiumProductPrefix, không có thì "<bundle id>.premium."). */

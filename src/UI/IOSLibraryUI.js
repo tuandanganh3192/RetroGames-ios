@@ -43,7 +43,7 @@ var RGL = {
         card_frame: [457, 418], menu_row: [664, 110], menu_row_danger: [664, 114], tag_pill: [215, 90],
         option_card: [378, 292], sheet_panel_l: [306, 759], sheet_panel_r: [294, 759], step_pill: [327, 95], hint_pill: [971, 108],
         plan_card: [281, 361], plan_card_best: [299, 401],
-        cover_frame_small: [277, 209], guide_panel: [587, 884], ad_plate: [845, 164], title_underline: [772, 35],
+        cover_frame_small: [277, 209], guide_panel: [587, 884], title_underline: [772, 35],
         scene_empty: [1475, 923]
     },
     NINE: {
@@ -57,7 +57,7 @@ var RGL = {
         sheet_panel_l: [70, 70, 59, 70], sheet_panel_r: [59, 70, 70, 70], step_pill: [42, 42, 42, 42],
         hint_pill: [110, 48, 48, 48],             // nắp trái ôm bóng đèn vẽ sẵn (x 51..95)
         plan_card: [62, 62, 62, 62], plan_card_best: [66, 66, 66, 66],
-        cover_frame_small: [40, 40, 40, 40], guide_panel: [70, 70, 70, 70], ad_plate: [40, 40, 40, 40]
+        cover_frame_small: [40, 40, 40, 40], guide_panel: [70, 70, 70, 70]
     },
     // màn khuôn: mép trái / đỉnh / đáy / bề ngang (px ảnh khuôn) — đo bằng script (ios-mac-run/libui/tools)
     FR: {
@@ -74,14 +74,15 @@ var RGL = {
     SYS_LABEL: { nes: "NES", snes: "SNES", gb: "GB", gbc: "GBC", gba: "GBA", genesis: "GENESIS", sms: "SMS", gg: "GG", ps1: "PS1" },
     // dải chip: id chip -> hệ gom (GENESIS/SMS gom genesis + sms + gg)
     CHIPS: [
-        { id: "all", label: "ALL", icon: "sys_all", systems: null },
-        { id: "nes", label: "NES", icon: "sys_nes", systems: ["nes"] },
-        { id: "snes", label: "SNES", icon: "sys_snes", systems: ["snes"] },
-        { id: "gb", label: "GB", icon: "sys_gb", systems: ["gb"] },
-        { id: "gbc", label: "GBC", icon: "sys_gbc", systems: ["gbc"] },
-        { id: "gba", label: "GBA", icon: "sys_gba", systems: ["gba"] },
-        { id: "genesis", label: "GENESIS", icon: "sys_genesis", systems: ["genesis", "sms", "gg"] },
-        { id: "ps1", label: "PS1", icon: "sys_ps1", systems: ["ps1"] }
+        // hero = hinh to dau Thu vien cua chip (anh 09/12: bam chip / mui ten thi hinh chuyen); 8 anh cung khung 584 x 313
+        { id: "all", label: "ALL", icon: "sys_all", hero: "hero_all", systems: null },
+        { id: "nes", label: "NES", icon: "sys_nes", hero: "hero_nes", systems: ["nes"] },
+        { id: "snes", label: "SNES", icon: "sys_snes", hero: "hero_snes", systems: ["snes"] },
+        { id: "gb", label: "GB", icon: "sys_gb", hero: "hero_gb", systems: ["gb"] },
+        { id: "gbc", label: "GBC", icon: "sys_gbc", hero: "hero_gbc", systems: ["gbc"] },
+        { id: "gba", label: "GBA", icon: "sys_gba", hero: "hero_gba", systems: ["gba"] },
+        { id: "genesis", label: "GENESIS", icon: "sys_genesis", hero: "hero_genesis", systems: ["genesis", "sms", "gg"] },
+        { id: "ps1", label: "PS1", icon: "sys_ps1", hero: "hero_ps1", systems: ["ps1"] }
     ],
     // font_menu.ttf (Inter, dùng chung Android) là bản cắt: ASCII + 11 ký tự dưới. Chữ thân có ký tự ngoài bộ này (tên tác giả
     // "Niño Díaz", giấy phép, tên tệp người dùng...) thì CẢ đoạn vẽ bằng Noto Sans (đủ Latin/Hy Lạp) thay vì ô "NO GLYPH".
@@ -108,6 +109,30 @@ RGL.webMock = function () {
 };
 RGL.on = function () { return RGL.ios() || RGL.webMock(); };
 RGL.log = function (s) { cc.log("IOSLibrary: " + s); };
+
+/**
+ * Quảng cáo MỞ GAME rồi mới chạy launch — chép đúng GuiCasualGames.showOpenAdThen của portal (anh 09/12, TestFlight 1:
+ * "bật game thoát ra vào lại mấy lần k thấy quảng cáo"). Thư viện trước gọi thẳng IOSLibrary.play nên KHÔNG ai gọi
+ * canShowAdOnGameOpen -> bộ đếm lượt chơi (firstFreePlays) đứng 0 mãi -> mọi quảng cáo (mở game, START x3, Restart)
+ * bị chặn "lượt miễn phí". Thứ tự: isGameAdsReady TRƯỚC (canShowAdOnGameOpen vừa tăng đếm vừa đóng dấu giờ, hỏi khi
+ * chắc chắn không chiếu là tiêu mất lượt), đồng hồ 15 s phòng quảng cáo không báo đóng, launch rào chạy 1 lần.
+ */
+RGL.openAdThen = function (launch) {
+    var ads = (typeof MyGameAds !== "undefined") ? MyGameAds.getInstance() : null;
+    var ready = false;
+    try { ready = !!(ads && ads.isGameAdsReady()); } catch (e) { ready = false; }
+    if (!ready || !ads.canShowAdOnGameOpen()) { launch(); return; }
+    var done = false, tid = null;
+    var fire = function () {
+        if (done) return;
+        done = true;
+        if (tid) clearTimeout(tid);
+        launch();
+    };
+    tid = setTimeout(function () { RGL.log("openAdThen: qua 15 s chua dong quang cao -> mo game"); fire(); }, 15000);
+    if (typeof Analytics !== "undefined" && Analytics.logEvent) Analytics.logEvent("show_ads_by_open_game", "count");
+    ads.showGameAds(fire);
+};
 
 RGL.load = function (key, def) {
     try {
@@ -920,6 +945,7 @@ RGL.screenBar = function (ov, title, onBack, cap) {
     var tx = (F.x(92) + F.W - 30) / 2;
     t.setPosition(tx, y);
     root.addChild(t, 3);
+    ov._barTitle = t;
     // gạch hồng: sc2 dài hơn chữ ~2 %, sc3 ~27 % -> chữ + 24 px khuôn, không quá mép phải
     var uw = Math.min(t._w + F.s(24), 2 * (F.W - 24 - tx));
     RGL.underline(root, tx, F.t(200.7), uw, F.s(4));
@@ -938,7 +964,6 @@ var IOSLibraryGui = cc.Layer.extend({
         this._data = { games: [], systems: {} };
         this._chip = RGL.load(RGL.KEY_CHIP, "all");
         if (!this._chipIndex(this._chip) && this._chip !== "all") this._chip = "all";
-        this._favOnly = false;
         this._query = "";
         this._purge = {};          // đường dẫn bìa vừa đổi -> gỡ texture cũ trước khi nạp lại
         var self = this;
@@ -998,7 +1023,7 @@ var IOSLibraryGui = cc.Layer.extend({
         var self = this, y = F.t(182.5);
         var gear = RGL.imageButton(ui, "btn_gear", F.s(39), null, function () { self.openSettings(); });
         gear.setPosition(F.x(52), y);
-        var title = RGL.fit("title_retro_library", F.s(187) * 774 / 766, null);
+        var title = RGL.fit("title_retro_library", F.s(187) * 774 / 766, null);   // ban base: chu RETRO LIBRARY; app moi thay anh + ty le (vd Retro Console 831 x 118) x 118)
         title.setPosition(F.x(196), y);
         ui.addChild(title, 3);
         var help = RGL.imageButton(ui, "btn_help", F.s(38), null, function () { self.openGuide(); });
@@ -1011,6 +1036,12 @@ var IOSLibraryGui = cc.Layer.extend({
             // >= 0,075 W (~81 đv, chữ đọc rõ như dải khuôn). Không đè hero (hero bắt đầu dưới đáy viên). Vùng chạm cao
             // >= 44 pt: nới 2 px lên (đáy ô "?" 199), phần còn lại nới xuống nhưng dừng trên đỉnh mũi tên phải.
             var L = this._L, B = IOSPremiumUI.CFG.BTN, bh = F.s(L.pillH), sc = bh / B.H, bw = B.W * sc;
+            var maxW = F.x(356) - (F.W / 2 + F.s(L.memberGap));             // đầu trái không lấn tới dây tay cầm (giữa màn)
+            if (bw > maxW) {
+                sc *= maxW / bw;
+                bh = B.H * sc;
+                bw = maxW;
+            }
             var px = F.x(356) - bw / 2, py = F.t(L.pillC);
             this._prem = IOSPremiumUI.attachButton(ui, px, py, 6, sc);
             var minTouch = 44 * F.W / 375, up = F.s(2);
@@ -1021,9 +1052,124 @@ var IOSLibraryGui = cc.Layer.extend({
                 this._prem._slopBot = down / sc;
             }
             this._barMeasure = { premX: px, premY: F.H - py, premW: bw, premH: bh, touchH: bh + up + down, hs: L.hs };
+            this._premPos = { F: F, ui: ui, px: px, py: py, bw: bw, bh: bh, title: title };
+            this._syncPremBadge(false);
             RGL.log("GO PREMIUM: tam (" + Math.round(px) + ", " + Math.round(F.H - py) + " tu dinh) dv, than " + Math.round(bw) +
                 " x " + Math.round(bh) + " dv (" + (bh / F.W).toFixed(3) + " W), vung cham cao " + Math.round(bh + up + down) +
                 " dv; hero " + Math.round(L.hs * 100) + " %");
+        }
+    },
+
+    /**
+     * Hình máy: đỉnh nội dung (đo alpha 8 ảnh hero, kể cả trôi 2,6) phải >= T (px khuôn), ĐÁY giữ 343,6 (trên viền chip chọn
+     * 348,5): co + hạ _heroFit. T nhỏ (0 / <= 239,5) = cỡ thường (90 %, tâm 293). Hàng chưa có hình máy thì nhớ T, dựng xong áp.
+     */
+    _fitHero: function (T, animate) {
+        this._heroT = T;
+        var fit = this._heroFit;
+        if (!fit) return;
+        var F = RGL.frame(RGL.FR.LIB), L = this._L, HH0 = 115.2 * L.hs, HH = Math.min(HH0, (341 - T) / 0.98);
+        var k = HH / HH0, y = F.t(343.6 - 0.988 * HH + HH / 2);
+        fit.stopActionByTag(78);
+        if (!animate) {
+            fit.setScale(k);
+            fit.setPositionY(y);
+            return;
+        }
+        var a = cc.spawn(cc.scaleTo(0.3, k), cc.moveTo(0.3, fit.getPositionX(), y)).easing(cc.easeSineOut());
+        a.setTag(78);
+        fit.runAction(a);
+    },
+
+    /** Hạ hàng tiêu đề + dải PREMIUM MEMBER xuống `dy` (đv màn) so với chỗ dựng; 0 = về chỗ cũ. */
+    _shiftBar: function (dy, animate) {
+        var cur = this._barShift || 0, d = cur - dy, list = this._bar ? this._bar.slice() : [];
+        if (!d) return;
+        if (this._premBadgeBody) list.push(this._premBadgeBody);
+        for (var i = 0; i < list.length; i++) {
+            if (animate) list[i].runAction(cc.moveBy(0.3, 0, d).easing(cc.easeSineOut()));
+            else list[i].setPositionY(list[i].getPositionY() + d);
+        }
+        this._barShift = dy;
+    },
+
+    /**
+     * Thành viên Premium (anh 09/12: "giống 100% mockup"): chỗ nút GO PREMIUM thay bằng ruy băng vàng "PREMIUM MEMBER" (ảnh
+     * Codex prem_member, cong sẵn, 2 đầu đuôi xẻ) đứng im, vệt sáng lướt nhẹ + sao loé; vương miện prem_crown trên chữ RETRO
+     * CONSOLE.
+     * Gọi lúc dựng thanh trên + mỗi lần quyền Premium đổi (IOSPremiumUI._onPremiumState).
+     */
+    _syncPremBadge: function (animate) {
+        var P = this._premPos;
+        if (!P) return;
+        var on = typeof IOSPremium !== "undefined" && IOSPremium.isPremium();
+        if (!on) {
+            this._shiftBar(0);
+            this._fitHero(0, true);
+            if (this._premBadge) this._premBadge.removeFromParent();
+            if (this._premCrown) this._premCrown.removeFromParent();
+            this._premBadge = this._premCrown = this._premBadgeBody = null;
+            return;
+        }
+        if (this._premBadge) return;
+        // mép phải lố mép "?" L.memberDx (đuôi ruy băng); đầu trái cách tâm tay cầm (hero) >= L.memberGap -> không chạm dây tay
+        // cầm (anh 09/12), màn hẹp thì co
+        var F = P.F, L = this._L, right = P.px + P.bw / 2 + F.s(L.memberDx), bw = F.s(L.memberW);
+        bw = Math.min(bw, right - (F.W / 2 + F.s(L.memberGap)));          // tay cầm (hero) luôn giữa màn; thanh dựng trước hero
+        var img = RGL.fit("prem_member", bw, null);
+        var w = img.getContentSize().width * img.getScale(), h = img.getContentSize().height * img.getScale();
+        var bd = new cc.Node();
+        bd.setPosition(right - w / 2, P.py - F.s(L.memberDy));
+        bd.setCascadeOpacityEnabled(true);
+        bd.addChild(img, 1);
+        P.ui.addChild(bd, 6);
+        RGL.shine(bd, img, 4.2, 1.4, 3);                                   // vệt sáng lướt nhẹ, chỉ trong hình dải
+        RGL.twinkle(bd, w * 0.3, -h * 0.3, h * 0.5, 0.8, 2.4, 5);
+        this._premBadge = bd;
+        this._premBadgeBody = bd;
+        var ribbonBot = 221 + h / F.k / 2;                                  // px khuôn, chỗ gốc (chưa hạ hàng)
+        var tt = P.title, th = tt.getContentSize().height * tt.getScale(), tw = tt.getContentSize().width * tt.getScale();
+        // Vương miện (Codex vẽ lại theo mockup: pixel, dẹt ngang ~2,1 : 1, viền nâu đỏ, quầng hồng) giữa trên chữ, ĐÁY NẰM TRÊN mép
+        // nét chữ (ảnh tiêu đề: nét bắt đầu 9,3 % từ đỉnh; ảnh vương miện: nét tới sát đáy) — không đè chữ (anh 09/12).
+        // Trên chữ chỉ ~15 pt tới Dynamic Island (đáy ~0,82 ins.top) -> hạ cả hàng tiêu đề (bánh răng, chữ, "?", gạch hồng, dải
+        // PREMIUM MEMBER) tối đa L.crownMaxShift; vẫn thiếu (SE) thì co vương miện, co dưới 55 % thì bỏ (không hạ hàng).
+        var tTop = tt.getPositionY() + th / 2, lim = F.H - Math.max(F.s(4), F.ins.top * 0.82);
+        var base = tTop - th * 0.093 + F.s(1);                             // đáy vương miện (chỗ gốc của hàng)
+        var cs = RGL.fit("prem_crown", tw * L.crownW, null), full = cs.getContentSize().height * cs.getScale(), crh = full;
+        var maxShift = F.s(L.crownMaxShift), need = base + crh - lim;
+        if (need > maxShift) {
+            crh = lim + maxShift - base;
+            need = maxShift;
+        }
+        if (crh >= full * 0.55) {
+            cs.setScale(cs.getScale() * crh / full);
+            var sh = Math.max(0, need);
+            this._shiftBar(sh, animate);                                   // dựng lúc hàng ở chỗ gốc (bỏ Premium đã đưa về 0)
+            ribbonBot += sh / F.k;
+            var cw = cs.getContentSize().width * cs.getScale(), cn = new cc.Node();
+            cn.setPosition(tt.getPositionX(), base - sh + crh / 2);
+            cn.setCascadeOpacityEnabled(true);
+            var halo = RGL.fit("prem_rays", cw * 1.45, null);                // ánh sáng: tia xoay chậm + loé ấm sau vương miện
+            halo.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            halo.setOpacity(150);
+            cn.addChild(halo, 0);
+            halo.runAction(cc.repeatForever(cc.rotateBy(12, 360)));
+            var fl = new cc.Sprite(RGL.SPARK), fk = cw * 0.8 / Math.max(1, fl.getContentSize().width);
+            fl.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            fl.setColor(cc.color(255, 220, 140));
+            fl.setScale(fk);
+            cn.addChild(fl, 1);
+            fl.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.0, 100), cc.fadeTo(1.0, 210))));
+            cn.addChild(cs, 2);
+            RGL.twinkle(cn, cw * 0.44, crh * 0.42, cw * 0.2, 0.8, 1.8, 3);
+            RGL.twinkle(cn, -cw * 0.42, crh * 0.2, cw * 0.15, 1.7, 2.3, 3);
+            P.ui.addChild(cn, 2);                                          // sau chữ (z 3)
+            this._premCrown = cn;
+        }
+        this._fitHero(ribbonBot + 1, animate);                            // ruy băng hạ theo hàng -> hình máy co cho khỏi chạm
+        if (animate) {
+            RGL.reveal(bd, 0.05, 0.3);
+            if (this._premCrown) RGL.reveal(this._premCrown, 0.15, 0.3);
         }
     },
 
@@ -1033,25 +1179,41 @@ var IOSLibraryGui = cc.Layer.extend({
      * (dải mờ đáy che chân lưới). GO PREMIUM không chiếm hàng: viên nhỏ góc trên phải hero, căn phải thẳng mép "?".
      */
     _layout: function (F) {
-        var pillH = 0.058 * F.W / F.k, L = { hs: 1, pillH: pillH };
-        L.pillC = 216.5;                                   // giữa gạch hồng (đáy 202,7) và đỉnh mũi tên phải (~256)
-        L.heroC = 278.5;                                   // khuôn: tâm máy cầm tay
-        L.arrowC = 274;                                    // khuôn: tâm mũi tên
+        // GO PREMIUM to hơn (anh 09/12 "đảm bảo không chạm UI khác"; cũ 0,058 W ~ 20 px khuôn): cao 30, tâm 220 -> đỉnh 205
+        // dưới gạch hồng (đáy 202,7), đáy 235. Cho chỗ: hình máy 90 % + hạ 14,5 (tâm 293) — đo alpha 8 ảnh hero (+ trôi 2,6):
+        // đỉnh nội dung dưới nút / ruy băng thấp nhất 239,5 (GBA), đáy nội dung 343,6 < đỉnh viền chip chọn 348,5; mũi tên hạ theo
+        var L = { hs: 0.9, pillH: 30 };
+        L.pillC = 220;
+        L.heroC = 293;                                     // khuôn gốc 278,5
+        L.arrowC = 288.5;                                  // khuôn gốc 274
         L.chipC = 378.5;
         L.searchC = 443;
         L.gridTop = 468;
         L.chipDy = 0;
+        // Premium (mockup 09/12): ruy băng pixel PREMIUM MEMBER (Codex, chữ uốn theo, 2 đầu đuôi xẻ, đứng im) rộng 135 như mockup,
+        // mép phải lố mép "?" 8, đầu trái cách tâm tay cầm >= 28, tâm 221 (đỉnh 204 dưới gạch hồng, đáy 238); vương miện rộng 0,22 chữ (như mockup), hạ hàng tiêu đề <= 12 (hình máy co theo, _fitHero)
+        L.memberW = 135; L.memberDx = 8; L.memberGap = 28; L.memberDy = 1; L.crownW = 0.22; L.crownMaxShift = 12;
         return L;
     },
 
     _buildHero: function (ui, F) {
         var self = this, L = this._L;
-        var hero = RGL.fit("hero_handheld", F.s(212) * 584 / 576, null);
-        hero.setPosition(F.W / 2, F.t(L.heroC));
-        ui.addChild(hero, 2);
+        // _hero = khung giữ (vào / nảy / trôi chạy trên khung), ảnh hệ máy là con _heroSp, đổi theo chip (_swapHero)
+        // _heroFit bọc ngoài: co / hạ cả hình máy cho dải Premium (_fitHero) mà không đụng vào / nảy / trôi của _hero
+        var fit = new cc.Node();
+        fit.setPosition(F.W / 2, F.t(L.heroC));
+        ui.addChild(fit, 2);
+        this._heroFit = fit;
+        var hero = new cc.Node();
+        hero.setCascadeOpacityEnabled(true);
+        fit.addChild(hero);
         this._hero = hero;
-        // màn hình máy (ảnh hero: vùng màn ~ giữa, rộng ~ 0,42 ảnh): lấp lánh khi vào
-        this._heroScreen = { x: F.W / 2 + F.s(4), y: F.t(L.heroC - 6), w: F.s(80), h: F.s(48) };
+        this._fitHero(this._heroT || 0, false);
+        this._heroW = F.s(212) * 584 / 576 * L.hs;
+        this._heroSp = RGL.fit(this._heroName(this._chip), this._heroW, null);
+        hero.addChild(this._heroSp);
+        // màn hình máy GBA (ảnh hero_gba: vùng màn ~ giữa, rộng ~ 0,42 ảnh): lấp lánh khi vào — chỉ khi mở ở chip GBA
+        this._heroScreen = this._chip === "gba" ? { x: F.W / 2 + F.s(4), y: F.t(L.heroC - 6), w: F.s(80), h: F.s(48) } : null;
         var ah = F.s(33) * 138 / 132, ax = F.x(55.5) - 6;
         var al = RGL.imageButton(ui, "arrow_left", null, ah, function () { self.stepChip(-1); });
         al.setPosition(ax, F.t(L.arrowC));
@@ -1122,8 +1284,12 @@ var IOSLibraryGui = cc.Layer.extend({
         ui.addChild(box, 2);
         this._searchBox = box;
         var tx = F.x(80) - x0, size = F.s(10) / RGL.CAP[RGL.F.PIXSB];
+        // anh 09/12 (TestFlight 1): chữ GÕ + con trỏ (UITextField) hơi cao -> ô nhập hạ 2 px (ty); chữ mờ "Search your
+        // games." lại trông thấp (chữ thường có chân y/g, gốc RGL.text = tâm chữ HOA) -> nâng 1,5 px cho thân chữ giữa ô
+        // 09/12 vòng 2: ô nhập MỘT DÒNG (UITextField căn giữa dọc, nhãn lúc bỏ chọn cũng căn giữa) -> đặt đúng tâm ô
+        var ty = y;
         var ph = RGL.text("Search your games.", RGL.F.PIXSB, size, RGL.C.SOFT, { ax: 0 });
-        ph.setPosition(F.x(80), y);
+        ph.setPosition(F.x(80), y + F.s(1.5));
         ui.addChild(ph, 3);
         this._ph = ph;
         this._searchY = y;
@@ -1133,12 +1299,15 @@ var IOSLibraryGui = cc.Layer.extend({
             var S9 = RGL._S9(), bg = new S9(RGL.path("search_box"));
             bg.setOpacity(0);                              // nền thật là search_box 9-slice ở trên; ô nhập trong suốt
             var eb = new cc.EditBox(cc.size(x1 - F.x(70), h), bg);
-            eb.setPosition((F.x(70) + x1) / 2, y);
+            eb.setPosition((F.x(70) + x1) / 2, ty);
             eb.setFontName && eb.setFontName(RGL.EDIT_FONT);
             eb.setFontColor && eb.setFontColor(RGL.C.WHITE);
             eb.setFontSize && eb.setFontSize(Math.round(size));
             eb.setPlaceHolder && eb.setPlaceHolder("");
             eb.setReturnType && eb.setReturnType(cc.KEYBOARD_RETURNTYPE_SEARCH);
+            // MỘT DÒNG (anh 09/12): mặc định ANY = nhiều dòng -> lúc bỏ chọn engine vẽ chữ đã gõ bám ĐỈNH ô (TextVAlignment
+            // TOP, EditBoxImplCommon::placeInactiveLabels) nên chữ nhảy lên; một dòng thì căn GIỮA như lúc đang gõ
+            if (eb.setInputMode) eb.setInputMode(cc.EDITBOX_INPUT_MODE_SINGLELINE !== undefined ? cc.EDITBOX_INPUT_MODE_SINGLELINE : 6);
             eb.setDelegate({
                 editBoxTextChanged: function (sender, text) { self._setQuery(text); },
                 editBoxEditingDidEnd: function (sender) { self._setQuery(sender.getString()); },
@@ -1214,7 +1383,16 @@ var IOSLibraryGui = cc.Layer.extend({
         }
         RGL.enter(this._btnAdd, 1.5, 0, -F.s(70), 0.42);
         RGL.enter(this._btnFav, 1.58, 0, -F.s(70), 0.42);
-        if (this._prem) RGL.enter(this._prem, 1.7, 0, 0, 0.36, 0.3);
+        // GO PREMIUM: RGL.enter ÉP hiện nút sau 1,7 s -> đã Premium vẫn thấy nút mua mỗi lần mở app (anh 09/12: "mua xong nút
+        // biến mất, tắt app vào lại vẫn thấy nút mua" mà Settings ghi Premium active). Đã Premium thì không cho bay vào;
+        // xong hoạt cảnh đồng bộ lại theo quyền (quyền có thể vừa đổi trong lúc chờ).
+        if (this._prem && !(typeof IOSPremium !== "undefined" && IOSPremium.isPremium())) {
+            var prem = this._prem;
+            RGL.enter(prem, 1.7, 0, 0, 0.36, 0.3);
+            prem.runAction(cc.sequence(cc.delayTime(1.75), cc.callFunc(function () { if (prem.syncPremium) prem.syncPremium(); })));
+        }
+        if (this._premBadgeBody) RGL.reveal(this._premBadgeBody, 1.7, 0.3);
+        if (this._premCrown) RGL.reveal(this._premCrown, 1.6, 0.3);
         var hero = this._hero, add = this._btnAdd, hs = this._heroScreen;
         // màn hình máy lấp lánh (3 sao so le, lặp nhẹ)
         if (hs) {
@@ -1237,6 +1415,7 @@ var IOSLibraryGui = cc.Layer.extend({
         this._data = IOSLibrary.games();
         RGL.log("refresh: " + this._data.games.length + " game");
         this._renderGrid(!!first);
+        if (this._favPage) this._favPage.render(false);
     },
 
     _filtered: function () {
@@ -1244,7 +1423,6 @@ var IOSLibraryGui = cc.Layer.extend({
         var q = this._query.toLowerCase();
         for (var i = 0; i < g.length; i++) {
             if (sys && sys.indexOf(g[i].system) < 0) continue;
-            if (this._favOnly && !g[i].favorite) continue;
             if (q && String(g[i].name || "").toLowerCase().indexOf(q) < 0) continue;
             out.push(g[i]);
         }
@@ -1254,6 +1432,56 @@ var IOSLibraryGui = cc.Layer.extend({
             return (+b.addedMs || 0) - (+a.addedMs || 0);
         });
         return out;
+    },
+
+    /**
+     * Vừa nhập game: gỡ mọi lọc có thể che nó (yêu thích, ô tìm, chip hệ khác), rồi lượt dựng lưới kế tiếp cuộn tới thẻ đó
+     * và cho nó nháy (anh 09/12: "đang ở favorite, import được nhưng ko hiện nên tưởng lỗi ... khi tắt phải thấy game
+     * import gần nhất ngay"). Native luôn emit "changed" sau "import" có game -> refresh ở đó; ở đây không dựng lưới thêm.
+     */
+    _revealAdded: function (id) {
+        if (!id) return;
+        this._lastAdded = { id: id, t: Date.now() };
+        this._focusId = id;
+        this._focusUntil = Date.now() + 4000;
+        if (this._query) {
+            this._query = "";
+            if (this._edit && this._edit.setString) this._edit.setString("");
+            if (this._ph) this._ph.setVisible(true);
+        }
+        var sys = String(id).split("/")[0], idx = this._chipIndex(this._chip);
+        var cs = idx ? RGL.CHIPS[idx - 1].systems : null;
+        if (cs && cs.indexOf(sys) < 0) this.selectChip("all");
+        this.refresh(false);
+    },
+
+    /** Đóng bảng ADD GAMES: game vừa nhập (trong 2 phút) cuộn tới + nháy lại cho chắc người chơi thấy. */
+    _pulseAdded: function () {
+        var a = this._lastAdded;
+        if (!a || Date.now() - a.t > 120000) return;
+        this._lastAdded = null;
+        this._focusId = a.id;
+        this._focusUntil = Date.now() + 1500;
+        this._renderGrid(false);
+    },
+
+    /** Gọi cuối _renderGrid: có thẻ cần chỉ thì cuộn cho thẻ nằm trong khung + nháy sáng. */
+    _focusCard: function (list, padTop, pitch, ch) {
+        if (!this._focusId) return;
+        if (Date.now() > (this._focusUntil || 0)) { this._focusId = null; return; }
+        var sc = this._scroller, i, at = -1;
+        for (i = 0; i < list.length; i++) if (list[i].id === this._focusId) { at = i; break; }
+        if (at < 0) return;
+        var r = Math.floor(at / 2);
+        sc.scrollTo(r * pitch - pitch * 0.35);
+        var it = sc._items[at];
+        if (!it || !it.node) return;
+        var node = it.node, F = this._F;
+        node.runAction(cc.sequence(cc.delayTime(0.35),
+            cc.scaleTo(0.14, 1.08), cc.scaleTo(0.18, 1).easing(cc.easeBackOut()),
+            cc.scaleTo(0.12, 1.05), cc.scaleTo(0.16, 1)));
+        var p = node.getPosition();
+        RGL.burst(sc.content(), p.x, p.y, RGL.SPARK, 8, F.s(90), F.s(14), 20);
     },
 
     _renderGrid: function (anim) {
@@ -1269,8 +1497,8 @@ var IOSLibraryGui = cc.Layer.extend({
         }
         sc.setVisible(true);
         if (!list.length) {
-            var msg = this._favOnly ? "No favorites yet" : (this._query ? "No games match your search" : "No games for this system yet");
-            var sub = this._favOnly ? "Tap the heart on a game to add it here." : "Tap ADD GAMES to import game files.";
+            var msg = this._query ? "No games match your search" : "No games for this system yet";
+            var sub = "Tap ADD GAMES to import game files.";
             var y0 = this._gridTop - F.s(70);
             var t = RGL.text(msg, RGL.F.PIX, F.s(15) / RGL.CAP[RGL.F.PIX], RGL.C.YELLOW, { maxW: F.W - 120, shadow: true });
             t.setPosition(F.W / 2, y0);
@@ -1297,21 +1525,23 @@ var IOSLibraryGui = cc.Layer.extend({
             card.setPosition(cx, cy);
             card._pressBase = 1;
             sc.content().addChild(card, 1);
-            (function (g, node) {
-                sc.addItem(cc.rect(cx - cw / 2, cy - ch / 2, cw, ch), {
+            // x / y truyền vào (anh 10/12: cx / cy là var của vòng lặp -> mọi thẻ đọc toạ độ thẻ CUỐI, chỉ thẻ cuối bấm được tim)
+            (function (g, node, x, y) {
+                sc.addItem(cc.rect(x - cw / 2, y - ch / 2, cw, ch), {
                     node: node,
                     tap: function (p) {
                         var hp = node._heartRect;
-                        if (hp && cc.rectContainsPoint(hp, cc.p(p.x - cx, p.y - cy))) self._toggleFav(g, node);
+                        if (hp && cc.rectContainsPoint(hp, cc.p(p.x - x, p.y - y))) self._toggleFav(g, node);
                         else self._play(g);
                     },
                     long: function () { self.openGameMenu(g); }
                 });
-            })(list[i], card);
+            })(list[i], card, cx, cy);
             if (anim && r < 4) RGL.reveal(card, (this._introDone ? 0.04 : 1.25) + i * 0.07, 0.55);
         }
         var rows = Math.ceil(list.length / 2);
         sc.setContentHeight(padTop + (rows - 1) * pitch + ch + this._gridFoot);
+        this._focusCard(list, padTop, pitch, ch);
     },
 
     /** Thẻ game (neo giữa, cw x ch): bìa (riêng / mặc định) + card_frame 9-slice + tên + chip hệ + lần chơi + tim. */
@@ -1394,14 +1624,18 @@ var IOSLibraryGui = cc.Layer.extend({
         scene.setPosition(0, -(923 - 908) * ks + 923 * ks / 2);
         deco.addChild(scene, 0);
         // co < 100 %: dải núi + cỏ nối tiếp ra hai bên bằng bản LẬT của chính dải đó (mép lật liền mạch, không trăng / mây)
+        // Ảnh scene_empty: cột 0..3 và 1471..1474 trong suốt -> ghép nguyên khổ là lộ 2 vạch dọc (anh 09/12 "cắt 1
+        // mảng vuông"). Chỉ lấy cột đặc 4..1470, đặt sát mép đặc của cảnh giữa và chồng 1,5 px che vạch lọc tuyến tính.
         if (g < 0.999) {
-            var bandTop = 600, bandH = 923 - bandTop;
+            var bandTop = 600, bandH = 923 - bandTop, cx0 = 4, cw0 = 1467, bw = cw0 * ks, ov = 1.5 * ks;
+            var edgeR = -F.W / 2 + (cx0 + cw0) * ks, edgeL = -F.W / 2 + cx0 * ks;
             for (var sd = -1; sd <= 1; sd += 2) {
-                for (var rep2 = 1; rep2 <= 2; rep2++) {
-                    var band = new cc.Sprite(RGL.path("scene_empty"), cc.rect(0, bandTop, 1475, bandH));
+                for (var rep2 = 1; rep2 <= 3; rep2++) {
+                    var band = new cc.Sprite(RGL.path("scene_empty"), cc.rect(cx0, bandTop, cw0, bandH));
                     band.setScale(ks);
                     band.setFlippedX(rep2 % 2 === 1);
-                    band.setPosition(sd * rep2 * F.W, -(923 - 908) * ks + bandH * ks / 2);
+                    var bx = sd > 0 ? edgeR + (rep2 - 0.5) * (bw - ov) - ov : edgeL - (rep2 - 0.5) * (bw - ov) + ov;
+                    band.setPosition(bx, -(923 - 908) * ks + bandH * ks / 2);
                     deco.addChild(band, 0);
                 }
             }
@@ -1411,7 +1645,8 @@ var IOSLibraryGui = cc.Layer.extend({
         this._emptyMeasure = { decoScale: g };
         RGL.log("man trong: chu + nut 100 % khuon; robot + canh co " + Math.round(g * 100) + " % (khe " + Math.round(room / S.s(1)) + " / " + (713 - 488) + " px khuon)");
         if (anim) {
-            RGL.reveal(scene, 0.3, 0.9);
+            // cảnh nền ĐỨNG YÊN (anh 09/12: loading vào sảnh thấy cả mảng vuông sau robot bật lên cùng robot — cảnh
+            // giữa phóng còn dải nối hai bên thì không); chỉ robot + chữ có hoạt cảnh
             RGL.reveal(robot, 0.4, 0.5);
             RGL.reveal(t, 0.55, 0.6);
             RGL.reveal(body, 0.65, 0.8);
@@ -1422,9 +1657,33 @@ var IOSLibraryGui = cc.Layer.extend({
     },
 
     /* -- thao tác -- */
-    selectChip: function (id) {
+    /** Tên ảnh hình to của chip id (chip lạ -> ALL). */
+    _heroName: function (id) {
+        var i = this._chipIndex(id);
+        return i ? RGL.CHIPS[i - 1].hero : RGL.CHIPS[0].hero;
+    },
+
+    /** Đổi hình to sang chip mới: hình cũ trượt + mờ ra theo chiều dir, hình mới trượt vào từ phía kia. */
+    _swapHero: function (id, dir) {
+        var old = this._heroSp, d = (dir || 1) * this._heroW * 0.35;
+        var sp = RGL.fit(this._heroName(id), this._heroW, null);
+        sp.setPosition(d, 0);
+        sp.setOpacity(0);
+        this._hero.addChild(sp);
+        this._heroSp = sp;
+        sp.runAction(cc.spawn(cc.moveTo(0.22, 0, 0).easing(cc.easeBackOut()), cc.fadeIn(0.16)));
+        if (old) {
+            old.stopAllActions();
+            old.runAction(cc.sequence(cc.spawn(cc.moveBy(0.16, -d, 0).easing(cc.easeSineIn()), cc.fadeOut(0.16)),
+                cc.removeSelf(true)));
+        }
+    },
+
+    selectChip: function (id, dir) {
         if (this._chip === id) return;
+        if (!dir) dir = this._chipIndex(id) > this._chipIndex(this._chip) ? 1 : -1;
         this._chip = id;
+        this._swapHero(id, dir);
         RGL.save(RGL.KEY_CHIP, id);
         this._syncChips(true);
         this._swapGrid();
@@ -1453,18 +1712,17 @@ var IOSLibraryGui = cc.Layer.extend({
         var i = this._chipIndex(this._chip) - 1, n = RGL.CHIPS.length;
         if (i < 0) i = 0;
         i = (i + dir + n) % n;
-        this.selectChip(RGL.CHIPS[i].id);
+        this.selectChip(RGL.CHIPS[i].id, dir);
     },
 
+    /**
+     * FAVORITES = trang riêng "Favorite Games" nằm BÊN PHẢI Thư viện: bấm là cả khung lướt sang phải, ← / BROWSE ALL GAMES
+     * lướt về (anh 09/12: lọc tại chỗ làm người chơi không biết mình đang ở đâu; chỉ bấm, không vuốt). Mockup:
+     * scratch-mh/ios-store/fav/favorites_mockup.png.
+     */
     toggleFavorites: function () {
-        this._favOnly = !this._favOnly;
-        var img = this._btnFav._img;
-        img.stopAllActions();
-        if (!img._base) img._base = img.getScale();
-        img.setScale(img._base);
-        if (this._favOnly) RGL.breathe(img, 1.05, 1.2, 0);
-        this.toast(this._favOnly ? "Showing favorites" : "Showing all games");
-        this._renderGrid(true);
+        if (this._favPage) return;
+        this._favPage = this._pushOverlay(new RGLFavScreen(this));
     },
 
     _toggleFav: function (g, node) {
@@ -1485,12 +1743,12 @@ var IOSLibraryGui = cc.Layer.extend({
                 RGL.burst(par, p.x, p.y, RGL.SPARK, 4, this._F.s(26), this._F.s(12), 5);
             }
         }
-        if (this._favOnly && !g.favorite) this._renderGrid(false);
     },
 
     _play: function (g) {
         RGL.log("play " + g.id);
-        if (!IOSLibrary.play(g.id)) this.toast("Couldn't open this game.");
+        var self = this;
+        RGL.openAdThen(function () { if (!IOSLibrary.play(g.id)) self.toast("Couldn't open this game."); });
     },
 
     _onNative: function (ev, d) {
@@ -1506,7 +1764,7 @@ var IOSLibraryGui = cc.Layer.extend({
                     : "No game files found.");
             }
             this.toast(parts.join(" · "));
-            if (add) this.refresh(true);
+            if (add) this._revealAdded(d.added[d.added.length - 1]);
         } else if (ev === "changed") {
             this.refresh(false);
         } else if (ev === "cover") {
@@ -1555,11 +1813,13 @@ var IOSLibraryGui = cc.Layer.extend({
     _pushOverlay: function (ov) {
         this._overlays.push(ov);
         this.addChild(ov, 50 + this._overlays.length);
+        if (this._favPage && ov !== this._favPage) ov.setPositionX(cc.winSize.width);
         return ov;
     },
     _overlayClosed: function (ov) {
         var i = this._overlays.indexOf(ov);
         if (i >= 0) this._overlays.splice(i, 1);
+        if (this._favPage && ov !== this._favPage) this._favPage.render(false);   // menu vừa bỏ tim / đổi tên / xoá
     },
 
     /** Báo ngắn: viên hint_pill giữa trên hàng nút, mờ dần sau 2,4 s. */
@@ -1577,11 +1837,14 @@ var IOSLibraryGui = cc.Layer.extend({
         var bg = RGL.s9("hint_pill", W - 2 * F.s(28), h, Math.min(1, F.s(37) / 108));
         n.addChild(bg, 0);
         RGL.lines(n, msg, RGL.F.BODY, size, RGL.C.WHITE, F.s(20), (ls.length - 1) * F.s(8), F.s(16), maxW, { lines: ls });
-        n.setPosition(W / 2, F.b(860) + h / 2);
-        this.addChild(n, 200);
+        // đặt đè lên hình to đầu Thư viện (chỉ trang trí), không che lưới game / nút dưới (anh 09/12: "đặt dưới che hết
+        // chỗ đang cần xem, phải chờ tắt rất phiền"); hiện ngắn 1,2 s
+        n.setPosition(W / 2, F.t(this._L.heroC));
+        if (this._favPage) n.setPosition(W / 2, F.t(this._L.chipC + 120));
+        (this._favPage ? this._favPage.body() : this).addChild(n, 200);
         RGL.cascade(n);
         n.setOpacity(0);
-        n.runAction(cc.sequence(cc.fadeIn(0.15), cc.delayTime(2.4), cc.fadeOut(0.35),
+        n.runAction(cc.sequence(cc.fadeIn(0.12), cc.delayTime(1.2), cc.fadeOut(0.25),
             cc.callFunc(function () { if (self._toastNode === n) self._toastNode = null; }), cc.removeSelf()));
         this._toastNode = n;
         RGL.log("toast: " + msg);
@@ -1613,15 +1876,18 @@ var IOSLibraryGui = cc.Layer.extend({
  * ==================================================================================================================== */
 var RGLAddSheet = RGLOverlay.extend({
     ctor: function (host) {
-        this._super(host, "sheet", { tapOut: true, onClose: function () { IOSLibrary.wifiStop(); } });
+        this._super(host, "sheet", { tapOut: true, onClose: function () { IOSLibrary.wifiStop(); host._pulseAdded(); } });
         var F = RGL.frame(RGL.FR.LIB), root = this.body(), self = this, W = F.W;
         this._F = F;
-        var top = F.b(548);
+        // UP: cả tấm trên viên hướng dẫn nâng 18 px khuôn, chừa hàng cho dòng "Only import games you own." (anh 10/12, App
+        // Review 4.7 / 5.2.1 — ghi chú reviewer có nhắc app nhắc người dùng chỉ nhập game mình sở hữu)
+        var UP = 18;
+        var top = F.b(548 - UP);
         // add_B (đo điểm ảnh): viền trên 548..552, tay nắm 174..212 (rộng 38) tâm y 562,5 -> k = 38 px khuôn / 118, đỉnh ảnh
         // = 562,5 - 40 k
         var pk = F.s(38) / 118;
-        this.panel(F.b(562.5) + 40 * pk, pk);
-        var yb = F.b(589);
+        this.panel(F.b(562.5 - UP) + 40 * pk, pk);
+        var yb = F.b(589 - UP);
         // add_B: mũi tên và "?" trơn không khung (mũi tên rộng ~25 px, vòng "?" ~27 px khuôn)
         var back = RGL.imageButton(root, "icon_back_plain", F.s(25), null, function () { self.close(); });
         back.setPosition(F.x(47.5), yb);
@@ -1643,7 +1909,15 @@ var RGLAddSheet = RGLOverlay.extend({
             { id: "free", cx: 279.5, cy: 829.5, icon: "ic_freegames", iw: 105, title: "Free Games", desc: "Play free homebrew\ngames now",
               tap: function () { self.close(function () { host.openFree(); }); } }
         ];
-        for (var i = 0; i < defs.length; i++) this._card(root, F, defs[i], cw, chh);
+        for (var i = 0; i < defs.length; i++) {
+            defs[i].cy -= UP;
+            this._card(root, F, defs[i], cw, chh);
+        }
+        // giữa đáy ô (896 - UP) và đỉnh viên hướng dẫn (912,5): chữ thân hoa 8,6 px như mô tả ô, màu lilac
+        var own = RGL.text("Only import games you own.", RGL.F.BODY, F.s(8.6) / RGL.CAP[RGL.F.BODY], RGL.C.LILAC,
+            { maxW: F.x(361) - F.x(23) });
+        own.setPosition(W / 2, F.b((896 - UP + 912.5) / 2));
+        root.addChild(own, 3);
         // dòng hướng dẫn
         var hy = F.b(931.5), hw = F.x(361) - F.x(23), hh = F.s(37);    // add_B: viên 25..358, bóng đèn tâm x 41,5
         var hint = RGL.button(root, hw, hh, function () { self.close(function () { host.openGuide(); }); });
@@ -1672,7 +1946,7 @@ var RGLAddSheet = RGLOverlay.extend({
             ic.setScale(ic.getScale() * maxIh / ih);
             ih = maxIh;
         }
-        ic.setPosition(0, top - F.s(36));
+        ic.setPosition(d.id === "wifi" ? -F.s(8) : 0, top - F.s(36));   // wifi: lùi trái nhường chỗ công tắc
         hit._face.addChild(ic, 1);
         var t = RGL.text(d.title, RGL.F.PIX, F.s(11) / RGL.CAP[RGL.F.PIX], RGL.C.WHITE, { maxW: cw - F.s(14), shadow: true });
         t.setPosition(0, top - F.s(81));
@@ -1684,9 +1958,10 @@ var RGLAddSheet = RGLOverlay.extend({
         hit._def = d;
         this._cards[d.id] = hit;
         if (d.id === "wifi") {
-            var tw = F.s(44);
-            var tg = RGL.button(hit._face, tw, tw * 0.5, function () { self._toggleWifi(); }, 8);
-            tg.setPosition(F.s(325) - F.s(d.cx), top - F.s(20));
+            // công tắc nằm TRONG lòng ô, cách viền phải 13 px, viền trên 25 px (anh 09/12 "ô wifi cần gạt bị đè")
+            var tw = F.s(36);
+            var tg = RGL.button(hit._face, tw, tw * 0.5, function () { self._toggleWifi(); }, 10);
+            tg.setPosition(cw / 2 - F.s(13) - tw / 2, top - F.s(25));
             var on = RGL.fit("toggle_on", tw, null), off = RGL.fit("toggle_off", tw, null);
             tg._face.addChild(on);
             tg._face.addChild(off);
@@ -1717,11 +1992,16 @@ var RGLAddSheet = RGLOverlay.extend({
                 { maxW: cw - F.s(12), shadow: true });
             u.setPosition(0, top - F.s(99));
             c._desc.addChild(u);
-            var s = RGL.text("Open this in your computer's browser", RGL.F.BODY, F.s(7.2) / RGL.CAP[RGL.F.BODY], RGL.C.LILAC,
-                { maxW: cw - F.s(12) });
+            // dòng phụ ngắn, cùng cỡ chữ mô tả các ô khác, chừa lề 2 bên (anh 09/12 "dòng text dưới dài đè ra 2 bên")
+            var s = RGL.text("Open in a computer browser", RGL.F.BODY, F.s(8.2) / RGL.CAP[RGL.F.BODY], RGL.C.LILAC,
+                { maxW: cw - F.s(30) });
             s.setPosition(0, top - F.s(115));
             c._desc.addChild(s);
             this._url = st.url;
+        } else if (st.on && st.error === "nowifi") {
+            // đang nghe nhưng chưa có mạng nội bộ: chỉ cách (máy chủ tự hiện địa chỉ khi máy tính bắt vào hotspot)
+            RGL.lines(c._desc, "Join Wi-Fi, or turn on Personal Hotspot and connect your computer to it.", RGL.F.BODY,
+                F.s(8) / RGL.CAP[RGL.F.BODY], RGL.C.YELLOW, 0, top - F.s(95), F.s(13), cw - F.s(14), { maxLines: 3 });
         } else if (st.error) {
             RGL.lines(c._desc, String(st.error), RGL.F.BODY, F.s(8) / RGL.CAP[RGL.F.BODY], RGL.C.RED, 0, top - F.s(98), F.s(14), cw - F.s(14), { maxLines: 2 });
         } else {
@@ -1844,6 +2124,157 @@ var RGLGuideScreen = RGLOverlay.extend({
 /* ======================================================================================================================
  * FREE GAMES (khuôn sc3: dòng giới thiệu, danh sách thẻ row_free: bìa, tên, chip hệ, PLAY; nút Credits & licenses)
  * ==================================================================================================================== */
+/**
+ * Trang "Favorite Games" (mockup Codex anh duyệt 09/12): nằm sát BÊN PHẢI Thư viện. Mở = cả Thư viện (host) lướt -W, trang này
+ * đặt ở +W trong host nên trôi vào cùng nhịp như 2 trang cạnh nhau; đóng = lướt ngược. Chỉ bấm nút, không vuốt.
+ * Thẻ / chip dùng lại đúng hàm của Thư viện (cùng khuôn lib_B). Hết yêu thích -> robot ôm tim + BROWSE ALL GAMES.
+ */
+var RGLFavScreen = RGLOverlay.extend({
+    ctor: function (host) {
+        this._super(host, "page");
+        var F = host._F, root = this.body(), W = F.W;
+        this._F = F;
+        this._purge = host._purge;
+        this._chip = "all";
+        this._L = { chipDy: 378.5 - 252 };           // hàng chip ngay dưới thanh tiêu đề
+        RGL.background(root);
+        RGL.screenBar(this, "Favorite Games");
+        var t = this._barTitle, ht = RGL.fit("heart_full", F.s(22), null);   // chữ + tim thành một cụm giữa vùng tiêu đề
+        t.setPositionX(t.getPositionX() - F.s(15));
+        ht.setPosition(t.getPositionX() + t._w / 2 + F.s(17), t.getPositionY() + F.s(1));
+        root.addChild(ht, 3);
+        RGL.breathe(ht, 1.08, 1.4, 0);
+        this._buildChips(root, F);
+        var top = F.t(290);
+        this._gridTop = top;
+        this._gridFoot = F.ins.bottom + F.s(16);
+        var sc = new RGLScroller(W, top);
+        sc.setPosition(0, 0);
+        root.addChild(sc, 2);
+        this._scroller = sc;
+        this._empty = new cc.Node();
+        root.addChild(this._empty, 2);
+        this.render(true);
+    },
+
+    _chipIndex: IOSLibraryGui.prototype._chipIndex,
+    _buildChips: IOSLibraryGui.prototype._buildChips,
+    _syncChips: IOSLibraryGui.prototype._syncChips,
+    _card: IOSLibraryGui.prototype._card,
+
+    selectChip: function (id) {
+        if (this._chip === id) return;
+        this._chip = id;
+        this._syncChips(true);
+        this.render(true);
+    },
+
+    _list: function () {
+        var all = this._host._data.games, out = [], idx = this._chipIndex(this._chip);
+        var sys = idx ? RGL.CHIPS[idx - 1].systems : null;
+        this._favTotal = 0;
+        for (var i = 0; i < all.length; i++) {
+            if (!all[i].favorite) continue;
+            this._favTotal++;
+            if (sys && sys.indexOf(all[i].system) < 0) continue;
+            out.push(all[i]);
+        }
+        out.sort(function (a, b) {
+            var pa = +a.playedMs || 0, pb = +b.playedMs || 0;
+            if (pa !== pb) return pb - pa;
+            return (+b.addedMs || 0) - (+a.addedMs || 0);
+        });
+        return out;
+    },
+
+    render: function (anim) {
+        if (this._closing) return;
+        var F = this._F, sc = this._scroller, host = this._host, self = this, list = this._list();
+        sc.clear();
+        this._empty.removeAllChildren();
+        sc.setVisible(list.length > 0);
+        if (!list.length) { this._buildEmpty(anim); return; }
+        var cw = F.s(161), ch = F.s(121), pitch = F.s(135.5), padTop = F.s(5), cols = [F.x(107.5), F.x(282.5)];
+        for (var i = 0; i < list.length; i++) {
+            var r = Math.floor(i / 2), cx = cols[i % 2], cy = -padTop - ch / 2 - r * pitch;
+            var card = this._card(list[i], cw, ch, 1);
+            card.setPosition(cx, cy);
+            card._pressBase = 1;
+            sc.content().addChild(card, 1);
+            (function (g, node, x, y) {
+                sc.addItem(cc.rect(x - cw / 2, y - ch / 2, cw, ch), {
+                    node: node,
+                    tap: function (p) {
+                        var hp = node._heartRect;
+                        if (hp && cc.rectContainsPoint(hp, cc.p(p.x - x, p.y - y))) {
+                            // bỏ tim: tim co lại, thẻ thu nhỏ rồi rời trang
+                            host._toggleFav(g, node);
+                            node.runAction(cc.sequence(cc.delayTime(0.3), cc.scaleTo(0.16, 0).easing(cc.easeSineIn()),
+                                cc.callFunc(function () { self.render(false); })));
+                        } else host._play(g);
+                    },
+                    long: function () { host.openGameMenu(g); }
+                });
+            })(list[i], card, cx, cy);
+            if (anim && r < 4) RGL.reveal(card, 0.2 + i * 0.06, 0.55);
+        }
+        var rows = Math.ceil(list.length / 2);
+        sc.setContentHeight(padTop + (rows - 1) * pitch + ch + this._gridFoot);
+    },
+
+    /** Chưa có yêu thích (mockup phải): robot ôm tim + "NO FAVORITES YET" + 2 dòng + BROWSE ALL GAMES (về Thư viện). */
+    _buildEmpty: function (anim) {
+        var F = this._F, e = this._empty, W = F.W, self = this;
+        var none = !this._favTotal;
+        var midY = (this._gridTop + this._gridFoot) / 2;
+        var rh = Math.min(F.s(210), (this._gridTop - this._gridFoot) * 0.42);
+        var ry = midY + F.s(72);
+        var robot = RGL.fit("robot_fav", null, rh);
+        robot.setPosition(W / 2, ry);
+        e.addChild(robot, 1);
+        var ty = ry - rh / 2 - F.s(26);
+        var t = RGL.text(none ? "No favorites yet" : "No favorites here", RGL.F.PIX, F.s(19) / RGL.CAP[RGL.F.PIX], RGL.C.YELLOW,
+            { shadow: true, shadowDy: 4, maxW: W - F.s(40) });
+        t.setPosition(W / 2, ty);
+        e.addChild(t, 2);
+        var body = none ? "Tap the heart on any game\nto save it here." : "Pick another system, or tap the heart\non a game in your library.";
+        RGL.lines(e, body, RGL.F.BODY, F.s(12) / RGL.CAP[RGL.F.BODY], RGL.C.WHITE, W / 2, ty - F.s(34), F.s(20), W - F.s(50));
+        var bw = Math.min(W - F.s(70), F.s(280));
+        var btn = RGL.imageButton(e, "btn_browse_all", bw, null, function () { self.close(); });
+        btn.setPosition(W / 2, ty - F.s(34) - F.s(20) - F.s(52));
+        if (anim) {
+            RGL.reveal(robot, 0.25, 0.6);
+            RGL.reveal(btn, 0.4, 0.6);
+        }
+    },
+
+    onEnter: function () {
+        cc.Layer.prototype.onEnter.call(this);
+        var host = this._host, W = cc.winSize.width;
+        this.setPosition(W, 0);
+        host.stopActionByTag(77);
+        var a = cc.moveTo(0.34, -W, 0).easing(cc.easeSineInOut());
+        a.setTag(77);
+        host.runAction(a);
+    },
+
+    close: function (cb) {
+        if (this._closing) return;
+        this._closing = true;
+        var self = this, host = this._host;
+        host.stopActionByTag(77);
+        var a = cc.sequence(cc.moveTo(0.3, 0, 0).easing(cc.easeSineInOut()), cc.callFunc(function () {
+            host._favPage = null;
+            host._overlayClosed(self);
+            self.removeFromParent();
+            host._renderGrid(false);                 // tim vừa bỏ trong trang này -> Thư viện vẽ lại tim
+            if (cb) cb();
+        }));
+        a.setTag(77);
+        host.runAction(a);
+    }
+});
+
 var RGLFreeScreen = RGLOverlay.extend({
     ctor: function (host) {
         this._super(host, "screen");
@@ -1924,7 +2355,8 @@ var RGLFreeScreen = RGLOverlay.extend({
             p._b = b;
             p.runAction(cc.sequence(cc.scaleTo(0.08, b * 0.9), cc.scaleTo(0.16, b).easing(cc.easeBackOut())));
         }
-        if (!IOSLibrary.playFree(g.id)) this._host.toast("Couldn't open " + (g.name || "this game") + ".");
+        var host = this._host;
+        RGL.openAdThen(function () { if (!IOSLibrary.playFree(g.id)) host.toast("Couldn't open " + (g.name || "this game") + "."); });
     }
 });
 
@@ -1948,6 +2380,17 @@ var RGLCreditsScreen = RGLOverlay.extend({
         RGL.lines(c, "", RGL.F.BODY, F.s(9.5) / 0.7275, RGL.C.SOFT, x0, y, F.s(17), mw, { lines: intro, ax: 0 });
         y -= intro.length * F.s(17) + F.s(16);
         for (var i = 0; i < list.length; i++) y = this._entry(sc, c, list[i], x0, mw, y);
+        // Lõi giả lập (anh 10/12: ghi công + giấy phép + link mã nguồn các core gói kèm — nghĩa vụ GPL / MPL, App Review 5.2.1)
+        y -= F.s(14);
+        var hd = RGL.text("Emulator Cores", RGL.F.PIX, F.s(15) / RGL.CAP[RGL.F.PIX], RGL.C.YELLOW, { ax: 0, shadow: true });
+        hd.setPosition(x0, y);
+        c.addChild(hd, 2);
+        y -= F.s(22);
+        var ci = RGL.wrap("This app plays games with these open-source emulator cores. Thank you to their authors!",
+            RGL.F.BODY, F.s(9.5) / 0.7275, mw);
+        RGL.lines(c, "", RGL.F.BODY, F.s(9.5) / 0.7275, RGL.C.SOFT, x0, y, F.s(17), mw, { lines: ci, ax: 0 });
+        y -= ci.length * F.s(17) + F.s(16);
+        for (i = 0; i < RGL.CORES.length; i++) y = this._entry(sc, c, RGL.CORES[i], x0, mw, y);
         sc.setContentHeight(-y + F.s(30));
     },
 
@@ -1962,7 +2405,7 @@ var RGLCreditsScreen = RGLOverlay.extend({
         var meta = [];
         if (g.author) meta.push("by " + g.author);
         if (g.year) meta.push(String(g.year));
-        meta.push(RGL.SYS_LABEL[g.system] || String(g.system || "").toUpperCase());
+        meta.push(g.systemsText || RGL.SYS_LABEL[g.system] || String(g.system || "").toUpperCase());
         var n = RGL.lines(c, meta.join(" · "), RGL.F.BODY, small, RGL.C.WHITE, x0 + F.s(10), y, pitch, mw - F.s(20), { ax: 0 });
         y -= n * pitch + F.s(2);
         if (g.license) {
@@ -2001,6 +2444,22 @@ var RGLCreditsScreen = RGLOverlay.extend({
         return y - F.s(12);
     }
 });
+
+/** Lõi giả lập gói trong app (rg_systems.c) — mục "Emulator Cores" của Credits & Licenses. */
+RGL.CORES = [
+    { name: "FCEUmm", author: "the FCEU / FCEUmm and libretro contributors", systemsText: "NES",
+      license: "GNU General Public License v2", sourceUrl: "https://github.com/libretro/libretro-fceumm" },
+    { name: "Snes9x", author: "the Snes9x team", systemsText: "SNES",
+      license: "Snes9x License", sourceUrl: "https://github.com/libretro/snes9x" },
+    { name: "mGBA", author: "Jeffrey Pfau and contributors", systemsText: "GB · GBC · GBA",
+      license: "Mozilla Public License 2.0", sourceUrl: "https://github.com/libretro/mgba" },
+    { name: "Genesis Plus GX", author: "Charles MacDonald, Eke-Eke and contributors", systemsText: "GENESIS · SMS · GG",
+      license: "Genesis Plus GX License", sourceUrl: "https://github.com/libretro/Genesis-Plus-GX" },
+    { name: "PCSX-ReARMed", author: "the PCSX team, notaz and contributors", systemsText: "PS1",
+      license: "GNU General Public License v2", sourceUrl: "https://github.com/libretro/pcsx_rearmed" },
+    { name: "libretro API", author: "the libretro team", systemsText: "core interface",
+      license: "MIT License", sourceUrl: "https://github.com/libretro/RetroArch" }
+];
 
 /** Toàn văn LICENSE (có thể ~56 KB): ngắt theo ký tự, mỗi khúc 24 dòng một nhãn, chỉ dựng khúc gần khung nhìn. */
 var RGLLicenseScreen = RGLOverlay.extend({
@@ -2157,7 +2616,9 @@ var RGLSaveSheet = RGLOverlay.extend({
             var s = slots[i];
             (function (s, yy) {
                 var hit = RGL.button(root, rw, rh, function () {
-                    self.close(function () { if (!IOSLibrary.playSlot(g.id, s.slot | 0)) host.toast("Couldn't load this save."); });
+                    self.close(function () {
+                        RGL.openAdThen(function () { if (!IOSLibrary.playSlot(g.id, s.slot | 0)) host.toast("Couldn't load this save."); });
+                    });
                 }, 2);
                 hit.setPosition(W / 2, yy);
                 hit._face.addChild(RGL.s9("menu_row", rw, rh, rh / 103 * 0.97), 0);
@@ -2298,6 +2759,11 @@ var RGLSettingsSheet = RGLOverlay.extend({
         this._super(host, "sheet", { tapOut: true });
         var F = RGL.frame(RGL.FR.SC), root = this.body(), self = this, W = F.W, rows = [];
         var prem = typeof IOSPremiumUI !== "undefined" && IOSPremiumUI.active() && IOSPremium.isSupported();
+        // [TEST] giả user thường — chỉ TestFlight / Simulator khi IOSPremiumUI.TEST_FREE_SWITCH (tắt trước khi nộp review)
+        if (prem && IOSPremiumUI.testSwitchOn()) {
+            rows.push({ label: "[TEST] Free-user mode: " + (IOSPremium.isDebugFree() ? "ON" : "OFF"),
+                tap: function () { self.close(function () { IOSPremiumUI.toggleTestFree(); }); } });
+        }
         if (prem && IOSPremium.isPremium()) {
             rows.push({ label: "Premium active · Manage", tap: function () { self.close(function () { IOSPremiumUI.manage(); }); } });
         } else if (prem) {
@@ -2312,6 +2778,9 @@ var RGLSettingsSheet = RGLOverlay.extend({
                       (typeof GameUtils !== "undefined" ? GameUtils.PRIVACY_POLICY_URL : "");
             if (url) cc.sys.openURL(url);
         } });
+        // App Review 2.5.18 (app có quảng cáo phải có lối báo quảng cáo xấu): mở trang Contact mục "Report an ad".
+        var reportUrl = (typeof JsonRemoteConfig !== "undefined" && JsonRemoteConfig.getInstance().reportAdUrlIOS) || "";
+        if (reportUrl) rows.push({ label: "Report an Ad", tap: function () { cc.sys.openURL(reportUrl); } });
         var pitch = F.s(55.5), top = F.ins.bottom + F.s(70) + rows.length * pitch + F.s(30);
         this.panel(top, F.s(49) / 118);                        // tay nắm + nắp như menu giữ lâu (sc4)
         var t = RGL.text("Settings", RGL.F.PIX, F.s(17) / RGL.CAP[RGL.F.PIX], RGL.C.YELLOW, { shadow: true });
@@ -2332,6 +2801,227 @@ var RGLSettingsSheet = RGLOverlay.extend({
 /* ======================================================================================================================
  * CỬA VÀO
  * ==================================================================================================================== */
+/**
+ * Mừng Premium (anh 09/12 duyệt mockup, thay toast mua / khôi phục; "thêm effect ánh sáng, pháo hoa rơi cho đẹp mắt").
+ * kind "bought" | "restored". Ảnh Codex: khung prem_panel, tiêu đề, tia prem_rays (2 lớp xoay ngược, cộng sáng), robot đội
+ * vương miện / cầm chìa khoá, pháo hoa fw_* nổ quanh khung, giấy màu conf_* tung từ robot rồi rơi khắp màn. Toạ độ khung
+ * theo khuôn 360 x 547 (y tính từ đỉnh khung). Bấm LET'S PLAY! mới đóng (chặn chạm bên dưới).
+ */
+var RGLPremiumCelebrate = cc.Layer.extend({
+    K: {
+        PANEL_W: 360, PANEL_H: 547,
+        TITLE_Y: 72, TITLE_W: 312,
+        ROBOT_Y: 216, ROBOT_H: 172, RAYS: 250,
+        PERK_Y: [336, 372, 408], PERK_BOX_X: -138, PERK_TEXT_X: -114, PERK_CAP: 14.5,
+        BACK_Y: [344, 380], BACK_CAP: 17,
+        BTN_Y: 478, BTN_W: 268,
+        CONF: ["conf_pink", "conf_cyan", "conf_yellow", "conf_green"],
+        FW: ["fw_gold", "fw_pink", "fw_cyan"]
+    },
+
+    ctor: function (kind) {
+        this._super();
+        var W = cc.winSize.width, H = cc.winSize.height, K = this.K, self = this, restored = kind === "restored";
+        this._W = W;
+        this._H = H;
+        this._kind = restored ? "restored" : "bought";
+        this._closing = false;
+
+        var veil = new cc.LayerColor(RGL.C.VEIL, W, H);
+        veil.setOpacity(0);
+        veil.runAction(cc.fadeTo(0.25, 200));
+        this.addChild(veil, 0);
+        this._veil = veil;
+
+        var pw = Math.min(W * 0.86, H * 0.72 * K.PANEL_W / K.PANEL_H), k = pw / K.PANEL_W, ph = K.PANEL_H * k;
+        this._k = k;
+        this._robotC = cc.p(W / 2, H / 2 + ph / 2 - K.ROBOT_Y * k);     // pháo hoa né vùng robot + tia (anh 09/12)
+        this._robotR = K.RAYS * k * 0.5;
+        var root = new cc.Node();
+        root.setPosition(W / 2, H / 2);
+        root.setCascadeOpacityEnabled(true);
+        this.addChild(root, 5);
+        this._root = root;
+        var Y = function (v) { return ph / 2 - v * k; };
+
+        root.addChild(RGL.fit("prem_panel", pw, null), 1);
+
+        // ánh sáng sau robot: 2 lớp tia xoay ngược + sao loé lớn ở tâm, thở sáng
+        var ry = Y(K.ROBOT_Y);
+        var rays = RGL.fit("prem_rays", K.RAYS * k, null), rk = rays.getScale();
+        rays.setPosition(0, ry);
+        rays.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        rays.setOpacity(215);
+        root.addChild(rays, 2);
+        rays.runAction(cc.repeatForever(cc.rotateBy(9, 360)));
+        rays.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.9, rk * 1.08).easing(cc.easeSineInOut()),
+            cc.scaleTo(0.9, rk).easing(cc.easeSineInOut()))));
+        var rays2 = RGL.fit("prem_rays", K.RAYS * 0.72 * k, null);
+        rays2.setPosition(0, ry);
+        rays2.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        rays2.setOpacity(150);
+        rays2.setRotation(11);
+        root.addChild(rays2, 2);
+        rays2.runAction(cc.repeatForever(cc.rotateBy(6, -360)));
+        var flare = new cc.Sprite(RGL.SPARK), fk = 150 * k / Math.max(1, flare.getContentSize().width);
+        flare.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        flare.setColor(cc.color(255, 230, 150));
+        flare.setPosition(0, ry);
+        flare.setScale(fk);
+        root.addChild(flare, 2);
+        flare.runAction(cc.repeatForever(cc.spawn(cc.rotateBy(4, 90), cc.sequence(cc.scaleTo(0.7, fk * 1.25).easing(cc.easeSineInOut()),
+            cc.scaleTo(0.7, fk * 0.9).easing(cc.easeSineInOut())))));
+
+        var robot = RGL.fit(restored ? "prem_robot_key" : "prem_robot_crown", null, K.ROBOT_H * k);
+        robot.setPosition(0, ry - 6 * k);
+        root.addChild(robot, 4);
+        RGL.reveal(robot, 0.3, 0.3);
+        robot.runAction(cc.sequence(cc.delayTime(0.7), cc.callFunc(function () { RGL.float(robot, 5 * k, 1.8); })));
+        var tw = [[-96, 40, 22, 0.5], [92, 62, 18, 0.9], [-70, -58, 16, 1.3], [104, -30, 20, 1.7], [10, 86, 14, 2.1]];
+        for (var i = 0; i < tw.length; i++) RGL.twinkle(root, tw[i][0] * k, ry + tw[i][1] * k, tw[i][2] * k, tw[i][3], 1.2, 5);
+
+        var title = RGL.fit(restored ? "prem_title_restored" : "prem_title_welcome", K.TITLE_W * k, null);
+        title.setPosition(0, Y(K.TITLE_Y));
+        root.addChild(title, 6);
+        RGL.reveal(title, 0.15, 0.5);
+
+        var lines = restored ? ["Your Premium is back", "on this device"] :
+            ["No ads in all games", "Save & load anytime", "Thank you for your support!"];
+        for (i = 0; i < lines.length; i++) {
+            var t;
+            if (restored) {
+                t = RGL.text(lines[i], RGL.F.BOLD, K.BACK_CAP * k / RGL.CAP[RGL.F.BOLD], RGL.C.WHITE, { shadow: true, maxW: pw * 0.84 });
+                t.setPosition(0, Y(K.BACK_Y[i]));
+            } else {
+                var box = RGL.fit("check_box", 27 * k, null);
+                box.setPosition(K.PERK_BOX_X * k, Y(K.PERK_Y[i]));
+                root.addChild(box, 6);
+                RGL.reveal(box, 0.55 + i * 0.12, 0.3);
+                t = RGL.text(lines[i], RGL.F.BOLD, K.PERK_CAP * k / RGL.CAP[RGL.F.BOLD], RGL.C.WHITE,
+                    { shadow: true, ax: 0, maxW: pw / 2 - K.PERK_TEXT_X * k - 16 * k });
+                t.setPosition(K.PERK_TEXT_X * k, Y(K.PERK_Y[i]));
+            }
+            root.addChild(t, 6);
+            RGL.enter(t, 0.55 + i * 0.12, 24 * k, 0, 0.32);
+        }
+
+        var btn = RGL.imageButton(root, "btn_lets_play", K.BTN_W * k, null, function () { self.close(); });
+        btn.setPosition(0, Y(K.BTN_Y));
+        btn.setLocalZOrder(7);
+        RGL.reveal(btn, 0.9, 0.4);
+        RGL.breathe(btn._face, 1.05, 1.2, 1.3);
+        RGL.shine(btn._face, btn._img, 2.6, 1.4, 3);
+
+        root.setScale(0.55);
+        root.runAction(cc.scaleTo(0.4, 1).easing(cc.easeBackOut()));
+
+        // chặn chạm xuống Thư viện bên dưới
+        cc.eventManager.addListener(cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: true,
+            onTouchBegan: function () { return true; }
+        }), this);
+
+        // giấy màu tung từ robot, sau đó mưa giấy + pháo hoa (dày 2,5 s đầu rồi thưa, chạy tới lúc đóng)
+        this.runAction(cc.sequence(cc.delayTime(0.25), cc.callFunc(function () {
+            self._toss(W / 2, H / 2 + ry, 34);
+            self._fireAround(1);
+        })));
+        var t0 = Date.now();
+        this.runAction(cc.repeatForever(cc.sequence(cc.delayTime(0.09), cc.callFunc(function () {
+            var busy = Date.now() - t0 < 2600;
+            if (busy || Math.random() < 0.35) self._drop();
+        }))));
+        this.runAction(cc.repeatForever(cc.sequence(cc.delayTime(0.42), cc.callFunc(function () {
+            var busy = Date.now() - t0 < 2600;
+            if (!busy && Math.random() < 0.6) return;
+            self._fireAround(0.75 + Math.random() * 0.5);
+        }))));
+    },
+
+    _conf: function () {
+        var C = this.K.CONF, sp = RGL.sprite(C[Math.floor(Math.random() * C.length)]);
+        var k = (this._W * (0.03 + Math.random() * 0.025)) / Math.max(1, sp.getContentSize().width);
+        sp.setScale(k);
+        sp.setRotation(Math.random() * 360);
+        return sp;
+    },
+
+    /** Một mảnh giấy rơi từ trên đỉnh màn: lắc ngang, lật (scaleX), xoay, tự gỡ. */
+    _drop: function () {
+        if (this._closing) return;
+        var W = this._W, H = this._H, sp = this._conf(), k = sp.getScale(), d = 2.6 + Math.random() * 2;
+        var x = Math.random() * W, sway = W * (0.03 + Math.random() * 0.05) * (Math.random() < 0.5 ? -1 : 1);
+        sp.setPosition(x, H + 20);
+        this.addChild(sp, 8);
+        var n = Math.round(d / 0.5);
+        sp.runAction(cc.sequence(cc.spawn(cc.moveTo(d, x + sway * 1.5, -30),
+            cc.rotateBy(d, (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 360)),
+            cc.repeat(cc.sequence(cc.scaleTo(0.25, k * 0.25, k), cc.scaleTo(0.25, k, k)), n)), cc.removeSelf()));
+    },
+
+    /** Tung n mảnh giấy từ (x, y) lên thành vòng cung rồi rơi xuống. */
+    _toss: function (x, y, n) {
+        for (var i = 0; i < n; i++) {
+            var sp = this._conf(), d = 1.5 + Math.random() * 0.9;
+            sp.setPosition(x, y);
+            this.addChild(sp, 8);
+            var dx = (Math.random() - 0.5) * this._W * 1.1, dy = -this._H * (0.35 + Math.random() * 0.25);
+            sp.runAction(cc.sequence(cc.spawn(cc.jumpBy(d, cc.p(dx, dy), this._H * (0.18 + Math.random() * 0.2), 1),
+                cc.rotateBy(d, (Math.random() - 0.5) * 900), cc.sequence(cc.delayTime(d * 0.7), cc.fadeOut(d * 0.3))), cc.removeSelf()));
+        }
+    },
+
+    /** Pháo hoa CHỈ quanh viền (anh 09/12 "bắn xung quanh, đừng che robot"): chọn điểm ngoài vòng robot + tia. */
+    _fireAround: function (size) {
+        var W = this._W, H = this._H, c = this._robotC, fr = W * 0.17 * size;
+        for (var n = 0; n < 12; n++) {
+            var x = W * (0.06 + Math.random() * 0.88), y = H * (0.06 + Math.random() * 0.9);
+            if (cc.pDistance(cc.p(x, y), c) > this._robotR + fr) { this._firework(x, y, size); return; }
+        }
+    },
+
+    /** Một quả pháo hoa nổ (ảnh Codex, cộng sáng): bung nhanh rồi tàn, kèm sao loé. */
+    _firework: function (x, y, size) {
+        if (this._closing) return;
+        var F = this.K.FW, sp = RGL.sprite(F[Math.floor(Math.random() * F.length)]);
+        var k = (this._W * 0.34 * size) / Math.max(1, sp.getContentSize().width);
+        sp.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        sp.setPosition(x, y);
+        sp.setScale(k * 0.15);
+        sp.setRotation(Math.random() * 360);
+        this.addChild(sp, 7);
+        sp.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.55, k).easing(cc.easeExponentialOut()), cc.rotateBy(1.1, 25),
+            cc.moveBy(1.1, 0, -this._H * 0.03), cc.sequence(cc.delayTime(0.45), cc.fadeOut(0.65))), cc.removeSelf()));
+        RGL.burst(this, x, y, RGL.SPARK, 7, this._W * 0.14 * size, this._W * 0.04, 7);
+    },
+
+    close: function () {
+        if (this._closing) return;
+        this._closing = true;
+        var self = this;
+        IOSPremiumUI._event("premium_celebrate_close");
+        this._veil.runAction(cc.fadeOut(0.25));
+        this._root.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.22, 0.85).easing(cc.easeSineIn()), cc.fadeOut(0.22)),
+            cc.callFunc(function () {
+                if (RGLPremiumCelebrate._cur === self) RGLPremiumCelebrate._cur = null;
+                self.removeFromParent();
+            })));
+    }
+});
+
+RGLPremiumCelebrate.show = function (kind) {
+    var scene = cc.director.getRunningScene();
+    if (!scene) return null;
+    var old = RGLPremiumCelebrate._cur;
+    RGLPremiumCelebrate._cur = null;
+    try { if (old && old.getParent()) old.removeFromParent(); } catch (e) { /* đã gỡ */ }
+    var l = new RGLPremiumCelebrate(kind);
+    scene.addChild(l, 10000);
+    RGLPremiumCelebrate._cur = l;
+    IOSPremiumUI._event("premium_celebrate_" + l._kind);
+    return l;
+};
+
 var IOSLibraryUI = {
     /** iPhone + bản review + reviewTabs rỗng -> Thư viện thay lưới pixel (GuiSplash.enterApp, RP.rebuildMenu). */
     shouldUse: function () {

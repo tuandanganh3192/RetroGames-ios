@@ -23,6 +23,9 @@ var LITE_CONFIG = {
     levelPlayRewardedIdIOS: "r9aurx5we5c0n7tt",
     levelPlayBannerIdIOS: "nmq6rrkthmumu3ox",
     levelPlayTestSuiteIOS: false,
+    // Settings Thư viện "Report an Ad" (App Review 2.5.18, rỗng = ẩn dòng). Bản base trỏ trang Contact web chung;
+    // app mới đổi sang trang của mình (vd Retro Console: joybit-studio.pages.dev/contact#report-ad) + premiumPrivacyUrlIOS.
+    reportAdUrlIOS: "https://classic-retro-arcade.pages.dev/contact",
     // analytics (PostHog, khoá loại chỉ ghi)
     analyticsKey: "phc_C3cNABvYNdPkZT3PkeAHN2X9of8L8bNi6LNcU8utHKsR",
     analyticsHost: "https://us.i.posthog.com",

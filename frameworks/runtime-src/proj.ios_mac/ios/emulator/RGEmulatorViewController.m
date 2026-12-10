@@ -7,6 +7,7 @@
 #import "RGEmulatorViewController.h"
 
 #import "NativeUtilsIOS.h"
+#import "NativeAnalyticsIOS.h"
 #import "RGAudioOutput.h"
 #import "RGEmulatorAdsHook.h"
 #import "RGEmulatorBridge.h"
@@ -566,6 +567,26 @@ static void rgWriteThumb(NSString *path)
         [UIViewController attemptRotationToDeviceOrientation];
     }
 }
+/**
+ * Màn chơi bị GỠ bởi màn khác mà không qua finishWithPersist (anh 09/12, build 3: màn quảng cáo đóng kéo theo màn chơi được
+ * mở đè lên nó). Không dọn thì phiên + luồng core vẫn chạy ngầm, cờ bận giữ nguyên, cocos đứng -> lần mở sau "Cannot open
+ * this game" / app treo. Bị gỡ thật = không còn màn trình bày (menu tạm dừng / quảng cáo trong game trình bày TRÊN màn chơi
+ * thì presentingViewController vẫn còn).
+ */
+- (void)viewDidDisappear:(BOOL)animated
+{
+    [super viewDidDisappear:animated];
+    [self finishIfOrphaned];
+}
+
+- (void)finishIfOrphaned
+{
+    if (_closing || self.presentingViewController) return;
+    NSLog(@"RGEmu: man choi bi go tu ben ngoai (started=%d) -> dong phien", _started);
+    [NativeAnalyticsIOS logEvent:@"emu_removed_externally" item:_systemId ?: @""];
+    [self finishWithPersist:_sessionReady];
+}
+
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation { return UIInterfaceOrientationLandscapeRight; }
 - (BOOL)shouldAutorotate { return YES; }
 - (BOOL)prefersStatusBarHidden { return YES; }
@@ -602,6 +623,8 @@ static void rgWriteThumb(NSString *path)
             if (!romPath || !core || !self->_frameView) {
                 NSLog(@"RGEmu: khong mo duoc %@/%@ (rom rc=%d, core=%@, metal=%d)", sys, rom, rc, core,
                       self->_frameView != nil);
+                [NativeAnalyticsIOS logEvent:@"emu_open_fail" params:@{ @"system": sys ?: @"",
+                    @"reason": !romPath ? @"rom" : (!core ? @"core_missing" : @"metal") }];
                 [self failAndFinish:kMsgCannotLoad];
                 return;
             }
@@ -658,6 +681,8 @@ static void rgWriteThumb(NSString *path)
         }
         if (code != RG_OK) {
             NSLog(@"RGEmu: core error %d: %s", code, err);
+            [NativeAnalyticsIOS logEvent:@"emu_open_fail" params:@{ @"system": _systemId ?: @"", @"reason": @"core",
+                @"code": @(code), @"detail": [NSString stringWithUTF8String:err] ?: @"" }];
             if (_apiLoaded) { rg_core_unload(&_api); _apiLoaded = NO; }
             dispatch_async(dispatch_get_main_queue(), ^{ [self failAndFinish:kMsgCannotLoad]; });
             [self threadExit];

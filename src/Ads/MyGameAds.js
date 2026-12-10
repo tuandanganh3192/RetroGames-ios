@@ -982,6 +982,12 @@ var IOSPremium = {
         return this._state;
     },
 
+    /** Chế độ thử "giả user thường" (native chỉ nhận ở Simulator / TestFlight). */
+    isTestEnv: function () { return this._call(false, "isPremiumTestEnv") === true; },
+    setDebugAllowed: function (on) { this._call(null, "setPremiumDebugAllowed:", on ? "1" : "0"); },
+    setDebugFree: function (on) { this._call(null, "setPremiumDebugFree:", on ? "1" : "0"); },
+    isDebugFree: function () { this._state = null; return !!this.getState().debugFree; },
+
     /** Tiền tố mã sản phẩm từ config (rỗng = mặc định "<bundle>.premium."). */
     setProductPrefix: function (prefix) { this._call(null, "setPremiumProductPrefix:", prefix || ""); },
 

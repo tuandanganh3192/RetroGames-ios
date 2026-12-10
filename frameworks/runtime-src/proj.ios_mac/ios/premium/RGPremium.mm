@@ -44,6 +44,9 @@ static void rgPremiumToJs(NSString *event, NSString *json)
 
 + (BOOL)isSupported { return [RGPremiumStore isSupported]; }
 + (BOOL)isPremium { return [RGPremiumStore isPremium]; }
++ (BOOL)isTestEnvironment { return [RGPremiumStore isTestEnvironment]; }
++ (void)setDebugAllowed:(BOOL)on { [RGPremiumStore setDebugAllowed:on]; }
++ (void)setDebugFree:(BOOL)on { [RGPremiumStore setDebugFree:on]; }
 + (NSString *)stateJSON { return [RGPremiumStore stateJSON]; }
 + (void)setProductPrefix:(NSString *)prefix { [RGPremiumStore setProductPrefix:prefix]; }
 + (NSString *)productIdForPlan:(NSString *)plan { return [RGPremiumStore productIdForPlan:plan ?: @""]; }

@@ -224,7 +224,8 @@ target.build_configurations.each do |c|
   s = c.build_settings
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
   s.delete('VALID_ARCHS')
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'nes.snes.gba.fcemulator.classic.ios'   # LITE: ban phat hanh (anh 09/12)
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'nes.snes.gba.fcemulator.classic.ios'   # LITE: ban phat hanh (anh 09/12); app moi doi bundle id
+  s['TARGETED_DEVICE_FAMILY'] = '1'   # chi iPhone cho lan nop dau (iPad = them anh 13" + reviewer thu tren iPad)
   s['CLANG_CXX_LANGUAGE_STANDARD'] = 'gnu++14'
   s['GCC_C_LANGUAGE_STANDARD'] = 'gnu11' # rg_audio/rg_input cần <stdatomic.h>
   s['HEADER_SEARCH_PATHS'] = ['$(inherited)', '$(SRCROOT)/ios', '$(SRCROOT)/../Classes']
