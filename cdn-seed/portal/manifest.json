@@ -1,6 +1,6 @@
 {
-  "version": 15,
-  "builtFrom": "6e9eae1f",
+  "version": 17,
+  "builtFrom": "7de3bab7",
   "files": [
     {
       "path": "main.jsc",
@@ -19,8 +19,8 @@
     },
     {
       "path": "src/Utils/CacheUtils.jsc",
-      "sha256": "101ba35fbfa7b8b6bc67f3833e60ad2dbeb892959869d406cd8228b02a56c748",
-      "size": 6200
+      "sha256": "b552ed9f61ee2e890f4f3a6ec6af532fc27bc7211278713f0adb88fbad91ee82",
+      "size": 6240
     },
     {
       "path": "src/Utils/NativeUtils.jsc",
@@ -69,8 +69,8 @@
     },
     {
       "path": "src/Extensions/RemoteConfig.jsc",
-      "sha256": "84850343945b0e721a47956d978d381a7d92b92aad56318c41e151114271c02a",
-      "size": 23900
+      "sha256": "907e8b40904ff50a2838c9106027b3d1a54b94b76cf8056a88f3b2bdf7ba3ee5",
+      "size": 24016
     },
     {
       "path": "src/Analytics/Analytics.jsc",
@@ -124,8 +124,8 @@
     },
     {
       "path": "src/UI/IOSLibraryUI.jsc",
-      "sha256": "ffe20753f03bfb03ffe4eb5b5756c6426c69e12d535d8cbd4a1e6eea67bc74c5",
-      "size": 202044
+      "sha256": "7bd6d7cb4ed9bc997bd54c12e688be06dbcedd5ab4cbb39a9e3cc1db06de8bc3",
+      "size": 205116
     },
     {
       "path": "src/Boot/GuiSplash.jsc",

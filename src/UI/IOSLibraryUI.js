@@ -1879,12 +1879,15 @@ var RGLAddSheet = RGLOverlay.extend({
         this._super(host, "sheet", { tapOut: true, onClose: function () { IOSLibrary.wifiStop(); host._pulseAdded(); } });
         var F = RGL.frame(RGL.FR.LIB), root = this.body(), self = this, W = F.W;
         this._F = F;
-        var top = F.b(548);
+        // UP: cả tấm trên viên hướng dẫn nâng 18 px khuôn, chừa hàng cho dòng "Only import games you own." (anh 10/12, App
+        // Review 4.7 / 5.2.1 — ghi chú reviewer có nhắc app nhắc người dùng chỉ nhập game mình sở hữu)
+        var UP = 18;
+        var top = F.b(548 - UP);
         // add_B (đo điểm ảnh): viền trên 548..552, tay nắm 174..212 (rộng 38) tâm y 562,5 -> k = 38 px khuôn / 118, đỉnh ảnh
         // = 562,5 - 40 k
         var pk = F.s(38) / 118;
-        this.panel(F.b(562.5) + 40 * pk, pk);
-        var yb = F.b(589);
+        this.panel(F.b(562.5 - UP) + 40 * pk, pk);
+        var yb = F.b(589 - UP);
         // add_B: mũi tên và "?" trơn không khung (mũi tên rộng ~25 px, vòng "?" ~27 px khuôn)
         var back = RGL.imageButton(root, "icon_back_plain", F.s(25), null, function () { self.close(); });
         back.setPosition(F.x(47.5), yb);
@@ -1906,7 +1909,15 @@ var RGLAddSheet = RGLOverlay.extend({
             { id: "free", cx: 279.5, cy: 829.5, icon: "ic_freegames", iw: 105, title: "Free Games", desc: "Play free homebrew\ngames now",
               tap: function () { self.close(function () { host.openFree(); }); } }
         ];
-        for (var i = 0; i < defs.length; i++) this._card(root, F, defs[i], cw, chh);
+        for (var i = 0; i < defs.length; i++) {
+            defs[i].cy -= UP;
+            this._card(root, F, defs[i], cw, chh);
+        }
+        // giữa đáy ô (896 - UP) và đỉnh viên hướng dẫn (912,5): chữ thân hoa 8,6 px như mô tả ô, màu lilac
+        var own = RGL.text("Only import games you own.", RGL.F.BODY, F.s(8.6) / RGL.CAP[RGL.F.BODY], RGL.C.LILAC,
+            { maxW: F.x(361) - F.x(23) });
+        own.setPosition(W / 2, F.b((896 - UP + 912.5) / 2));
+        root.addChild(own, 3);
         // dòng hướng dẫn
         var hy = F.b(931.5), hw = F.x(361) - F.x(23), hh = F.s(37);    // add_B: viên 25..358, bóng đèn tâm x 41,5
         var hint = RGL.button(root, hw, hh, function () { self.close(function () { host.openGuide(); }); });
@@ -2369,6 +2380,17 @@ var RGLCreditsScreen = RGLOverlay.extend({
         RGL.lines(c, "", RGL.F.BODY, F.s(9.5) / 0.7275, RGL.C.SOFT, x0, y, F.s(17), mw, { lines: intro, ax: 0 });
         y -= intro.length * F.s(17) + F.s(16);
         for (var i = 0; i < list.length; i++) y = this._entry(sc, c, list[i], x0, mw, y);
+        // Lõi giả lập (anh 10/12: ghi công + giấy phép + link mã nguồn các core gói kèm — nghĩa vụ GPL / MPL, App Review 5.2.1)
+        y -= F.s(14);
+        var hd = RGL.text("Emulator Cores", RGL.F.PIX, F.s(15) / RGL.CAP[RGL.F.PIX], RGL.C.YELLOW, { ax: 0, shadow: true });
+        hd.setPosition(x0, y);
+        c.addChild(hd, 2);
+        y -= F.s(22);
+        var ci = RGL.wrap("Retro Console plays games with these open-source emulator cores. Thank you to their authors!",
+            RGL.F.BODY, F.s(9.5) / 0.7275, mw);
+        RGL.lines(c, "", RGL.F.BODY, F.s(9.5) / 0.7275, RGL.C.SOFT, x0, y, F.s(17), mw, { lines: ci, ax: 0 });
+        y -= ci.length * F.s(17) + F.s(16);
+        for (i = 0; i < RGL.CORES.length; i++) y = this._entry(sc, c, RGL.CORES[i], x0, mw, y);
         sc.setContentHeight(-y + F.s(30));
     },
 
@@ -2383,7 +2405,7 @@ var RGLCreditsScreen = RGLOverlay.extend({
         var meta = [];
         if (g.author) meta.push("by " + g.author);
         if (g.year) meta.push(String(g.year));
-        meta.push(RGL.SYS_LABEL[g.system] || String(g.system || "").toUpperCase());
+        meta.push(g.systemsText || RGL.SYS_LABEL[g.system] || String(g.system || "").toUpperCase());
         var n = RGL.lines(c, meta.join(" · "), RGL.F.BODY, small, RGL.C.WHITE, x0 + F.s(10), y, pitch, mw - F.s(20), { ax: 0 });
         y -= n * pitch + F.s(2);
         if (g.license) {
@@ -2422,6 +2444,22 @@ var RGLCreditsScreen = RGLOverlay.extend({
         return y - F.s(12);
     }
 });
+
+/** Lõi giả lập gói trong app (rg_systems.c) — mục "Emulator Cores" của Credits & Licenses. */
+RGL.CORES = [
+    { name: "FCEUmm", author: "the FCEU / FCEUmm and libretro contributors", systemsText: "NES",
+      license: "GNU General Public License v2", sourceUrl: "https://github.com/libretro/libretro-fceumm" },
+    { name: "Snes9x", author: "the Snes9x team", systemsText: "SNES",
+      license: "Snes9x License", sourceUrl: "https://github.com/libretro/snes9x" },
+    { name: "mGBA", author: "Jeffrey Pfau and contributors", systemsText: "GB · GBC · GBA",
+      license: "Mozilla Public License 2.0", sourceUrl: "https://github.com/libretro/mgba" },
+    { name: "Genesis Plus GX", author: "Charles MacDonald, Eke-Eke and contributors", systemsText: "GENESIS · SMS · GG",
+      license: "Genesis Plus GX License", sourceUrl: "https://github.com/libretro/Genesis-Plus-GX" },
+    { name: "PCSX-ReARMed", author: "the PCSX team, notaz and contributors", systemsText: "PS1",
+      license: "GNU General Public License v2", sourceUrl: "https://github.com/libretro/pcsx_rearmed" },
+    { name: "libretro API", author: "the libretro team", systemsText: "core interface",
+      license: "MIT License", sourceUrl: "https://github.com/libretro/RetroArch" }
+];
 
 /** Toàn văn LICENSE (có thể ~56 KB): ngắt theo ký tự, mỗi khúc 24 dòng một nhãn, chỉ dựng khúc gần khung nhìn. */
 var RGLLicenseScreen = RGLOverlay.extend({
@@ -2740,6 +2778,9 @@ var RGLSettingsSheet = RGLOverlay.extend({
                       (typeof GameUtils !== "undefined" ? GameUtils.PRIVACY_POLICY_URL : "");
             if (url) cc.sys.openURL(url);
         } });
+        // App Review 2.5.18 (app có quảng cáo phải có lối báo quảng cáo xấu): mở trang Contact mục "Report an ad".
+        var reportUrl = (typeof JsonRemoteConfig !== "undefined" && JsonRemoteConfig.getInstance().reportAdUrlIOS) || "";
+        if (reportUrl) rows.push({ label: "Report an Ad", tap: function () { cc.sys.openURL(reportUrl); } });
         var pitch = F.s(55.5), top = F.ins.bottom + F.s(70) + rows.length * pitch + F.s(30);
         this.panel(top, F.s(49) / 118);                        // tay nắm + nắp như menu giữ lâu (sc4)
         var t = RGL.text("Settings", RGL.F.PIX, F.s(17) / RGL.CAP[RGL.F.PIX], RGL.C.YELLOW, { shadow: true });

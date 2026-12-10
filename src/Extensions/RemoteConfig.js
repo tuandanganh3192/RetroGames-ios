@@ -661,7 +661,10 @@ JsonRemoteConfig.buildFieldsIOS = function () {
         { prop: "premiumTermsUrlIOS", type: "string", cacheKey: CacheKey.PREMIUM_TERMS_URL_IOS_KEY,
           def: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" },
         { prop: "premiumPrivacyUrlIOS", type: "string", cacheKey: CacheKey.PREMIUM_PRIVACY_URL_IOS_KEY, def: "" },
-        { prop: "premiumCloseDelaySec", type: "number", cacheKey: CacheKey.PREMIUM_CLOSE_DELAY_SEC_KEY, def: 0 }
+        { prop: "premiumCloseDelaySec", type: "number", cacheKey: CacheKey.PREMIUM_CLOSE_DELAY_SEC_KEY, def: 0 },
+        // 10/12 (chép từ Retro Console, App Review 2.5.18): link trang báo quảng cáo xấu — Settings Thư viện dòng
+        // "Report an Ad"; rỗng = ẩn dòng. Bản LITE đặt cố định ở LiteConfig.js.
+        { prop: "reportAdUrlIOS", type: "string", cacheKey: CacheKey.REPORT_AD_URL_IOS_KEY, def: "" }
     ];
 };
 
