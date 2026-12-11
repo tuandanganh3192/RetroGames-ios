@@ -106,15 +106,23 @@ def main():
     magic = jsbcc_magic(a.jsbcc)
     print("rg_key_check: jsbcc chay duoc, phien ban bytecode %s" % magic.hex())
 
-    with open(os.path.join(a.root, "cdn-seed", "portal", "manifest.json"), "r", encoding="utf-8") as f:
-        man = json.load(f)
+    # Seed manifest co the MA HOA (dau "RGMF" + than XXTEA cung khoa, publish-cdn.py MANIFEST_ENC_APPS - vd Retro Console
+    # nes.snes.gba.fcemulator.classic.ios, 11/12/2026): giai ma truoc khi doc JSON; khong co dau thi doc tran nhu cu.
+    with open(os.path.join(a.root, "cdn-seed", "portal", "manifest.json"), "rb") as f:
+        raw = f.read()
+    if raw.startswith(b"RGMF"):
+        raw = xxtea_decrypt(raw[4:], key)
+        if raw is None:
+            print("rg_key_check: LOI: KHOA SAI - khong giai ma duoc seed manifest (RGMF) trong goi")
+            return 1
+    man = json.loads(raw.decode("utf-8"))
     ent = next((e for e in man.get("files", []) if e.get("path") == "main.jsc"), None)
     with open(os.path.join(a.root, "frameworks", "runtime-src", "Classes", "BootCdn.cpp"), "r", encoding="utf-8") as f:
         m = re.search(r'kBaseUrl[^"\n]*"(https://[^"]+)"', f.read())
     if not ent or not m:
         print("rg_key_check: CANH BAO: khong tim thay main.jsc trong seed / kBaseUrl -> bo qua kiem khoa")
         return 0
-    url = "%s/portals/%s/blobs/%s.jsc" % (m.group(1), a.bundle, ent["sha256"])
+    url = "%s/portals/ios/%s/blobs/%s.jsc" % (m.group(1), a.bundle, ent["sha256"])   # iOS: portals/ios/<bundle> (BootCdn.cpp)
     try:
         # User-Agent rieng: Cloudflare tra 403 cho UA mac dinh "Python-urllib" (da gap 08/12).
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (RetroGames-ios-ci)"})
