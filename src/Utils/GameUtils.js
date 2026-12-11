@@ -1,6 +1,8 @@
 var GameUtils = {};
 
-GameUtils.DATE_PUBLISH = new Date(2026, 8, 6, 0, 0, 0, 0); // 06-9-2026 (note: JavaScript counts months from 0 to 11.)
+GameUtils.DATE_PUBLISH = new Date(2026, 11, 11, 0, 0, 0, 0); // 11-12-2026 (thang dem tu 0). Retro Console iOS Update 1 (anh 11/12):
+// moc = ngay build gui duyet -> trong DATE_REVIEW ngay, config chua ve kip (may cai moi) thi isReviewOffline() = true -> Thu vien,
+// khong lo portal cho reviewer. Ban lite 1.0 khong ghi DATE_INSTALLED nen user len 1.1 khong bi tinh "nguoi dung cu".
 GameUtils.DATE_REVIEW = 7; //days
 
 // Bật/tắt nhánh "người dùng cũ" trong isUserPlayedOldVersion(). ĐANG BẬT.
