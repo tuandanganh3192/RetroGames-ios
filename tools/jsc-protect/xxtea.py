@@ -35,3 +35,27 @@ def encrypt(data, key):
         y = v[0]
         z = v[n] = (v[n] + _mx(z, y, sum_, k, n, e)) & M
     return _to_bytes(v)
+
+def decrypt(data, key):
+    """Nguoc lai encrypt(). Can o phia may dev de DOC lai manifest da ma hoa tren CDN
+    (publish-cdn.py: lenh hold, read_live_manifest). App giai ma bang xxtea.cpp."""
+    key = (key + b'\0' * 16)[:16]
+    v, k = _to_longs(data, False), _to_longs(key, False)
+    n = len(v) - 1
+    if n < 1: return data
+    z, y, q = v[n], v[0], 6 + 52 // (n + 1)
+    sum_ = (q * DELTA) & M
+    while sum_ != 0:
+        e = (sum_ >> 2) & 3
+        for p in range(n, 0, -1):
+            z = v[p - 1]
+            y = v[p] = (v[p] - _mx(z, y, sum_, k, p, e)) & M
+        z = v[n]
+        y = v[0] = (v[0] - _mx(z, y, sum_, k, 0, e)) & M
+        sum_ = (sum_ - DELTA) & M
+    # Byte cuoi cua mang long la do dai that (encrypt ghi kem include_length=True).
+    length = v[n]
+    out = _to_bytes(v[:n])
+    if length < (n - 1) * 4 or length > n * 4:
+        raise ValueError("xxtea.decrypt: do dai khong hop le (khoa lech?)")
+    return out[:length]

@@ -1,6 +1,6 @@
 {
- "title_retro_console": {
-  "w": 831,
+ "title_retro_library": {
+  "w": 774,
   "h": 118
  },
  "title_add_games": {
@@ -499,5 +499,9 @@
  "prem_member": {
   "w": 560,
   "h": 140
+ },
+ "title_retro_console": {
+  "w": 831,
+  "h": 118
  }
 }

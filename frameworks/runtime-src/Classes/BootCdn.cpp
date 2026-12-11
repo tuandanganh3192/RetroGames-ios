@@ -18,6 +18,15 @@
 
 #include <map>
 #include <vector>
+#include <time.h>
+
+#include "xxtea/xxtea.h"
+
+// Khoá giải mã manifest — CÙNG khoá với .jsc và ảnh (RgFileUtils.cpp). Build không truyền
+// khoá thì rỗng: chỉ đọc được manifest dạng thường, manifest đã mã hoá coi như hỏng.
+#ifndef JSC_XXTEA_KEY
+#define JSC_XXTEA_KEY ""
+#endif
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
 #include "platform/android/jni/JniHelper.h"
@@ -35,9 +44,7 @@ namespace {
 // HẰNG SỐ
 // ════════════════════════════════════════════════════════════════════
 
-// Ban LITE (09/12/2026): link CDN de trong - app khong tai dong gi (iOS con thoat som trong begin()).
-// Cu: "https://games.staticbucket.workers.dev/cdn".
-const char* kBaseUrl = "";
+const char* kBaseUrl = "https://games.staticbucket.workers.dev/cdn";
 
 // Manifest chỉ vài KB. 4 giây là quá rộng cho nó ở mạng bình thường, và là mức
 // người dùng chấp nhận được ở mạng rác trước khi app tự bỏ cuộc.
@@ -1025,6 +1032,92 @@ int needPos(const network::DownloadTask& task)
 }
 
 /**
+ * MANIFEST MÃ HOÁ (anh 10/12/2026: "file manifest mã hoá, cả file trong app sẵn và file trên cdn khi kéo về").
+ *
+ * Khuôn y hệt .jsc và ảnh: 4 byte dấu nhận dạng rồi tới thân XXTEA. Dấu riêng "RGMF" chứ không mượn "RGRS" của
+ * RgFileUtils — mượn thì trên Android lớp đọc file tự giải mã sẵn, tới đây giải lần nữa là trượt.
+ *
+ * KHÔNG có dấu thì trả nguyên văn: manifest dạng thường vẫn đọc được. Giữ đường này vì (a) portal của các bản app
+ * đang sống chưa mã hoá, (b) seed cũ nướng trong APK cũ, (c) đổi bên nào trước cũng không gãy bên kia.
+ */
+std::string decodeManifest(const std::string& raw)
+{
+    static const char kMfSign[4] = { 'R', 'G', 'M', 'F' };
+    if (raw.size() <= sizeof(kMfSign) || ::memcmp(raw.data(), kMfSign, sizeof(kMfSign)) != 0)
+        return raw;
+
+    static const char key[] = JSC_XXTEA_KEY;
+    const xxtea_long keyLen = static_cast<xxtea_long>(sizeof(key) - 1);
+    if (keyLen == 0)
+    {
+        CCLOG("BootCdn: manifest da ma hoa nhung build khong co JSC_XXTEA_KEY");
+        return std::string();
+    }
+
+    xxtea_long outLen = 0;
+    unsigned char* out = xxtea_decrypt(
+        reinterpret_cast<unsigned char*>(const_cast<char*>(raw.data())) + sizeof(kMfSign),
+        static_cast<xxtea_long>(raw.size() - sizeof(kMfSign)),
+        reinterpret_cast<unsigned char*>(const_cast<char*>(key)), keyLen, &outLen);
+    if (!out)
+    {
+        CCLOG("BootCdn: giai ma manifest truot (khoa lech?)");
+        return std::string();
+    }
+    std::string plain(reinterpret_cast<const char*>(out), outLen);
+    ::free(out);
+    return plain;
+}
+
+/**
+ * CỬA SỔ IM LẶNG (anh 10/12/2026: "1 tuần đầu từ lúc review, không request cả manifest, tự pass và vào JS luôn").
+ *
+ * Mục đích anh nói rõ: RÚT NGẮN THỜI GIAN VÀO GAME. Bản gửi duyệt đã mang sẵn đủ JS và ảnh trong gói, nên lượt hỏi
+ * manifest trong quãng này chỉ tốn một round-trip mà chắc chắn không có gì mới để kéo. Bỏ lượt đó đi là vào thẳng JS.
+ *
+ * `RG_CDN_QUIET_FROM` = ngày duyệt, đặt LÚC BUILD, dạng "YYYY-MM-DD"; `RG_CDN_QUIET_DAYS` = số ngày (mặc định 7).
+ * Trong cửa sổ: không hỏi manifest, vào app bằng đúng bản đang có (cây live/ đã tải từ trước vẫn dùng — nó nằm sẵn
+ * trên máy, không tốn lượt mạng nào). Hết cửa sổ: cập nhật bình thường.
+ *
+ * Áp cho MỌI máy cài trong quãng đó, không phân biệt ai — đây là lịch hỏi cập nhật, không phải cái công tắc nhận
+ * biết người dùng. Không đặt `RG_CDN_QUIET_FROM` thì không có cửa sổ nào (hành vi cũ).
+ */
+#ifndef RG_CDN_QUIET_FROM
+#define RG_CDN_QUIET_FROM ""
+#endif
+#ifndef RG_CDN_QUIET_DAYS
+#define RG_CDN_QUIET_DAYS 7
+#endif
+
+/** Số ngày từ mốc 1970-01-01 của một ngày dương lịch (thuật toán days_from_civil). */
+int daysFromCivil(int y, int m, int d)
+{
+    y -= (m <= 2);
+    const int era = (y >= 0 ? y : y - 399) / 400;
+    const int yoe = y - era * 400;
+    const int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+
+bool inQuietWindow()
+{
+    static const char kFrom[] = RG_CDN_QUIET_FROM;
+    int y = 0, m = 0, d = 0;
+    if (::sscanf(kFrom, "%d-%d-%d", &y, &m, &d) != 3 || y < 2000 || m < 1 || m > 12 || d < 1 || d > 31)
+        return false;
+
+    const int today = (int)(::time(nullptr) / 86400);
+    const int until = daysFromCivil(y, m, d) + (int)RG_CDN_QUIET_DAYS;
+    if (today >= until)
+        return false;
+
+    CCLOG("BootCdn: cua so im lang toi %s + %d ngay -> khong hoi manifest, vao JS ngay",
+          kFrom, (int)RG_CDN_QUIET_DAYS);
+    return true;
+}
+
+/**
  * Nạp seed nướng trong APK: chính là manifest của bản portal mà APK này build ra.
  * Lấy cả VERSION nền lẫn LIST SHA (từ mảng files) — không cần state.json riêng, vì
  * BootCdn chỉ ĐỌC seed để đối chiếu chứ không ghi lại (trạng thái mới ghi vào
@@ -1041,7 +1134,8 @@ void loadSeed()
     g_seedId = "noseed";
     g_seedUs = 0;
 
-    std::string text = FileUtils::getInstance()->getStringFromFile("cdn-seed/portal/manifest.json");
+    std::string text = decodeManifest(
+        FileUtils::getInstance()->getStringFromFile("cdn-seed/portal/manifest.json"));
     if (text.empty())
     {
         CCLOG("BootCdn: khong co seed portal, se tai theo cay live/");
@@ -1138,6 +1232,8 @@ bool checkLiveSeed()
     bool ok = readWholeFile(g_live + "/.cdnmeta/manifest.json", text);
     if (ok)
     {
+        // Trên đĩa giữ NGUYÊN VĂN bản tải về (còn mã hoá) — giải lúc đọc, không để bản rõ nằm lại.
+        text = decodeManifest(text);
         md.Parse<0>(text.c_str());
         ok = !md.HasParseError() && md.IsObject() && md.HasMember("files") && md["files"].IsArray()
              && md["files"].Size() > 0;
@@ -1194,13 +1290,40 @@ bool checkLiveSeed()
  * CDN có, không tải gì thêm, splash tắt sau một round-trip. Chỉ khi số hiệu
  * lệch mới đụng tới đĩa.
  */
+/**
+ * CÔNG TẮC TẢI ĐỘNG (anh 10/12/2026: "làm cho tôi cơ chế tắt mở tải động"). Manifest trên CDN có thể mang
+ * `"hold": ["1.3.0", ...]` - danh sách version app (iOS CFBundleShortVersionString, Android versionName) đang TẠM
+ * DỪNG tải động; `"*"` = mọi version. Version đang dừng: không kéo gì về, không dùng cây live/ -> chạy đúng bản nằm
+ * trong gói app. Các version khác vẫn cập nhật bình thường. Bật / tắt: `publish-cdn.py hold` (không cần build lại;
+ * ăn từ lần mở app kế tiếp vì manifest hỏi mỗi lần mở).
+ */
+bool heldForThisApp(const rapidjson::Document& doc)
+{
+    if (!doc.HasMember("hold") || !doc["hold"].IsArray())
+        return false;
+    const std::string ver = Application::getInstance()->getVersion();
+    const rapidjson::Value& hold = doc["hold"];
+    for (rapidjson::SizeType i = 0; i < hold.Size(); i++)
+    {
+        if (!hold[i].IsString())
+            continue;
+        const std::string h = hold[i].GetString();
+        if (h == "*" || (!ver.empty() && h == ver))
+            return true;
+    }
+    return false;
+}
+
 void onManifest(const std::vector<unsigned char>& data)
 {
+    // g_manifestText = NGUYÊN VĂN byte tải về (có thể đang mã hoá): nó là thứ ghi xuống
+    // live/.cdnmeta/manifest.json, nên bản nằm trên máy cũng mã hoá y như trên CDN.
     g_manifestText.assign((const char*)(data.empty() ? (const unsigned char*)"" : &data[0]),
                           data.size());
+    const std::string plain = decodeManifest(g_manifestText);
 
     rapidjson::Document doc;
-    doc.Parse<0>(g_manifestText.c_str());
+    doc.Parse<0>(plain.c_str());
     if (doc.HasParseError() || !doc.IsObject())
     {
         CCLOG("BootCdn: manifest hong, dung ban dang co");
@@ -1210,6 +1333,15 @@ void onManifest(const std::vector<unsigned char>& data)
 
     g_newVersion = doc.HasMember("version") && doc["version"].IsInt()
                  ? doc["version"].GetInt() : 0;
+
+    if (heldForThisApp(doc))
+    {
+        CCLOG("BootCdn: version app %s dang tam dung tai dong (hold) -> chay ban trong goi",
+              Application::getInstance()->getVersion().c_str());
+        g_useLive = false;
+        finish();
+        return;
+    }
 
     // Chỉ kéo về khi CDN MỚI HƠN nền đang chạy. Nền = max(live, seed):
     //   - live/ nếu đã từng cập nhật (số version của cây đang nằm trên search path),
@@ -1454,9 +1586,8 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
     g_live    = noSlash(g_root + "live");
     g_staging = noSlash(g_root + "staging");
 
-#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
-    // Bản LITE (nhánh ios-lite-no-games, 09/12/2026): LUÔN chạy JS/tài nguyên trong gói app, không hỏi mạng, không
-    // dựng splash C++ — app hoàn toàn offline. Ghi chú cũ: Nhánh ios, bản DEV (build setting RG_IOS_BUNDLED_JS=1, mặc định ở Debug): portal trên CDN
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS) && defined(RG_IOS_BUNDLED_JS) && RG_IOS_BUNDLED_JS
+    // Nhánh ios, bản DEV (build setting RG_IOS_BUNDLED_JS=1, mặc định ở Debug): portal trên CDN
     // (cdn/portals/<id>/) hiện là JS bản Android, chưa có các nhánh OS_IOS của nhánh ios -> chạy
     // thẳng src/ res/ trong gói app, không tải/không dùng cây live/. Release (=0) đi CDN như Android.
     CCLOG("BootCdn: RG_IOS_BUNDLED_JS=1 -> bo qua CDN, chay JS/tai nguyen trong goi app");
@@ -1533,6 +1664,15 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
             fu->removeFile(flag);
             CCLOG("BootCdn: moc test gia sha lech %d blob", g_faultLeft);
         }
+    }
+
+    // Cửa sổ im lặng sau ngày duyệt: cùng cách xử lý như không có mạng — vào thẳng app bằng
+    // bản đang có, không tốn round-trip hỏi manifest. Đặt TRƯỚC hasActiveNetwork() vì khỏi
+    // cần hỏi hệ thống tình trạng mạng khi đã biết chắc không hỏi gì.
+    if (inQuietWindow())
+    {
+        finish();
+        return;
     }
 
     // Máy không có mạng nào (máy bay, tắt cả wifi lẫn dữ liệu): khỏi hỏi manifest, vào

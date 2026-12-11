@@ -28,7 +28,7 @@ if (typeof GuiId !== "undefined" && GuiId.POPUP_PREMIUM_IOS === undefined) GuiId
 var IOSPremiumUI = {
     // ⚠ CHẾ ĐỘ THỬ "giả user thường" (anh 09/12): true = Settings có dòng [TEST] bật / tắt (chỉ Simulator / TestFlight).
     // PHẢI ĐẶT false TRƯỚC KHI NỘP APP REVIEW (máy reviewer cũng là sandbox -> vẫn thấy dòng [TEST]). Xem docs checklist nộp.
-    TEST_FREE_SWITCH: false,
+    TEST_FREE_SWITCH: false,   // Retro Console ban full: TAT truoc khi nop review (anh 09/12)
 
     CFG: {
         BTN: {
@@ -62,6 +62,7 @@ var IOSPremiumUI = {
             TITLE_GAP: 8,                             // đáy nút cách đỉnh tiêu đề
             TOP_SAFE: 0.55,                           // đỉnh nút = 0,55 x vùng an toàn trên (ngang đảo, né góc bo)
             ISLAND_L: 0.33,                           // mép phải nút <= 0,33 bề ngang màn (trái Dynamic Island)
+            PILL_DY: 0.14,                            // tâm viên vàng thấp hơn tâm ảnh 0,14 H (đầu robot nhô trên; đo ảnh 85..275 / 281)
             Z: 4,
             BREATH: 1.035, BREATH_T: 1.8,
             SHINE_EVERY: 3.6, SHINE_T: 0.8, SHINE_W: 70, SHINE_ROT: 20, SHINE_A: 200, SHINE_DELAY: 1.0,
@@ -97,11 +98,10 @@ var IOSPremiumUI = {
             TEXT: {
                 // 08/12 (anh): "retro premium" dễ hiểu nhầm chỉ bỏ QC game retro -> nhấn mạnh TẤT CẢ game (Retro, Casual, Card)
                 SUB: "No ads in ALL games.",
-                // Bản LITE (09/12): chỉ có thư viện retro, không game Casual / Card
-                BENEFITS: ["No banner or video ads", "Save State without waiting", "Load State instantly",
+                BENEFITS: ["No ads in Retro, Casual & Card", "Save State without waiting", "Load State instantly",
                            "Reset & replay freely"],
                 // ngắt dòng đúng khuôn pay1 (dùng khi từng dòng vừa cột, không thì tự ngắt)
-                BEN_LINES: [["No banner", "or video ads"], ["Save State", "without waiting"], ["Load State", "instantly"],
+                BEN_LINES: [["No ads in Retro,", "Casual & Card"], ["Save State", "without waiting"], ["Load State", "instantly"],
                             ["Reset &", "replay freely"]],
                 NAME: { weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" },
                 PER: { weekly: "per week", monthly: "per month", yearly: "per year" },
@@ -437,8 +437,11 @@ var IOSPremiumUI = {
     attachPortalButton: function (gui) {
         if (!this.active() || !gui || !gui.rpMenuBtn) return null;
         this._init();
-        if (gui._iosPremBtn && gui._iosPremBtn.getParent()) return gui._iosPremBtn;   // dựng đầu trang lần hai
         var menu = gui.rpMenuBtn, parent = menu.getParent(), B = this.CFG.BTN_BIG;
+        if (gui._iosPremBtn && gui._iosPremBtn.getParent()) {                       // dựng đầu trang lần hai
+            if (gui._iosPremCy !== undefined) menu.setPositionY(gui._iosPremCy);    // nút ≡ mới dựng lại: cùng hàng
+            return gui._iosPremBtn;
+        }
         if (!parent) return null;
         // Khoảng cho nút (toạ độ parent = khung tiêu đề): góc trên trái NGANG Dynamic Island (phần màn trống bên trái đảo):
         // đỉnh = TOP_SAFE x vùng an toàn trên (tránh góc bo màn), đáy = đỉnh tiêu đề + TITLE_GAP; ngang tới ISLAND_L x màn
@@ -452,7 +455,14 @@ var IOSPremiumUI = {
         var k = room > 0 ? Math.min(1, room / B.H, maxW / B.W) : 0.6;
         var cy = room > 0 ? top - B.H * k / 2 : menu.getPositionY();
         this.log("nut GO PREMIUM lon: room " + Math.round(room) + " k " + k.toFixed(2));
+        // nút ≡ lên cùng tâm dọc với GO PREMIUM (anh 10/12 "btn menu nên thẳng btn go premium cho cân đối"); giữ khi nút
+        // mua ẩn (màn tìm game / ruy băng Premium) cho đầu trang không nhảy. Bảng menu neo theo góc nút nên đi theo.
+        if (room > 0) {
+            gui._iosPremCy = cy - B.H * k * B.PILL_DY;          // tâm viên vàng (không tính đầu robot)
+            menu.setPositionY(gui._iosPremCy);
+        }
         gui._iosPremBtn = this.attachButton(parent, x + B.W * k / 2, cy, B.Z, k, B);
+        if (gui._iosPremBtn && gui.rpSyncPremHold) gui.rpSyncPremHold();
         return gui._iosPremBtn;
     },
 
@@ -518,6 +528,9 @@ var IOSPremiumUI = {
         try {
             var g = typeof IOSLibraryUI !== "undefined" ? IOSLibraryUI.gui() : null;   // huy hiệu PREMIUM MEMBER + vương miện
             if (g && g._syncPremBadge) g._syncPremBadge(true);
+            var st0 = typeof gv !== "undefined" && gv.guiMgr ? gv.guiMgr.getGuiById(GuiId.START) : null;   // menu thường
+            var hosts = [st0 && st0.guiRetroGames, gv.guiMgr && GuiId.CASUAL_GAMES !== undefined ? gv.guiMgr.getGuiById(GuiId.CASUAL_GAMES) : null];
+            for (var h = 0; h < hosts.length; h++) if (hosts[h] && hosts[h].rpSyncPremium) hosts[h].rpSyncPremium(true);
         } catch (e2) { /* bỏ */ }
         if (on && this._popup && !this._popup._closing) this._popup.closeNow();
     },
@@ -669,15 +682,18 @@ var IOSPremiumUI = {
                 row.face.addChild(gui.rpMenuChev(1, w / 2 - RM.CHEV_X), 2);
             };
         };
+        // [TEST] giả user thường — chỉ TestFlight / Simulator khi TEST_FREE_SWITCH (tắt trước khi nộp review)
+        var test = this.testSwitchOn() ? [{ label: "[TEST] FREE-USER MODE: " + (IOSPremium.isDebugFree() ? "ON" : "OFF"),
+            build: build("Pretend not Premium (TestFlight only)", "upd"), onTap: function () { self.toggleTestFree(); } }] : [];
         if (IOSPremium.isPremium()) {
-            return [{ label: "PREMIUM ACTIVE", build: build("Manage subscription", "crown"),
-                      onTap: function () { self._event("premium_menu_manage"); self.manage(); } }];
+            return test.concat([{ label: "PREMIUM ACTIVE", build: build("Manage subscription", "crown"),
+                      onTap: function () { self._event("premium_menu_manage"); self.manage(); } }]);
         }
-        return [
+        return test.concat([
             { label: "PREMIUM – NO ADS", build: build(null, "crown"), onTap: function () { self.open("menu"); } },
             { label: "RESTORE PURCHASES", build: build(null, "upd"),
               onTap: function () { self._event("premium_menu_restore"); self.restore(); } }
-        ];
+        ]);
     },
 
     menuExtraWidth: function () { return this.CFG.MENU.EXTRA_W; },
@@ -869,9 +885,15 @@ var IOSPremiumButton = cc.Node.extend({
         this._super();
     },
 
-    /** Đã Premium thì ẩn (IOSPremiumUI._onPremiumState gọi lại mỗi lần quyền đổi). */
+    /** Đã Premium thì ẩn (IOSPremiumUI._onPremiumState gọi lại mỗi lần quyền đổi); màn chủ đang giữ (setHold) cũng ẩn. */
     syncPremium: function () {
-        this.setVisible(!IOSPremium.isPremium());
+        this.setVisible(!IOSPremium.isPremium() && !this._hold);
+    },
+
+    /** Màn chủ tạm giấu nút (menu thường: đang ở màn TAP TO SEARCH / đang tìm — anh 09/12 "chỉ hiện khi có list game"). */
+    setHold: function (hold) {
+        this._hold = !!hold;
+        this.syncPremium();
     },
 
     /** Mọi vòng lặp: repeatForever NGOÀI CÙNG. Gọi lại an toàn (dừng rồi chạy lại). */

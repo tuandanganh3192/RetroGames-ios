@@ -1,0 +1,212 @@
+[
+ {
+  "name": "teacup",
+  "w": 220,
+  "h": 178,
+  "fill": 0.718
+ },
+ {
+  "name": "oil_lamp",
+  "w": 134,
+  "h": 220,
+  "fill": 0.614
+ },
+ {
+  "name": "duck",
+  "w": 220,
+  "h": 214,
+  "fill": 0.652
+ },
+ {
+  "name": "alarm_clock",
+  "w": 184,
+  "h": 220,
+  "fill": 0.758
+ },
+ {
+  "name": "yarn",
+  "w": 207,
+  "h": 220,
+  "fill": 0.592
+ },
+ {
+  "name": "frame",
+  "w": 202,
+  "h": 220,
+  "fill": 0.712
+ },
+ {
+  "name": "train",
+  "w": 220,
+  "h": 181,
+  "fill": 0.738
+ },
+ {
+  "name": "candy_jar",
+  "w": 163,
+  "h": 220,
+  "fill": 0.718
+ },
+ {
+  "name": "candle",
+  "w": 175,
+  "h": 220,
+  "fill": 0.441
+ },
+ {
+  "name": "teddy",
+  "w": 198,
+  "h": 220,
+  "fill": 0.713
+ },
+ {
+  "name": "vase",
+  "w": 179,
+  "h": 220,
+  "fill": 0.648
+ },
+ {
+  "name": "sun_hat",
+  "w": 220,
+  "h": 162,
+  "fill": 0.619
+ },
+ {
+  "name": "globe",
+  "w": 174,
+  "h": 220,
+  "fill": 0.67
+ },
+ {
+  "name": "camera",
+  "w": 220,
+  "h": 201,
+  "fill": 0.673
+ },
+ {
+  "name": "teapot",
+  "w": 220,
+  "h": 205,
+  "fill": 0.556
+ },
+ {
+  "name": "hourglass",
+  "w": 151,
+  "h": 220,
+  "fill": 0.722
+ },
+ {
+  "name": "hand_bell",
+  "w": 144,
+  "h": 220,
+  "fill": 0.481
+ },
+ {
+  "name": "robot",
+  "w": 183,
+  "h": 220,
+  "fill": 0.531
+ },
+ {
+  "name": "perfume",
+  "w": 171,
+  "h": 220,
+  "fill": 0.559
+ },
+ {
+  "name": "drum",
+  "w": 220,
+  "h": 206,
+  "fill": 0.757
+ },
+ {
+  "name": "binoculars",
+  "w": 220,
+  "h": 171,
+  "fill": 0.635
+ },
+ {
+  "name": "snow_globe",
+  "w": 215,
+  "h": 220,
+  "fill": 0.703
+ },
+ {
+  "name": "ship_bottle",
+  "w": 220,
+  "h": 154,
+  "fill": 0.705
+ },
+ {
+  "name": "radio",
+  "w": 220,
+  "h": 176,
+  "fill": 0.809
+ },
+ {
+  "name": "blocks",
+  "w": 220,
+  "h": 215,
+  "fill": 0.702
+ },
+ {
+  "name": "book",
+  "w": 220,
+  "h": 76,
+  "fill": 0.916
+ },
+ {
+  "name": "book_stack",
+  "w": 220,
+  "h": 115,
+  "fill": 0.891
+ },
+ {
+  "name": "fan",
+  "w": 220,
+  "h": 176,
+  "fill": 0.597
+ },
+ {
+  "name": "keepsake_box",
+  "w": 220,
+  "h": 87,
+  "fill": 0.912
+ },
+ {
+  "name": "music_box",
+  "w": 186,
+  "h": 220,
+  "fill": 0.882
+ },
+ {
+  "name": "piggy_bank",
+  "w": 220,
+  "h": 172,
+  "fill": 0.758
+ },
+ {
+  "name": "pocket_watch",
+  "w": 209,
+  "h": 220,
+  "fill": 0.637
+ },
+ {
+  "name": "roller_skate",
+  "w": 196,
+  "h": 220,
+  "fill": 0.651
+ },
+ {
+  "name": "spin_top",
+  "w": 220,
+  "h": 150,
+  "fill": 0.63
+ },
+ {
+  "name": "suitcase",
+  "w": 220,
+  "h": 88,
+  "fill": 0.89
+ }
+]

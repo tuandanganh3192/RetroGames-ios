@@ -14,7 +14,7 @@ RG_JSBCC="$RG_ROOT/build/ios-tools/jsbcc"
 RG_CORES_FW="$RG_ROOT/build/ios-cores/fw"
 RG_ALL_CORES="fceumm snes9x mgba genesis_plus_gx pcsx_rearmed"
 # Bundle id ban thu (anh chot 08/12): dung chung com.app.test.portrait voi app test Android.
-RG_BUNDLE_ID="${CI_BUNDLE_ID:-nes.snes.gba.fcemulator.classic.ios}"   # LITE: ban phat hanh (anh 09/12)
+RG_BUNDLE_ID="${CI_BUNDLE_ID:-nes.snes.gba.fcemulator.classic.ios}"   # Retro Console ban full (Update 1, anh 11/12)
 
 rg_log() { echo "[rg-ci] $*"; }
 rg_die() { echo "[rg-ci] LOI: $*" >&2; exit 1; }
@@ -46,6 +46,27 @@ rg_write_key_header() {
     mkdir -p "$RG_SECRETS_DIR"
     chmod 700 "$RG_SECRETS_DIR"
     ( umask 077; printf '#ifndef JSC_XXTEA_KEY\n#define JSC_XXTEA_KEY "%s"\n#endif\n' "$key" > "$RG_KEY_HEADER.tmp" )
+
+    # Cua so im lang cua BootCdn: trong RG_CDN_QUIET_DAYS ngay ke tu ngay duyet, app khong hoi
+    # manifest ma vao thang JS trong goi (BootCdn.cpp inQuietWindow). Khong dat bien thi khong
+    # ghi gi -> khong co cua so nao. Di cung header khoa vi cung duong -imacros (ci_patch_project.rb).
+    local quiet="${RG_CDN_QUIET_FROM:-2026-12-11}"   # Update 1 (anh 11/12): cua so im lang tu hom nay, 5 ngay
+    if [ -n "$quiet" ]; then
+        case "$quiet" in
+            [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            *) rg_die "RG_CDN_QUIET_FROM phai dang YYYY-MM-DD, dang la '$quiet'" ;;
+        esac
+        printf '#ifndef RG_CDN_QUIET_FROM\n#define RG_CDN_QUIET_FROM "%s"\n#endif\n' "$quiet" >> "$RG_KEY_HEADER.tmp"
+        local days="${RG_CDN_QUIET_DAYS:-5}"
+        if [ -n "$days" ]; then
+            case "$days" in
+                ''|*[!0-9]*) rg_die "RG_CDN_QUIET_DAYS phai la so ngay, dang la '$days'" ;;
+            esac
+            printf '#ifndef RG_CDN_QUIET_DAYS\n#define RG_CDN_QUIET_DAYS %s\n#endif\n' "$days" >> "$RG_KEY_HEADER.tmp"
+        fi
+        rg_log "cua so im lang: tu $quiet, ${days:-7} ngay (khong hoi manifest)"
+    fi
+
     mv "$RG_KEY_HEADER.tmp" "$RG_KEY_HEADER"
     rg_log "header khoa XXTEA: $RG_KEY_HEADER (gia tri khong in)"
 }

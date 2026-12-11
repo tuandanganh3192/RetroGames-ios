@@ -54,7 +54,7 @@ static NSArray<NSString*>* rgBodiesGeneric()
 {
     return @[ @"Pick up right where you left off. 🚀",
               @"Your arcade is gathering dust. One more round? 👾",
-              @"Your game library is still waiting for you. 🎮",   // ban LITE: khong co kho game
+              @"Hundreds of retro games are still waiting for you. 🎮",
               @"Two weeks off. Think you've still got it? 💪",
               @"Your games are still here whenever you want them. 🎯" ];
 }
@@ -74,9 +74,7 @@ static NSString* rgBody(int i, NSString* romName)
     NSArray* t = hasRom ? rgBodiesWithRom() : rgBodiesGeneric();
     if (i < 0 || i >= (int)t.count) return kFallbackBody;
     NSString* s = t[i];
-    // Ban LITE: ten luu cua Thu vien = ten tep (Super_Tilt_Bro_E) -> doi '_' thanh cach cho de doc.
-    NSString *shown = [romName stringByReplacingOccurrencesOfString:@"_" withString:@" "];
-    return hasRom ? [s stringByReplacingOccurrencesOfString:@"%s" withString:shown] : s;
+    return hasRom ? [s stringByReplacingOccurrencesOfString:@"%s" withString:romName] : s;
 }
 
 static NSString* rgJsEscape(NSString* v)

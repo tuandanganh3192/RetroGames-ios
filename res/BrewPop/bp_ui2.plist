@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>frames</key><dict>
+<key>f_lives</key><dict><key>frame</key><string>{{830,2},{1023,905}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{1023,905}}</string><key>sourceSize</key><string>{1023,905}</string></dict>
+<key>f_pause</key><dict><key>frame</key><string>{{2,2},{824,1001}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{824,1001}}</string><key>sourceSize</key><string>{824,1001}</string></dict>
+<key>f_save</key><dict><key>frame</key><string>{{2,1007},{811,899}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{811,899}}</string><key>sourceSize</key><string>{811,899}</string></dict>
+<key>f_win</key><dict><key>frame</key><string>{{817,1007},{972,892}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key><string>{{0,0},{972,892}}</string><key>sourceSize</key><string>{972,892}</string></dict>
+</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>realTextureFileName</key><string>bp_ui2.webp</string><key>size</key><string>{2048,1908}</string><key>textureFileName</key><string>bp_ui2.webp</string></dict></dict></plist>

@@ -1,30 +1,72 @@
 {
-    "project_type": "javascript",
-    "debugMode": 1,
-    "showFPS": false,
-    "frameRate": 60,
-    "noCache": false,
-    "id": "gameCanvas",
-    "renderMode": 0,
-    "engineDir": "frameworks/cocos2d-html5",
-    "modules": [
-        "cocos2d"
-    ],
-    "_jsListComment": [
-        "Bản iOS LITE (nhánh ios-lite-no-games): loading + Thư viện nhập game + quảng cáo + Premium + analytics + thông báo. Thứ tự = thứ tự nạp.",
-        "LiteConfig.js đứng ĐẦU: thay JsonRemoteConfig (cấu hình cố định, không mạng) + Analytics rỗng."
-    ],
-    "jsList": [
-        "src/Boot/LiteConfig.js",
-        "src/Utils/CacheUtils.js",
-        "src/Utils/NativeUtils.js",
-        "src/Utils/GameUtils.js",
-        "src/Analytics/Analytics.js",
-        "src/UI/UIMgr.js",
-        "src/UI/BaseUI.js",
-        "src/Ads/MyGameAds.js",
-        "src/UI/IOSPremiumUI.js",
-        "src/UI/IOSLibraryUI.js",
-        "src/Boot/LiteBoot.js"
-    ]
+  "project_type": "javascript",
+  "debugMode": 1,
+  "showFPS": true,
+  "frameRate": 60,
+  "noCache": false,
+  "id": "gameCanvas",
+  "renderMode": 0,
+  "engineDir": "frameworks/cocos2d-html5",
+  "modules": [
+    "cocos2d"
+  ],
+  "jsListOrder": [
+    "src/Ads/*.js",
+    "src/Extensions/*.js",
+    "src/Analytics/*.js",
+    "src/IAP/*.js",
+    "src/Utils/*.js",
+    "src/UI/*.js",
+    "src/**/*.js"
+  ],
+  "_jsListComment": [
+    "Toàn bộ code ngoài game. Nạp xong TRƯỚC khi splash chạy — kể cả chính",
+    "file project.json này.",
+    "",
+    "Danh sách này KHÔNG bị đóng đinh trong APK: Classes/BootCdn.cpp tải và",
+    "kết chuyển cả gói app (main.js + project.json + mọi file dưới đây) trước",
+    "khi engine JS khởi động, nên thêm một dòng vào đây rồi đẩy lên CDN là ăn",
+    "ở lần mở app kế tiếp. Đó là lý do tầng 'portal' cũ biến mất: nó sinh ra",
+    "chỉ để lách chuyện jsList không sửa được, mà giờ jsList sửa được rồi.",
+    "",
+    "Chỉ code TỪNG GAME là còn nằm ngoài đây, ở cdn-parts.json — mỗi game một",
+    "hộp kín, tải lúc người dùng chạm vào ô, ăn ngay trong phiên đó.",
+    "",
+    "THỨ TỰ = thứ tự nạp. Chỗ nào đọc nhau ngay lúc nạp file thì phải xếp đúng",
+    "chiều: BaseUI trước mọi màn kế thừa BaseGui. Còn lại chỉ khai báo, nên xếp",
+    "theo tầng cho dễ đọc: bootstrap, tiện ích, dịch vụ nền, giao diện.",
+    "",
+    "(main.js không có trong đây: engine luôn nạp nó, và BootCdn.cpp cũng thay",
+    "được nó theo đúng đường đó.)",
+    "",
+    "src/UI/GUIs2.js và src/Utils/Underscore.js cố tình KHÔNG có mặt: không ai",
+    "require, là code chết từ đời NES. Cần lại thì thêm một dòng."
+  ],
+  "jsList": [
+    "src/Utils/CacheUtils.js",
+    "src/Utils/NativeUtils.js",
+    "src/Utils/GameUtils.js",
+    "src/Utils/HttpUtils.js",
+    "src/Utils/UIUtils.js",
+    "src/Boot/Sha256.js",
+    "src/Boot/CdnUpdater.js",
+
+    "src/Ads/MyGameAds.js",
+    "src/Ads/CasualAds.js",
+    "src/Extensions/Geolocation.js",
+    "src/Extensions/RemoteConfig.js",
+    "src/Analytics/Analytics.js",
+    "src/IAP/InAppPurchase.js",
+
+    "src/UI/UIMgr.js",
+    "src/UI/BaseUI.js",
+    "src/UI/GameList.js",
+    "src/UI/CasualGameIcons.js",
+    "src/UI/GUIs.js",
+    "src/UI/Popups.js",
+    "src/UI/GUIsPortrait.js",
+    "src/UI/IOSPremiumUI.js",
+    "src/UI/IOSLibraryUI.js",
+    "src/Boot/GuiSplash.js"
+  ]
 }

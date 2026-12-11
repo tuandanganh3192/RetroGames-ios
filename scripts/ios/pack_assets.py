@@ -67,9 +67,6 @@ def read_key(header):
 
 def cloud_excludes():
     """Y het khoi tinh cloud_*_excludes trong build.gradle."""
-    if not os.path.isfile(os.path.join(ROOT, "cdn-parts.json")):
-        # Ban iOS LITE (nhanh ios-lite-no-games): khong co game / CDN -> goi = dung nhung gi con trong src/ res/.
-        return set(), [], [], [], None
     with open(os.path.join(ROOT, "cdn-parts.json"), "r", encoding="utf-8") as f:
         parts = json.load(f)
     with open(os.path.join(ROOT, "src", "Utils", "GameUtils.js"), "r", encoding="utf-8") as f:
@@ -185,7 +182,7 @@ def main():
         subprocess.check_call(["bash", os.path.join(ROOT, "scripts", "ios", "jsbcc", "build_jsbcc.sh")])
 
     items, cloud_names = collect(stage, args.protect)
-    print("pack_assets: game cloud khong vao goi -> %s" % (", ".join(cloud_names) or "(khong co)"))
+    print("pack_assets: game cloud khong vao goi -> %s" % ", ".join(cloud_names))
 
     # Thu muc tam: plain/ = ban sao nguon (giu mtime), jsc-cache/<sha>.jsc = bytecode da ma hoa.
     plain = os.path.join(stage, "plain")

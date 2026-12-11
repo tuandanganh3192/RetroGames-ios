@@ -241,7 +241,7 @@ NativeUtils.getPackageName = function () {
  * docs/HUONG-DAN-VAN-HANH.md muc 5.1.5.
  */
 NativeUtils.getPackageNameJS = function () {
-    return "nes.snes.gba.fcemulator.classic.ios";   // ban iOS LITE (khong doc config, chi de nhan dien)
+    return "nes.snes.gba.fcemulator.classic.ios";   // app Retro Console ban full (Update 1, anh 11/12)
 };
 
 NativeUtils.getVersionCode = function () {

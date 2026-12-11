@@ -43,7 +43,7 @@ module RgCiPatch
     raise "ci_patch_project: duong dan co dau cach: #{header}" if header =~ /\s/
     team = ENV['CI_TEAM_ID'].to_s.empty? ? 'A485RX38HE' : ENV['CI_TEAM_ID']
     # 08/12 (anh: sua JS la co ban fix, khong build lai TestFlight): mac dinh 0 = di CDN portals/ios/<bundle id>.
-    bundled = ENV['RG_IOS_BUNDLED_JS'].to_s.empty? ? '1' : ENV['RG_IOS_BUNDLED_JS']   # LITE: mac dinh JS trong goi
+    bundled = ENV['RG_IOS_BUNDLED_JS'].to_s.empty? ? '0' : ENV['RG_IOS_BUNDLED_JS']
     raise "ci_patch_project: RG_IOS_BUNDLED_JS phai 0 hoac 1" unless %w[0 1].include?(bundled)
 
     proj_path = File.join(root, 'frameworks/runtime-src/proj.ios_mac/ClientJS.xcodeproj')
@@ -67,7 +67,8 @@ module RgCiPatch
       s['RG_JSC_KEY_HEADER'] = header
       s['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
       s['CURRENT_PROJECT_VERSION'] = ENV['CI_BUILD_NUMBER'] unless ENV['CI_BUILD_NUMBER'].to_s.empty?
-      s['TARGETED_DEVICE_FAMILY'] = ENV['RG_DEVICE_FAMILY'] unless ENV['RG_DEVICE_FAMILY'].to_s.empty?
+      # Retro Console: CHI iPhone (ban live 1.0 chi iPhone; them iPad = them anh 13" + reviewer thu iPad) - anh 09/12
+      s['TARGETED_DEVICE_FAMILY'] = ENV['RG_DEVICE_FAMILY'].to_s.empty? ? '1' : ENV['RG_DEVICE_FAMILY']
       if c.name == 'Release'
         s['RG_PROTECT_JS'] = '1'
         s['RG_IOS_BUNDLED_JS'] = bundled

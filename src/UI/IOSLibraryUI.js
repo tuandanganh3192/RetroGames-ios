@@ -1023,7 +1023,7 @@ var IOSLibraryGui = cc.Layer.extend({
         var self = this, y = F.t(182.5);
         var gear = RGL.imageButton(ui, "btn_gear", F.s(39), null, function () { self.openSettings(); });
         gear.setPosition(F.x(52), y);
-        var title = RGL.fit("title_retro_console", F.s(187) * 831 / 766, null);   // chu cung cao "RETRO LIBRARY" cu (774 x 118)
+        var title = RGL.fit("title_retro_console", F.s(187) * 831 / 766, null);   // app Retro Console (chu cung cao RETRO LIBRARY 774 x 118)
         title.setPosition(F.x(196), y);
         ui.addChild(title, 3);
         var help = RGL.imageButton(ui, "btn_help", F.s(38), null, function () { self.openGuide(); });

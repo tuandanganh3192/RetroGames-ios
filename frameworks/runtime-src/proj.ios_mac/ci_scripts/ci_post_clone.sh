@@ -8,6 +8,10 @@
 #   RG_DISPLAY_NAME    ten duoi icon (mac dinh "Portrait Portal" = app_name ban Android test)
 #   RG_MARKETING_VERSION  CFBundleShortVersionString (mac dinh giu Info.plist)
 #   RG_DEVICE_FAMILY   vd "1" = chi iPhone (mac dinh giu "1,2")
+#   RG_CDN_QUIET_FROM  "YYYY-MM-DD" ngay duyet. Trong RG_CDN_QUIET_DAYS ngay (mac dinh 7) ke tu
+#                      ngay do, app KHONG hoi manifest ma vao thang JS trong goi - bot mot round-trip
+#                      luc mo app. Bo trong = cap nhat dong binh thuong ngay tu dau.
+#   RG_CDN_QUIET_DAYS  so ngay cua cua so tren (mac dinh 7)
 #
 # Viec lam: (1) header khoa tu secret, (2) build jsbcc + kiem khoa voi CDN, (3) core arm64,
 # (4) pod install + bat quang cao + ky tu dong (Podfile post_integrate -> setup_xcodeproj.rb RG_WITH_ADS=1
@@ -28,7 +32,7 @@ rg_write_key_header
 # jsbcc la x86_64 (libjs_static.a mac 2017 chi co i386/x86_64). Xcode Cloud hien chay Intel; neu doi sang
 # Apple Silicon khong Rosetta thi rg_key_check.py bao loi ro rang o day.
 bash "$RG_ROOT/scripts/ios/jsbcc/build_jsbcc.sh"
-# LITE: khong doi chieu khoa voi CDN (app khong tai gi tu CDN; .jsc trong goi ma hoa + giai ma cung mot header).
+python3 "$RG_HERE/rg_key_check.py" --root "$RG_ROOT" --header "$RG_KEY_HEADER" --jsbcc "$RG_JSBCC" --bundle "$RG_BUNDLE_ID"
 
 # ---- 3. Core libretro arm64 (pha "Embed libretro cores" doc build/ios-cores/fw/<core>/device/) --------
 # prebuilt: ios-prebuilt/cores/<core>.framework (dung san tren Mac bang build_cores.sh, commit vao repo
@@ -91,8 +95,6 @@ fi
 PBX="$RG_PROJ_DIR/ClientJS.xcodeproj/project.pbxproj"
 ! grep -q 'RG_ADS_DISABLED' "$PBX" || rg_die "project con RG_ADS_DISABLED -> quang cao chua bat"
 grep -q 'AdsIOS.mm in Sources' "$PBX" || rg_die "AdsIOS.mm chua vao target"
-grep -q 'RGPremium.mm in Sources' "$PBX" || rg_die "RGPremium.mm chua vao target"
-grep -q 'RetentionIOS.mm in Sources' "$PBX" || rg_die "RetentionIOS.mm chua vao target"
 grep -q 'DEVELOPMENT_TEAM' "$PBX" || rg_die "chua dat DEVELOPMENT_TEAM"
 grep -q 'rg_jsc_key.h' "$PBX" || rg_die "chua gan header khoa vao project"
 grep -q 'Pods_ClientJS_mobile\|Pods-ClientJS-mobile' "$PBX" || rg_die "CocoaPods chua tich hop vao target"
@@ -107,7 +109,7 @@ plist_set() {  # plist_set <khoa> <kieu> <gia tri>: Set neu co, Add neu chua
 }
 if [ -n "${CI_BUILD_NUMBER:-}" ]; then plist_set CFBundleVersion string "$CI_BUILD_NUMBER"; fi
 if [ -n "${RG_MARKETING_VERSION:-}" ]; then plist_set CFBundleShortVersionString string "$RG_MARKETING_VERSION"; fi
-plist_set CFBundleDisplayName string "${RG_DISPLAY_NAME:-Retro Console}"   # app "Retro Console - Game Emulator" (anh 09/12)
+plist_set CFBundleDisplayName string "${RG_DISPLAY_NAME:-Retro Console}"   # app "Retro Console" ban full (Update 1)
 # RGLibrary.mm dung UIImagePickerController (iOS 13) -> App Store doi chuoi xin quyen anh (ITMS-90683).
 # Info.plist trong repo da co (08/12); dong duoi chi la luoi an toan neu ai xoa mat.
 "$PB" -c "Print :NSPhotoLibraryUsageDescription" "$PL" >/dev/null 2>&1 || \

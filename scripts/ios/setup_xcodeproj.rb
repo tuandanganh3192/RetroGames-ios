@@ -12,8 +12,6 @@ require 'xcodeproj'
 ROOT = File.expand_path('../..', __dir__)
 PROJ = File.join(ROOT, 'frameworks/runtime-src/proj.ios_mac/ClientJS.xcodeproj')
 WITH_ADS = ENV['RG_WITH_ADS'] == '1'
-# Ban LITE (nhanh ios-lite-no-games, 09/12/2026): co quang cao + Premium + thong bao giu chan + analytics (anh 09/12),
-# KHONG remote config / CDN (link de trong).
 
 project = Xcodeproj::Project.open(PROJ)
 target = project.targets.find { |t| t.name == 'ClientJS-mobile' } or abort 'thieu target ClientJS-mobile'
@@ -224,8 +222,7 @@ target.build_configurations.each do |c|
   s = c.build_settings
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
   s.delete('VALID_ARCHS')
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'nes.snes.gba.fcemulator.classic.ios'   # app Retro Console (anh 09/12)
-  s['TARGETED_DEVICE_FAMILY'] = '1'   # chi iPhone cho lan nop dau (iPad = them anh 13" + reviewer thu tren iPad)
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'nes.snes.gba.fcemulator.classic.ios'   # Retro Console ban full (Update 1, anh 11/12)
   s['CLANG_CXX_LANGUAGE_STANDARD'] = 'gnu++14'
   s['GCC_C_LANGUAGE_STANDARD'] = 'gnu11' # rg_audio/rg_input cần <stdatomic.h>
   s['HEADER_SEARCH_PATHS'] = ['$(inherited)', '$(SRCROOT)/ios', '$(SRCROOT)/../Classes']
@@ -234,7 +231,7 @@ target.build_configurations.each do |c|
   s['GCC_PREPROCESSOR_DEFINITIONS'] = defs
   # 1 = BootCdn bo qua CDN, chay src/res trong goi (portal CDN hien la JS Android). Doi tren dong lenh:
   # xcodebuild ... RG_IOS_BUNDLED_JS=0
-  s['RG_IOS_BUNDLED_JS'] = '1'   # LITE: luon chay JS trong goi (BootCdn tren iOS bo qua CDN)
+  s['RG_IOS_BUNDLED_JS'] = c.name == 'Debug' ? '1' : '0'
   # 1 = pack_assets.py bien dich .jsc + ma hoa (nhu APK release); Debug giu JS tho nhu APK debug.
   s['RG_PROTECT_JS'] = c.name == 'Debug' ? '0' : '1'
   # Swift (Premium): header ObjC sinh tự động tên cố định; runtime Swift của hệ điều hành (iOS 13+).
@@ -267,7 +264,7 @@ tests.build_configurations.each do |c|
   s = c.build_settings
   s['TEST_HOST'] = '$(BUILT_PRODUCTS_DIR)/ClientJS-mobile.app/ClientJS-mobile'
   s['BUNDLE_LOADER'] = '$(TEST_HOST)'
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.app.test.portrait.premiumtests'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'nes.snes.gba.fcemulator.classic.ios.premiumtests'
   s['GENERATE_INFOPLIST_FILE'] = 'YES'
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
   s['CLANG_ENABLE_OBJC_ARC'] = 'YES'
