@@ -39,7 +39,9 @@ if [ ! -f "$MAINJSC" ] && [ -d "$APP/a" ]; then
     rg_log "goi dong goi rgpack: a/ $(ls "$APP/a" | wc -l | tr -d ' ') file"
 fi
 if [ -f "$MAINJSC" ] && head -c 4 "$MAINJSC" | grep -q 'RGJS'; then rg_log "main.jsc: co dau RGJS ($(basename "$MAINJSC"))"; else echo "[rg-ci] LOI: thieu main.jsc ma hoa" >&2; fail=1; fi
-njs=$(find "$APP/src" "$APP/script" -name '*.js' 2>/dev/null | wc -l | tr -d ' ')
+# Tim tren CA goi (goi dong goi khong con src/ script/: find tren thu muc khong co tra exit 1 -> pipefail +
+# set -e giet script im lang, build 13 dinh 11/12/2026).
+njs=$(find "$APP" -name '*.js' -not -path '*/Frameworks/*' 2>/dev/null | wc -l | tr -d ' ' || true)
 [ "$njs" = "0" ] || { echo "[rg-ci] LOI: con $njs file .js tho trong goi" >&2; fail=1; }
 # Quang cao da bien dich vao (LevelPlay).
 if LC_ALL=C grep -a -q 'LPMInterstitialAd' "$BIN"; then rg_log "LevelPlay: co"; else echo "[rg-ci] LOI: binary khong co LevelPlay (quang cao chua bat)" >&2; fail=1; fi
