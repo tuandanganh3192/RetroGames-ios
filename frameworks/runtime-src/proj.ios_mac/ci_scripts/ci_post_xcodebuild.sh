@@ -27,7 +27,18 @@ if [ -n "${RG_JSC_XXTEA_KEY:-}" ]; then
     if [ "${n:-0}" -ge 1 ]; then rg_log "khoa XXTEA co trong binary ($n dong)"; else echo "[rg-ci] LOI: binary KHONG co khoa XXTEA" >&2; fail=1; fi
 fi
 # JS da dong goi .jsc (RG_PROTECT_JS=1), khong con .js tho.
-if [ -f "$APP/main.jsc" ] && head -c 4 "$APP/main.jsc" | grep -q 'RGJS'; then rg_log "main.jsc: co dau RGJS"; else echo "[rg-ci] LOI: thieu main.jsc ma hoa" >&2; fail=1; fi
+# Ban dong goi (rgpack.PACKED_APPS, vd Retro Console 11/12/2026): main.jsc nam o a/<sha256(khoa + "\n" + "main.jsc")[:20]>.bin
+# (tools/jsc-protect/rgpack.py hashed_name) va khong con goc src/ res/ script/ ten that.
+MAINJSC="$APP/main.jsc"
+if [ ! -f "$MAINJSC" ] && [ -d "$APP/a" ]; then
+    if [ -n "${RG_JSC_XXTEA_KEY:-}" ]; then
+        h=$(printf '%s\n%s' "$RG_JSC_XXTEA_KEY" "main.jsc" | shasum -a 256 | cut -c1-20)
+        MAINJSC="$APP/a/$h.bin"
+    fi
+    for d in src res script; do [ ! -e "$APP/$d" ] || { echo "[rg-ci] LOI: goi dong goi (a/) ma con goc $d/ ten that" >&2; fail=1; }; done
+    rg_log "goi dong goi rgpack: a/ $(ls "$APP/a" | wc -l | tr -d ' ') file"
+fi
+if [ -f "$MAINJSC" ] && head -c 4 "$MAINJSC" | grep -q 'RGJS'; then rg_log "main.jsc: co dau RGJS ($(basename "$MAINJSC"))"; else echo "[rg-ci] LOI: thieu main.jsc ma hoa" >&2; fail=1; fi
 njs=$(find "$APP/src" "$APP/script" -name '*.js' 2>/dev/null | wc -l | tr -d ' ')
 [ "$njs" = "0" ] || { echo "[rg-ci] LOI: con $njs file .js tho trong goi" >&2; fail=1; }
 # Quang cao da bien dich vao (LevelPlay).
