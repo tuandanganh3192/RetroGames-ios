@@ -33,7 +33,10 @@ SIGN_RES = b"RGRS"
 
 # Ban app duoc dong goi. Them ban Play vao day CHI SAU KHI ban APK co
 # Classes/RgFileUtils.cpp da phat hanh va nguoi dung da cap nhat.
-PACKED_APPS = {"com.app.test"}
+PACKED_APPS = {"com.app.test",
+               # Retro Console iOS ban full (Update 1, anh 11/12/2026 chon "A"): .app + portal CDN
+               # portals/ios/<bundle> deu bam ten + ma hoa. iOS doc qua Classes/RgFileUtils (AppDelegate).
+               "nes.snes.gba.fcemulator.classic.ios"}
 
 # Goc duoc bam ten. Ngoai ba goc nay va PACK_FILES, moi thu giu nguyen: iads/,
 # ad-viewer/ (WebView cua SDK quang cao doc thang), config.json (Java doc),

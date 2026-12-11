@@ -11,6 +11,7 @@ voi bytecode jsbcc tren may build sinh ra -> jsbcc + khoa deu dung truoc khi ton
 Thoat: 0 = dat (hoac bo qua vi mang loi, co canh bao), 1 = khoa sai / jsbcc hong.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -116,13 +117,15 @@ def main():
             print("rg_key_check: LOI: KHOA SAI - khong giai ma duoc seed manifest (RGMF) trong goi")
             return 1
     man = json.loads(raw.decode("utf-8"))
-    ent = next((e for e in man.get("files", []) if e.get("path") == "main.jsc"), None)
+    # Portal dong goi (rgpack.PACKED_APPS) thi main.jsc mang ten bam a/<sha256(khoa + "\n" + "main.jsc")[:20]>.bin
+    hashed = "a/%s.bin" % hashlib.sha256(key + b"\nmain.jsc").hexdigest()[:20]
+    ent = next((e for e in man.get("files", []) if e.get("path") in ("main.jsc", hashed)), None)
     with open(os.path.join(a.root, "frameworks", "runtime-src", "Classes", "BootCdn.cpp"), "r", encoding="utf-8") as f:
         m = re.search(r'kBaseUrl[^"\n]*"(https://[^"]+)"', f.read())
     if not ent or not m:
         print("rg_key_check: CANH BAO: khong tim thay main.jsc trong seed / kBaseUrl -> bo qua kiem khoa")
         return 0
-    url = "%s/portals/ios/%s/blobs/%s.jsc" % (m.group(1), a.bundle, ent["sha256"])   # iOS: portals/ios/<bundle> (BootCdn.cpp)
+    url = "%s/portals/ios/%s/blobs/%s%s" % (m.group(1), a.bundle, ent["sha256"], os.path.splitext(ent["path"])[1])   # iOS: portals/ios/<bundle> (BootCdn.cpp)
     try:
         # User-Agent rieng: Cloudflare tra 403 cho UA mac dinh "Python-urllib" (da gap 08/12).
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (RetroGames-ios-ci)"})
