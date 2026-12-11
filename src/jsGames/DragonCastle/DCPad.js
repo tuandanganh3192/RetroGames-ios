@@ -148,7 +148,8 @@ var DCPad = cc.Node.extend({
     /** Dat goc joystick duoi ngon (giu ca de trong man, duoi HUD). */
     _place: function (x, y) {
         var L = this.L, r = this.R;
-        this._ox = Math.max(r + 4, Math.min(L.W * 0.5 - r, x));
+        // iOS ngang: goc joystick khong lot vao le tai tho / goc bo ben trai (L.safeX; Android 0 = y nhu cu)
+        this._ox = Math.max((L.safeX || 0) + r + 4, Math.min(L.W * 0.5 - r, x));
         this._oy = Math.max(r + 4, Math.min(L.top - r - 4, y));
         this.base.setPosition(this._ox, this._oy);
         this.base.setOpacity(235);

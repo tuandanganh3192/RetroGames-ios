@@ -7,7 +7,7 @@
 		<key>k2_b_close</key>
 		<dict>
 			<key>frame</key>
-			<string>{{818,968},{106,110}}</string>
+			<string>{{2,1097},{106,110}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -20,7 +20,7 @@
 		<key>k2_b_plus</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1205,968},{95,100}}</string>
+			<string>{{389,1097},{95,100}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -33,7 +33,7 @@
 		<key>k2_b_round</key>
 		<dict>
 			<key>frame</key>
-			<string>{{566,809},{151,154}}</string>
+			<string>{{1058,809},{151,154}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -46,7 +46,7 @@
 		<key>k2_b_square</key>
 		<dict>
 			<key>frame</key>
-			<string>{{721,809},{148,146}}</string>
+			<string>{{1213,809},{148,146}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -150,7 +150,7 @@
 		<key>k2_ic_check</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1088},{110,93}}</string>
+			<string>{{1041,1097},{110,93}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -163,7 +163,7 @@
 		<key>k2_ic_video</key>
 		<dict>
 			<key>frame</key>
-			<string>{{618,1088},{88,91}}</string>
+			<string>{{1657,1097},{88,91}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -189,7 +189,7 @@
 		<key>k2_pill_level</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1485,1278},{130,73}}</string>
+			<string>{{590,1393},{130,73}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -228,7 +228,7 @@
 		<key>k2_rg_blue</key>
 		<dict>
 			<key>frame</key>
-			<string>{{497,1278},{79,80}}</string>
+			<string>{{1630,1305},{79,80}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -241,7 +241,7 @@
 		<key>k2_rg_gold</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1792,1185},{81,83}}</string>
+			<string>{{889,1305},{81,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -254,7 +254,7 @@
 		<key>k2_rg_grey</key>
 		<dict>
 			<key>frame</key>
-			<string>{{580,1278},{79,80}}</string>
+			<string>{{1713,1305},{79,80}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -267,7 +267,7 @@
 		<key>k2_rg_purple</key>
 		<dict>
 			<key>frame</key>
-			<string>{{663,1278},{79,80}}</string>
+			<string>{{1796,1305},{79,80}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -280,7 +280,7 @@
 		<key>k2_rg_teal</key>
 		<dict>
 			<key>frame</key>
-			<string>{{746,1278},{79,80}}</string>
+			<string>{{1879,1305},{79,80}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -306,7 +306,7 @@
 		<key>k4_fx_divider</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1715,1278},{19,72}}</string>
+			<string>{{820,1393},{19,72}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -319,7 +319,7 @@
 		<key>k4_fx_fanL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1067,968},{65,103}}</string>
+			<string>{{251,1097},{65,103}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -332,7 +332,7 @@
 		<key>k4_fx_fanR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1136,968},{65,103}}</string>
+			<string>{{320,1097},{65,103}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -358,7 +358,7 @@
 		<key>k4_plate_ready</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,809},{560,155}}</string>
+			<string>{{494,809},{560,155}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -371,7 +371,7 @@
 		<key>k4_podium</key>
 		<dict>
 			<key>frame</key>
-			<string>{{710,1088},{197,90}}</string>
+			<string>{{1749,1097},{197,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -394,10 +394,88 @@
 			<key>sourceSize</key>
 			<string>{199,200}</string>
 		</dict>
+		<key>k5_card_blue</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1647,615},{160,160}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{160,160}}</string>
+			<key>sourceSize</key>
+			<string>{160,160}</string>
+		</dict>
+		<key>k5_card_gold</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1811,615},{160,160}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{160,160}}</string>
+			<key>sourceSize</key>
+			<string>{160,160}</string>
+		</dict>
+		<key>k5_card_grey</key>
+		<dict>
+			<key>frame</key>
+			<string>{{2,809},{160,160}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{160,160}}</string>
+			<key>sourceSize</key>
+			<string>{160,160}</string>
+		</dict>
+		<key>k5_card_purple</key>
+		<dict>
+			<key>frame</key>
+			<string>{{166,809},{160,160}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{160,160}}</string>
+			<key>sourceSize</key>
+			<string>{160,160}</string>
+		</dict>
+		<key>k5_card_teal</key>
+		<dict>
+			<key>frame</key>
+			<string>{{330,809},{160,160}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{160,160}}</string>
+			<key>sourceSize</key>
+			<string>{160,160}</string>
+		</dict>
+		<key>k5_plate_cream</key>
+		<dict>
+			<key>frame</key>
+			<string>{{645,1477},{68,68}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{68,68}}</string>
+			<key>sourceSize</key>
+			<string>{68,68}</string>
+		</dict>
 		<key>sl_barRing_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1436,1365},{136,61}}</string>
+			<string>{{1100,1477},{136,61}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -410,7 +488,7 @@
 		<key>sl_barRing_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1724,1365},{4,61}}</string>
+			<string>{{1458,1477},{4,61}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -423,7 +501,7 @@
 		<key>sl_barRing_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1576,1365},{136,61}}</string>
+			<string>{{1240,1477},{136,61}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -436,7 +514,7 @@
 		<key>sl_barTrk_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1156,1365},{136,61}}</string>
+			<string>{{820,1477},{136,61}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -449,7 +527,7 @@
 		<key>sl_barTrk_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1716,1365},{4,61}}</string>
+			<string>{{1450,1477},{4,61}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -462,7 +540,7 @@
 		<key>sl_barTrk_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1296,1365},{136,61}}</string>
+			<string>{{960,1477},{136,61}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -553,7 +631,7 @@
 		<key>sl_btnGrey_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{873,809},{107,140}}</string>
+			<string>{{1365,809},{107,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -566,7 +644,7 @@
 		<key>sl_btnGrey_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1462,809},{4,140}}</string>
+			<string>{{1954,809},{4,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -579,7 +657,7 @@
 		<key>sl_btnGrey_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1186,809},{90,140}}</string>
+			<string>{{1678,809},{90,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -592,7 +670,7 @@
 		<key>sl_btnOrange_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1086,809},{96,140}}</string>
+			<string>{{1578,809},{96,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -605,7 +683,7 @@
 		<key>sl_btnOrange_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1470,809},{4,140}}</string>
+			<string>{{1962,809},{4,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -618,7 +696,7 @@
 		<key>sl_btnOrange_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1373,809},{85,140}}</string>
+			<string>{{1865,809},{85,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -631,7 +709,7 @@
 		<key>sl_btnPink_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{984,809},{98,140}}</string>
+			<string>{{1476,809},{98,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -644,7 +722,7 @@
 		<key>sl_btnPink_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1478,809},{4,140}}</string>
+			<string>{{1970,809},{4,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -657,7 +735,7 @@
 		<key>sl_btnPink_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1280,809},{89,140}}</string>
+			<string>{{1772,809},{89,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -748,7 +826,7 @@
 		<key>sl_cardCommon_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1125,1278},{38,76}}</string>
+			<string>{{230,1393},{38,76}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -761,7 +839,7 @@
 		<key>sl_cardCommon_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{953,1278},{84,76}}</string>
+			<string>{{58,1393},{84,76}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -774,7 +852,7 @@
 		<key>sl_cardCommon_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1041,1278},{80,76}}</string>
+			<string>{{146,1393},{80,76}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -787,7 +865,7 @@
 		<key>sl_cardCommon_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1491},{38,41}}</string>
+			<string>{{1855,1551},{38,41}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -800,7 +878,7 @@
 		<key>sl_cardCommon_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1862,1440},{84,41}}</string>
+			<string>{{1683,1551},{84,41}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -813,7 +891,7 @@
 		<key>sl_cardCommon_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1950,1440},{80,41}}</string>
+			<string>{{1771,1551},{80,41}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -826,7 +904,7 @@
 		<key>sl_cardCommon_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{421,1185},{38,88}}</string>
+			<string>{{1423,1211},{38,88}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -839,7 +917,7 @@
 		<key>sl_cardCommon_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{249,1185},{84,88}}</string>
+			<string>{{1251,1211},{84,88}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -852,7 +930,7 @@
 		<key>sl_cardCommon_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{337,1185},{80,88}}</string>
+			<string>{{1339,1211},{80,88}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -865,7 +943,7 @@
 		<key>sl_cardEpic_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{573,1088},{41,92}}</string>
+			<string>{{1612,1097},{41,92}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -878,7 +956,7 @@
 		<key>sl_cardEpic_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{244,1088},{83,92}}</string>
+			<string>{{1283,1097},{83,92}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -891,7 +969,7 @@
 		<key>sl_cardEpic_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{331,1088},{83,92}}</string>
+			<string>{{1370,1097},{83,92}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -904,7 +982,7 @@
 		<key>sl_cardEpic_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1188,1440},{41,42}}</string>
+			<string>{{1009,1551},{41,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -917,7 +995,7 @@
 		<key>sl_cardEpic_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{842,1440},{83,42}}</string>
+			<string>{{663,1551},{83,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -930,7 +1008,7 @@
 		<key>sl_cardEpic_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{929,1440},{83,42}}</string>
+			<string>{{750,1551},{83,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -943,7 +1021,7 @@
 		<key>sl_cardEpic_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{72,1185},{41,89}}</string>
+			<string>{{1074,1211},{41,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -956,7 +1034,7 @@
 		<key>sl_cardEpic_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1576,1088},{83,89}}</string>
+			<string>{{576,1211},{83,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -969,7 +1047,7 @@
 		<key>sl_cardEpic_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1663,1088},{83,89}}</string>
+			<string>{{663,1211},{83,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -982,7 +1060,7 @@
 		<key>sl_cardLegendary_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1941,968},{41,94}}</string>
+			<string>{{996,1097},{41,94}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -995,7 +1073,7 @@
 		<key>sl_cardLegendary_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1855,968},{82,94}}</string>
+			<string>{{910,1097},{82,94}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1008,7 +1086,7 @@
 		<key>sl_cardLegendary_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1767,968},{84,94}}</string>
+			<string>{{822,1097},{84,94}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1021,7 +1099,7 @@
 		<key>sl_cardLegendary_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1233,1440},{41,42}}</string>
+			<string>{{1054,1551},{41,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1034,7 +1112,7 @@
 		<key>sl_cardLegendary_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1016,1440},{82,42}}</string>
+			<string>{{837,1551},{82,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1047,7 +1125,7 @@
 		<key>sl_cardLegendary_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{754,1440},{84,42}}</string>
+			<string>{{575,1551},{84,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1060,7 +1138,7 @@
 		<key>sl_cardLegendary_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{117,1185},{41,89}}</string>
+			<string>{{1119,1211},{41,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1073,7 +1151,7 @@
 		<key>sl_cardLegendary_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1750,1088},{82,89}}</string>
+			<string>{{750,1211},{82,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1086,7 +1164,7 @@
 		<key>sl_cardLegendary_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1488,1088},{84,89}}</string>
+			<string>{{488,1211},{84,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1099,7 +1177,7 @@
 		<key>sl_cardRare_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1723,968},{40,96}}</string>
+			<string>{{778,1097},{40,96}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1112,7 +1190,7 @@
 		<key>sl_cardRare_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1637,968},{82,96}}</string>
+			<string>{{692,1097},{82,96}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1125,7 +1203,7 @@
 		<key>sl_cardRare_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1548,968},{85,96}}</string>
+			<string>{{603,1097},{85,96}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1138,7 +1216,7 @@
 		<key>sl_cardRare_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1278,1440},{40,42}}</string>
+			<string>{{1099,1551},{40,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1151,7 +1229,7 @@
 		<key>sl_cardRare_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1102,1440},{82,42}}</string>
+			<string>{{923,1551},{82,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1164,7 +1242,7 @@
 		<key>sl_cardRare_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{665,1440},{85,42}}</string>
+			<string>{{486,1551},{85,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1177,7 +1255,7 @@
 		<key>sl_cardRare_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{162,1185},{40,89}}</string>
+			<string>{{1164,1211},{40,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1190,7 +1268,7 @@
 		<key>sl_cardRare_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1836,1088},{82,89}}</string>
+			<string>{{836,1211},{82,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1203,7 +1281,7 @@
 		<key>sl_cardRare_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1399,1088},{85,89}}</string>
+			<string>{{399,1211},{85,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1216,7 +1294,7 @@
 		<key>sl_cardStarter_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{206,1185},{39,89}}</string>
+			<string>{{1208,1211},{39,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1229,7 +1307,7 @@
 		<key>sl_cardStarter_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1185},{66,89}}</string>
+			<string>{{1004,1211},{66,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1242,7 +1320,7 @@
 		<key>sl_cardStarter_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1922,1088},{78,89}}</string>
+			<string>{{922,1211},{78,89}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1255,7 +1333,7 @@
 		<key>sl_cardStarter_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{196,1491},{39,38}}</string>
+			<string>{{2,1601},{39,38}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1268,7 +1346,7 @@
 		<key>sl_cardStarter_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{126,1491},{66,38}}</string>
+			<string>{{1979,1551},{66,38}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1281,7 +1359,7 @@
 		<key>sl_cardStarter_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{44,1491},{78,38}}</string>
+			<string>{{1897,1551},{78,38}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1294,7 +1372,7 @@
 		<key>sl_cardStarter_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{421,1365},{39,71}}</string>
+			<string>{{1451,1393},{39,71}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1307,7 +1385,7 @@
 		<key>sl_cardStarter_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{351,1365},{66,71}}</string>
+			<string>{{1381,1393},{66,71}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1320,7 +1398,7 @@
 		<key>sl_cardStarter_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{269,1365},{78,71}}</string>
+			<string>{{1299,1393},{78,71}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1333,7 +1411,7 @@
 		<key>sl_fillCyan_F</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1322,1440},{266,41}}</string>
+			<string>{{1143,1551},{266,41}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1346,7 +1424,7 @@
 		<key>sl_fillGreen_F</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1592,1440},{266,41}}</string>
+			<string>{{1413,1551},{266,41}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1359,7 +1437,7 @@
 		<key>sl_fillPink_F</key>
 		<dict>
 			<key>frame</key>
-			<string>{{384,1440},{277,42}}</string>
+			<string>{{205,1551},{277,42}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1369,10 +1447,23 @@
 			<key>sourceSize</key>
 			<string>{277,42}</string>
 		</dict>
+		<key>sl_fillStripe_F</key>
+		<dict>
+			<key>frame</key>
+			<string>{{73,1477},{568,69}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{568,69}}</string>
+			<key>sourceSize</key>
+			<string>{568,69}</string>
+		</dict>
 		<key>sl_headBlue_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{666,1185},{81,84}}</string>
+			<string>{{1668,1211},{81,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1385,7 +1476,7 @@
 		<key>sl_headBlue_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1304,1185},{30,84}}</string>
+			<string>{{393,1305},{30,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1398,7 +1489,7 @@
 		<key>sl_headBlue_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1439,1185},{4,84}}</string>
+			<string>{{528,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1411,7 +1502,7 @@
 		<key>sl_headBlue_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1447,1185},{4,84}}</string>
+			<string>{{536,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1424,7 +1515,7 @@
 		<key>sl_headBlue_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1125,1185},{32,84}}</string>
+			<string>{{214,1305},{32,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1437,7 +1528,7 @@
 		<key>sl_headGold_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{751,1185},{81,84}}</string>
+			<string>{{1753,1211},{81,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1450,7 +1541,7 @@
 		<key>sl_headGold_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1406,1185},{29,84}}</string>
+			<string>{{495,1305},{29,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1463,7 +1554,7 @@
 		<key>sl_headGold_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1455,1185},{4,84}}</string>
+			<string>{{544,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1476,7 +1567,7 @@
 		<key>sl_headGold_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1463,1185},{4,84}}</string>
+			<string>{{552,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1489,7 +1580,7 @@
 		<key>sl_headGold_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1161,1185},{32,84}}</string>
+			<string>{{250,1305},{32,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1502,7 +1593,7 @@
 		<key>sl_headGreen_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1005,1185},{79,84}}</string>
+			<string>{{2,1305},{79,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1515,7 +1606,7 @@
 		<key>sl_headGreen_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1338,1185},{30,84}}</string>
+			<string>{{427,1305},{30,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1528,7 +1619,7 @@
 		<key>sl_headGreen_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1471,1185},{4,84}}</string>
+			<string>{{560,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1541,7 +1632,7 @@
 		<key>sl_headGreen_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1479,1185},{4,84}}</string>
+			<string>{{568,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1554,7 +1645,7 @@
 		<key>sl_headGreen_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1197,1185},{32,84}}</string>
+			<string>{{286,1305},{32,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1567,7 +1658,7 @@
 		<key>sl_headPurple_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{921,1185},{80,84}}</string>
+			<string>{{1923,1211},{80,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1580,7 +1671,7 @@
 		<key>sl_headPurple_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1372,1185},{30,84}}</string>
+			<string>{{461,1305},{30,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1593,7 +1684,7 @@
 		<key>sl_headPurple_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1487,1185},{4,84}}</string>
+			<string>{{576,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1606,7 +1697,7 @@
 		<key>sl_headPurple_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1495,1185},{4,84}}</string>
+			<string>{{584,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1619,7 +1710,7 @@
 		<key>sl_headPurple_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1269,1185},{31,84}}</string>
+			<string>{{358,1305},{31,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1632,7 +1723,7 @@
 		<key>sl_headRed_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{836,1185},{81,84}}</string>
+			<string>{{1838,1211},{81,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1645,7 +1736,7 @@
 		<key>sl_headRed_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1233,1185},{32,84}}</string>
+			<string>{{322,1305},{32,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1658,7 +1749,7 @@
 		<key>sl_headRed_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1503,1185},{4,84}}</string>
+			<string>{{592,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1671,7 +1762,7 @@
 		<key>sl_headRed_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1511,1185},{4,84}}</string>
+			<string>{{600,1305},{4,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1684,7 +1775,7 @@
 		<key>sl_headRed_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1088,1185},{33,84}}</string>
+			<string>{{177,1305},{33,84}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1694,10 +1785,88 @@
 			<key>sourceSize</key>
 			<string>{33,84}</string>
 		</dict>
+		<key>sl_namePill2_L</key>
+		<dict>
+			<key>frame</key>
+			<string>{{488,1097},{50,97}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{50,97}}</string>
+			<key>sourceSize</key>
+			<string>{50,97}</string>
+		</dict>
+		<key>sl_namePill2_M</key>
+		<dict>
+			<key>frame</key>
+			<string>{{595,1097},{4,97}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{4,97}}</string>
+			<key>sourceSize</key>
+			<string>{4,97}</string>
+		</dict>
+		<key>sl_namePill2_R</key>
+		<dict>
+			<key>frame</key>
+			<string>{{542,1097},{49,97}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{49,97}}</string>
+			<key>sourceSize</key>
+			<string>{49,97}</string>
+		</dict>
+		<key>sl_namePlate_L</key>
+		<dict>
+			<key>frame</key>
+			<string>{{85,1305},{42,84}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{42,84}}</string>
+			<key>sourceSize</key>
+			<string>{42,84}</string>
+		</dict>
+		<key>sl_namePlate_M</key>
+		<dict>
+			<key>frame</key>
+			<string>{{608,1305},{4,84}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{4,84}}</string>
+			<key>sourceSize</key>
+			<string>{4,84}</string>
+		</dict>
+		<key>sl_namePlate_R</key>
+		<dict>
+			<key>frame</key>
+			<string>{{131,1305},{42,84}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{42,84}}</string>
+			<key>sourceSize</key>
+			<string>{42,84}</string>
+		</dict>
 		<key>sl_offer_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1282,1088},{47,90}}</string>
+			<string>{{282,1211},{47,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1710,7 +1879,7 @@
 		<key>sl_offer_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1222,1088},{56,90}}</string>
+			<string>{{222,1211},{56,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1723,7 +1892,7 @@
 		<key>sl_offer_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1154,1088},{64,90}}</string>
+			<string>{{154,1211},{64,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1736,7 +1905,7 @@
 		<key>sl_offer_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{130,1440},{47,47}}</string>
+			<string>{{1994,1477},{47,47}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1749,7 +1918,7 @@
 		<key>sl_offer_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{70,1440},{56,47}}</string>
+			<string>{{1934,1477},{56,47}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1762,7 +1931,7 @@
 		<key>sl_offer_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1440},{64,47}}</string>
+			<string>{{1866,1477},{64,47}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1775,7 +1944,7 @@
 		<key>sl_offer_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{805,1365},{47,70}}</string>
+			<string>{{1835,1393},{47,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1788,7 +1957,7 @@
 		<key>sl_offer_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{532,1365},{56,70}}</string>
+			<string>{{1562,1393},{56,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1801,7 +1970,7 @@
 		<key>sl_offer_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{464,1365},{64,70}}</string>
+			<string>{{1494,1393},{64,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1814,7 +1983,7 @@
 		<key>sl_pillCream_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{829,1278},{64,80}}</string>
+			<string>{{1962,1305},{64,80}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1827,7 +1996,7 @@
 		<key>sl_pillCream_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{945,1278},{4,80}}</string>
+			<string>{{50,1393},{4,80}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1840,7 +2009,7 @@
 		<key>sl_pillCream_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{897,1278},{44,80}}</string>
+			<string>{{2,1393},{44,80}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1853,7 +2022,7 @@
 		<key>sl_pillDark_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1167,1278},{58,75}}</string>
+			<string>{{272,1393},{58,75}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1866,7 +2035,7 @@
 		<key>sl_pillDark_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1274,1278},{4,75}}</string>
+			<string>{{379,1393},{4,75}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1879,7 +2048,7 @@
 		<key>sl_pillDark_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1229,1278},{41,75}}</string>
+			<string>{{334,1393},{41,75}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1892,7 +2061,7 @@
 		<key>sl_pillRed_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1053,1365},{46,68}}</string>
+			<string>{{717,1477},{46,68}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1905,7 +2074,7 @@
 		<key>sl_pillRed_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1148,1365},{4,68}}</string>
+			<string>{{812,1477},{4,68}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1918,7 +2087,7 @@
 		<key>sl_pillRed_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1103,1365},{41,68}}</string>
+			<string>{{767,1477},{41,68}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1928,49 +2097,127 @@
 			<key>sourceSize</key>
 			<string>{41,68}</string>
 		</dict>
-		<key>sl_plate_L</key>
+		<key>sl_pillSoft_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1424,968},{112,98}}</string>
+			<string>{{1380,1477},{31,61}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{112,98}}</string>
+			<string>{{0,0},{31,61}}</string>
 			<key>sourceSize</key>
-			<string>{112,98}</string>
+			<string>{31,61}</string>
+		</dict>
+		<key>sl_pillSoft_M</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1466,1477},{4,61}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{4,61}}</string>
+			<key>sourceSize</key>
+			<string>{4,61}</string>
+		</dict>
+		<key>sl_pillSoft_R</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1415,1477},{31,61}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{31,61}}</string>
+			<key>sourceSize</key>
+			<string>{31,61}</string>
+		</dict>
+		<key>sl_plate2_L</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1301,973},{79,115}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{79,115}}</string>
+			<key>sourceSize</key>
+			<string>{79,115}</string>
+		</dict>
+		<key>sl_plate2_M</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1539,973},{4,115}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{4,115}}</string>
+			<key>sourceSize</key>
+			<string>{4,115}</string>
+		</dict>
+		<key>sl_plate2_R</key>
+		<dict>
+			<key>frame</key>
+			<string>{{915,973},{254,115}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{254,115}}</string>
+			<key>sourceSize</key>
+			<string>{254,115}</string>
+		</dict>
+		<key>sl_plate_L</key>
+		<dict>
+			<key>frame</key>
+			<string>{{151,973},{140,120}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{140,120}}</string>
+			<key>sourceSize</key>
+			<string>{140,120}</string>
 		</dict>
 		<key>sl_plate_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1540,968},{4,98}}</string>
+			<string>{{295,973},{4,120}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{4,98}}</string>
+			<string>{{0,0},{4,120}}</string>
 			<key>sourceSize</key>
-			<string>{4,98}</string>
+			<string>{4,120}</string>
 		</dict>
 		<key>sl_plate_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1304,968},{116,98}}</string>
+			<string>{{2,973},{145,120}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{116,98}}</string>
+			<string>{{0,0},{145,120}}</string>
 			<key>sourceSize</key>
-			<string>{116,98}</string>
+			<string>{145,120}</string>
 		</dict>
 		<key>sl_pnlCream_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{706,968},{108,113}}</string>
+			<string>{{1891,973},{108,113}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1983,7 +2230,7 @@
 		<key>sl_pnlCream_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{551,968},{151,113}}</string>
+			<string>{{1736,973},{151,113}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -1996,7 +2243,7 @@
 		<key>sl_pnlCream_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{362,968},{185,113}}</string>
+			<string>{{1547,973},{185,113}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2009,7 +2256,7 @@
 		<key>sl_pnlCream_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{157,1365},{108,71}}</string>
+			<string>{{1187,1393},{108,71}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2022,7 +2269,7 @@
 		<key>sl_pnlCream_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1365},{151,71}}</string>
+			<string>{{1032,1393},{151,71}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2035,7 +2282,7 @@
 		<key>sl_pnlCream_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1738,1278},{185,71}}</string>
+			<string>{{843,1393},{185,71}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2048,7 +2295,7 @@
 		<key>sl_pnlCream_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1830,809},{108,118}}</string>
+			<string>{{647,973},{108,118}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2061,7 +2308,7 @@
 		<key>sl_pnlCream_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1675,809},{151,118}}</string>
+			<string>{{492,973},{151,118}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2074,7 +2321,7 @@
 		<key>sl_pnlCream_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1486,809},{185,118}}</string>
+			<string>{{303,973},{185,118}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2087,7 +2334,7 @@
 		<key>sl_pnlS_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{614,1185},{48,87}}</string>
+			<string>{{1616,1211},{48,87}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2100,7 +2347,7 @@
 		<key>sl_pnlS_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{544,1185},{66,87}}</string>
+			<string>{{1546,1211},{66,87}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2113,7 +2360,7 @@
 		<key>sl_pnlS_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{463,1185},{77,87}}</string>
+			<string>{{1465,1211},{77,87}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2126,7 +2373,7 @@
 		<key>sl_pnlS_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{332,1440},{48,46}}</string>
+			<string>{{153,1551},{48,46}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2139,7 +2386,7 @@
 		<key>sl_pnlS_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{262,1440},{66,46}}</string>
+			<string>{{83,1551},{66,46}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2152,7 +2399,7 @@
 		<key>sl_pnlS_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{181,1440},{77,46}}</string>
+			<string>{{2,1551},{77,46}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2165,7 +2412,7 @@
 		<key>sl_pnlS_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1433,1278},{48,74}}</string>
+			<string>{{538,1393},{48,74}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2178,7 +2425,7 @@
 		<key>sl_pnlS_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1363,1278},{66,74}}</string>
+			<string>{{468,1393},{66,74}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2191,7 +2438,7 @@
 		<key>sl_pnlS_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1282,1278},{77,74}}</string>
+			<string>{{387,1393},{77,74}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2204,7 +2451,7 @@
 		<key>sl_pnl_B</key>
 		<dict>
 			<key>frame</key>
-			<string>{{289,968},{69,115}}</string>
+			<string>{{1466,973},{69,115}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2217,7 +2464,7 @@
 		<key>sl_pnl_BL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{207,968},{78,115}}</string>
+			<string>{{1384,973},{78,115}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2230,7 +2477,7 @@
 		<key>sl_pnl_BR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{79,968},{124,115}}</string>
+			<string>{{1173,973},{124,115}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2243,7 +2490,7 @@
 		<key>sl_pnl_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1942,1365},{69,59}}</string>
+			<string>{{1684,1477},{69,59}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2256,7 +2503,7 @@
 		<key>sl_pnl_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1860,1365},{78,59}}</string>
+			<string>{{1602,1477},{78,59}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2269,7 +2516,7 @@
 		<key>sl_pnl_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1732,1365},{124,59}}</string>
+			<string>{{1474,1477},{124,59}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2282,7 +2529,7 @@
 		<key>sl_pnl_T</key>
 		<dict>
 			<key>frame</key>
-			<string>{{500,1088},{69,92}}</string>
+			<string>{{1539,1097},{69,92}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2295,7 +2542,7 @@
 		<key>sl_pnl_TL</key>
 		<dict>
 			<key>frame</key>
-			<string>{{418,1088},{78,92}}</string>
+			<string>{{1457,1097},{78,92}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2308,7 +2555,7 @@
 		<key>sl_pnl_TR</key>
 		<dict>
 			<key>frame</key>
-			<string>{{116,1088},{124,92}}</string>
+			<string>{{1155,1097},{124,92}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2321,7 +2568,7 @@
 		<key>sl_rhCommon_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{214,1278},{83,82}}</string>
+			<string>{{1347,1305},{83,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2334,7 +2581,7 @@
 		<key>sl_rhCommon_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{301,1278},{37,82}}</string>
+			<string>{{1434,1305},{37,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2347,7 +2594,7 @@
 		<key>sl_rhCommon_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{465,1278},{4,82}}</string>
+			<string>{{1598,1305},{4,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2360,7 +2607,7 @@
 		<key>sl_rhCommon_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{473,1278},{4,82}}</string>
+			<string>{{1606,1305},{4,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2373,7 +2620,7 @@
 		<key>sl_rhCommon_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{342,1278},{37,82}}</string>
+			<string>{{1475,1305},{37,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2386,7 +2633,7 @@
 		<key>sl_rhEpic_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1613,1185},{86,83}}</string>
+			<string>{{710,1305},{86,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2399,7 +2646,7 @@
 		<key>sl_rhEpic_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1918,1185},{36,83}}</string>
+			<string>{{1015,1305},{36,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2412,7 +2659,7 @@
 		<key>sl_rhEpic_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{78,1278},{4,83}}</string>
+			<string>{{1211,1305},{4,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2425,7 +2672,7 @@
 		<key>sl_rhEpic_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{86,1278},{4,83}}</string>
+			<string>{{1219,1305},{4,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2438,7 +2685,7 @@
 		<key>sl_rhEpic_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1958,1185},{36,83}}</string>
+			<string>{{1055,1305},{36,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2451,7 +2698,7 @@
 		<key>sl_rhLegendary_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1519,1185},{90,83}}</string>
+			<string>{{616,1305},{90,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2464,7 +2711,7 @@
 		<key>sl_rhLegendary_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1877,1185},{37,83}}</string>
+			<string>{{974,1305},{37,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2477,7 +2724,7 @@
 		<key>sl_rhLegendary_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{94,1278},{4,83}}</string>
+			<string>{{1227,1305},{4,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2490,7 +2737,7 @@
 		<key>sl_rhLegendary_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{102,1278},{4,83}}</string>
+			<string>{{1235,1305},{4,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2503,7 +2750,7 @@
 		<key>sl_rhLegendary_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{42,1278},{32,83}}</string>
+			<string>{{1175,1305},{32,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2516,7 +2763,7 @@
 		<key>sl_rhRare_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1703,1185},{85,83}}</string>
+			<string>{{800,1305},{85,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2529,7 +2776,7 @@
 		<key>sl_rhRare_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1998,1185},{36,83}}</string>
+			<string>{{1095,1305},{36,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2542,7 +2789,7 @@
 		<key>sl_rhRare_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{110,1278},{4,83}}</string>
+			<string>{{1243,1305},{4,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2555,7 +2802,7 @@
 		<key>sl_rhRare_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{118,1278},{4,83}}</string>
+			<string>{{1251,1305},{4,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2568,7 +2815,7 @@
 		<key>sl_rhRare_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1278},{36,83}}</string>
+			<string>{{1135,1305},{36,83}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2581,7 +2828,7 @@
 		<key>sl_rhStarter_C</key>
 		<dict>
 			<key>frame</key>
-			<string>{{126,1278},{84,82}}</string>
+			<string>{{1259,1305},{84,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2594,7 +2841,7 @@
 		<key>sl_rhStarter_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{383,1278},{37,82}}</string>
+			<string>{{1516,1305},{37,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2607,7 +2854,7 @@
 		<key>sl_rhStarter_M1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{481,1278},{4,82}}</string>
+			<string>{{1614,1305},{4,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2620,7 +2867,7 @@
 		<key>sl_rhStarter_M2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{489,1278},{4,82}}</string>
+			<string>{{1622,1305},{4,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2633,7 +2880,7 @@
 		<key>sl_rhStarter_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{424,1278},{37,82}}</string>
+			<string>{{1557,1305},{37,82}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2646,7 +2893,7 @@
 		<key>sl_rowCream_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{928,968},{63,107}}</string>
+			<string>{{112,1097},{63,107}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2659,7 +2906,7 @@
 		<key>sl_rowCream_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1059,968},{4,107}}</string>
+			<string>{{243,1097},{4,107}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2672,7 +2919,7 @@
 		<key>sl_rowCream_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{995,968},{60,107}}</string>
+			<string>{{179,1097},{60,107}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2685,7 +2932,7 @@
 		<key>sl_rowYellow_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1942,809},{75,116}}</string>
+			<string>{{759,973},{75,116}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2698,7 +2945,7 @@
 		<key>sl_rowYellow_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{71,968},{4,116}}</string>
+			<string>{{907,973},{4,116}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2711,7 +2958,7 @@
 		<key>sl_rowYellow_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,968},{65,116}}</string>
+			<string>{{838,973},{65,116}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2724,7 +2971,7 @@
 		<key>sl_rpCommon_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{592,1365},{50,70}}</string>
+			<string>{{1622,1393},{50,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2737,7 +2984,7 @@
 		<key>sl_rpCommon_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1021,1365},{4,70}}</string>
+			<string>{{41,1477},{4,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2750,7 +2997,7 @@
 		<key>sl_rpCommon_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{902,1365},{36,70}}</string>
+			<string>{{1932,1393},{36,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2763,7 +3010,7 @@
 		<key>sl_rpEpic_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{646,1365},{49,70}}</string>
+			<string>{{1676,1393},{49,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2776,7 +3023,7 @@
 		<key>sl_rpEpic_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1029,1365},{4,70}}</string>
+			<string>{{49,1477},{4,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2789,7 +3036,7 @@
 		<key>sl_rpEpic_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{942,1365},{36,70}}</string>
+			<string>{{1972,1393},{36,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2802,7 +3049,7 @@
 		<key>sl_rpLegendary_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1619,1278},{45,73}}</string>
+			<string>{{724,1393},{45,73}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2815,7 +3062,7 @@
 		<key>sl_rpLegendary_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1707,1278},{4,73}}</string>
+			<string>{{812,1393},{4,73}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2828,7 +3075,7 @@
 		<key>sl_rpLegendary_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1668,1278},{35,73}}</string>
+			<string>{{773,1393},{35,73}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2841,7 +3088,7 @@
 		<key>sl_rpRare_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{699,1365},{49,70}}</string>
+			<string>{{1729,1393},{49,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2854,7 +3101,7 @@
 		<key>sl_rpRare_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1037,1365},{4,70}}</string>
+			<string>{{57,1477},{4,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2867,7 +3114,7 @@
 		<key>sl_rpRare_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{982,1365},{35,70}}</string>
+			<string>{{2,1477},{35,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2880,7 +3127,7 @@
 		<key>sl_rpStarter_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{752,1365},{49,70}}</string>
+			<string>{{1782,1393},{49,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2893,7 +3140,7 @@
 		<key>sl_rpStarter_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1045,1365},{4,70}}</string>
+			<string>{{65,1477},{4,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2906,7 +3153,7 @@
 		<key>sl_rpStarter_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{856,1365},{42,70}}</string>
+			<string>{{1886,1393},{42,70}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2919,7 +3166,7 @@
 		<key>sl_tabOff_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1002,1088},{73,90}}</string>
+			<string>{{2,1211},{73,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2932,7 +3179,7 @@
 		<key>sl_tabOff_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1383,1088},{4,90}}</string>
+			<string>{{383,1211},{4,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2945,7 +3192,7 @@
 		<key>sl_tabOff_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1333,1088},{46,90}}</string>
+			<string>{{333,1211},{46,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2958,7 +3205,7 @@
 		<key>sl_tabOn_L</key>
 		<dict>
 			<key>frame</key>
-			<string>{{911,1088},{87,90}}</string>
+			<string>{{1950,1097},{87,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2971,7 +3218,7 @@
 		<key>sl_tabOn_M</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1391,1088},{4,90}}</string>
+			<string>{{391,1211},{4,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2984,7 +3231,7 @@
 		<key>sl_tabOn_R</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1079,1088},{71,90}}</string>
+			<string>{{79,1211},{71,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -2994,6 +3241,45 @@
 			<key>sourceSize</key>
 			<string>{71,90}</string>
 		</dict>
+		<key>sl_trkLight_L</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1757,1477},{61,51}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{61,51}}</string>
+			<key>sourceSize</key>
+			<string>{61,51}</string>
+		</dict>
+		<key>sl_trkLight_M</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1858,1477},{4,51}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{4,51}}</string>
+			<key>sourceSize</key>
+			<string>{4,51}</string>
+		</dict>
+		<key>sl_trkLight_R</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1822,1477},{32,51}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{32,51}}</string>
+			<key>sourceSize</key>
+			<string>{32,51}</string>
+		</dict>
 	</dict>
 	<key>metadata</key>
 	<dict>
@@ -3002,7 +3288,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_ui2.webp</string>
 		<key>size</key>
-		<string>{2036,1536}</string>
+		<string>{2048,1644}</string>
 		<key>smartupdate</key>
 		<string>gummyrush</string>
 		<key>textureFileName</key>

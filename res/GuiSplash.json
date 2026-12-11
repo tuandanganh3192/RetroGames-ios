@@ -16,7 +16,7 @@
           {
             "FileData": {
               "Type": "Normal",
-              "Path": "start/splash_icon.png",
+              "Path": "start/splash_icon.webp",
               "Plist": ""
             },
             "Scale9OriginX": 46,
@@ -192,7 +192,7 @@
       },
       "UsedResources": [
         "fonts/font_ui.ttf",
-        "start/splash_icon.png"
+        "start/splash_icon.webp"
       ],
       "ctype": "GameFileData"
     }

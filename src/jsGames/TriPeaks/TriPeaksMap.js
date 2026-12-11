@@ -68,6 +68,8 @@ var TriPeaksMap = cc.Layer.extend((function (o) {
 
         this.W = cc.winSize.width;
         this.H = cc.winSize.height;
+        // 08/12 iOS: vung an toan tren (CardTable.safeTop - chi iOS doc > 0); theme Jazz ha dai tren + o cuon xuong ST.
+        this.ST = (typeof CardTable !== 'undefined' && CardTable.safeTop) ? CardTable.safeTop() : 0;
         // Popups.js dùng chung đọc đúng ba trường này. Đặt trước khi dựng bất cứ
         // popup nào, không thì popup rơi về font mặc định của app.
         this._W = this.W;

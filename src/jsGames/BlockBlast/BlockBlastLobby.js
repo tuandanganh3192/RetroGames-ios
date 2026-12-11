@@ -45,7 +45,9 @@ var BlockBlastLobby = cc.Layer.extend({
         // có gần hai chục toạ độ tính từ đỉnh, quên một chỗ là một nút chui vào
         // dưới quảng cáo.
         this._bannerH = 0;
-        this._top = this._H;
+        // Tai thỏ / Dynamic Island (đv winSize, chỉ iOS dọc > 0): đỉnh dùng được = H - max(banner, _st). 0 -> như cũ.
+        this._st = bbSafeTop();
+        this._top = this._H - this._st;
 
         // Ví: số ĐANG hiện tách khỏi số THẬT trong profile. Lúc nhận thưởng,
         // profile cộng ngay còn nhãn phải đợi xu bay tới nơi mới nhảy — xem
@@ -128,7 +130,7 @@ var BlockBlastLobby = cc.Layer.extend({
         var h = CasualAds.bannerHeight() || 0;
         if (h === this._bannerH) return;
         this._bannerH = h;
-        this._top = this._H - h;
+        this._top = this._H - Math.max(h, this._st);
         // Dựng lại cả sảnh. Ở đây rẻ hẳn so với trong ván chơi: sảnh vốn đã dựng
         // lại toàn bộ sau MỖI cú bấm (mua skin, nhận thưởng, đổi thẻ), nên
         // đường này đã được đi qua hàng chục lần mỗi phiên.
@@ -151,7 +153,8 @@ var BlockBlastLobby = cc.Layer.extend({
         var home = (this._page === 'menu');
         var fillY = home ? this._lay.zoneBot + (BB_LM.stack.bot - 880) * this._lay.g
                          : this._lay.top(BB_LM.title.cy + BB_LM.title.h / 2 + 120);
-        this._bg = bbBgPlate(this._W, this._H, this._top, BBAssets.skin(), home ? 'lobby' : 'skins', fillY,
+        // Tai thỏ (iOS, _st > 0): nền đặt như màn đủ cao (mép trên = H) để vẫn phủ kín vùng tai thỏ; chỉ nội dung hạ.
+        this._bg = bbBgPlate(this._W, this._H, this._st > 0 ? this._H : this._top, BBAssets.skin(), home ? 'lobby' : 'skins', fillY,
                              home ? 70 : 90);
         this.addChild(this._bg, -10);
 
@@ -366,10 +369,14 @@ var BlockBlastLobby = cc.Layer.extend({
         var bh = M.back.h * g, bx = M.back.cx * sx, by = top - M.back.cy * g;
         var gr = this._grpBegin(bx, by, 'pop');
         gr.lead = true;
-        var back = bbSpH('back', bh);
-        back.setPosition(bx, by);
-        this._icons.addChild(back);
-        this._hit.push({ x: bx - bh / 2 - 8, y: by - bh / 2 - 8, w: bh + 16, h: bh + 16, act: 'back' });
+        // bản một game trên iOS không được rời game: không vẽ nút BACK sảnh, không vùng chạm (phím back cứng giữ nguyên) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) {
+            var back = bbSpH('back', bh);
+            back.setPosition(bx, by);
+            this._icons.addChild(back);
+            this._hit.push({ x: bx - bh / 2 - 8, y: by - bh / 2 - 8, w: bh + 16, h: bh + 16, act: 'back' });
+        }
         if (bbCheatOn()) {
             var CH = BB_LM.cheat, chw = CH.w * g;
             this._btnAt('btn_red', bx + bh / 2 + CH.gap * g + chw / 2, by, chw, CH.h * g, 'CHEAT', CH.txt * g, 'cheat');

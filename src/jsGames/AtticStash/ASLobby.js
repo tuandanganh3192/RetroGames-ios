@@ -16,12 +16,13 @@ var ASLobby = cc.Layer.extend({
         var vo = cc.director && cc.director.getVisibleOrigin ? cc.director.getVisibleOrigin() : cc.p(0, 0);
         this.K = vs.width / 1080;
         this.HH = vs.height / this.K;
+        this.T = ASLayout.safeTop(this.K);   // tai thỏ / Dynamic Island (px stage): chỉ iOS dọc > 0 -> HUD + khối giữa hạ xuống
         var dpi = 0, vsx = cc.view && cc.view.getScaleX ? cc.view.getScaleX() : 1;
         try { dpi = cc.Device && cc.Device.getDPI ? cc.Device.getDPI() : 0; } catch (e) { dpi = 0; }
-        this.u = ASLayout.compute(this.HH, 0, 122, null, dpi > 0 ? this.K * vsx * 160 / dpi : 0).u;
-        var avail = this.HH - 150 * this.u - 50;
+        this.u = ASLayout.compute(this.HH, 0, 122, null, dpi > 0 ? this.K * vsx * 160 / dpi : 0, this.T).u;
+        var avail = this.HH - this.T - 150 * this.u - 50;
         this.ks = Math.min(1, avail / 1260);
-        this.topY = this.HH - 150 * this.u - (avail - 1260 * this.ks) * 0.5;
+        this.topY = this.HH - this.T - 150 * this.u - (avail - 1260 * this.ks) * 0.5;
         ASArt.setStageScale(this.K);
         this.addChild(new cc.LayerColor(cc.color(74, 40, 18, 255), cc.winSize.width + 4, cc.winSize.height + 4), -1);
         this.stage = new cc.Node();
@@ -96,14 +97,18 @@ var ASLobby = cc.Layer.extend({
         this.lvlHit = { x: 540, y: lvl.getPositionY(), w: Math.max(340 * s, lvl.textW() + 80 * s), h: 120 * s, on: true };
         this._lvTaps = [];
         // HUD: back trái trên, ví phải trên
-        var top = ASArt.band('band_top', 1084, 150 * u), yH = HH - L.top_y * u;
-        top.setPosition(540, HH - 75 * u);
+        var top = ASArt.band('band_top', 1084, 150 * u + this.T), yH = HH - this.T - L.top_y * u;
+        top.setPosition(540, HH - (150 * u + this.T) * 0.5);   // dải HUD phủ cả vùng tai thỏ (T = 0: như cũ)
         st.addChild(top, 30);
-        var back = ASArt.ui('btn_back', 124 * u);
-        back.setPosition(84 * u, yH);
-        st.addChild(back, 31);
-        ASFx.popIn(back, 0.1, 0.4, back._sx);
-        this.btns.push({ node: back, x: 84 * u, y: yH, w: 150 * u, h: 150 * u, on: true, cb: function () { self.onBack(); } });
+        // bản một game trên iOS không được rời game: không tạo nút back sảnh (phím back cứng giữ nguyên) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) {
+            var back = ASArt.ui('btn_back', 124 * u);
+            back.setPosition(84 * u, yH);
+            st.addChild(back, 31);
+            ASFx.popIn(back, 0.1, 0.4, back._sx);
+            this.btns.push({ node: back, x: 84 * u, y: yH, w: 150 * u, h: 150 * u, on: true, cb: function () { self.onBack(); } });
+        }
         var pc = ASArt.ui('pill_coin', 290 * u);
         pc.setPosition(1080 - 180 * u, yH);
         st.addChild(pc, 31);
@@ -184,6 +189,6 @@ var ASLobby = cc.Layer.extend({
         this.scene.exitGame();
     },
 
-    coinTarget: function () { return { x: 1080 - 275 * this.u, y: this.HH - ASArt.L.top_y * this.u }; },
+    coinTarget: function () { return { x: 1080 - 275 * this.u, y: this.HH - this.T - ASArt.L.top_y * this.u }; },
     addCoinsFx: function (n) { ASSave.addCoins(n); }
 });

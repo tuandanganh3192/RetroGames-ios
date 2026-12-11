@@ -77,6 +77,7 @@ var SDUi = (function () {
     function hit(b, pt) {
         if (!b.on || !b.n.isVisible()) return false;
         for (var p = b.n.getParent(); p; p = p.getParent()) if (p.isVisible && !p.isVisible()) return false;
+        if (b.clip && !b.clip(pt)) return false;          // nút trong khung cuộn: phần bị cắt (ngoài khung nhìn) không nhận chạm
         var q = b.n.convertToNodeSpace(pt), s = b.n.getScale();
         return Math.abs(q.x) * s <= b.w * 0.5 && Math.abs(q.y) * s <= b.h * 0.5;
     }
@@ -107,11 +108,22 @@ var SDUi = (function () {
         return got;
     }
 
-    /** owner.pops (popup mở, trên cùng cuối mảng) giữ chạm trước; rồi owner.btns. */
+    /**
+     * owner.pops (popup mở, trên cùng cuối mảng) giữ chạm trước; rồi owner.btns. Popup có p.tapOut (anh 07/12: "popup bình thường nên
+     * có option click ra ngoài thì tắt"): chạm XUỐNG và NHẢ đều ngoài khối popup (khung + tấm tiêu đề + X), không trúng nút -> p.tapOut().
+     */
     function route(owner, phase, pt) {
         var pops = owner.pops || [];
         if (pops.length) {
-            routeBtns(pops[pops.length - 1].btns, phase, pt);
+            var tp = pops[pops.length - 1], got = routeBtns(tp.btns, phase, pt);
+            if (tp.tapOut) {
+                if (phase === 'b') tp._outDown = !got && tp.isOut(pt);
+                else {
+                    var go = phase === 'e' && tp._outDown && !got && tp.isOut(pt);
+                    tp._outDown = false;
+                    if (go) tp.tapOut();
+                }
+            }
             return true;                       // popup modal: cảnh dưới không nhận
         }
         return routeBtns(owner.btns || [], phase, pt);
@@ -122,15 +134,22 @@ var SDUi = (function () {
     // số đo mockup g8 (px mockup, 1 px = 500 / 873 đv): tấm tiêu đề tâm cách mép trên khung 48 px, cao 66 px, hẹp hơn khung 33 px;
     // chữ tiêu đề cao hơn tâm tấm 7 px; nút X tâm (khung rộng - 26, 22) px, rộng 63 px
     var G8K = 500 / 873;
+    // nút X mặc định (07/12, anh: "bị btn close đè" title): tâm GẦN GÓC trên phải khung (đúng mép phải, nhô 6 đv lên) — số g8 cũ
+    // (26 / 22 px trong góc) đè lấp lánh + chữ tiêu đề dài; ở góc thì hộp X không chạm lấp lánh tấm mặc định (harness plateText)
+    var CLOSE_AT = [0, -6, 44];
     var MAROON = [100, 1, 11];              // chữ nâu đỏ trên nền kem (mockup g8, đo)
     /**
      * Popup giữa màn (mockup g8): lớp tối phủ kín (trên cả HUD) + khung kem viền sọc GHÉP MẢNH (SDUi.panel, t9 'pnl') rộng w,
      * cao o.h (mặc định w x 1,42 như mockup) + TẤM TIÊU ĐỀ đỏ bo tròn gắn mép trên khung (sao vàng hai đầu — KHÔNG ruy băng) +
      * nút X (o.close). Nội dung đặt quanh tâm box (0, 0); toạ độ mockup -> đv: SDUi.g8(px) / p.mx(x) / p.my(y).
-     * o: { title, h, dy, onBack, close (hàm), titleSize }.
+     * o: { title, h, dy, dx, onBack, close (hàm), titleSize, grow, topX, plate: { w, h, top, kind }, closeAt: [dx, dy, w] }.
      * Màn chủ có thể khai owner.onPop(open) (ẩn / hiện khối HUD giữa khi popup mở) và owner.popAvoid() -> [{x0, x1, y0, y1}] (hộp
      * khối HUD còn hiện + banner, toạ độ màn): khối popup (tấm tiêu đề + khung + nút X) đặt sao cho đỉnh cách đáy mọi hộp chồng
      * ngang >= POP_GAP; không đủ chỗ thì thu cả khối (fit).
+     * o.grow (> 1, popup trong ván — anh 02/12 "popup game over bé tí, khó bấm"): mockup g8 xếp 4 popup cạnh nhau trên MỘT màn nên
+     * mỗi khung chỉ 62 % cao màn, nút 27-31 dp; popup đứng một mình thì phóng ĐỀU cả khối (bố cục / tỉ lệ trong khung giữ đúng
+     * mockup) tới grow lần nhưng vẫn theo luật trên (dưới banner / HUD còn hiện, trong màn). Chữ dựng trong lúc phóng vẽ ở cỡ x fit
+     * (SDArt.over) -> không mờ; nội dung thêm SAU p.open() phải tự SDArt.over(p.fit).
      */
     function Pop(owner, w, o) {
         o = o || {};
@@ -152,37 +171,58 @@ var SDUi = (function () {
         this.card = panel(this.box, w, h, { z: 0 });
         this.w = w; this.h = h;
         // khối quanh tâm box (đv, chưa thu): đỉnh = nút X nhô (hoặc mép khung), đáy = khung + bóng, nửa ngang = khung + nút X nhô
-        var top = h * 0.5 + (o.close ? 12 : 4), bot = h * 0.5 + 4, half = w * 0.5 + (o.close ? 12 : 4);
-        var fit0 = Math.min(1, (HH - 20) / (top + bot), (W - 24) / (half * 2)), fit = fit0, lim = HH - 6, it, j;
+        // (+6 = bóng / mép ngoài viền sọc như harness đo; trước 4 -> phóng > 1 thì khe dưới banner hụt 2 x fit đv)
+        // o.topX: phần nhô trên mép khung (đv, chưa thu) khi nội dung riêng nhô cao hơn nút X (tấm tiêu đề DAILY nhô qua mép)
+        var CA0 = o.closeAt || CLOSE_AT;
+        var top = h * 0.5 + (o.topX !== undefined ? o.topX : (o.close ? Math.max(6, CA0[2] * 0.5 - CA0[1] + 2) : 6)), bot = h * 0.5 + 4,
+            half = w * 0.5 + (o.close ? Math.max(4, CA0[2] * 0.5 - CA0[0] + 2) : 4);
+        // o.gap / o.botM (G3 08/12): popup to như mockup (Cài đặt) — khe dưới thanh trên tối thiểu (>= 8 dp) + lề đáy nhỏ thay mặc định
+        var GAP = o.gap !== undefined ? o.gap : POP_GAP, BM = o.botM !== undefined ? o.botM : 8;
+        var fit0 = Math.min(o.grow > 1 ? o.grow : 1, (HH - 20) / (top + bot), (W - 24) / (half * 2)), fit = fit0, lim = HH - 6, it, j;
         var avoid = owner.popAvoid ? owner.popAvoid() : [];
         for (it = 0; it < 4; it++) {
             lim = HH - 6;
             for (j = 0; j < avoid.length; j++) {
                 var a = avoid[j];
-                if (a && a.x0 < W * 0.5 + half * fit && a.x1 > W * 0.5 - half * fit) lim = Math.min(lim, a.y0 - POP_GAP);
+                if (a && a.x0 < W * 0.5 + half * fit && a.x1 > W * 0.5 - half * fit) lim = Math.min(lim, a.y0 - GAP);
             }
-            fit = Math.min(fit0, (lim - 8) / (top + bot));
+            fit = Math.min(fit0, (lim - BM) / (top + bot));
         }
         var cy = HH * 0.5 + (o.dy || 0) - 10;
-        cy = Math.max(8 + bot * fit, Math.min(cy, lim - top * fit));
+        cy = Math.max(BM + bot * fit, Math.min(cy, lim - top * fit));
         this.fit = fit;
-        this.box.setPosition(W * 0.5, cy);
+        SDArt.over(fit);                        // chữ trong khối phóng > 1 vẽ ở cỡ x fit (đặt lại 1 ở open / close)
+        this.box.setPosition(W * 0.5 + (o.dx || 0) * fit, cy);
         this.box.setScale(fit);
         this.top = cy + top * fit;              // đỉnh khối (màn) — harness đo khoảng cách tới HUD
         this.half = half * fit;
+        this._tl = top; this._bl = bot; this._hl = half;      // khối (đv trong box, chưa thu) cho isOut
+        // chạm ra ngoài = đóng (popup có nút X; popup khác tự khai o.tapOut = hàm, false = tắt)
+        var me = this;
+        this.tapOut = o.tapOut === false ? null : (typeof o.tapOut === 'function' ? o.tapOut : (o.close ? function () { o.close(me); } : null));
         if (o.title) {
-            this.plate = titlePlate(this.box, o.title, w - 33 * G8K, { kind: 'pop', h: 66 * G8K, size: o.titleSize || 26, z: 3 });
-            this.plate.setPosition(0, h * 0.5 - 48 * G8K);
+            // o.plate = { w, h, top } (đv): tấm theo mockup riêng của popup (top = tâm tấm dưới mép trên khung); mặc định số đo g8
+            var PL = o.plate || {};
+            this.plate = titlePlate(this.box, o.title, PL.w || w - 33 * G8K, { kind: 'pop', h: PL.h || 66 * G8K, size: o.titleSize || 26, z: 3 });
+            this.plate.setPosition(0, h * 0.5 - (PL.top !== undefined ? PL.top : 48 * G8K));
             this.title = this.plate.lb;
+            this.plateKind = PL.kind || null;
         }
         owner.pops = owner.pops || [];
         owner.pops.push(this);
         if (o.close) {
-            var self = this;
-            this.closeBtn = this.btn('k2.btn.close', w * 0.5 - 26 * G8K, h * 0.5 - 22 * G8K, { w: 44, z: 6, hitW: 60, hitH: 60, sound: 'button' },
+            // o.closeAt = [cách mép phải, cách mép trên, rộng] (đv, tâm nút X) theo mockup riêng; mặc định CLOSE_AT (góc khung)
+            var self = this, CA = o.closeAt || CLOSE_AT;
+            this.closeBtn = this.btn('k2.btn.close', w * 0.5 - CA[0], h * 0.5 - CA[1], { w: CA[2], z: 6, hitW: 60, hitH: 60, sound: 'button' },
                 function () { o.close(self); });
         }
     }
+    /** Điểm chạm pt (màn) nằm NGOÀI khối popup (khung + bóng 6 đv + phần nhô trên: tấm tiêu đề / X)? */
+    Pop.prototype.isOut = function (pt) {
+        if (this._closed) return false;
+        var q = this.box.convertToNodeSpace(pt);
+        return Math.abs(q.x) > this._hl || q.y > this._tl || q.y < -this._bl;
+    };
     /** px mockup g8 (tương đối góc trên trái khung) -> đv quanh tâm khung. */
     Pop.prototype.mx = function (px) { return px * G8K - this.w * 0.5; };
     Pop.prototype.my = function (py) { return this.h * 0.5 - py * G8K; };
@@ -194,6 +234,11 @@ var SDUi = (function () {
     Pop.prototype.kbtn = function (color, x, y, o, cb) {
         var tmp = { btns: this.btns };
         return kbtn(tmp, this.box, color, x, y, o, cb);
+    };
+    /** Vùng chạm cho node tự dựng trong popup (vd công tắc trượt): bản ghi nút như kbtn (b.n = node), chạm cao >= 54 đv. */
+    Pop.prototype.hitBtn = function (node, w, h, cb, o) {
+        o = o || {};
+        return reg({ btns: this.btns }, node, w, h, cb, { hitW: o.hitW, hitH: o.hitH || Math.max(h, 54), sound: o.sound });
     };
     Pop.prototype.add = function (node, x, y, z) {
         node.setPosition(x, y);
@@ -217,6 +262,7 @@ var SDUi = (function () {
     };
     /** Bung: lớp tối mờ dần, cả khối bung (easeBackOut), rồi từng nút bung lần lượt (luật popup casual phải wow). */
     Pop.prototype.open = function () {
+        SDArt.over(1);
         if (typeof SDSound !== 'undefined') SDSound.play('popup');
         this.dim.setOpacity(0);
         this.dim.runAction(cc.fadeTo(0.18, 175));
@@ -231,6 +277,7 @@ var SDUi = (function () {
     };
     /** Đóng: gỡ khỏi danh sách trước, ẩn ngay, gỡ cả lớp (một lần, từ ngoài listener của chính nó). */
     Pop.prototype.close = function () {
+        SDArt.over(1);
         var P = this.owner.pops, i = P ? P.indexOf(this) : -1;
         if (i >= 0) P.splice(i, 1);
         if (this._closed) return;
@@ -255,14 +302,26 @@ var SDUi = (function () {
     // vào SDKit.S rồi đổi RAR.starter.card.
     // nút kit2: màu -> bộ mảnh + màu chữ / viền chữ (đo mockup g8: chữ trắng viền xanh đậm trên nút xanh, nâu đỏ trên nút vàng ...)
     var KBTN = {
-        green: { s: 'btnGreen', c: [255, 255, 255], e: [1, 76, 1] },
-        yellow: { s: 'btnYellow', c: MAROON, plain: true },
+        green: { s: 'btnGreen1', c: [255, 255, 255], e: [1, 76, 1], face: [7, 7, 6, 17] },   // G3 08/12: art một viền (trang g3k)
+        yellow: { s: 'btnYellow', c: MAROON, plain: true, face: [5, 5, 7, 20.3] },     // G4: mặt sl_btnYellow 18..126 (hộp 10,9..147,6; đáy 21,6 -> 20,3: cùng đường chân với green cạnh nhau, lệch mặt 0,28 đv)
         orange: { s: 'btnOrange', c: [255, 255, 255], e: [133, 10, 1] },
-        pink: { s: 'btnPink', c: [255, 255, 255], e: [103, 0, 11] },
+        gold: { s: 'btnGold', c: [255, 255, 255], e: [140, 58, 0], face: [5, 5, 6, 16] },     // vàng -> cam (x2 COINS popup GAME OVER, art Codex trang g2k, 07/12)
+        pink: { s: 'btnPink1', c: [255, 255, 255], e: [103, 0, 11] },
         grey: { s: 'btnGrey', c: [255, 255, 255], e: [74, 74, 80] },
-        greenBig: { s: 'btnGreenBig', c: [255, 255, 255], e: [1, 76, 1] },
-        yellowBig: { s: 'btnYellowBig', c: MAROON, plain: true }
+        greenBig: { s: 'btnGreenBig', c: [255, 255, 255], e: [1, 76, 1], face: [18.2, 18.7, 17.6, 29.3] },
+        yellowBig: { s: 'btnYellowBig', c: MAROON, plain: true, face: [18.1, 19.6, 17.5, 29.6] }
     };
+    // face: MẶT nút trong hộp nội dung viên (px art sd_ui2, đo 03/12 trên sl_btn*Big): lề [trái, phải, trên, dưới] từ mép ngoài viền
+    // sọc tới mép mặt (trong vòng viền nâu đậm); dưới = tới hết mặt sáng, KHÔNG kể gờ đáy đậm (thân nút 3D). kbtn o.face = chữ giữa
+    // mặt này (đo điểm ảnh), không theo tâm hộp. G4 08/12: thêm face nút MỘT viền green (sl_btnGreen1: viền 10..16 trên, mặt tới 108,
+    // gờ đáy + viền 108..125; trái 10..17) / gold (sl_btnGold: mặt 16..110, trái 15) — đo cột giữa / hàng giữa art (runner-work/rl-g/g4).
+
+    /** Hộp MẶT nút kbtn b (đv, quanh tâm nút) — màu có bảng face; không có thì cả hộp viên. */
+    function kface(b) {
+        var C = KBTN[b.color] || {}, bg = b.bg, w = bg.sdW, h = bg.sdH, k = bg.sdK || 0, F = C.face;
+        if (!F || !k) return { x0: -w * 0.5, x1: w * 0.5, y0: -h * 0.5, y1: h * 0.5 };
+        return { x0: -w * 0.5 + F[0] * k, x1: w * 0.5 - F[1] * k, y0: -h * 0.5 + F[3] * k, y1: h * 0.5 - F[2] * k };
+    }
 
     /** Nạp trang atlas nếu chưa (thành phần pha B gọi trước khi dựng: sảnh / bàn chơi không phải tự nạp ui2 / items). */
     function need(pg) { if (!SDArt.loaded(pg)) SDArt.loadPage(pg); }
@@ -400,23 +459,55 @@ var SDUi = (function () {
         need('items');
         var h = o.h || 38, node = slNode(parent, o);
         var pl = hslice(node, 'plate', w, { h: h, z: 0 });
-        var deco = o.kind === 'screen' ? 'k2.ic.crown' : 'k4.ic.sparkle';
-        // đo mockup g8: sao tâm cách đầu tấm 0,5 cao tấm, cao 0,48; chữ rộng tới sát mép trong sao (g8 KEEP RUNNING?)
-        var dh = h * (o.kind === 'screen' ? 0.86 : 0.48), dx = w * 0.5 - h * (o.kind === 'screen' ? 0.62 : 0.5), i;
+        var fy = faceDy('plate', pl.sdH), i;
+        // 07/12 (anh: "title lệch / bị cao so với slot", "vương miện xấu"): CHỮ GIỮA MẶT ĐỎ tấm (đo điểm ảnh art, PLATE_FACE) — số cũ
+        // "chữ cao hơn tâm 7 / 66 cao tấm" là của tấm mockup g8 có gờ dày dưới, tấm art 'plate' viền vàng đối xứng nên chữ bị cao ~10 %.
+        // Màn ('screen'): vương miện vàng trơn k5 (như mockup g3 / g4 / g5) NẰM TRONG tấm, toạ độ đo mockup o.crown = { x: [tâm trái,
+        // tâm phải] (đv quanh tâm tấm), y (đv), h (cao nội dung đv) }; mặc định ~ mockup g5. Popup ('pop'): lấp lánh 4 cánh g8 (tâm
+        // cách đầu tấm 0,5 cao tấm, cao 0,48).
+        var C = o.crown, deco = o.kind === 'screen' ? 'k5.ic.crown' : 'k4.ic.sparkle', xs, dy, dh;
+        if (o.kind === 'screen') {
+            dh = C ? C.h : h * 0.48;
+            xs = C ? C.x : [-(w * 0.5 - h * 0.78), w * 0.5 - h * 0.78];
+            dy = C ? C.y : fy;
+        } else {
+            dh = h * 0.48;
+            xs = [-(w * 0.5 - h * 0.5), w * 0.5 - h * 0.5];
+            dy = fy;
+        }
         node.deco = [];
         for (i = 0; i < 2; i++) {
             var d = SDArt.sprite(deco), dk = dh / contentPx(deco).h;
             d.setScale(dk); d.sdK = dk;
-            d.setPosition(i ? dx : -dx, h * 0.03);
+            d.setPosition(xs[i], dy);
             node.addChild(d, 2);
             node.deco.push(d);
         }
+        // chữ rộng tới sát mép trong hình trang trí (chừa 0,12 cao chữ mỗi bên)
+        var dw = dh * contentPx(deco).w / contentPx(deco).h, inner = Math.min(-xs[0], xs[1]) - dw * 0.5;
         var lb = SDArt.label(text, o.size || 26, { edge: [105, 1, 10] });
-        SDArt.fit(lb, o.kind === 'screen' ? 2 * (dx - dh * 0.55) - 8 : 2 * (dx - dh * 0.5) - 2);
-        lb.setPosition(0, h * 7 / 66);
+        SDArt.fit(lb, 2 * inner - (o.size || 26) * 0.24);
+        inkAt(lb, text, o.size || 26, 0, fy);
         node.addChild(lb, 3);
-        node.lb = lb; node.plate = pl; node.sdW = w; node.sdH = pl.sdH;
+        node.lb = lb; node.plate = pl; node.sdW = w; node.sdH = pl.sdH; node.faceY = fy;
         return node;
+    }
+
+    /**
+     * MẶT tấm tiêu đề trong art (hàng px khung atlas, đo điểm ảnh 07/12 runner-work/rl-g/g1/fr.py: dải đỏ giữa hai viền tối, cột
+     * giữa mảnh M): chữ tiêu đề đặt giữa dải này. faceDy(name, h) = tâm mặt cách tâm hộp nội dung (đv, + = lên) khi tấm cao h đv.
+     */
+    var PLATE_FACE = { plate: [23, 96], plate2: [22, 94] };
+    /** Đặt nhãn SDArt.label (cỡ size, đã fit) sao cho TÂM MỰC chữ hoa (ngang: hộp glyf; dọc: đường chân .. cao hoa) ở (x, y). */
+    function inkAt(lb, text, size, x, y) {
+        var s = lb.getScale();
+        lb.setPosition(x + SDArt.inkDx(text, size) * s, y + SDArt.CAP_DY * size * s);
+        return lb;
+    }
+    function faceDy(name, h) {
+        var g = SDKit.slice(name), F = PLATE_FACE[name];
+        if (!g || !F) return 0;
+        return ((g.by0 + g.by1) * 0.5 - (F[0] + F[1]) * 0.5) * h / (g.by1 - g.by0);
     }
 
     /**
@@ -447,7 +538,9 @@ var SDUi = (function () {
      * o.w x o.h = cỡ nội dung (đv; mặc định 168 x 45 = nút popup mockup g8), o.text (chữ Asap giữa MẶT nút, '\n' = 2 dòng), o.size
      * (cỡ chữ đv, tự thu cho vừa), o.icon = khoá SDKit.A (icon trái, cao o.iconH), o.z, o.hitW / hitH. Có icon: icon cách mép trái
      * max(0,62 h, 0,17 w), chữ giữa phần còn lại (đo mockup g8); o.ix / o.tx / o.ty ép tâm icon / chữ (đv quanh tâm nút) theo số đo
-     * mockup. Trả bản ghi nút (b.n node, b.lb nhãn, b.ic icon, b.bg viên).
+     * mockup; o.face = chữ giữa MẶT nút đo điểm ảnh (KBTN.face: tâm dọc mặt; có icon thì giữa phần mặt sau icon); o.tc / o.te = ép màu
+     * chữ / viền chữ (vd nút vàng chữ trắng viền nâu cam như mockup GAME OVER). Trả bản ghi nút
+     * (b.n node, b.lb nhãn, b.ic icon, b.bg viên, b.tx / b.ty tâm chữ).
      */
     function kbtn(owner, parent, color, x, y, o, cb) {
         o = o || {};
@@ -456,6 +549,9 @@ var SDUi = (function () {
         node.setPosition(x, y);
         var bg = hslice(node, C.s, w, { h: h, z: 0 });
         var ic = null, lb = null, ty = o.ty === undefined ? h * 0.02 : o.ty, tx = 0, room = w - h * 0.7;
+        // o.face: chữ (và icon) giữa MẶT nút đo điểm ảnh (KBTN.face) — tâm dọc mặt, ngang giữa mặt / giữa phần sau icon
+        var F = o.face && C.face ? kface({ color: color, bg: bg }) : null;
+        if (F) { if (o.ty === undefined) ty = (F.y0 + F.y1) * 0.5; tx = (F.x0 + F.x1) * 0.5; room = F.x1 - F.x0 - h * 0.3; }
         if (o.icon) {
             ic = SDArt.sprite(o.icon);
             var ih = o.iconH || h * 0.62, ik = ih / contentPx(o.icon).h;
@@ -464,14 +560,16 @@ var SDUi = (function () {
             ic.setPosition(icx, ty);
             node.addChild(ic, 2);
             var l0 = icx + iw * 0.5 + h * 0.12, r0 = w * 0.5 - h * 0.25;
-            tx = (l0 + r0) * 0.5; room = r0 - l0;
+            if (F) { l0 = icx + iw * 0.5; r0 = F.x1; }                  // phần mặt sau icon (từ mép phải icon tới mép phải mặt)
+            tx = (l0 + r0) * 0.5; room = r0 - l0 - (F ? h * 0.16 : 0);
         }
         if (o.tx !== undefined) { room = Math.min(room, 2 * Math.min(o.tx - (ic ? icx + iw * 0.5 + 2 : -w * 0.5 + h * 0.35), w * 0.5 - h * 0.25 - o.tx)); tx = o.tx; }
         if (o.text) {
             // nhiều dòng ('\n'): mỗi dòng một nhãn, cách dòng o.lh (mặc định 0,88 cỡ — mockup g8 "PLAY / AGAIN" sát hơn dòng TTF)
             var lines = String(o.text).split('\n'), sz = o.size || 22, lh = o.lh || sz * 0.88, li;
             for (li = 0; li < lines.length; li++) {
-                var l = SDArt.label(lines[li], sz, { color: C.c, edge: C.e, plain: !!C.plain });
+                // G3 08/12: viền chữ nút mảnh hơn (0,07 em, mockup COLLECT / NO THANKS / PLAY) — viền 0,09 + nút cũ 2 viền nhìn nặng nề
+                var l = SDArt.label(lines[li], sz, { color: o.tc || C.c, edge: o.te || C.e, plain: o.te ? false : !!C.plain, owK: o.owK || 0.07 });
                 SDArt.fit(l, room);
                 l.setPosition(tx, ty + ((lines.length - 1) * 0.5 - li) * lh);
                 node.addChild(l, 3);
@@ -480,7 +578,7 @@ var SDUi = (function () {
         }
         // vùng chạm cao >= 54 đv (= 44 dp ở máy 1080 cao 420 dpi) dù nút vẽ thấp hơn (mockup g8 nút 40-50 đv)
         var b = reg(owner, node, w, h, cb, { hitW: o.hitW, hitH: o.hitH || Math.max(h, 54), sound: o.sound });
-        b.lb = lb; b.ic = ic; b.bg = bg; b.color = color;
+        b.lb = lb; b.ic = ic; b.bg = bg; b.color = color; b.tx = tx; b.ty = ty;
         return b;
     }
 
@@ -619,7 +717,14 @@ var SDUi = (function () {
         var rem = w / k - ((c[0] - g.bx0) + (g.bx1 - c[1]));
         var hx0 = -w * 0.5 + (H[0] - g.bx0) * k, hx1 = -w * 0.5 + (H[2] - g.bx0 + rem - (c[1] - c[0])) * k;
         var hy = ((g.by0 + g.by1) * 0.5 - (H[1] + H[3]) * 0.5) * k, hh = (H[3] - H[1]) * k;
-        var fname = fill === 'pink' ? 'fillPink' : (fill === 'cyan' ? 'fillCyan' : 'fillGreen');
+        // o.light (07/12, mockup g5 MISSIONS: rãnh KEM sáng, chữ số đỏ sẫm đọc được — anh: "chữ nâu bị chìm trên nền nâu"): rãnh sáng kit5
+        // (trkLight) phủ đúng lòng rãnh nâu, dưới ruột
+        var lt = null;
+        if (o.light) {
+            lt = hslice(node, 'trkLight', hx1 - hx0, { h: hh, z: 0 });
+            lt.setPosition((hx0 + hx1) * 0.5, hy);
+        }
+        var fname = fill === 'pink' ? 'fillPink' : (fill === 'cyan' ? 'fillCyan' : (fill === 'stripe' ? 'fillStripe' : 'fillGreen'));
         var fg = SDKit.slice(fname), fs = SDArt.spriteF(fg.parts.F[0]);
         var pt = new cc.ProgressTimer(fs);
         pt.setType(cc.ProgressTimer.TYPE_BAR);
@@ -640,7 +745,7 @@ var SDUi = (function () {
         };
         setPct(o.pct || 0);
         node.sdW = w; node.sdH = tr.sdH;
-        return { node: node, fill: pt, track: tr, ring: rg, setPct: setPct };
+        return { node: node, fill: pt, track: tr, ring: rg, light: lt, setPct: setPct };
     }
 
     // ------------------------------------------------------------------ thanh 3 lớp (rãnh < ruột ProgressTimer < khung)
@@ -686,21 +791,47 @@ var SDUi = (function () {
     }
 
     // ------------------------------------------------------------------ viên 3 mảnh
-    /** Viên `base` ('ui.lives' | 'ui.cur') rộng w (đv), tâm gốc node trả về; thân giữa kéo ngang, hai đầu giữ tỉ lệ. */
+    /**
+     * Viên `base` ('ui.lives' | 'ui.cur') rộng w (đv), tâm gốc node trả về; thân giữa kéo ngang, hai đầu giữ tỉ lệ.
+     * Khoá đầu có `cap` (px khung, SDKit.A): chỉ lấy `cap` cột NGOÀI CÙNG của mảnh đầu (setTextureRect; phần còn lại của mảnh là
+     * thân đồng đều) — mảnh L / R cắt đôi viên dài (rãnh XP) rộng hơn cả viên COINS / GEMS: không cắt thì hai đầu tràn ra ngoài
+     * bề ngang w, các viên chồng nhau thành một tấm nền chung (anh 03/12).
+     */
     function pill3(parent, base, w, z) {
         var node = new cc.Node();
         if (node.setCascadeOpacityEnabled) node.setCascadeOpacityEnabled(true);
         parent.addChild(node, z || 1);
         var L = SDArt.sprite(base + 'L'), M = SDArt.sprite(base + 'M'), R = SDArt.sprite(base + 'R');
-        var gl = SDKit.piece(SDKit.A[base + 'L'].f), gr = SDKit.piece(SDKit.A[base + 'R'].f), gm = SDKit.piece(SDKit.A[base + 'M'].f);
-        var k = L.sdK, lw = (gl.w - gl.bx0) * k, rw = gr.bx1 * k, mw = Math.max(0, w - lw - rw);
-        var x0 = -w * 0.5;
-        L.setAnchorPoint(gl.bx0 / gl.w, 0.5); L.setPosition(x0, 0);
-        M.setAnchorPoint(0, 0.5); M.setScale(mw / Math.max(1, gm.w), k); M.setPosition(x0 + lw - 0.3, 0);
-        R.setAnchorPoint(0, 0.5); R.setPosition(x0 + lw + mw - 0.6, 0);
+        var dl = SDKit.A[base + 'L'], dr = SDKit.A[base + 'R'];
+        var gl = SDKit.piece(dl.f), gr = SDKit.piece(dr.f), gm = SDKit.piece(SDKit.A[base + 'M'].f);
+        var lW = gl.w, rB = gr.bx1, fl = SDArt.frame(dl.f), fr = SDArt.frame(dr.f);
+        if (dl.cap && fl && dl.cap < gl.w) {
+            var rl = fl.getRect();
+            L.setTextureRect(cc.rect(rl.x, rl.y, dl.cap, rl.height));
+            lW = dl.cap;
+        }
+        if (dr.cap && fr && dr.cap < gr.w) {
+            var rr = fr.getRect();
+            R.setTextureRect(cc.rect(rr.x + rr.width - dr.cap, rr.y, dr.cap, rr.height));
+            rB = gr.bx1 - (gr.w - dr.cap);
+        }
+        var k = L.sdK, lw = (lW - gl.bx0) * k, rw = rB * k;
+        L.setAnchorPoint(gl.bx0 / lW, 0.5);
+        M.setAnchorPoint(0, 0.5);
+        R.setAnchorPoint(0, 0.5);
         node.addChild(M, 0); node.addChild(L, 1); node.addChild(R, 1);
-        node.sdW = w;
+        // node.sdSetW(w): đổi bề ngang tại chỗ (tâm node giữ nguyên) — viên COINS / GEMS giãn theo độ dài số (anh 07/12)
+        node.sdSetW = function (w2) {
+            var mw = Math.max(0, w2 - lw - rw), x0 = -w2 * 0.5;
+            L.setPosition(x0, 0);
+            M.setScale(mw / Math.max(1, gm.w), k); M.setPosition(x0 + lw - 0.3, 0);
+            R.setPosition(x0 + lw + mw - 0.6, 0);
+            node.sdW = w2;
+        };
+        node.sdSetW(w);
+        node.sdMinW = lw + rw;
         node.sdH = (gl.by1 - gl.by0) * k;
+        node.sdParts = [L, M, R]; node.sdBase = base;   // harness: hộp hình thật từng mảnh (viên không tràn / không chồng viên khác)
         return node;
     }
 
@@ -717,7 +848,7 @@ var SDUi = (function () {
         if (node.setCascadeOpacityEnabled) node.setCascadeOpacityEnabled(true);
         var total = slots + (o.comma ? Math.floor((slots - 1) / 3) : 0), pad = o.pad || 1;
         for (i = 0; i < total; i++) {
-            var l = SDArt.label('0', size, { edge: o.edge, color: o.color, plain: o.plain });
+            var l = SDArt.label('0', size, { edge: o.edge, color: o.color, plain: o.plain, halo: o.halo, owK: o.owK });
             l.setVisible(false);
             node.addChild(l, 1);
             labs.push(l);
@@ -768,7 +899,7 @@ var SDUi = (function () {
     }
 
     return { Z_POP: Z_POP, btn: btn, hit: hit, route: route, routeBtns: routeBtns, Pop: Pop, bar3: bar3, pill3: pill3, num: num,
-             contentPx: contentPx, G8K: G8K, MAROON: MAROON, RAR: RAR, KBTN: KBTN, need: need, hslice: hslice, frame9: frame9,
-             panel: panel, titlePlate: titlePlate, kbtn: kbtn, closeBtn: closeBtn, plusBtn: plusBtn, tab: tab, row: row,
+             contentPx: contentPx, kface: kface, G8K: G8K, MAROON: MAROON, RAR: RAR, KBTN: KBTN, need: need, hslice: hslice, frame9: frame9,
+             panel: panel, titlePlate: titlePlate, faceDy: faceDy, inkAt: inkAt, PLATE_FACE: PLATE_FACE, kbtn: kbtn, closeBtn: closeBtn, plusBtn: plusBtn, tab: tab, row: row,
              pillLabel: pillLabel, rarOf: rarOf, card: card, rarPill: rarPill, pricePill: pricePill, kbar: kbar, fan: fan, CAM_W: CAM_W };
 })();

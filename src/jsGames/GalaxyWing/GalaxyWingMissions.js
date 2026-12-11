@@ -61,6 +61,9 @@ var GalaxyWingMissions = cc.Layer.extend({
         this._onClose = onClose || function () {};
         this._tab = tab === 'awards' ? 'awards' : 'daily';
         this._su = Math.min(1, this._H / 750);
+        // Tai thỏ / Dynamic Island (iOS dọc, điểm thiết kế; Android = 0): cả màn neo mép trên nên mọi mảnh / chữ / ô chạm
+        // hạ _st (qua _y); nền gx_bg + lót vẫn phủ kín từ mép màn.
+        this._st = gwSafeTop();
         this._hits = [];
 
         // Lót ĐỤC hẳn + nền trống của chính mockup (gx_bg: Codex xoá hết UI khỏi mis_daily_b),
@@ -90,7 +93,7 @@ var GalaxyWingMissions = cc.Layer.extend({
 
     // ── quy đổi mockup -> màn (neo mép trên) ─────────────────────────────
     _x: function (xm) { return this._W * 0.5 + (xm - 512) * GX_K * this._su; },
-    _y: function (ym) { return this._H - ym * GX_K * this._su; },
+    _y: function (ym) { return this._H - this._st - ym * GX_K * this._su; },
     _k: function () { return GX_K * this._su; },
 
     _put: function (name, xm, ym, w, par, z) {

@@ -189,11 +189,15 @@ var HBLobby = cc.Layer.extend({
         if (it) { var k = Math.max(1080 / it.w, HH / it.h); bg.setScale(k); bg.setAnchorPoint(0.5, 0.5); bg.setPosition(540, HH / 2); }
         st.addChild(bg, 0);
         // HUD
-        p = this._h(L.back[0], L.back[1]);
-        var bk = HBArt.ui('btn_back', L.back[2] * u);
-        bk.setPosition(p); st.addChild(bk, 40);
-        HBFx.popIn(bk, 0.05, 0.4);
-        this._btn(bk, p.x, p.y, L.back[2] * u + 20, L.back[2] * u + 20, function () { self.onBack(); });
+        // bản một game trên iOS không được rời game: không tạo nút BACK sảnh (phím back cứng giữ nguyên) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) {
+            p = this._h(L.back[0], L.back[1]);
+            var bk = HBArt.ui('btn_back', L.back[2] * u);
+            bk.setPosition(p); st.addChild(bk, 40);
+            HBFx.popIn(bk, 0.05, 0.4);
+            this._btn(bk, p.x, p.y, L.back[2] * u + 20, L.back[2] * u + 20, function () { self.onBack(); });
+        }
         p = this._h(L.settings[0], L.settings[1]);
         var se = HBArt.ui('btn_settings', L.settings[2] * u);
         se.setPosition(p); st.addChild(se, 40);

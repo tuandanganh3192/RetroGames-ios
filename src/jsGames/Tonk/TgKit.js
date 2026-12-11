@@ -2494,9 +2494,12 @@ var TgLobby = CardLobby.extend({
         var W = this.W, H = this.H, L = this.L, cy = H - L.topH / 2;
 
         // 15/09 (anh chot lan 4): nut back va o vi TO hon (44 -> 60, 30 -> 40).
-        var back = TonkUi.icon('back', 60, 60);
-        back.setPosition(40, cy);
-        this.addChild(back, 2);
+        // 11/12 (anh): app mot game iOS -> khong ve nut back (o cham cua CardLobby._initInput cung bo theo _canLeave)
+        if (this._canLeave()) {
+            var back = TonkUi.icon('back', 60, 60);
+            back.setPosition(40, cy);
+            this.addChild(back, 2);
+        }
 
         // 14/09 (anh chot lai): KHONG con title / ruy bang o dai tren - ten game
         // nam trong nut PLAY (hai dong hai mau, _buildPlay). cfg.titleImg/titleSlot

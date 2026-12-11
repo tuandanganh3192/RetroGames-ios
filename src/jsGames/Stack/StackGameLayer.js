@@ -74,6 +74,10 @@ var StackGameLayer = cc.Layer.extend({
         // không đợi tin báo về: _initHUD chạy trước cú gọi đầu tiên của
         // CasualAds.attachBanner, mà nó đã cần con số này để đặt HUD.
         this._bannerH = 0;
+        // iOS dọc: vùng tai thỏ / Dynamic Island (đv thiết kế); mép trên dùng được của HUD / nút back / lớp kết ván = H - max(banner,
+        // st) vì banner neo trên iOS báo chiều cao ĐÃ gồm vùng an toàn (AdsIOS measureBannerPx).
+        // Android / portal cũ = 0 -> y như cũ. Nền + tháp (_topY) không đổi.
+        this._st = stkSafeTop();
 
         // Việc đang chờ chạy sau khi quảng cáo đóng, và số khung còn phải chờ.
         // Xem _afterAd và nhánh đầu của update.
@@ -1185,7 +1189,7 @@ var StackGameLayer = cc.Layer.extend({
     /** Toạ độ lớp kết ván theo chiều cao banner hiện có. Thẻ tổng kết đặt trong _showOverBoard. */
     _layoutOverlay: function () {
         if (!this._overTap) return;
-        var W = this._W, top = this._H - (this._bannerH || 0);
+        var W = this._W, top = this._H - Math.max(this._bannerH || 0, this._st);
         this._overRec.setPosition(W / 2, top - 149);
         this._overOver.setPosition(W / 2, top - 149);
         if (this._overFx) { this._overFxB.setPosition(W / 2, top - 149); this._overFx.setPosition(W / 2, top - 149); }
@@ -1396,7 +1400,7 @@ var StackGameLayer = cc.Layer.extend({
             if (rec > 0) rows.push({ lbl: 'NEW RECORD', val: rec });
             var lift = (3 - rows.length) * 34;
 
-            var W = this._W, top = this._H - (this._bannerH || 0);
+            var W = this._W, top = this._H - Math.max(this._bannerH || 0, this._st);
             var CW = 332, CH = 227 - lift;
             // Gốc node = ĐỈNH GIỮA thẻ; con đặt theo toạ độ âm đi xuống, đúng cách đo trên mockup.
             var wrap = new cc.Node();
@@ -1588,7 +1592,7 @@ var StackGameLayer = cc.Layer.extend({
                 // Nút LOBBY nằm góc trên trái và có listener riêng đăng ký SAU
                 // nên nó bắt trước; ở đây chỉ cần loại vùng đó ra cho chắc.
                 var loc = touch.getLocation();
-                if (loc.x < 76 && loc.y > self._H - (self._bannerH || 0) - 76) return false;
+                if (loc.x < 76 && loc.y > self._H - Math.max(self._bannerH || 0, self._st) - 76) return false;
 
                 if (self._state === 'playing') { self._place(); return true; }
                 // 'over' -> KHÔNG _reset() thẳng nữa (#439): xin quảng cáo chèn
@@ -1623,7 +1627,7 @@ var StackGameLayer = cc.Layer.extend({
         var self = this, H = this._H;
         // Nút back tròn hồng (STK_BACK, anh 05/11 "to hơn và hợp theme hơn"): tâm (43, mép trên - 42,5), đường kính
         // 62,5; vùng chạm 76 x 76 quanh tâm. Cũ: nút "<" sẫm 41 tâm (40, -39).
-        var B = STK_BACK, cx = B.x, baseY = H - B.y, cy = baseY, HR = B.hit / 2;
+        var B = STK_BACK, cx = B.x, baseY = H - this._st - B.y, cy = baseY, HR = B.hit / 2;
         var btn = STKAssets.spW('back', B.d);
         btn.setPosition(cx, cy);
         this.addChild(btn, 100);
@@ -1723,7 +1727,7 @@ var StackGameLayer = cc.Layer.extend({
      * giác tháp cao lên — thứ duy nhất game này bán.
      * ------------------------------------------------------------------- */
     _layoutTopHud: function () {
-        var W = this._W, H = this._H, b = this._bannerH || 0, top = H - b;
+        var W = this._W, H = this._H, b = this._bannerH || 0, top = H - Math.max(b, this._st);
         var scoreY = top - 122;
         if (this._scoreLbl) this._scoreLbl.setPosition(W / 2, scoreY);
         // Ví ĐÚNG chỗ của sảnh (cùng một đại lượng thì đứng cùng một chỗ ở mọi màn), kỷ lục ngay dưới.
@@ -1733,7 +1737,7 @@ var StackGameLayer = cc.Layer.extend({
             this._coinHud.stkHome(W - STK_WAL.mx, top - STK_WAL.my);
         // Nơ PERFECT bám dưới tâm ô điểm 61 (mockup), đi theo banner cùng ô điểm.
         this._comboY = scoreY - 61;
-        if (this._lobbyBtn) this._lobbyBtn.setTopInset(b);
+        if (this._lobbyBtn) this._lobbyBtn.setTopInset(Math.max(b, this._st) - this._st);   // baseY đã trừ _st
         this._layoutOverlay();
     },
 

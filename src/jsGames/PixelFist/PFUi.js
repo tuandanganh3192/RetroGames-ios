@@ -187,5 +187,12 @@ var PFUi = (function () {
         return n;
     }
 
-    return { button: button, panel: panel, Overlay: Overlay, moveIcons: moveIcons, icons: icons };
+    /** Lề an toàn hai bên (đơn vị winSize) cho màn ngang iOS: tai thỏ + góc bo (anh 09/12 "chưa căn lề 2 bên"). Đối xứng
+     *  (xoay 180° đảo bên). Android / portal cũ chưa có hàm = 0 -> mọi toạ độ y nguyên như trước. */
+    function safeX() {
+        var s = (typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? GameUtils.safeSideDesign() : 0;
+        return s > 0 ? s : 0;
+    }
+
+    return { button: button, panel: panel, Overlay: Overlay, moveIcons: moveIcons, icons: icons, safeX: safeX };
 })();

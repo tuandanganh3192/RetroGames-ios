@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>frames</key>
+	<dict>
+		<key>set_demo</key>
+		<dict>
+			<key>frame</key>
+			<string>{{2,2},{236,134}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{236,134}}</string>
+			<key>sourceSize</key>
+			<string>{236,134}</string>
+		</dict>
+		<key>set_pill</key>
+		<dict>
+			<key>frame</key>
+			<string>{{242,2},{103,54}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{103,54}}</string>
+			<key>sourceSize</key>
+			<string>{103,54}</string>
+		</dict>
+		<key>set_swap</key>
+		<dict>
+			<key>frame</key>
+			<string>{{349,2},{52,53}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{52,53}}</string>
+			<key>sourceSize</key>
+			<string>{52,53}</string>
+		</dict>
+	</dict>
+	<key>metadata</key>
+	<dict>
+		<key>format</key>
+		<integer>2</integer>
+		<key>realTextureFileName</key>
+		<string>sd_setk.webp</string>
+		<key>size</key>
+		<string>{404,140}</string>
+		<key>smartupdate</key>
+		<string>gummyrush</string>
+		<key>textureFileName</key>
+		<string>sd_setk.webp</string>
+	</dict>
+</dict>
+</plist>

@@ -344,9 +344,13 @@ var FlappyBirdHDGameLayer = cc.Layer.extend({
         var btn = FBHAssets.make(FBHAssets.NAMES.back);
         btn.setAnchorPoint(0, 1);
         btn.setScale(FBH.T);
-        btn.setPosition(FBH.d(FBH_BACK_X), FBH.H - FBH.d(FBH_BACK_TOP));
+        btn.setPosition(FBH.d(FBH_BACK_X), FBH.H - FBH.st - FBH.d(FBH_BACK_TOP));   // st: tai thỏ iOS (Android 0)
         this.addChild(btn, 100);
         this._backSp = btn;
+        // Bản một game trên iOS không được rời game: nút vẫn dựng (logo GET READY đo theo mép nút, _layoutTopHud) nhưng
+        // ẩn hẳn và không gắn listener chạm (anh 11/12).
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (!canLeave) { btn.setVisible(false); return; }
 
         // Ô chạm đo MỘT lần ở cỡ / chỗ cuối: lần đầu vào game nút bung (FBH_FX.HUD_*),
         // đo getBoundingBox giữa lúc bung là ô chạm co theo hình.
@@ -386,7 +390,7 @@ var FlappyBirdHDGameLayer = cc.Layer.extend({
     _addTocoMusic: function () {
         var N = FBHAssets.NAMES;
         var on = FBHAssets.make(N.musicOn), off = FBHAssets.make(N.musicOff);
-        var x = FBH.W - FBH.d(FBH_BACK_X), y = FBH.H - FBH.d(FBH_BACK_TOP);
+        var x = FBH.W - FBH.d(FBH_BACK_X), y = FBH.H - FBH.st - FBH.d(FBH_BACK_TOP);
         var parts = [on, off];
         for (var i = 0; i < parts.length; i++) {
             parts[i].setAnchorPoint(1, 1);
@@ -445,7 +449,8 @@ var FlappyBirdHDGameLayer = cc.Layer.extend({
         // (y = (ay + offY) * S và ah = 512 + offY), nên con số này không phụ thuộc
         // màn máy dài ngắn ra sao.
         var backH = this._backSp ? this._backSp.getContentSize().height / FBH_TEX : 37.3;
-        var backBot = FBH_ART_H - FBH_BACK_TOP - backH;
+        // iOS dọc: nút hạ thêm FBH.st (điểm thiết kế) dưới tai thỏ -> đổi ra đơn vị ảnh, logo co theo như trên.
+        var backBot = FBH_ART_H - FBH_BACK_TOP - backH - FBH.st / FBH.S;
 
         // Ghìm mép DƯỚI ở FBH_MSG_BOT rồi co từ trên xuống. Anchor của _msg là
         // (0.5, 1) nên setPositionY đặt MÉP TRÊN — mép trên = đáy + chiều cao đã co.

@@ -199,6 +199,10 @@ var GalaxyWingGameLayer = cc.Layer.extend({
         var size = cc.winSize;
         this._W = size.width;
         this._H = size.height;
+        // Tai thỏ / Dynamic Island (iOS dọc, điểm thiết kế; Android = 0): HUD trên (LOBBY, điểm + STAGE, thanh máu boss)
+        // đo từ H - _st; trần đội hình / khẩu laser / mini boss / chỗ đậu boss cũng hạ _st để HUD không đè địch. Sân
+        // (đường bay vào, giới hạn đạn, chỗ sinh) + nền + lớp phủ vẫn theo cả màn _H.
+        this._st = gwSafeTop();
         // Popup/back dùng chung (Popups.js) đọc font này để khớp Galaxy Wing.
         this._uiFont = GW_FONT;
 
@@ -845,7 +849,7 @@ var GalaxyWingGameLayer = cc.Layer.extend({
         for (var i = 0; i < slots.length; i++) {
             var s = slots[i];
             var def = GW_ENEMY_DEFS[s.type];
-            var slot = gwSlotPos(s.row, s.col, cols, this._W, this._H);
+            var slot = gwSlotPos(s.row, s.col, cols, this._W, this._H - this._st);
             var role = GWAssets.enemyRole(s.type, stage);
             var sp = GWAssets.make(role);
             var sz = GWAssets.sizeOf(sp);
@@ -1052,7 +1056,7 @@ var GalaxyWingGameLayer = cc.Layer.extend({
      * một lúc — luôn còn đường thoát.
      */
     _startLaserWave: function () {
-        var slots = gwLaserSlots(this._stage, this._wave, this._W, this._H);
+        var slots = gwLaserSlots(this._stage, this._wave, this._W, this._H - this._st);
         for (var i = 0; i < slots.length; i++) this._spawnTurret(slots[i], i);
         this._state = 'special';
     },
@@ -1153,13 +1157,13 @@ var GalaxyWingGameLayer = cc.Layer.extend({
                 // vừa nở từ 59.5 lên 71.4 đơn vị nên nửa thân là 35.7. Giữ số cũ
                 // là khẩu ngoài cùng thò hẳn 1.7 đơn vị ra ngoài mép màn.
                 e.x = Math.max(66, Math.min(this._W - 66, e.x));
-                e.y = Math.max(140, Math.min(this._H - GW_FORM_TOP, e.y));
+                e.y = Math.max(140, Math.min(this._H - this._st - GW_FORM_TOP, e.y));
             } else if (e.dir === 'v') {
                 e.x = e.tx + Math.sin(e.drift * 0.8 + e.seed) * 62;
                 e.x = Math.max(40, Math.min(this._W - 40, e.x));
             } else {
                 e.y = e.ty + Math.sin(e.drift * 0.7 + e.seed) * 54;
-                e.y = Math.max(90, Math.min(this._H - GW_FORM_TOP, e.y));
+                e.y = Math.max(90, Math.min(this._H - this._st - GW_FORM_TOP, e.y));
             }
             e.sp.setPosition(e.x, e.y);
         }
@@ -1295,7 +1299,7 @@ var GalaxyWingGameLayer = cc.Layer.extend({
             mini: true,
             miniName: def.name,
             tx: W * 0.5 + u * (W * 0.62),
-            ty: H - GW_FORM_TOP - 24 - (i % 2) * 54,
+            ty: H - this._st - GW_FORM_TOP - 24 - (i % 2) * 54,
             x:  W * 0.5 + u * (W * 0.62),
             y:  H + 80 + i * 40,
             entering: true,
@@ -5037,7 +5041,7 @@ var GalaxyWingGameLayer = cc.Layer.extend({
 
     _ghX: function (xm) { return xm * GH_K; },
     /** y mockup -> y màn: cụm trên neo mép trên, cụm dưới (bottom = true) neo mép dưới. */
-    _ghY: function (ym, bottom) { return bottom ? (1536 - ym) * GH_K : this._H - ym * GH_K; },
+    _ghY: function (ym, bottom) { return bottom ? (1536 - ym) * GH_K : this._H - this._st - ym * GH_K; },
 
     /** Mảnh gh_<name> co theo bề ngang hộp [x, y, w, h], đặt ở tâm hộp. */
     _ghPut: function (parent, name, box, bottom, z) {
@@ -5147,7 +5151,7 @@ var GalaxyWingGameLayer = cc.Layer.extend({
         if (GW_CHEAT.on) {
             var warn = new ccui.Text('CHEAT MODE', GL_FONT_NUM, 11);
             warn.setAnchorPoint(cc.p(0.5, 0.5));
-            warn.setPosition(this._W * 0.5, H - 30 * GH_K);
+            warn.setPosition(this._W * 0.5, H - this._st - 30 * GH_K);
             warn.setColor(cc.color(255, 80, 80));
             this.addChild(warn, 21);
             this._cheatLbl = warn;   // để _registerTopHud kéo xuống cùng HUD

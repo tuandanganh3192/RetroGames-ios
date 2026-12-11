@@ -253,6 +253,9 @@ var RoyalMatchGameLayer = cc.Layer.extend({
          * được ngay bằng bố cục đầy đủ chứ không đứng chờ.
          */
         this._bannerH = 0;
+        // iOS dọc: vùng tai thỏ / Dynamic Island (đv thiết kế) -> HUD (Target / vua / Moves / LEVEL + xu) hạ xuống đúng
+        // bấy nhiêu, rmLayout chừa thêm ở dải trên (bàn co / dời theo). Nền vẫn phủ kín. Android / portal cũ = 0.
+        this._st = rmSafeTop();
 
         var lv = RMLevels.clone(this._levelNum);
         if (!lv) {
@@ -265,7 +268,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
         this._movesTotal = lv.moves;
         this._board = new RMBoard(lv);
 
-        this._L = rmLayout(this._W, this._H, lv.w, lv.h, this._bannerH);
+        this._L = rmLayout(this._W, this._H, lv.w, lv.h, this._bannerH, this._st);
 
         this._nodes = {};        // item.id -> cc.Node
         this._cellNodes = [];    // ô lưới (nền), theo chỉ số ô
@@ -652,7 +655,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
         if (h === this._bannerH) return;
         this._bannerH = h;
         var oldL = this._L;
-        this._L = rmLayout(this._W, this._H, this._lv.w, this._lv.h, this._bannerH);
+        this._L = rmLayout(this._W, this._H, this._lv.w, this._lv.h, this._bannerH, this._st);
         this._relayout(oldL);
     },
 
@@ -1458,13 +1461,13 @@ var RoyalMatchGameLayer = cc.Layer.extend({
         // trên bảng target ko cần nền": tám bản viền kem trên ô kem thành một mảng nền).
         if (!edge) offs = [];
         for (i = 0; i < offs.length; i++) {
-            l = new cc.LabelTTF(text, RM_FONT, size);
+            l = rmTTF(text, size);
             l.setColor(edge);
             l.setPosition(offs[i][0] * th, offs[i][1] * th);
             host.addChild(l, 0);
             subs.push(l);
         }
-        l = new cc.LabelTTF(text, RM_FONT, size);
+        l = rmTTF(text, size);
         l.setColor(fill);
         host.addChild(l, 1);
         subs.push(l);
@@ -1526,10 +1529,25 @@ var RoyalMatchGameLayer = cc.Layer.extend({
                      CY: ((S.cream[0] + S.cream[1]) / 2 - S.ay) * H,
                      CW: (S.creamX[1] - S.creamX[0]) * S.w, CH: (S.cream[1] - S.cream[0]) * H };
         };
+        var st = this._st;
         var sign = function (host, S, name, word) {
             var sp = RMAssets.loose(name, S.w);
             sp.setAnchorPoint(cc.p(0.5, S.ay));
             host.addChild(sp, 0);
+            // iOS tai thỏ (st > 0, anh 09/12 "2 bảng phía trên đang treo dây lơ lửng"): biển hạ st nên hai sợi dây (vốn thò
+            // tới mép màn) đứt giữa trời -> LẶP 18 hàng đầu ảnh (2 vòng xoắn, chu kỳ 9 px; ngoài hai sợi dây là trong suốt)
+            // chồng lên từ đỉnh ảnh tới quá mép màn, cùng hệ số thu (không kéo dãn). Android không tạo.
+            if (st > 0) {
+                var cs = sp.getContentSize(), k = sp.getScale(), rh = 18 * cs.width / S.iw;
+                var y0 = (1 - S.ay) * cs.height * k, n = Math.ceil((st + 4) / (rh * k));
+                for (var ri = 0; ri < n; ri++) {
+                    var rp = new cc.Sprite(sp.getTexture(), cc.rect(0, 0, cs.width, rh));
+                    rp.setAnchorPoint(cc.p(0.5, 0));
+                    rp.setScale(k);
+                    rp.setPosition(0, y0 + ri * rh * k);
+                    host.addChild(rp, 0);
+                }
+            }
             var lb = this._mkOutline(word, 21, INK, LIGHT, 2);
             lb.setPosition(0, geo(S).HY);
             host.addChild(lb, 1);
@@ -1735,7 +1753,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
     },
 
     _placeHud: function () {
-        var W = this._W, top = this._H;     // banner neo ĐÁY (_attachBanner): đỉnh màn luôn trống
+        var W = this._W, top = this._H - this._st;     // banner neo ĐÁY (_attachBanner): đỉnh màn luôn trống; iOS trừ tai thỏ
 
         // Gốc toạ độ của bar() là MÉP DƯỚI dải (nẹp vàng nằm ngay dưới đó).
         this._topStrip.setPosition(W / 2, top - this._TOPH);
@@ -2025,7 +2043,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
                                 : 'LEVEL ' + this._levelNum, 454 * ss - 26);
 
         // Chữ nằm TRONG lòng tấm kem nên phải màu tối, chữ sáng là mất hút.
-        var t2 = new cc.LabelTTF(bonus ? 'GRAB EVERY COIN YOU CAN!' : 'TARGET', RM_FONT,
+        var t2 = rmTTF(bonus ? 'GRAB EVERY COIN YOU CAN!' : 'TARGET', 
                                  bonus ? L.label.fontB : L.label.font);
         t2.setColor(cc.color(110, 62, 22));
         t2.setPosition(0, top + L.label.y);
@@ -2043,7 +2061,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
         host.addChild(mvg, 5);
         var mv = RMAssets.loose('rm_pop_tgt_moves', L.moves.w);
         mvg.addChild(mv, 0);
-        var ml = new cc.LabelTTF(this._movesTotal + ' MOVES', RM_FONT, L.moves.font);
+        var ml = rmTTF(this._movesTotal + ' MOVES', L.moves.font);
         ml.setColor(cc.color(70, 40, 14));
         ml.setPosition(-L.moves.w / 2 + L.moves.w * L.moves.tx, L.moves.ty);
         var mlw = ml.getContentSize().width, mmax = L.moves.w * L.moves.tw;
@@ -2078,7 +2096,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
                 ic.setPosition(0, d * L.slot.iconY);
                 sg.addChild(ic, 1);
             }
-            var lb = new cc.LabelTTF(String(g.need), RM_FONT, Math.max(16, Math.round(d * L.slot.num)));
+            var lb = rmTTF(String(g.need), Math.max(16, Math.round(d * L.slot.num)));
             lb.setColor(cc.color(70, 40, 14));
             lb.setPosition(0, d * L.slot.numY);
             sg.addChild(lb, 1);
@@ -2251,7 +2269,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
             badge.setPosition(B.d * 0.34, -B.d * 0.30);
             var bd = RMAssets.loose('rm_b2_badge', B.badge);
             if (bd) badge.addChild(bd, 0);
-            var cnt = new cc.LabelTTF('0', RM_FONT, 15);
+            var cnt = rmTTF('0', 15);
             cnt.setColor(cc.color(255, 255, 255));
             cnt.setPosition(0, 1);
             badge.addChild(cnt, 1);
@@ -2565,7 +2583,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
         this._shufBtn.setVisible(false);
         this._shufBtn.addChild(RMAssets.scale9('rm_btn_orange', 196, 74, 40), 0);
         this._shufBtn.addChild(RMAssets.scale9('rm_btn_green', 184, 62, 40), 1);
-        var sl = new cc.LabelTTF('Shuffle!', RM_FONT, 24);
+        var sl = rmTTF('Shuffle!', 24);
         sl.setColor(cc.color(252, 246, 218));
         sl.setPosition(0, 1);
         this._shufBtn.addChild(sl, 2);
@@ -2578,7 +2596,7 @@ var RoyalMatchGameLayer = cc.Layer.extend({
 
     _placeArm: function () {
         if (!this._armLayer) return;
-        var W = this._W, top = this._H;
+        var W = this._W, top = this._H - this._st;     // iOS: trừ tai thỏ (st = 0 -> y như cũ)
         var L = this._L;
         var bw = L.cell * this._board.w, bh = L.cell * this._board.h;
         var bx = L.gridX + bw / 2, by = L.gridY + bh / 2;

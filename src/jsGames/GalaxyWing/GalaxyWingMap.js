@@ -148,7 +148,10 @@ var GalaxyWingMap = cc.Layer.extend({
         // Khung trên/dưới neo hai mép màn, co theo màn thấp hơn mockup (máy tính
         // bảng) giống sảnh. Nút cuộn chui xuống dưới hai khung này.
         this._su = Math.min(1, this._H / 750);
-        this._topBar = GM.headerBot * GM_K * this._su;
+        // Tai thỏ / Dynamic Island (iOS dọc, điểm thiết kế; Android = 0): khung trên + ray cuộn hạ _st, khung nhìn của
+        // dải (chạm, mốc cuộn) tính dưới khung trên đã hạ. Nền dải cuộn vẫn phủ kín màn.
+        this._st = gwSafeTop();
+        this._topBar = GM.headerBot * GM_K * this._su + this._st;
         this._botBar = (1536 - GM.footerTop) * GM_K * this._su;
 
         this._nodes = [];        // {stage, x, y, r, holder, locked} — y là toạ độ DẢI
@@ -620,7 +623,7 @@ var GalaxyWingMap = cc.Layer.extend({
 
     // ── khung trên / dưới (neo hai mép màn) ─────────────────────────────
     _mx:    function (xm) { return this._W * 0.5 + (xm - 512) * GM_K * this._su; },
-    _myTop: function (ym) { return this._H - ym * GM_K * this._su; },
+    _myTop: function (ym) { return this._H - this._st - ym * GM_K * this._su; },
     _myBot: function (ym) { return (1536 - ym) * GM_K * this._su; },
 
     _chrome: function (name, box, bottom) {

@@ -2,7 +2,7 @@
 /**
  * Màn NẠP của Gummy Rush (mã SweetDash): nền sảnh + logo GUMMY RUSH + Gummy chạy tại chỗ + thanh 3 lớp (rãnh / ruột
  * cc.ProgressTimer / khung — kit thanh XP của sảnh) + chữ %. Nạp THẬT từng món mỗi khung (các trang atlas còn lại, nền đường
- * chạy, tiếng): thanh hiện tiến độ thật, tối thiểu MIN_T giây cho thanh chạy mượt; đầy thì tự vào sảnh. Phần màn nạp tự dùng
+ * chạy, tiếng): thanh hiện tiến độ thật, tối thiểu MIN_T giây cho thanh chạy mượt; đầy thì tự vào sảnh (người mới: ván hướng dẫn). Phần màn nạp tự dùng
  * (trang ui + hero + nền sảnh) nạp đồng bộ trong ctor. Không dùng cc.loader (nạp nhiều món đã có trong cache = tràn stack).
  */
 var SDLoading = cc.Layer.extend({
@@ -16,7 +16,7 @@ var SDLoading = cc.Layer.extend({
         SDAds.hideBanner();
         SDArt.loadPage('ui');
         // hero đang dùng chạy tại chỗ (SDSkins: Gummy = trang 'hero', hero khác = trang skin của nó)
-        this.skin = SDSkins.use(SDSave.get().hero, '', false);
+        this.skin = SDKit.crSkin(SDParts.use(SDSave.get().hero, '', false).H);
         SDArt.loadFile(SDKit.FILES.bgLobby);
         var W = this.W, HH = this.HH;
         this.addChild(SDArt.cover('bgLobby', W, HH), 0);
@@ -40,8 +40,9 @@ var SDLoading = cc.Layer.extend({
         this.pctLb.setPosition(W * 0.5, HH * 0.2 - 34);
         this.addChild(this.pctLb, 5);
         // hàng nạp
-        var q = [{ k: 'page', v: 'game' }, { k: 'page', v: 'hud' }, { k: 'page', v: 'ground' },
-                 { k: 'page', v: 'props' }, { k: 'page', v: 'ui2' }, { k: 'page', v: 'items' }, { k: 'file', v: SDKit.FILES.bgRun }];
+        var q = [{ k: 'page', v: 'game' }, { k: 'page', v: 'hud' }, { k: 'page', v: 'ground' }, { k: 'page', v: 'obs' },
+                 { k: 'page', v: 'ui2' }, { k: 'page', v: 'items' }, { k: 'page', v: 'av' }, { k: 'file', v: SDKit.FILES.bgRun },
+                 { k: 'file', v: SDKit.FILES.bgHeaven }, { k: 'file', v: SDKit.FILES.hvFloor }];
         var snd = SDSound.files();
         for (var j = 0; j < snd.length; j++) q.push({ k: 'snd', v: snd[j] });
         this.q = q; this.qi = 0; this.t = 0; this.shown = 0; this.lastPct = -1; this.ph = 0; this.done = false;
@@ -79,7 +80,7 @@ var SDLoading = cc.Layer.extend({
             this.done = true;
             SDDiag.send('sd_load', 'ok ' + this.q.length + ' mon ' + (Date.now() - this.t0) + 'ms');
             var ctl = this.ctl;
-            SDDiag.later(this, 0.12, function () { ctl.toLobby(); });
+            SDDiag.later(this, 0.12, function () { ctl.afterLoad(); });      // người mới -> ván hướng dẫn (SDTut), còn lại -> sảnh
         }
     },
 

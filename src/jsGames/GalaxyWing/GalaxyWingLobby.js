@@ -165,6 +165,9 @@ var GalaxyWingLobby = cc.Layer.extend({
         this._H0 = size.height;
         this._H = size.height;
         this._bannerH = 0;
+        // Tai thỏ / Dynamic Island (iOS dọc, điểm thiết kế; Android = 0): cụm 'top' (back / sound / ví / CHEAT) và
+        // 'logo' (logo + BEST) đo từ H - _st. Nền + cảnh boong ('scene') + cụm nút ('mid') giữ nguyên, phủ kín H.
+        this._st = gwSafeTop();
         this._scene = scene;
         this._hit = [];          // {x,y,w,h,act,arg}
         this._uiFont = GW_FONT;  // popup thoát dùng chung (Popups.js) đọc font này
@@ -263,8 +266,12 @@ var GalaxyWingLobby = cc.Layer.extend({
         // ví + nút back
         this._band(0, -70);
         this._glGroup('top');
-        this._glPut('back', GL_BOX.back);
-        this._glHit(GL_BOX.back, 'back');
+        // bản một game trên iOS không được rời game: không vẽ nút back, không vùng chạm (phím back cứng giữ nguyên) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) {
+            this._glPut('back', GL_BOX.back);
+            this._glHit(GL_BOX.back, 'back');
+        }
         // bật / tắt CẢ nhạc lẫn tiếng (anh 04/11): hai tấm chồng nhau, đổi bằng ẩn / hiện
         this._sndPic = [this._glPut('snd_on.webp', GL_BOX.snd), this._glPut('snd_off.webp', GL_BOX.snd)];
         this._showSnd();
@@ -452,14 +459,14 @@ var GalaxyWingLobby = cc.Layer.extend({
         if (g.mode === 'bottom') return (1536 - ym) * k * su;
         if (g.mode === 'scene') return this._H + this._lift - g.a * k * this._gsyL - (ym - g.a) * k * su;
         if (g.mode === 'logo') {
-            return this._H - (g.a * k * su - Math.max(0, this._H - 750) * GL_LOGO_RISE) - (ym - g.a) * k * su;
+            return this._H - this._st - (g.a * k * su - Math.max(0, this._H - 750) * GL_LOGO_RISE) - (ym - g.a) * k * su;
         }
         if (g.mode === 'mid') {
             var c = g.a === undefined ? ym : g.a;
             var y = this._glSb() / 2 - (c - GL_GRP.mid) * k * su * this._gmy;
             return y - (ym - c) * k * su * this._gms;
         }
-        return this._H - ym * k * su;
+        return this._H - this._st - ym * k * su;
     },
 
     /** 'play' -> res/GalaxyWing/gl_play.png; 'stats.webp' -> gl_stats.webp (mảnh v3a là WebP). */
@@ -1311,7 +1318,7 @@ var GalaxyWingLobby = cc.Layer.extend({
         var self = this;
         // xu trong ví (_buildUI ghi lại theo mockup)
         var toX = this._coinTarget ? this._coinTarget.x : this._W - 130;
-        var toY = this._coinTarget ? this._coinTarget.y : this._H - 33;
+        var toY = this._coinTarget ? this._coinTarget.y : this._H - this._st - 33;
         count = Math.max(1, Math.min(10, count || 6));
         var dur = 0.55;
         var hold = 0.55;      // đứng lại bao lâu trước khi bay

@@ -149,8 +149,7 @@
     function ppSeat(layer, side, z) {
         var g = G.seat[side], W = layer.W;
         var sv = { side: side, me: side === 'me', dir: side === 'right' ? -1 : 1, on: true };
-        var ox = (W - 889) * g.ax;
-        sv.ax = g.x + ox; sv.ay = g.y;
+        sv.ax = layer._ppX(g.x, g.ax); sv.ay = g.y;           // 09/12: theo _ppX (khe tai tho iOS ngang)
         sv.d = g.d;
         sv.avKey = null;
         sv.avatar = TonkUi.icon(sv.me ? PP.AV_ME : 'pp_av_m_01', g.d, g.d);
@@ -227,8 +226,17 @@
     function snd(name, i) { if (typeof CardSnd !== 'undefined') CardSnd.play(name, i); }
     function duck(ms) { if (typeof CardSnd !== 'undefined') CardSnd.duck(ms); }
 
-    /** Ban 889 -> x that theo neo ngang `ax`. */
-    M._ppX = function (x, ax) { return x + (this.W - 889) * (ax === undefined ? 0.5 : ax); };
+    /**
+     * Ban 889 -> x that theo neo ngang `ax`. 09/12 iOS ngang (anh: "10 game bai ngang van chua co safezone"): khe tai tho /
+     * goc bo moi ben `_safeX` (PusoyPharaoh.safeX, Android = 0): neo trai (ax 0) cong S, neo phai (ax 1) tru S, neo giua giu
+     * nguyen -> menu, HAND n OF 4, ghe trai / phai + chong bai up + bai lat cuoi van, vi, dong ho, AUTO / READY doi vao.
+     */
+    M._ppX = function (x, ax) {
+        var sx = this._safeX;
+        if (sx === undefined) sx = this._safeX = PP.safeX ? PP.safeX() : 0;
+        if (ax === undefined) ax = 0.5;
+        return x + (this.W - 889) * ax + (sx ? sx * (1 - 2 * ax) : 0);
+    };
 
     /** Nut MENU vuong goc tren TRAI (mockup; 03/11 toi nhich len sat goc), khong lot bang. */
     M._tgSkin = function () {
@@ -304,7 +312,7 @@
         if (!this._tgHandLbl) {
             this._tgHandLbl = new cc.Node();
             this._tgHandLbl.setCascadeOpacityEnabled(true);
-            this._tgHandLbl.setPosition(G.hand[0], G.hand[1]);
+            this._tgHandLbl.setPosition(this._ppX(G.hand[0], 0), G.hand[1]);
             this.addChild(this._tgHandLbl, 7);
         }
         if (this._tgHandLbl._txt === txt) return;
@@ -668,7 +676,7 @@
         return g;
     };
 
-    M._seatX = function (side) { var s = G.seat[side]; return s.x + (this.W - 889) * s.ax; };
+    M._seatX = function (side) { var s = G.seat[side]; return this._ppX(s.x, s.ax); };
 
     /**
      * O thu `k` cua hang `r` tai ghe `s`. Hang 0 (3 la) tren cung, hang 2 duoi cung (de len). Luc CHIA

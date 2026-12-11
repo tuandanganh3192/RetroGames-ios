@@ -315,7 +315,18 @@ var MNProgress = (function () {
         }
         return { c: c, cases: list, done: done, n: list.length, complete: list.length > 0 && done === list.length, seen: !!meta().ch.seen[c] };
     }
-    function curChapter() { var n = chapters(); for (var c = 1; c <= n; c++) if (!chapter(c).complete) return c; return n; }
+    var _cc = { p: null, k: '', v: 1 };
+    function curChapter() {
+        var n = chapters(), S = MNSave.get();
+        if (S.cheat && S.cheat.chAll) return n;        // cheat MỞ HẾT CHƯƠNG (gói test): mọi nhà sáng trên bản đồ
+        // nhớ đệm theo (hồ sơ, số vụ đã giải): isOpen hỏi cho mọi thẻ HỒ SƠ (150 x quét 15 chương)
+        var key = MNSave.totalSolved() + '|' + n;
+        if (_cc.p === S && _cc.k === key) return _cc.v;
+        var v = n;
+        for (var c = 1; c <= n; c++) if (!chapter(c).complete) { v = c; break; }
+        _cc.p = S; _cc.k = key; _cc.v = v;
+        return v;
+    }
     function seeChapter(c) { meta().ch.seen[c] = 1; save(); }
 
     // ---------------------------------------------------------------- [8] sự kiện mùa

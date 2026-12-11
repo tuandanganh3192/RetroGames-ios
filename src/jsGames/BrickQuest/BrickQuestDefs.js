@@ -58,6 +58,16 @@ var BQ_GOAL_C      = { r: 190, g: 255, b: 120 };   // dòng NEXT BALL IN... màu
 var BQ_OV_W        = 440;   // bảng tổng kết cuối ván (đv)
 var BQ_OV_H        = 470;
 var BQ_LOBBY_V     = 889;   // sảnh dựng theo khổ mockup 500 x 889 đv (9:16), xem _buildUI
+
+/**
+ * Vùng an toàn mép trên (tai thỏ / Dynamic Island), đv cc.winSize: chỉ iOS dọc > 0 (GameUtils.safeTopDesign của portal);
+ * Android / portal cũ chưa có hàm / node test = 0. Sảnh + ván lấy _H = H0 - bqSafeTop() làm đỉnh dùng được, nền vẫn _H0.
+ */
+function bqSafeTop() {
+    var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+    return st > 0 ? st : 0;
+}
+
 // Icon tròn của ba hàng booster ở sảnh (mảnh bq_u_*).
 var BQ_BOOSTER_ICON = { ammo: 'ic_ammo', power: 'ic_power', shield: 'ic_shield' };
 

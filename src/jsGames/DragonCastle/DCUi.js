@@ -196,12 +196,14 @@ var DCUi = (function () {
         }
         // khoang tam nut: du cho chu dai nhat + le, khong hep hon POP.STEP; man hep thi ep lai vua bang toi da 0,94 W.
         // Hang co nut video (rong hon han nut tron): xep sat theo be rong tung nut, cach nhau VGAP.
+        // iOS ngang: bang khong lan vao le tai tho / goc bo (DCUi.safeX, Android = 0 -> Wi = W)
+        var Wi = W - 2 * DCUi.safeX();
         var step = Math.max(P.STEP, wmax + 26);
-        if (n > 1 && step * (n - 1) + wmax + 2 * P.PAD_X > W * 0.94) step = (W * 0.94 - 2 * P.PAD_X - wmax) / (n - 1);
+        if (n > 1 && step * (n - 1) + wmax + 2 * P.PAD_X > Wi * 0.94) step = (Wi * 0.94 - 2 * P.PAD_X - wmax) / (n - 1);
         var hasHint = false;
         for (i = 0; i < n; i++) if (bs[i].hint) hasHint = true;
         // bang: rong du hang nut + le hai ben, khong hep hon ruy bang; cao = phan ruy bang trong bang + dong phu + hang nut
-        var bw = Math.min(W * 0.94, Math.max(P.BOARD_MIN, (vid ? row : (n - 1) * step + wmax) + 2 * P.PAD_X));
+        var bw = Math.min(Wi * 0.94, Math.max(P.BOARD_MIN, (vid ? row : (n - 1) * step + wmax) + 2 * P.PAD_X));
         var rib = ribbon(o.title, Math.min(bw * 0.8, P.RIB_W), P.TITLE), rh = rib._h;
         var sH = o.sub ? P.SUB * 1.3 + P.SUB_GAP : 0, bH = P.BTN + P.FONT * 1.6 + (hasHint ? P.HINT * 1.6 : 0);
         var inTop = rh * (1 - P.RIB_OUT);
@@ -332,6 +334,15 @@ var DCUi = (function () {
     return { roundButton: roundButton, videoButton: videoButton, iconButton: iconButton, fit: fit, Overlay: Overlay,
         settings: settings, popup: popup, nine: nine, ribbon: ribbon, piece: piece };
 })();
+/**
+ * Le an toan hai ben (don vi design, cung mot so cho ca trai lan phai vi xoay 180 do dao ben): iPhone NGANG co tai tho /
+ * Dynamic Island + goc bo tron che mat nut sat mep (anh 08/12 "cac UI o goc bi bo tron che"). Chi iOS man ngang moi > 0;
+ * Android / portal cu chua co ham -> 0, moi vi tri y nguyen nhu cu. Nen van phu kin man, chi doi nut / HUD / pad vao trong.
+ */
+DCUi.safeX = function () {
+    var S = (typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? GameUtils.safeSideDesign() : 0;
+    return S > 0 ? S : 0;
+};
 /**
  * Nut xem video (DCUi.videoButton), so px atlas dc_vbtn (tools/dc/art.py build_vbtn: nut goc cao PX, cat trai L | than |
  * phai R). Bieu tuong phim het o x 166 manh trai -> chu bat dau TEXT_L; vien vang o tron bat dau x 15 manh phai -> chu

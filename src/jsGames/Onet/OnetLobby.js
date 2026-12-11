@@ -372,8 +372,13 @@ var OnetLobby = cc.Layer.extend({
         // ── dải trên: back (bám mép trái) | logo | ví (bám mép phải) ─
         var bkX = at.back[0] * k, bkY = Y(at.back[1]);
         var bkS = lb('back', bkX, bkY, 1), bd = dim(bkS);
-        slide(bkS, 0.05, -F.lbSlide, 0);
-        hitAt(bkX, bkY, bd.w + 12, bd.h + 12, 'back');
+        // App "một game" trên iOS: không được rời game -> ẩn back (về danh sách game), không có ô chạm (anh 11/12).
+        // Vẫn dựng mảnh để bd giữ chỗ cho nút CHEAT bên phải; KHÔNG slide (onFxSlide bật lại setVisible(true)).
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) {
+            slide(bkS, 0.05, -F.lbSlide, 0);
+            hitAt(bkX, bkY, bd.w + 12, bd.h + 12, 'back');
+        } else bkS.setVisible(false);
         if (onCheatOn()) {
             // Nút CHEAT (gói test): mảnh nút cam của thế giới, ngay phải nút back. onNine trả node ĐÃ co (cỡ màn) —
             // không setScale lại (bản trước setScale(k) đè mất tỉ lệ của onNine: nút to ~1,8 lần, đè lên back).

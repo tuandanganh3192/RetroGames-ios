@@ -7,80 +7,80 @@
 		<key>bee_pet1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{187,2},{209,181}}</string>
+			<string>{{406,2},{188,169}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{209,181}}</string>
+			<string>{{0,0},{188,169}}</string>
 			<key>sourceSize</key>
-			<string>{209,181}</string>
+			<string>{188,169}</string>
 		</dict>
 		<key>bee_pet2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{400,2},{204,170}}</string>
+			<string>{{794,2},{190,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{204,170}}</string>
+			<string>{{0,0},{190,166}}</string>
 			<key>sourceSize</key>
-			<string>{204,170}</string>
+			<string>{190,166}</string>
 		</dict>
 		<key>bee_pet3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{608,2},{182,169}}</string>
+			<string>{{598,2},{192,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{182,169}}</string>
+			<string>{{0,0},{192,166}}</string>
 			<key>sourceSize</key>
-			<string>{182,169}</string>
+			<string>{192,166}</string>
 		</dict>
 		<key>bee_pet4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{794,2},{198,167}}</string>
+			<string>{{206,2},{196,171}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{198,167}}</string>
+			<string>{{0,0},{196,171}}</string>
 			<key>sourceSize</key>
-			<string>{198,167}</string>
+			<string>{196,171}</string>
 		</dict>
 		<key>bee_pet5</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{181,189}}</string>
+			<string>{{2,2},{200,179}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{181,189}}</string>
+			<string>{{0,0},{200,179}}</string>
 			<key>sourceSize</key>
-			<string>{181,189}</string>
+			<string>{200,179}</string>
 		</dict>
 		<key>bee_pet6</key>
 		<dict>
 			<key>frame</key>
-			<string>{{996,2},{181,166}}</string>
+			<string>{{988,2},{189,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{181,166}}</string>
+			<string>{{0,0},{189,166}}</string>
 			<key>sourceSize</key>
-			<string>{181,166}</string>
+			<string>{189,166}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -90,7 +90,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_p_bee.webp</string>
 		<key>size</key>
-		<string>{1180,196}</string>
+		<string>{1180,184}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

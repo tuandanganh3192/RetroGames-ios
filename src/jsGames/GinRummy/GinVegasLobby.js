@@ -152,8 +152,21 @@
         _layout: function () {
             this._super();
             var L = this.L;
-            L.dx = this.W - W0;            // man rong hon mockup: cot phai dich theo
+            // 09/12 iOS ngang: le an toan hai ben (GinVegas.safeX, Android = 0) - cot phai lui vao sx, back / cua trai tien sx.
+            L.sx = this._gvSX = V.safeX();
+            L.dx = this.W - W0 - L.sx;     // man rong hon mockup: cot phai dich theo
             L.topH = 74;                   // o cham back / vi (CardLobby._initInput) phu het nut
+        },
+
+        /**
+         * 09/12 iOS ngang: o cham "< BACK" cua CardLobby._initInput (x 0..100) theo nut back da tien sx - noi rong them sx
+         * (sx = 0: khong doi gi). O cham vi goc phai cua CardLobby giu nguyen (vi Vegas tu dang ky o cham dung khung vi).
+         */
+        _initInput: function () {
+            var n0 = this._hits.length;
+            this._super();
+            var sx = (this.L && this.L.sx) || 0, h = this._hits[n0];
+            if (sx > 0 && h && h.rect && h.rect.x === 0) h.rect.width += sx;
         },
 
         /** Nen casino (tam tach, khong NPC, khong UI): phu kin man, can giua. */
@@ -168,14 +181,15 @@
         },
 
         _buildTopBar: function () {
-            var self = this, L = this.L, dx = L.dx;
-            var back = put(this, 'gv_lb_back', G.back[0], G.back[1], 2);
-            back._gvFrom = 't';
+            var self = this, L = this.L, dx = L.dx, sx = L.sx || 0;
+            // 11/12 (anh): app mot game iOS -> khong ve nut back, khong dang ky o cham (CardLobby._canLeave)
+            var back = this._canLeave() ? put(this, 'gv_lb_back', G.back[0] + sx, G.back[1], 2) : null;
+            if (back) back._gvFrom = 't';
             // 03/11 khuya (anh: "Tat ca game bai them nut cheat o sanh, cheat tuan thu rule chi mo o app test"):
             // CardCheat.js chung - chi hien o goi test (TgKit.cheatOn), ben phai nut back.
             if (this._cheatBtn && this._cheatBtn.getParent()) this._cheatBtn.removeFromParent(true);
-            this._cheatBtn = (typeof CardCheat !== 'undefined') ? CardCheat.lobbyButton(this, G.back[0] + 84, G.back[1], 20) : null;
-            var logo = put(this, 'gv_lb_logo', G.logo[0] + dx / 2, G.logo[1], 2);
+            this._cheatBtn = (typeof CardCheat !== 'undefined') ? CardCheat.lobbyButton(this, G.back[0] + 84 + sx, G.back[1], 20) : null;
+            var logo = put(this, 'gv_lb_logo', G.logo[0] + (dx + sx) / 2, G.logo[1], 2);
             logo._gvFrom = 't';
 
             // Vi: tam pill (chong xu + nut +) + "YOUR WALLET" + so co dau phay.
@@ -252,7 +266,7 @@
         _buildNpc: function () {
             var self = this, N = V.NPC, i;
             var hold = new cc.Node();
-            hold.setPosition(G.npc[0], G.npc[1]);
+            hold.setPosition(G.npc[0] + ((this.L && this.L.sx) || 0), G.npc[1]);     // 09/12 iOS ngang: NPC tien theo le an toan
             hold._gvFrom = 'l';
             this.addChild(hold, 1);
             var body = V.img('gv_lb_npc');
@@ -389,7 +403,7 @@
 
             var holder = new cc.Node();
             holder.setCascadeOpacityEnabled(true);
-            holder.setPosition(G.bub[0] + L.dx / 2, G.bub[1]);
+            holder.setPosition(G.bub[0] + (L.dx + (L.sx || 0)) / 2, G.bub[1]);
             this.addChild(holder, 10);
             this._greet = holder;
             put(holder, 'gv_lb_bubble', 0, 0, 0);
@@ -572,10 +586,10 @@
                 function () { self._openStats(); },
                 function () { self.openShop(); }
             ];
-            var x0 = G.doors[0][0], x5 = G.doors[5][0] + L.dx;
+            var sx = L.sx || 0, x0 = G.doors[0][0] + sx, x5 = G.doors[5][0] + L.dx;
             this._gvDoors = [];
             for (i = 0; i < 6; i++) {
-                var x = (L.dx === 0) ? G.doors[i][0] : x0 + (x5 - x0) * i / 5;
+                var x = (L.dx === 0 && !sx) ? G.doors[i][0] : x0 + (x5 - x0) * i / 5;
                 var y = G.doors[i][1];
                 var hold = new cc.Node();
                 hold.setPosition(x, y);

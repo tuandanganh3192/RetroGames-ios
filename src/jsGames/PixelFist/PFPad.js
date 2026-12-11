@@ -19,16 +19,18 @@ var PFPad = cc.Node.extend({
         this._keys = 0; this._kdir = 0;
         var u = winH / 500;
         this.u = u;
-        this.stick = { x: 108 * u, y: 98 * u, hx: 108 * u, hy: 98 * u, r: 70 * u, id: null, dir: 5 };
-        var B = PFData.BTN;
+        var sx = PFUi.safeX();                              // iOS ngang: dời cần / nút khỏi tai thỏ + góc bo (Android 0)
+        this._safeX = sx;
+        this.stick = { x: 108 * u + sx, y: 98 * u, hx: 108 * u + sx, hy: 98 * u, r: 70 * u, id: null, dir: 5 };
+        var B = PFData.BTN, rx = winW - sx;
         this.btns = [
-            { b: B.P, x: winW - 176 * u, y: 64 * u, r: 40 * u, t: 'P', c: [240, 90, 70] },
-            { b: B.K, x: winW - 84 * u, y: 92 * u, r: 40 * u, t: 'K', c: [70, 150, 240] },
-            { b: B.S, x: winW - 196 * u, y: 156 * u, r: 35 * u, t: 'S', c: [250, 200, 60] },
-            { b: B.X, x: winW - 108 * u, y: 182 * u, r: 35 * u, t: 'X', c: [200, 90, 240] }
+            { b: B.P, x: rx - 176 * u, y: 64 * u, r: 40 * u, t: 'P', c: [240, 90, 70] },
+            { b: B.K, x: rx - 84 * u, y: 92 * u, r: 40 * u, t: 'K', c: [70, 150, 240] },
+            { b: B.S, x: rx - 196 * u, y: 156 * u, r: 35 * u, t: 'S', c: [250, 200, 60] },
+            { b: B.X, x: rx - 108 * u, y: 182 * u, r: 35 * u, t: 'X', c: [200, 90, 240] }
         ];
         // dưới chân dung P2 (góc trên phải là chân dung + thanh máu của HUD — đặt ở đó thì đè lên, anh báo 29/10)
-        this.pauseBtn = { x: winW - 36 * u, y: winH - 106 * u, r: 23 * u };
+        this.pauseBtn = { x: rx - 36 * u, y: winH - 106 * u, r: 23 * u };
         this._build();
 
         var self = this;
@@ -168,7 +170,7 @@ var PFPad = cc.Node.extend({
                 if (fresh && s.id === null && this._inStick(p.x, p.y)) {
                     s.id = id;
                     var hx = p.x - s.hx, hy = p.y - s.hy;
-                    if (hx * hx + hy * hy > s.r * s.r) this._home(Math.max(s.r * 0.9, p.x), Math.max(s.r * 0.9, p.y));
+                    if (hx * hx + hy * hy > s.r * s.r) this._home(Math.max(s.r * 0.9 + this._safeX, p.x), Math.max(s.r * 0.9, p.y));
                     this._stickAt(p.x, p.y);
                     continue;
                 }

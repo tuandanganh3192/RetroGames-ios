@@ -226,7 +226,7 @@ var MHRewardBall = (function () {
             var bhx = host.hx || (host.stage && host.stage.hx) || 540;
             var bk = Math.max((2 * bhx + 4) / bsz.w, (2 * host.hy + 8) / bsz.h);
             if (dbg._vis && bax) dbg._vis.setScale(bk * bax[0], bk * bax[1]);
-            if (dc) dc.setPositionY(dc.getPositionY() + Math.max(0, host.hy - 960));
+            if (dc) dc.setPositionY(dc.getPositionY() + Math.max(0, host.hy - MHLayout.safeTop() - 960));   // iOS: dưới tai thỏ
             p.text('OpenText', 'Tap the orb to open!');
         }
         if (o.daily) p.text('DailyRewardContent/DailyTitle', (dbg ? 'DAY ' : 'DAILY REWARD ') + o.daily);

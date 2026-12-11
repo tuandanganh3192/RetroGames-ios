@@ -2197,6 +2197,15 @@ function ps2TierInk(tier) {
 }
 
 /**
+ * Vùng an toàn mép trên (tai thỏ / Dynamic Island), đv cc.winSize: chỉ iOS dọc > 0 (GameUtils.safeTopDesign của portal);
+ * Android / portal cũ chưa có hàm / node test = 0. GameLayer lấy _H = _H0 - ps2SafeTop() làm mép trên dùng được.
+ */
+function ps2SafeTop() {
+    var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+    return st > 0 ? st : 0;
+}
+
+/**
  * Bố cục cho bề mặt W x H. Hàm thuần, không đụng cc.* — script node gọi được để quét
  * cả dải chiều cao 667..1111 mà không cần mở máy.
  *

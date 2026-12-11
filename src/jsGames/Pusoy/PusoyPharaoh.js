@@ -840,6 +840,16 @@ var PusoyPharaoh = (function () {
         img: img,
         slice9: slice9,
         at: at,
+        /**
+         * 09/12 iOS ngang (anh: "10 game bai ngang van chua co safezone"): tai tho / Dynamic Island + goc bo o canh trai /
+         * phai -> UI bam mep doi vao S diem thiet ke moi ben (GameUtils.safeSideDesign cua portal, dung chung hai ben).
+         * Android / portal cu chua co ham / man doc = 0 -> moi bo cuc y nguyen tung diem. Nen van phu kin man.
+         */
+        safeX: function () {
+            var s = 0;
+            try { s = (typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? +GameUtils.safeSideDesign() : 0; } catch (e) { s = 0; }
+            return (s > 0 && cc.winSize.width > cc.winSize.height) ? Math.round(s) : 0;
+        },
         pill: pill,
         put: put,
         putText: putText,

@@ -336,7 +336,9 @@ var PocketSortGameLayer = cc.Layer.extend({
         // cùng một phép tính, chỉ khác một con số, nên không có chỗ nào đè nhau.
         this._H0 = size.height;
         try { this._bannerH = CasualAds.bannerHeight() || 0; } catch (exb) { this._bannerH = 0; }
-        this._H = this._H0;
+        // Tai thỏ / Dynamic Island (iOS dọc): _H = mép trên DÙNG ĐƯỢC = _H0 - safeTop -> dải LEVEL / mục tiêu + bàn
+        // tính trong 0.._H; nền, lớp tối popup vẫn phủ _H0. Android / portal cũ: safeTop = 0 -> _H == _H0 như cũ.
+        this._H = this._H0 - ps2SafeTop();
         this._L = psLayout2(this._W, this._H, 0, this._bannerH);
 
         // Popups.js dùng chung đọc đúng biến này để lấy font của game đang mở.
@@ -783,6 +785,8 @@ var PocketSortGameLayer = cc.Layer.extend({
     _buildHud: function () {
         var B = this._hudBoxes(), self = this;
         this._B = B;
+        // App "một game" trên iOS: không được rời game -> bỏ nút thoát nhanh (ảnh + ô chạm, _onTouch xét B.exit) (anh 11/12)
+        if (!this._canLeave()) B.exit = null;
 
         this._hud = new cc.Node();
         this.addChild(this._hud, PS2_Z_HUD);
@@ -1073,9 +1077,11 @@ var PocketSortGameLayer = cc.Layer.extend({
         // Anh 05/11: "2 nút size bằng nhau". Ảnh btn_exit là Codex SỬA THẲNG trên ảnh bánh răng (cùng đĩa, cùng viền);
         // harness dựng ra bằng nhau (95 x 97 / 95 x 98) nhưng máy BlueStacks đo viền 94 x 96 so với 96 x 98 (1,021 thì
         // vọt 98 x 100) -> phóng 1,01 cho trên máy hai nút bằng nhau.
-        var exitIco = PSAssets.makeH('btn_exit', B.exit.h * 1.01);
-        exitIco.setPosition(B.exit.x + B.exit.w / 2, B.exit.y + B.exit.h / 2);
-        this._bar.addChild(exitIco, 2);
+        if (B.exit && this._canLeave()) {   // _hudBoxes() dựng lại B mới (B.exit còn) - hỏi lại (anh 11/12)
+            var exitIco = PSAssets.makeH('btn_exit', B.exit.h * 1.01);
+            exitIco.setPosition(B.exit.x + B.exit.w / 2, B.exit.y + B.exit.h / 2);
+            this._bar.addChild(exitIco, 2);
+        }
 
         // Tên là `_bTile` chứ KHÔNG phải `_boost`.
         //
@@ -1894,6 +1900,11 @@ var PocketSortGameLayer = cc.Layer.extend({
      * hộp bật xong: pause ngay thì chính hoạt cảnh bật hộp cũng đứng, hộp kẹt ở 70 %.
      * Cờ `shut` chặn cái pause hẹn giờ nổ SAU khi người chơi đã đóng hộp.
      */
+    /** false = app "một game" trên iOS: không được rời game, ẩn mọi nút về danh sách game (anh 11/12). */
+    _canLeave: function () {
+        return !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+    },
+
     _askLeave: function () {
         var self = this, shut = false, P = null;
         var stay = function () {
@@ -2649,7 +2660,8 @@ var PocketSortGameLayer = cc.Layer.extend({
      * bằng cả màn hình nên chạm ra ngoài nút KHÔNG đóng — phải bấm Next hoặc Get x2.
      */
     _perfect: function (levelUp, done) {
-        var W = this._W, H = this._H, self = this;
+        // H = cả màn (tâm khung + lớp tối); Ht = mép trên dùng được (dưới tai thỏ, iOS) để co / kẹp khung. Android: Ht == H.
+        var W = this._W, H = this._H0 || this._H, Ht = this._H, self = this;
         var cx = W / 2;
         var gems = PS2_STAGE_GEMS;
         var taken = false;
@@ -2673,9 +2685,9 @@ var PocketSortGameLayer = cc.Layer.extend({
         node.addChild(PSDragon.dim(W, H, 215), 0);
 
         var pw = 411, ph = 466, top = 115, bot = 10;
-        var k = Math.min(1, (W - 12) / (pw + 24), (H - 16) / (ph + top + bot));
+        var k = Math.min(1, (W - 12) / (pw + 24), (Ht - 16) / (ph + top + bot));
         var cy = Math.round(H / 2 - 2.5 * k);
-        if (cy + (ph / 2 + top) * k > H - 6) cy = Math.floor(H - 6 - (ph / 2 + top) * k);
+        if (cy + (ph / 2 + top) * k > Ht - 6) cy = Math.floor(Ht - 6 - (ph / 2 + top) * k);
         if (cy - (ph / 2 + bot) * k < 6) cy = Math.ceil(6 + (ph / 2 + bot) * k);
         var box = new cc.Node();
         box.setCascadeOpacityEnabled(true);
@@ -4361,13 +4373,14 @@ var PocketSortGameLayer = cc.Layer.extend({
         // là còn một ô cứ nhấp nháy mãi trong khi chẳng còn món nào đang bật.
         if (this._bTile) this._refreshBar();
         o = o || {};
-        var W = this._W, H = this._H, self = this;
+        // H = cả màn (tâm khung + lớp tối); Ht = mép trên dùng được (dưới tai thỏ, iOS) để co / kẹp khung. Android: Ht == H.
+        var W = this._W, H = this._H0 || this._H, Ht = this._H, self = this;
         var pw = o.pw || 410;
         var top = o.top || 70, bot = o.bot || 10;
-        var k = Math.min(1, (W - 12) / (pw + 24), (H - 16) / (ph + top + bot));
+        var k = Math.min(1, (W - 12) / (pw + 24), (Ht - 16) / (ph + top + bot));
         var cx = Math.round(W / 2 + (o.dx || 0) * k);
         var cy = Math.round(H / 2 + (dy || 0) * k);
-        if (cy + (ph / 2 + top) * k > H - 6) cy = Math.floor(H - 6 - (ph / 2 + top) * k);
+        if (cy + (ph / 2 + top) * k > Ht - 6) cy = Math.floor(Ht - 6 - (ph / 2 + top) * k);
         if (cy - (ph / 2 + bot) * k < 6) cy = Math.ceil(6 + (ph / 2 + bot) * k);
 
         var node = new cc.Node();
@@ -4547,7 +4560,8 @@ var PocketSortGameLayer = cc.Layer.extend({
                 self._requestRestart();
             }, false, { ts: 32 });
 
-            self._popBtn(P, 'red', 0.75, -149.5, 301, 59, 'BACK TO MENU', function () {
+            // App "một game" trên iOS: không có BACK TO MENU (về danh sách game) (anh 11/12)
+            if (self._canLeave()) self._popBtn(P, 'red', 0.75, -149.5, 301, 59, 'BACK TO MENU', function () {
                 self._closePanel();
                 self._askLeave();
             }, false, { ts: 31 });

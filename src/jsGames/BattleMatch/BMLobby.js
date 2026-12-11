@@ -311,6 +311,9 @@ var BMLobby = cc.Layer.extend({
         this._navBack = BMLayout.find(ul, 'navBack');
         this._teamPlus = BMLayout.find(ur, 'teamPlus');
         if (this._navBack) this.scope.on(this._navBack, function () { BMSound.click(); self.onBack(); }, { fixed: true, down: 0.9 });
+        // 11/12 (anh): app một game iOS (GameUtils.canLeaveGame false) -> ở tab BATTLE nút BACK chỉ còn hỏi thoát = rời game vô
+        // nghĩa -> ẩn nút ở tab đó (ẩn thì Scope không bắt chạm); tab khác vẫn hiện (về BATTLE). Bật / tắt ở _startFocus.
+        this._navHideHome = typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame();
         if (this._teamPlus) this.scope.on(this._teamPlus, function () { self.openShop(); }, { fixed: true });
         // thanh tab (nút nằm dưới camera, không phải con vùng cuộn: vuốt tab không bỏ nhấn)
         var tic = BMLayout.find(cam, 'Anchor (LowerCenter)/LowerScrollTab/TabIconContainer');
@@ -442,6 +445,7 @@ var BMLobby = cc.Layer.extend({
     _startFocus: function (k) {
         this._focusBar(k);
         this._teamBar(k === 1);
+        if (this._navBack && this._navHideHome) this._navBack.setVisible(k !== this.HOME);   // 11/12 (anh): xem _buildCamera
         BMPopups.trigger(BMPopups.EV.START_FOCUS, { focusedSceneTab: k });
     },
     /** DOTween: mọi tween của container cập nhật theo thứ tự tạo (tween sau ghi đè), xong tween nào bắn 3002 của tween đó. */

@@ -6,14 +6,15 @@
  *     REPORT nghiên cứu không ghi số hồi mạng -> 5 phút / mạng (khớp đồng hồ "4:59" của mockup đã duyệt), để ở CFG.
  *   - CẤP / XP: mỗi ván cộng XP = điểm / 20 (tối thiểu 10); lên cấp cần 200 x cấp XP (cấp 5 cần 1000 như mockup "780 / 1000");
  *     lên cấp nhận GEMS (2, mỗi 5 cấp 8 — kinh tế chốt 02/12, runner-work/eco/SPEC_KINH_TE.md).
- *   - BẢNG XẾP HẠNG TUẦN (cục bộ, không mạng): bạn + 4 đối thủ bot. Điểm bot theo KỶ LỤC của bạn (x 1,30 / 1,12 / 0,86 /
- *     0,70, lệch ngẫu nhiên theo tuần, tăng dần trong tuần); điểm của bạn = điểm cao nhất TRONG TUẦN. Tuần bắt đầu thứ Hai 00:00
- *     giờ máy; sang tuần mới thì làm lại. Tab WORLD 2 / 3 khoá (mở ở cấp 10 / 20 — chưa có nội dung).
- *     THƯỞNG TUẦN: sang tuần mới mà tuần cũ có điểm (best > 0) -> hạng tuần cũ (bot ở cuối tuần, cùng hạt tuần cũ) -> chờ nhận
- *     p.wkPay = { rank, gems: SDData.RANK_GEMS[hạng - 1] } (sảnh bật popup WEEKLY REWARD, claimWeek cộng ngọc + xoá).
+ *   - BẢNG XẾP HẠNG TUẦN (cục bộ, không mạng): giải 25 người = bạn + 24 bot, tên + avatar đổi mỗi tuần (luật + số: khối LG dưới
+ *     weekStart). Điểm của bạn = điểm cao nhất TRONG TUẦN. Tuần bắt đầu thứ Hai 00:00 giờ máy; sang tuần mới thì làm lại.
+ *     Chỉ một world (anh 02/12: bỏ tab WORLD).
+ *     THƯỞNG TUẦN: sang tuần mới mà tuần cũ có điểm (best > 0) -> hạng tuần cũ (bot ở cuối tuần, cùng hạt + điểm chuẩn tuần cũ)
+ *     -> hạng có thưởng (rankGems: 1-5 SDData.RANK_GEMS, 6-10 LG.BAND) thì chờ nhận p.wkPay = { rank, gems } (sảnh bật popup
+ *     WEEKLY REWARD, claimWeek cộng ngọc + xoá).
  *
  *   SDMeta.lives(p) -> { n, max, next (giây tới mạng sau, 0 = đầy) }   SDMeta.useLife(p) -> true | false
- *   SDMeta.addLife(p)   SDMeta.endRun(p, score, stats) -> { xp, lvUp, gems, lv, done }   SDMeta.ranking(p) -> { rows, left, you }
+ *   SDMeta.addLife(p)   SDMeta.endRun(p, score, stats) -> { xp, lvUp, gems, lv, done }   SDMeta.ranking(p) -> { rows, left, you, n }
  *
  * Ngoài ván (02/12, số trong SDData; mọi hàm sửa hồ sơ p tại chỗ, trả mã 'ok' | 'money' | 'level' | 'owned' | 'none' | 'max' |
  * 'limit' hoặc phần thưởng; người gọi tự SDSave.flush()):
@@ -29,12 +30,9 @@
 var SDMeta = (function () {
     var CFG = {
         LIVES_MAX: 5, LIFE_SEC: 300,
-        XP_DIV: 20, XP_MIN: 10, XP_STEP: 200,
+        XP_DIV: 80, XP_MIN: 10, XP_STEP: 200,      // 02/12: điểm / ván 15417 -> 60305 (đường kẹo liền + lưới FEVER, combo giữ lâu) -> 20 thành 80, XP / ván giữ ~770
         GEMS_LV: 2, GEMS_LV5: 8,            // kinh tế chốt 02/12 (SPEC_KINH_TE.md mục 2)
-        BOTS: [['Mia', 1.30, 'av_mia'], ['Max', 1.12, 'av_max'], ['Leo', 0.86, 'av_leo'], ['Amy', 0.70, 'av_amy']],
-        BOT_BASE: 3000,          // chưa có kỷ lục: bot quanh 3000 điểm
-        BOT_GROW: 0.15,          // bot tăng thêm tới 15 % về cuối tuần
-        WORLD_LV: [1, 10, 20]    // cấp mở tab WORLD 1 / 2 / 3
+        RANK_N: 25               // bảng xếp hạng tuần: giải 25 người (bạn + 24 bot) — luật + số ở LG (dưới weekStart)
     };
     var WEEK_MS = 7 * 86400000;
     var _skew = 0;               // harness: tua đồng hồ (ms)
@@ -115,6 +113,16 @@ var SDMeta = (function () {
 
     /** Đủ cấp người chơi để mua dòng `row` (row.lv; không có = luôn đủ). */
     function canLv(p, row) { return !row || !row.lv || (p.lv | 0) >= row.lv; }
+    /** Combo ẩn của hero hid vừa kích trong ván: lần ĐẦU -> ghi đã tìm ra + chờ popup SECRET COMBO! ở sảnh (p.cmbNew). Trả true nếu mới. */
+    function comboFound(p, hid) {
+        p.cmb = p.cmb || {};
+        if (!hid || p.cmb[hid]) return false;
+        p.cmb[hid] = 1;
+        p.cmbNew = hid;
+        return true;
+    }
+    /** Combo của hero hid đã tìm ra chưa. */
+    function comboKnown(p, hid) { return !!(p.cmb && p.cmb[hid]); }
     function buy(p, map, row) {
         if (!row) return 'none';
         if (map[row.id]) return 'owned';
@@ -313,18 +321,187 @@ var SDMeta = (function () {
         return m.getTime();
     }
 
-    /** Sang tuần mới: tuần cũ có điểm -> hạng tuần cũ (bot cuối tuần) -> p.wkPay chờ nhận (còn chờ thì cộng dồn ngọc). */
+    // ================================================================== BẢNG XẾP HẠNG TUẦN (giải 25 người, cục bộ)
+    /*
+     * Tạo động lực (anh 02/12): mỗi tuần một GIẢI CFG.RANK_N = 25 người (bạn + 24 bot); số chỉnh bằng mô phỏng
+     * (tools/sd/rank-sim.js: 3 kiểu người chơi x 400 người x 12 tuần, dùng đúng file này):
+     *  - Điểm chuẩn R của tuần CHỐT lúc sang tuần (p.wk.ref), không đổi trong tuần -> bạn vừa phá kỷ lục thì bot không nhảy theo.
+     *    R mới = R cũ + k x (kỷ lục tuần cũ - R cũ), k = UP khi kỷ lục cao hơn R (theo kịp người tiến bộ), DOWN khi thấp hơn (một tuần
+     *    xui không tụt hẳn: người điểm thất thường không trúng hạng 1 vì may); tuần đầu của người mới (cal) R = kỷ lục tuần đó (EMA0);
+     *    mỗi tuần bỏ không chơi x IDLE; người mới R = NEW_XP x XP_DIV (~0,4 ván bot giỏi: theo thang điểm kinh tế XP, đổi XP_DIV thì
+     *    đổi theo); sàn FLOOR x R người mới.
+     *  - Điểm cuối tuần 24 bot = R x LADDER lệch +-JIT theo hạt tuần: trên R chỉ 3 người (1,60 / 1,33 / 1,15 — hạng 1 cao rõ, với tới
+     *    khi chơi đều / mạnh lên), sát R dày (khe 4-7 %) -> luôn có người ngay trên trong tầm 1-3 ván, vài người ngay dưới để thấy
+     *    mình tiến; chơi như thường lệ thì cuối tuần quanh hạng 4-5.
+     *  - Bot "chơi" SES..SES2 lần / tuần, lần đầu ở [0, EARLY] tuần (bình phương: dồn về đầu tuần), đạt Q0..Q1 điểm cuối; các lần
+     *    sau tăng dần tới 100 % ở lần cuối (trước LAST tuần). Chưa chơi = 0. Bảng sống: giữa tuần bạn thường đứng cao hơn, đứng yên
+     *    thì đối thủ vượt dần về cuối tuần.
+     *  - Thưởng: hạng 1-5 SDData.RANK_GEMS (giữ nguyên), hạng 6-10 BAND 2 ngọc (mô phỏng: tổng ngọc / tuần so bảng 5 người cũ
+     *    +9..+14 % trong 12 tuần đầu, từ tuần 3: -20..+17 % tuỳ kiểu người chơi).
+     *  - Tên: kho NAMES 100 tên; tuần k lấy 24 tên (xáo theo hạt tuần) TRỪ tên của 2 tuần trước (tính lần lượt từ mốc EPOCH, nhớ đệm).
+     *    Avatar (anh 02/12: mặt người viền vàng như mockup, Codex vẽ — trang sd_av, SDKit.AVS): mỗi tuần xáo lại, gán theo giới tính
+     *    tên (NAME_F / AV_F), không trùng trong tuần; mỗi giới một vòng mặt, tuần k lấy cửa sổ dời nửa vòng -> tuần liền nhau
+     *    chỉ trùng ~8 / 24 mặt (avatarsOf).
+     */
+    var LG = {
+        BOTS: CFG.RANK_N - 1,
+        LADDER: [1.60, 1.33, 1.15, 1.01, 0.95, 0.90, 0.86, 0.82, 0.79, 0.76, 0.73, 0.70, 0.66, 0.62, 0.58, 0.54, 0.50, 0.45,
+                 0.40, 0.35, 0.29, 0.23, 0.17, 0.12],
+        JIT: 0.03,
+        NEW_XP: 300, UP: 0.8, DOWN: 0.25, EMA0: 1, IDLE: 0.9, FLOOR: 0.4,
+        Q0: 0.58, Q1: 0.74, SES: 3, SES2: 7, EARLY: 0.4, LAST: 0.97,
+        BAND: [[10, 2]],                     // thưởng theo khoảng hạng sau hạng 5: hạng 6-10 được 2 ngọc
+        EPOCH: [2020, 0, 6]                  // thứ Hai mốc đếm tuần (giờ máy; xa về trước: đồng hồ thật luôn sau mốc, tuần liền nhau = số liền nhau)
+    };
+    // 100 tên ngắn quốc tế (<= 6 chữ, không người nổi tiếng / nhãn hiệu); giới tính ghi ở NAME_F (avatar cùng giới)
+    var NAMES = ['Mia', 'Max', 'Leo', 'Amy', 'Kai', 'Nora', 'Theo', 'Lina', 'Omar', 'Yuki', 'Ivan', 'Sofia', 'Ravi', 'Elena', 'Tomas',
+        'Hana', 'Felix', 'Zuri', 'Diego', 'Maya',
+        'Lucy', 'Sam', 'Ben', 'Ella', 'Arjun', 'Chloe', 'Mateo', 'Ines', 'Noah', 'Aiko', 'Pablo', 'Leila', 'Jonas', 'Rosa', 'Kenji',
+        'Alma', 'Hamid', 'Nadia', 'Luca', 'Iris',
+        'Emma', 'Oscar', 'Finn', 'Lola', 'Tariq', 'Mei', 'Rafa', 'Greta', 'Sami', 'Anya', 'Bruno', 'Clara', 'Dev', 'Freya', 'Jin',
+        'Lea', 'Milo', 'Priya', 'Elias', 'Vera',
+        'Zoe', 'Adam', 'Ali', 'Nina', 'Tao', 'Ayla', 'Marco', 'Kira', 'Yusuf', 'Eva', 'Nico', 'Sara', 'Raj', 'Mila', 'Erik',
+        'Luna', 'Ezra', 'Dana', 'Pedro', 'Amara',
+        'Ruby', 'Jack', 'Sven', 'Lily', 'Kofi', 'Isla', 'Andre', 'Noor', 'Minh', 'Tess', 'Joon', 'Lara', 'Ari', 'Fatma', 'Liam',
+        'Suki', 'Ozan', 'Gia', 'Remy', 'Jade'];
+    // tên nữ = 1 (cùng thứ tự NAMES; mỗi khối 20 tên: 10 nữ / 10 nam)
+    var NAME_F = [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1,
+        1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1,
+        1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1,
+        1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1,
+        1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1];
+    // avatar mặt nữ = 1 (cùng thứ tự SDKit.AVS = av.1, av.2 ... trang sd_av, soát tay trên tờ Codex)
+    var AV_F = [1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1,
+        0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0];
+
+    /** Dòng ngẫu nhiên có hạt (mulberry32). */
+    function stream(seed) {
+        var s = seed | 0;
+        return function () {
+            s = (s + 0x6D2B79F5) | 0;
+            var t = Math.imul(s ^ (s >>> 15), s | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    var _ep = 0;
+    /** Số thứ tự tuần (mốc wid) kể từ EPOCH; đồng hồ trước mốc thì lấy đối xứng (không âm). */
+    function wkIdx(wid) {
+        if (!_ep) _ep = new Date(LG.EPOCH[0], LG.EPOCH[1], LG.EPOCH[2], 0, 0, 0, 0).getTime();
+        var k = Math.round((wid - _ep) / WEEK_MS);
+        return k < 0 ? -k : k;
+    }
+
+    var _nm = null;          // nhớ đệm tên: { k: tuần, a: chỉ số tên tuần k, b: tuần k - 1 }
+    /** 24 chỉ số tên (NAMES) của tuần k: xáo theo hạt tuần, không trùng tên của tuần k - 1 và k - 2. */
+    function namesOf(k) {
+        if (!_nm || _nm.k > k) _nm = { k: -1, a: [], b: [] };
+        while (_nm.k < k) {
+            var j = _nm.k + 1, used = {}, pool = [], r = stream(j * 7919 + 101), i;
+            for (i = 0; i < _nm.a.length; i++) used[_nm.a[i]] = 1;
+            for (i = 0; i < _nm.b.length; i++) used[_nm.b[i]] = 1;
+            for (i = 0; i < NAMES.length; i++) if (!used[i]) pool.push(i);
+            for (i = 0; i < LG.BOTS; i++) {
+                var x = i + Math.floor(r() * (pool.length - i)), tmp = pool[i];
+                pool[i] = pool[x]; pool[x] = tmp;
+            }
+            _nm = { k: j, a: pool.slice(0, LG.BOTS), b: _nm.a };
+        }
+        return _nm.a;
+    }
+
+    /** Khoá avatar cho 24 bot tuần k (cùng thứ tự tên nm = namesOf(k)): mặt cùng giới với tên, không trùng trong tuần. Mỗi giới:
+     *  một vòng mặt cố định (xáo 1 lần), tuần k lấy cửa sổ bắt đầu ở k x nửa vòng -> tuần liền nhau chỉ trùng phần tràn (~8 / 24 mặt,
+     *  mức thấp nhất với 40 mặt); trong cửa sổ xáo theo hạt tuần để tên - mặt đổi cặp. Hết mặt cùng giới thì lấy mặt giới kia. */
+    function avatarsOf(k, nm) {
+        var AV = SDKit.AVS, cyc = [[], []], need = [0, 0], win = [[], []], i, g, x, t, r = stream(k * 15485863 + 3);
+        for (i = 0; i < AV.length; i++) cyc[AV_F[i] ? 1 : 0].push(i);
+        for (i = 0; i < nm.length; i++) need[NAME_F[nm[i]] ? 1 : 0]++;
+        for (g = 0; g < 2; g++) {
+            var q = cyc[g], r0 = stream(9173 + g), L = q.length, off = L ? (k * (L >> 1)) % L : 0;
+            for (i = L - 1; i > 0; i--) { x = Math.floor(r0() * (i + 1)); t = q[i]; q[i] = q[x]; q[x] = t; }
+            for (i = 0; i < L; i++) win[g].push(q[(off + i) % L]);
+            var n = Math.min(need[g], L), head = win[g].slice(0, n);
+            for (i = n - 1; i > 0; i--) { x = Math.floor(r() * (i + 1)); t = head[i]; head[i] = head[x]; head[x] = t; }
+            win[g] = head.concat(win[g].slice(n));
+        }
+        var out = [], used = {};
+        for (i = 0; i < nm.length; i++) {
+            g = NAME_F[nm[i]] ? 1 : 0;
+            var pick = -1, c;
+            while (win[g].length && pick < 0) { c = win[g].shift(); if (!used[c]) pick = c; }
+            while (pick < 0 && win[1 - g].length) { c = win[1 - g].shift(); if (!used[c]) pick = c; }
+            used[pick] = 1;
+            out.push(AV[pick]);
+        }
+        return out;
+    }
+
+    var _lg = null;          // nhớ đệm giải của tuần đang xem
+    /** Giải tuần wid với điểm chuẩn ref: 24 bot { id, name, av, fin (điểm cuối tuần), ts (mốc chơi 0..1), qs (tỉ lệ đạt) }. */
+    function league(wid, ref) {
+        if (_lg && _lg.wid === wid && _lg.ref === ref) return _lg;
+        var k = wkIdx(wid), r = stream(k * 104729 + 7), nm = namesOf(k), avs = avatarsOf(k, nm), lad = [], bots = [], i, j;
+        for (i = 0; i < LG.BOTS; i++) lad.push(LG.LADDER[i] * (1 + (r() * 2 - 1) * LG.JIT));
+        lad.sort(function (a, b) { return b - a; });
+        for (i = 0; i < LG.BOTS; i++) {
+            var n = LG.SES + Math.floor(r() * (LG.SES2 - LG.SES + 1)), t0 = LG.EARLY * r() * r(), q0 = LG.Q0 + (LG.Q1 - LG.Q0) * r();
+            var ts = [t0], qs = [], id = nm[i];
+            for (j = 1; j < n; j++) ts.push(t0 + (LG.LAST - t0) * r());
+            ts.sort(function (a, b) { return a - b; });
+            for (j = 0; j < n; j++) qs.push(q0 + (1 - q0) * Math.pow(j / (n - 1), 0.85));
+            bots.push({ id: id, name: NAMES[id], av: avs[i], fin: ref * lad[i], ts: ts, qs: qs });
+        }
+        _lg = { wid: wid, ref: ref, bots: bots };
+        return _lg;
+    }
+
+    /** Điểm bot b ở tiến độ tuần frac (0..1): 0 khi chưa chơi lần nào, làm tròn 10. */
+    function botAt(b, frac) {
+        var n = 0;
+        while (n < b.ts.length && b.ts[n] <= frac) n++;
+        return n ? Math.round(b.fin * b.qs[n - 1] / 10) * 10 : 0;
+    }
+
+    function newRef() { return Math.round(LG.NEW_XP * CFG.XP_DIV); }
+    /** Điểm chuẩn hiện có của hồ sơ (bản lưu cũ chưa có ref: 0,85 x kỷ lục; người mới: newRef). */
+    function refOf(p) {
+        if (p.wk && typeof p.wk === 'object' && p.wk.ref > 0) return p.wk.ref;
+        return p.best > 0 ? Math.max(Math.round(newRef() * LG.FLOOR), Math.round(p.best * 0.85)) : newRef();
+    }
+    /** Điểm chuẩn tuần mới id từ tuần cũ old: EMA kỷ lục tuần cũ, mỗi tuần bỏ không chơi x IDLE; sàn FLOOR x người mới. */
+    function nextRef(p, old, id) {
+        var r = refOf(p);
+        if (old && old.id < id) {
+            var gap = Math.max(1, Math.round((id - old.id) / WEEK_MS));
+            if ((old.best | 0) > 0) { var e = old.cal ? LG.EMA0 : (old.best > r ? LG.UP : LG.DOWN); r = e * old.best + (1 - e) * r; gap--; }
+            r *= Math.pow(LG.IDLE, Math.min(8, gap));
+        }
+        return Math.max(Math.round(newRef() * LG.FLOOR), Math.round(r));
+    }
+
+    /** Ngọc thưởng theo hạng cuối tuần: hạng 1..5 SDData.RANK_GEMS, sau đó theo khoảng hạng LG.BAND [[tới hạng, ngọc], ...]. */
+    function rankGems(rk) {
+        if (rk >= 1 && rk <= SDData.RANK_GEMS.length) return SDData.RANK_GEMS[rk - 1];
+        for (var i = 0; i < LG.BAND.length; i++) if (rk <= LG.BAND[i][0]) return LG.BAND[i][1];
+        return 0;
+    }
+
+    /** Sang tuần mới: tuần cũ có điểm -> hạng tuần cũ (bot cuối tuần, cùng hạt + điểm chuẩn tuần cũ) -> p.wkPay chờ nhận (còn chờ
+     *  thì cộng dồn ngọc); điểm chuẩn tuần mới chốt luôn (p.wk.ref). */
     function week(p) {
         var t = now(), id = weekStart(t);
         if (!p.wk || typeof p.wk !== 'object' || p.wk.id !== id) {
             var old = p.wk && typeof p.wk === 'object' ? p.wk : null;
             if (old && (old.best | 0) > 0 && old.id < id) {
-                var rk = table(p, old.id, 1, old.best | 0).you, g = SDData.RANK_GEMS[rk - 1] || 0;
+                var rk = table(p, old.id, 1, old.best | 0, refOf(p)).you, g = rankGems(rk);
                 var prev = p.wkPay && typeof p.wkPay === 'object' ? p.wkPay.gems | 0 : 0;
-                p.wkPay = { rank: rk, gems: g + prev };
+                if (g > 0) p.wkPay = { rank: rk, gems: g + prev };      // ngoài hạng có thưởng: không popup (thưởng cũ chờ giữ nguyên)
             }
-            p.wk = { id: id, best: 0 };
-        }
+            p.wk = { id: id, best: 0, ref: nextRef(p, old, id) };
+            if (!old && !(p.best > 0)) p.wk.cal = 1;            // người mới: tuần đầu là tuần "dò sức" (tuần sau R theo sát kỷ lục, EMA0)
+        } else if (!(p.wk.ref > 0)) p.wk.ref = refOf(p);
         return p.wk;
     }
 
@@ -345,26 +522,33 @@ var SDMeta = (function () {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
 
-    /** Bảng tuần: 5 hàng sắp giảm dần. Trả { rows: [{ name, score, av, you }], left: giây tới hết tuần, you: hạng }. */
+    var _rk = null;          // nhớ đệm bảng đang hiện: chỉ dựng lại khi tuần / điểm chuẩn / điểm bạn đổi hoặc tới lượt một bot lên điểm
+    /** Bảng tuần hiện tại: { rows: 25 hàng [{ name, score, av, tile, you, id }] giảm dần, you: hạng, left: giây tới hết tuần, n }.
+     *  Gọi 4 lần / giây ở sảnh: KHÔNG dựng mảng / object mới khi bảng không đổi (rác JS mỗi khung = SIGSEGV trên JSB arm). */
     function ranking(p) {
-        var w = week(p), t = now(), frac = Math.max(0, Math.min(1, (t - w.id) / WEEK_MS));
-        var T = table(p, w.id, frac, w.best | 0);
-        return { rows: T.rows, left: Math.max(0, Math.floor((w.id + WEEK_MS - t) / 1000)), you: T.you };
+        var w = week(p), t = now(), frac = Math.max(0, Math.min(1, (t - w.id) / WEEK_MS)), c = _rk;
+        if (!c || c.wid !== w.id || c.ref !== w.ref || c.best !== (w.best | 0) || frac >= c.next || frac < c.frac) {
+            var T = table(p, w.id, frac, w.best | 0, w.ref);
+            c = _rk = { rows: T.rows, you: T.you, n: T.rows.length, next: T.next, wid: w.id, ref: w.ref, best: w.best | 0, frac: frac, left: 0 };
+        }
+        c.left = Math.max(0, Math.floor((w.id + WEEK_MS - t) / 1000));
+        return c;
     }
 
-    /** Bảng tuần mốc wid ở tiến độ tuần frac (0..1), điểm bạn `best`: { rows (sắp giảm dần), you (hạng) }. */
-    function table(p, wid, frac, best) {
-        var base = Math.max(CFG.BOT_BASE, p.best | 0), rows = [], i;
-        for (i = 0; i < CFG.BOTS.length; i++) {
-            var b = CFG.BOTS[i], r = rnd(Math.floor(wid / 1000) + i * 977);
-            var sc = base * b[1] * (0.92 + r * 0.16) * (1 + CFG.BOT_GROW * frac);
-            rows.push({ name: b[0], score: Math.round(sc / 10) * 10, av: b[2], you: false });
+    /** Bảng tuần mốc wid ở tiến độ tuần frac (0..1), điểm bạn `best`, điểm chuẩn `ref` (bỏ qua: của hồ sơ): { rows (25, giảm
+     *  dần; hoà điểm thì bạn đứng trên), you (hạng), next (frac lần bot kế tiếp lên điểm, 2 = hết) }. */
+    function table(p, wid, frac, best, ref) {
+        var L = league(wid, ref > 0 ? ref : refOf(p)), rows = [], nx = 2, i, j;
+        for (i = 0; i < L.bots.length; i++) {
+            var b = L.bots[i];
+            rows.push({ name: b.name, score: botAt(b, frac), av: b.av, you: false, id: b.id });
+            for (j = 0; j < b.ts.length; j++) if (b.ts[j] > frac) { nx = Math.min(nx, b.ts[j]); break; }
         }
-        rows.push({ name: 'You', score: best | 0, av: 'av_you', you: true });
-        rows.sort(function (a, b) { return b.score - a.score || (a.you ? -1 : 1); });
+        rows.push({ name: 'You', score: best | 0, av: 'ui.av_you', tile: '', you: true, id: -1 });
+        rows.sort(function (a, b) { return b.score - a.score || (a.you ? -1 : (b.you ? 1 : a.id - b.id)); });
         var you = 0;
         for (i = 0; i < rows.length; i++) if (rows[i].you) you = i + 1;
-        return { rows: rows, you: you };
+        return { rows: rows, you: you, next: nx };
     }
 
     /** "2d 14h" / "5h 12m" / "12m". */
@@ -376,7 +560,9 @@ var SDMeta = (function () {
     }
 
     return { CFG: CFG, now: now, need: need, lives: lives, useLife: useLife, addLife: addLife, clock: clock, endRun: endRun,
-             week: week, weekStart: weekStart, ranking: ranking, claimWeek: claimWeek, canLv: canLv, left: left, _skew: function (ms) { _skew += ms; return _skew; },
+             week: week, weekStart: weekStart, ranking: ranking, claimWeek: claimWeek, canLv: canLv, comboFound: comboFound, comboKnown: comboKnown, left: left, _skew: function (ms) { _skew += ms; return _skew; },
+             LG: LG, NAMES: NAMES, NAME_F: NAME_F, AV_F: AV_F, table: table, league: league, namesOf: namesOf, wkIdx: wkIdx,
+             avatarsOf: avatarsOf, botAt: botAt, newRef: newRef, nextRef: nextRef, rankGems: rankGems,
              dayId: dayId, buyHero: buyHero, upHero: upHero, useHero: useHero, buyPet: buyPet, upPet: upPet, usePet: usePet,
              slots: slots, freeLeft: freeLeft, draw: draw, equip: equip, shopGift: shopGift, shopPile: shopPile,
              shopVidGems: shopVidGems, shopBag: shopBag, missions: missions, runStats: runStats, claimChest: claimChest,

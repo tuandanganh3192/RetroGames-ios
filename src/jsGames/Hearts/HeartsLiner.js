@@ -1193,6 +1193,16 @@ var HeartsLiner = (function () {
         snd: snd,
         duck: duck,
         hasFile: _hasFile,
+        /**
+         * 09/12 (anh: "10 game bai ngang van chua co safezone"): le an toan HAI BEN (tai tho / Dynamic Island / goc bo) theo
+         * diem thiet ke - chi iOS man ngang > 0 (GameUtils.safeSideDesign cua portal moi); Android / portal cu = 0 -> bo cuc
+         * y nguyen tung diem. UI bam mep trai / phai dich vao trong ngan nay, nen van phu kin.
+         */
+        safeX: function () {
+            var v = 0;
+            try { v = (typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? +GameUtils.safeSideDesign() : 0; } catch (e) { v = 0; }
+            return (v > 0) ? Math.round(v) : 0;
+        },
         /** Dang dung ao Liner (giua install va uninstall). */
         on: function () { return !!_saved; },
         /** Them key IMG dung chung can doi anh khi o Hearts (xem REMAP). Goi luc nap file. */

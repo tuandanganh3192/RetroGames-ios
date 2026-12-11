@@ -647,16 +647,28 @@ var GuiGameMenu = BaseGui.extend({
     openMainGameOnce: function () {
         var scene = GameUtils.MAIN_GAME_SCENE;
         if (!scene || CacheUtils.getStringFromKey(CacheKey.MAIN_GAME_OPENED_KEY, "") === scene) return false;
+        return this.openMainGame();
+    },
+
+    /**
+     * Mở game chủ ngay (không xét đã mở lần nào chưa). `auto` (GuiSplash, phiên một game - GameUtils.SINGLE_MAIN_GAME):
+     * { reveal: fn, fail: fn } - KHÔNG chiếu quảng cáo mở game (người dùng chưa chạm gì, đây là lúc mở app);
+     * reveal() lúc scene game sắp chạy hoặc lúc phải hiện menu để thấy tiến độ tải; fail() khi không mở nổi game.
+     * Trả true khi đã bắt đầu mở.
+     */
+    openMainGame: function (auto) {
+        var scene = GameUtils.MAIN_GAME_SCENE;
         var game = null;
-        for (var i = 0; i < CasualGameList.length; i++) {
+        for (var i = 0; scene && i < CasualGameList.length; i++) {
             if (CasualGameList[i].scene === scene) { game = CasualGameList[i]; break; }
         }
         if (!game) {
-            cc.error("openMainGameOnce: CasualGameList khong co scene " + scene);
+            cc.error("openMainGame: CasualGameList khong co scene " + scene);
+            if (auto) auto.fail();
             return false;
         }
         CacheUtils.setStringFromKey(CacheKey.MAIN_GAME_OPENED_KEY, scene);
-        this.launchJSGameEntry(game);
+        this.launchJSGameEntry(game, auto);
         return true;
     },
 
@@ -685,11 +697,14 @@ var GuiGameMenu = BaseGui.extend({
         return out;
     },
 
-    launchJSGameEntry: function (game) {
+    launchJSGameEntry: function (game, auto) {
+        // auto: lượt tự mở game chủ của phiên một game (openMainGame) - xem _runJSScene / openJSGame.
+        this.mainGameAuto = auto || null;
         var part = CdnUpdater.gameForScene(game.scene);
         if (!part) {
             // Thêm game casual mới mà quên khai vào cdn-parts.json thì rơi vào đây.
             cc.error("launchJSGame: cdn-parts.json khong co phan nao cho scene " + game.scene);
+            if (auto) auto.fail();
             return;
         }
 
@@ -719,11 +734,13 @@ var GuiGameMenu = BaseGui.extend({
         // pixel thì hoặc đổi nó thành cloud, hoặc đẩy kèm một bản APK mới.
         if (!CdnUpdater.isCloud(part)) {
             CdnUpdater.requireGame(part);
-            this.showOpenAdThen(function () { self.runJSGameScene(game.scene); });
+            this.openJSGame(game.scene, auto);
             return;
         }
 
         var cloud = this.needsCasualDownload(game);
+        // Phiên một game mà game chủ chưa có trên máy (phải tải): gỡ splash cho thấy tiến độ ở ô, tải xong vẫn tự vào.
+        if (auto && cloud) auto.reveal();
 
         // Ô game biến thành panel tiến độ y như ô ROM đang tải, cho CẢ game nướng
         // sẵn: lượt hỏi CDN của chúng cũng là một cú gọi mạng, thường dưới nửa
@@ -853,6 +870,7 @@ var GuiGameMenu = BaseGui.extend({
             // live/ lai — CdnUpdater._journalHeld): không có gì để chạy. Báo rõ + nút thử
             // lại; phần đã tải nằm trong staging, thử lại là tải TIẾP / làm nốt.
             if (!CdnUpdater.hasGame(part)) {
+                if (auto) auto.fail();
                 self.showCasualRetryPopup(game, why);
                 return;
             }
@@ -875,7 +893,7 @@ var GuiGameMenu = BaseGui.extend({
             }
 
             CdnUpdater.requireGame(part);
-            self.showOpenAdThen(function () { self.runJSGameScene(game.scene); });
+            self.openJSGame(game.scene, auto);
         };
 
         this.casualDl.finish = finish;
@@ -1023,6 +1041,13 @@ var GuiGameMenu = BaseGui.extend({
      * vào được, mà `checkShowAd` đã tiêu mất một lượt quảng cáo rồi. Đường ROM cũng theo
      * đúng nguyên tắc này (xem chỗ chặn trần hàng đợi trong openEmulatorGame).
      */
+    /** Vào game JS: cú chạm ô thì qua quảng cáo mở game; lượt tự mở game chủ (auto) thì vào thẳng. */
+    openJSGame: function (scene, auto) {
+        var self = this;
+        if (auto) { this.runJSGameScene(scene); return; }
+        this.showOpenAdThen(function () { self.runJSGameScene(scene); });
+    },
+
     showOpenAdThen: function (launch) {
         var ads = MyGameAds.getInstance();
         var ready = ads.isGameAdsReady();
@@ -1123,6 +1148,15 @@ var GuiGameMenu = BaseGui.extend({
     },
 
     _runJSScene: function (scene) {
+        // Nhớ menu nào mở game JS: phiên một game trên iOS thoát game chủ thì mở lại game chủ từ chính menu này
+        // (GameUtils.leaveSingleMainGame, anh 11/12).
+        gv.jsGameReturnMenu = this;
+        // Lượt tự mở game chủ (phiên một game): scene game chạy ở đầu khung kế, gỡ splash che menu ngay nhịp này.
+        if (this.mainGameAuto) {
+            var auto = this.mainGameAuto;
+            this.mainGameAuto = null;
+            auto.reveal();
+        }
         // Suất hồi sinh là biến dùng chung cho cả 14 game, nên phải trả lại ở đây —
         // cửa duy nhất đi vào một game casual. Từng game còn gọi runStarted() ở chỗ
         // chơi lại của mình; đây là cho ván ĐẦU TIÊN, không thì người vừa hồi sinh ở
@@ -2403,7 +2437,7 @@ var GuiRetroGames = GuiGameMenu.extend({
         if (this.reviewMode) vis = this.reviewTabs();
         else if (this.unlockedAll()) vis = all;
         else vis = this.reviewTabs();
-        return this.withoutLockedCards(vis);
+        return this.withoutLockedTabs(vis);
     },
 
     /**
@@ -2422,15 +2456,33 @@ var GuiRetroGames = GuiGameMenu.extend({
         if (!this.cardsTabGated()) return false;
         var days = JsonRemoteConfig.getInstance().getCardsTabDelayDays();
         if (!(days > 0)) return false;
+        return this.installedWithinDays(days);
+    },
+
+    /** Cai app chua du `days` ngay (tinh tu DATE_INSTALLED_KEY). */
+    installedWithinDays: function (days) {
         var installed = CacheUtils.getNumberFromKey(CacheKey.DATE_INSTALLED_KEY, 0);
         if (!installed) return true;                       // chua ghi ngay cai (khong le) -> coi nhu vua cai
         return Date.now() - installed < days * 24 * 60 * 60 * 1000;
     },
 
-    withoutLockedCards: function (ids) {
-        if (ids.indexOf("cards") < 0 || !this.cardsTabLocked()) return ids;
+    /**
+     * Tab con khoa khong (chua du so ngay ke tu luc cai). CARDS: cardsTabDelayDays + dieu kien cardsTabGated nhu cu.
+     * 11/12 (anh) tab nao cung co delay: CASUAL = casualTabDelayDays, tab he may retro (NES/SNES/GBA/GENESIS/PS1)
+     * = retroTabDelayDays; PIXEL khong co. Tab chua game chu khong bao gio khoa (game chu luon co duong vao).
+     */
+    tabLocked: function (systemId) {
+        if (systemId === "cards") return this.cardsTabLocked();
+        if (systemId === "pixel") return false;
+        var cfg = JsonRemoteConfig.getInstance();
+        var days = (systemId === "casual") ? cfg.getCasualTabDelayDays() : cfg.getRetroTabDelayDays();
+        if (!(days > 0) || systemId === this.mainGameTab()) return false;
+        return this.installedWithinDays(days);
+    },
+
+    withoutLockedTabs: function (ids) {
         var out = [];
-        for (var i = 0; i < ids.length; i++) if (ids[i] !== "cards") out.push(ids[i]);
+        for (var i = 0; i < ids.length; i++) if (!this.tabLocked(ids[i])) out.push(ids[i]);
         return out;
     },
 

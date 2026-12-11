@@ -187,7 +187,9 @@ var GinTable = CardTable.extend(TgKit.mix({
     _layout: function (topPad) {
         this.topPad = topPad || 0;
         if (this._hud) this._hud.setPositionY(-this.topPad);
-        if (this._tgClose) this._tgClose.setPosition(28, this.H - 26);   // 14/09: nut menu o goc, khong tut theo banner
+        // 09/12 iOS ngang: le an toan hai ben (GinVegas.safeX, Android = 0): moi UI bam mep trai / phai doi vao sx.
+        var sx = this._gvSX = GinVegas.safeX();
+        if (this._tgClose) this._tgClose.setPosition(28 + sx, this.H - 26);   // 14/09: nut menu o goc, khong tut theo banner
         if (this._coinPill) this._coinPill.node.setPositionY(-this.topPad);
 
         var W = cc.winSize.width, H = cc.winSize.height;
@@ -203,8 +205,8 @@ var GinTable = CardTable.extend(TgKit.mix({
 
         this.handY = 56;
         this.handS = 0.98;
-        this.handL = 120;
-        this.handR = W - 92;
+        this.handL = 120 + sx;
+        this.handR = W - 92 - sx;
         this.btnY = 150;          // 14/09: bang Tongits
 
         // 17/09: hai hang BO DA HA nam giua hang tay bai (56) va hai chong bai
@@ -230,15 +232,15 @@ var GinTable = CardTable.extend(TgKit.mix({
         this.seatY = Y(384);   // 16/09: 404 -> 384, ten bot trai khong con de len nut MENU
         this.oppS = 0.54;
         // 02/11 (Vegas): ghe bot lui vao 47 diem - cot booster PEEK/SWAP chiem mep phai.
-        this._seat[1].place(W - 147.5, this.seatY, -1, s);
+        this._seat[1].place(W - 147.5 - sx, this.seatY, -1, s);
         this._seat[1].chipIcon.setVisible(false);
-        this._seat[0].placeMe(50, 82);   // 16/09: 58 -> 50, chua cho nut emoji khong de vao tay bai
+        this._seat[0].placeMe(50 + sx, 82);   // 16/09: 58 -> 50, chua cho nut emoji khong de vao tay bai
         // 21/09 (anh chot): vi coin o goc tren phai (TgKit._tgCoinTopRight).
         this._tgCoinTopRight();
         // 21/09 (anh chot): dong "HAND n - FIRST TO x" vao BANG THONG TIN nen
         // den (TgKit._tgInfoLeft) nhu Spades, tach thanh hai hang. Nhan cu an di.
         this._lb.match.setVisible(false);
-        this._infoX = 10;
+        this._infoX = 10 + sx;
         this._infoTop = Y(262);
         this._infoW = 190;
         this._tgInfoLeft(this._infoRows(), 0);
@@ -252,11 +254,11 @@ var GinTable = CardTable.extend(TgKit.mix({
         this._btns.take.setPosition(x0 + (bw + gap), this.btnY);
         this._btns.knock.setPosition(x0 + 2 * (bw + gap), this.btnY);
         this._btns.discard.setPosition(x0 + 3 * (bw + gap), this.btnY);
-        this._btns.peek.setPosition(W - 64.9, Y(277.2));   // 15/09: cot nut phai can giua truc doc
-        this._btns.swap.setPosition(W - 65.5, Y(228.6));
+        this._btns.peek.setPosition(W - 64.9 - sx, Y(277.2));   // 15/09: cot nut phai can giua truc doc
+        this._btns.swap.setPosition(W - 65.5 - sx, Y(228.6));
         // 14/09 (anh chot): SORT ngang tam la bai, huy hieu DEADWOOD len tren (nhu Tongits).
-        this._btnSort.setPosition(W - 43.8, this.handY - 7.7);
-        var bxg = W - 44.4, byg = this.handY + 82.6;
+        this._btnSort.setPosition(W - 43.8 - sx, this.handY - 7.7);
+        var bxg = W - 44.4 - sx, byg = this.handY + 82.6;
         this._ptsBadge.setPosition(bxg, byg);
         this._lbBadge.setPosition(bxg, byg - 5.5);
 
@@ -956,7 +958,7 @@ var GinTable = CardTable.extend(TgKit.mix({
         if (this._coinTag) this._coinTag.setVisible(false);
         if (this._lbTitle) this._lbTitle.setVisible(false);
         this._tgClose = TonkUi.iconButton(this, 'gv_menu', 43, function () { self._tgMenu(); }, CardTable.Z_HUD);
-        this._tgClose.setPosition(28, this.H - 26);
+        this._tgClose.setPosition(28 + GinVegas.safeX(), this.H - 26);
     },
 
     /** Nen 5 ban Vegas (GinVegas.tableBg: man rong chi gian dai giua). */
@@ -982,7 +984,7 @@ var GinTable = CardTable.extend(TgKit.mix({
      * (_coinPlate / _coinLb / _coinXY / _coinBump) - xu bay va refreshCoins dung.
      */
     _tgCoinTopRight: function () {
-        var x = 142.9, y = this.H - 49.5;
+        var sx = GinVegas.safeX(), x = 142.9 + sx, y = this.H - 49.5;
         if (!this._coinLb) {
             this._coinPlate = GinVegas.img('gv_wallet');
             this.addChild(this._coinPlate, 6);
@@ -998,10 +1000,10 @@ var GinTable = CardTable.extend(TgKit.mix({
             this._coinLb = lb;
         }
         this._coinPlate.setPosition(x, y);
-        this._coinCap.setPosition(156.6, y + 10.9);
-        this._coinLb.setPosition(156.6, y - 3.7);
+        this._coinCap.setPosition(156.6 + sx, y + 10.9);
+        this._coinLb.setPosition(156.6 + sx, y - 3.7);
         this._coinLb.setString('' + CardProfile.coins());
-        this._coinXY = { x: 103.5, y: y };
+        this._coinXY = { x: 103.5 + sx, y: y };
         this._coinBump = this._coinPlate;
     },
 
@@ -1368,7 +1370,7 @@ var GinTable = CardTable.extend(TgKit.mix({
         ];
         if (TgKit.cheatOn()) rows.push({ label: 'CHEAT', y: 192, cb: function () { self._tgCheat(); } });
         // mui nhon menu4 thap hon anh cu 6 px -> treo cao them 6 / 1,8 diem cho mui van cham day nut MENU
-        var dy = H - 500, TOPX = 114.9, TOPY = 442.6 + 3.3 + dy;
+        var dy = H - 500, msx = GinVegas.safeX(), TOPX = 114.9 + msx, TOPY = 442.6 + 3.3 + dy;
         var scrim = new cc.LayerColor(cc.color(0, 0, 0, 0), this.W, H);   // mockup: ban toi lai sau bang
         root.addChild(scrim, 0);
         scrim.runAction(cc.fadeTo(0.16, 105));
@@ -1390,7 +1392,7 @@ var GinTable = CardTable.extend(TgKit.mix({
                 box.addChild(bar, 1);
             }
             var lb = GinVegas.text(rows[i].label, 19.5, { color: rows[i].col || cc.color(255, 246, 226), ax: 0 });
-            var lx = (rows[i].label === 'CHEAT' ? 60 : 86) - TOPX;
+            var lx = (rows[i].label === 'CHEAT' ? 60 : 86) + msx - TOPX;
             lb.setPosition(lx - 14, ry - TOPY);
             lb.setVisible(false);
             box.addChild(lb, 2);
@@ -1399,7 +1401,7 @@ var GinTable = CardTable.extend(TgKit.mix({
                 // cong tac (Codex gv_sw_on / gv_sw_off) sat vien phai, hien cung luc chu SOUND
                 var son = hasSnd && (CardSnd.isOn('sfx') || CardSnd.isOn('music'));
                 swNode = new cc.Node();
-                swNode.setPosition(188 - TOPX, ry - TOPY);
+                swNode.setPosition(188 + msx - TOPX, ry - TOPY);
                 swNode.setVisible(false);
                 box.addChild(swNode, 2);
                 sw = { on: GinVegas.img('gv_sw_on'), off: GinVegas.img('gv_sw_off') };
@@ -1411,7 +1413,7 @@ var GinTable = CardTable.extend(TgKit.mix({
                 swNode.addChild(sw.off, 0);
                 swNode.runAction(cc.sequence(cc.delayTime(0.14 + 0.05 * i), cc.show()));
             }
-            rects.push(cc.rect(8, ry - 24, 216, 48));
+            rects.push(cc.rect(8 + msx, ry - 24, 216, 48));
         }
         box.setScale(1, 0.15);
         box.runAction(cc.scaleTo(0.2, 1, 1).easing(cc.easeBackOut()));
@@ -1460,14 +1462,15 @@ var GinTable = CardTable.extend(TgKit.mix({
         var root = new cc.Node();
         this.addChild(root, CardTable.Z_POPUP);
         this._emoPanel = root;
-        var cx0 = 191.6, cy0 = 277.2;
+        var esx = GinVegas.safeX();     // 09/12 iOS ngang: bang emoji tien theo le an toan (= 0: y nhu cu)
+        var cx0 = 191.6 + esx, cy0 = 277.2;
         var panel = GinVegas.img('gv_emo_panel');
         panel.setPosition(cx0, cy0);
         root.addChild(panel, 0);
         var rects = [], i;
         for (i = 0; i < TgKit.EMO.length; i++) {
             // 02/11: tam 20 o tron toi tren bang (do tu kit/iso_emoji2), emoji ~44 diem nhu mockup.
-            var cx = 79.8 + (i % 5) * 56.0, cy = 366.0 - Math.floor(i / 5) * 52.2;
+            var cx = 79.8 + esx + (i % 5) * 56.0, cy = 366.0 - Math.floor(i / 5) * 52.2;
             var ic = TonkUi.icon('emo_' + TgKit.EMO[i], 44, 44);
             ic.setPosition(cx, cy);
             root.addChild(ic, 1);
@@ -2146,7 +2149,8 @@ var GinTable = CardTable.extend(TgKit.mix({
      * con phai an cum do di nhu ban truoc.
      */
     _layZone: function (seat) {
-        return { x0: 56, x1: this.W - 56,
+        var sx = this._gvSX || 0;
+        return { x0: 56 + sx, x1: this.W - 56 - sx,
                  y: (seat === 0) ? this.layYMe : this.layYOpp, S: this.layS };
     },
 
@@ -3756,7 +3760,7 @@ var GinTable = CardTable.extend(TgKit.mix({
         if (Gn) {
             var STEP = G.ginStep, GAP = G.ginGap, need = 0;
             for (i = 0; i < Gn; i++) need += CardSprite.W * (1 + STEP * (gs[i].length - 1));
-            var sc = Math.min(G.ginCardS, (W - 90) / Math.max(1, need + (Gn - 1) * GAP));
+            var sc = Math.min(G.ginCardS, (W - 90 - 2 * (this._gvSX || 0)) / Math.max(1, need + (Gn - 1) * GAP));
             var cw = CardSprite.W * sc, gap = GAP * sc;
             var total = need * sc + (Gn - 1) * gap;
             var cy = G.ginCardY;

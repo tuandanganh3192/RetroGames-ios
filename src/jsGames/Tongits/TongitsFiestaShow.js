@@ -338,8 +338,9 @@
                 return { bw: d.bw, bh: d.bh, x: W / 2, y: d.y, x0: W / 2, y0: d.y - H * 0.5, flip: false,
                          avX: d.avX, avY: d.avY, avD: d.avD, geo: d, bottom: true };
             }
-            var s = S.side, left = (seat === 1);
-            var x = left ? s.edge + s.bw / 2 : W - s.edge - s.bw / 2;
+            // 09/12 iOS ngang: mang ben doi vao khe tai tho / goc bo (table._safeX, Android = 0 -> sat mep nhu cu)
+            var s = S.side, left = (seat === 1), sx = table._safeX || 0;
+            var x = left ? s.edge + sx + s.bw / 2 : W - s.edge - sx - s.bw / 2;
             return { bw: s.bw, bh: s.bh, x: x, y: s.y, x0: x + (left ? -W * 0.6 : W * 0.6), y0: s.y, flip: !left,
                      avX: (left ? 1 : -1) * (s.avX - s.bw / 2), avY: s.avY, avD: s.avD, geo: s, bottom: false };
         },

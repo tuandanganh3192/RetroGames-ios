@@ -5,9 +5,9 @@
  *
  *   MNSave.load(); var p = MNSave.get(); p.coins += 30; MNSave.flush();
  *   MNSave.isSolved('easy', 3); MNSave.solve('easy', 3, {t: 120, h: 1}); MNSave.unlockedUpTo('easy') -> số vụ mở được
- * KHIÊN (mockup t6, thay xu 30/11): giải vụ lần đầu +1 khiên (rewarded x2 trên CASE SOLVED +1 nữa). Vụ (lv, k) mở khi vụ
- * k-1 cùng mức đã giải HOẶC có đủ khiên >= need(lv, k) = OFF[lv] + k - 1 (ổ khoá trên thẻ sảnh ghi số này) - chơi lần lượt
- * không bao giờ bị khoá (khiên >= số vụ đã giải), khiên dư (x2) cho nhảy cóc; mức khó mở vụ 1 ở OFF khiên.
+ * KHIÊN (mockup t6, thay xu 30/11): giải vụ lần đầu +1 khiên (rewarded x2 trên CASE SOLVED +1 nữa), nhiệm vụ / rương / quà cũng
+ * cho khiên. Anh 07/12 (Hướng 1 + "khiên = mua gợi ý"): khiên KHÔNG mở vụ nữa - vụ mở theo chương (isOpen); khiên dùng để mua gợi ý
+ * khi hết lượt (MNPopups.hintBuy: 3 khiên = 1 gợi ý, hoặc xem video). need / OFF: luật cũ, không còn dùng.
  * Gợi ý (phương án C 02/12): mỗi vụ FREE_HINTS = 1 lượt riêng, rồi gợi ý thưởng + kho chung MNProgress.hintPool, hết thì rewarded.
  * lang: 'en' | 'vi' (MNText.setLang lúc load). cheat (chỉ gói test, MNCheat): {hint: gợi ý miễn phí vô hạn, all: mở mọi vụ}.
  */
@@ -63,8 +63,14 @@ var MNSave = (function () {
 
     /** Số khiên mở vụ (lv, idx) khi chưa giải vụ trước. */
     function need(lv, idx) { return (OFF[lv] || 0) + idx - 1; }
+    /**
+     * Mở vụ (anh 07/12 "Hướng 1"): theo CHƯƠNG - vụ thuộc chương <= chương đang chơi (MNProgress.curChapter: chương đầu chưa xong;
+     * cheat MỞ HẾT CHƯƠNG = chương cuối) thì chơi tự do; vụ đã giải luôn mở; cheat MỞ MỌI VỤ mở hết. Bỏ luật khiên / "giải vụ trước".
+     */
     function isOpen(lv, idx) {
-        return !!get().cheat.all || isSolved(lv, idx) || (idx > 1 && isSolved(lv, idx - 1)) || get().shields >= need(lv, idx);
+        if (get().cheat.all || isSolved(lv, idx)) return true;
+        if (typeof MNProgress === 'undefined' || !MNProgress.chapterOf) return idx === 1 || isSolved(lv, idx - 1);
+        return MNProgress.chapterOf(lv, idx) <= MNProgress.curChapter();
     }
 
     // tab sảnh (mockup t6): ALL = mọi vụ theo thứ tự mức; EASY = rất dễ 5x5 + dễ 6x6; còn lại một mức

@@ -106,7 +106,8 @@ MHHomeTab.prototype = {
         for (n = btns; n && n !== this.node; n = n.getParent()) oy += n.getPositionY();
         var top = MHLayout.find(btns, this.ISLE_TOP), bot = MHLayout.find(btns, this.ISLE_BOT);
         if (!top || !bot) return;
-        var T = hy - this.SAFE_TOP - this.TOP_GAP, Bt = -hy + this.SAFE_BOT;
+        // iOS: thanh HUD neo trên đã hạ MHLayout.safeTop() (tai thỏ) -> mép trên vùng đảo hạ theo; Android = 0
+        var T = hy - MHLayout.safeTop() - this.SAFE_TOP - this.TOP_GAP, Bt = -hy + this.SAFE_BOT;
         var yt = oy + top.getPositionY(), yb = oy + bot.getPositionY(), O = this.ISLE_OFF;
         var k = (T - Bt - O[0] + O[1]) / (yt - yb), a = T - O[0] - k * yt;
         this._isleK = k;
@@ -128,7 +129,7 @@ MHHomeTab.prototype = {
         var fl = ic._def && ic._def.flt, iy = fl && ic._fy !== undefined ? ic._fy + (fl[0] + fl[1]) / 2 : ic.getPositionY();
         var a = v.getAnchorPoint(), h = v.getContentSize().height * Math.abs(v.getScaleY()), s = ic.getScaleY();
         var yb = iy + s * (v.getPositionY() - a.y * h), cy = yb + s * h / 2;
-        var mid = (hy - this.SAFE_TOP + (-hy + this.SAFE_BOT)) / 2;
+        var mid = (hy - MHLayout.safeTop() - this.SAFE_TOP + (-hy + this.SAFE_BOT)) / 2;
         // toạ độ cha của 'Safari zone' -> node tab: Y = A + C y (chuỗi cha có node phóng, vd vùng cuộn x1,43)
         var self = this, up = function (y) {
             for (var p = sf.getParent(); p && p !== self.node; p = p.getParent()) y = p.getPositionY() + p.getScaleY() * y;
@@ -160,7 +161,7 @@ MHHomeTab.prototype = {
         };
         var z = geo('Safari zone');
         if (!z) return;
-        var T = hy - this.SAFE_TOP - this.TOP_GAP, Bt = -hy + this.SAFE_BOT, Zt = z.y + z.up, Zb = z.y - z.dn;
+        var T = hy - MHLayout.safeTop() - this.SAFE_TOP - this.TOP_GAP, Bt = -hy + this.SAFE_BOT, Zt = z.y + z.up, Zb = z.y - z.dn;
         for (i = 0; i < this.ISLE_BAND.length; i++) {
             var g = geo(this.ISLE_BAND[i][0]), top = i < 2, hi = top ? T : Zb, lo = top ? Zt : Bt;
             if (!g) continue;

@@ -33,6 +33,10 @@ var SSBoard = cc.Layer.extend({
         var ws = cc.director.getWinSize();
         this.K = ws.width / 1080;
         this.HH = ws.height / this.K;
+        // ST: vùng an toàn trên (iOS dọc: Dynamic Island / tai thỏ, SSArt.safeTop; Android = 0). Dải sạp + HUD + khách + bảng
+        // NEXT neo TY = HH - ST, bàn tính chỗ dưới đó (_boardArea); nền / viền cảnh báo / tuyết / băng rôn LEVEL vẫn theo HH
+        this.ST = SSArt.safeTop(this.HH);
+        this.TY = this.HH - this.ST;
         this.stage = new cc.Node();
         this.stage.setScale(this.K);
         this.addChild(this.stage);
@@ -79,38 +83,53 @@ var SSBoard = cc.Layer.extend({
      * rãnh có sẵn. Toạ độ đo trên mockup của theme đang chọn (SSArt.L).
      */
     _buildHud: function () {
-        var self = this, HH = this.HH, st = this.stage, MK = SSG.MK, L = SSArt.L;
+        var self = this, HH = this.HH, TY = this.TY, st = this.stage, MK = SSG.MK, L = SSArt.L;
         var top = new cc.Sprite(SSArt.TOP);
         top.setAnchorPoint(0.5, 1);
-        top.setScale(1080 / (top.getContentSize().width || 1080));
-        top.setPosition(540, HH);
+        var ts = 1080 / (top.getContentSize().width || 1080);
+        top.setScale(ts);
+        top.setPosition(540, TY);
         st.addChild(top, 11);
+        if (this.ST > 0) {
+            // iOS tai thỏ: dải sạp hạ ST; khoảng trên lấp bằng chính 10 hàng trời + xích trên cùng của ss_top (trên mép biển
+            // HUD, dưới đàn dơi), lát xen kẽ lật dọc cho mép nối liền -> xích kéo dài lên đỉnh màn, không vẽ thêm
+            var tw = top.getContentSize().width, TR = 10, y = TY, q = 0;
+            while (y < HH) {
+                var tile = new cc.Sprite(SSArt.TOP);
+                tile.setTextureRect(cc.rect(0, 0, tw, TR));
+                tile.setScale(ts, (q % 2 ? 1 : -1) * ts);   // lát sát dải: lật (đáy = hàng 0 nối liền đỉnh dải)
+                tile.setPosition(540, y + TR * ts / 2 - 0.5);
+                st.addChild(tile, 11);
+                y += TR * ts - 0.5;
+                q++;
+            }
+        }
         // chân quầy (ván + rèm + chân + bóng đổ, mép tan vào nền) dưới dải sạp, sau bàn quầy hàng: anh 27/10 "level 1 phần
         // gian hàng phía trên trông bị cắt cụt" — màn ít khay lộ mép cắt ss_top.webp, quầy như tấm ván lơ lửng
         var sk = new cc.Sprite(SSArt.SKIRT);
         sk.setAnchorPoint(0.5, 1);
-        sk.setPosition(540, HH - L.skirt);                  // mép trên chân quầy: lấn dưới đáy dải sạp
+        sk.setPosition(540, TY - L.skirt);                  // mép trên chân quầy: lấn dưới đáy dải sạp
         st.addChild(sk, 9);
         var pb = SSArt.imageButton('hud_pause', 104, function () { self.onBack(); });
-        pb.setPosition(L.pause[0] * MK, HH - L.pause[1] * MK);
+        pb.setPosition(L.pause[0] * MK, TY - L.pause[1] * MK);
         st.addChild(pb, 20);
         var lt = SSArt.label(SSText.UI.level + ' ' + this.n, 46, { color: [255, 168, 50], shadow: [0, -4, 200] });
         this._fitW(lt, L.fitW);
-        lt.setPosition(L.level[0] * MK, HH - L.level[1] * MK);
+        lt.setPosition(L.level[0] * MK, TY - L.level[1] * MK);
         st.addChild(lt, 20);
         var tier = this.lv.tier;
         var tc = { E: [140, 230, 120], N: [200, 180, 255], H: [255, 168, 50], X: [255, 90, 100] }[tier];
         var tl = SSArt.label(SSText.TIER[tier], 34, { color: tc, shadow: [0, -3, 200] });
         this._fitW(tl, L.fitW);
-        tl.setPosition(L.tier[0] * MK, HH - L.tier[1] * MK);
+        tl.setPosition(L.tier[0] * MK, TY - L.tier[1] * MK);
         st.addChild(tl, 20);
 
         this.clockIcon = SSArt.sprite('hud_clock');
-        this.clockIcon.setPosition(L.clock[0] * MK, HH - L.clock[1] * MK);
+        this.clockIcon.setPosition(L.clock[0] * MK, TY - L.clock[1] * MK);
         this.clockIcon._s0 = 1;
         st.addChild(this.clockIcon, 20);
         this.timeLab = SSArt.label('0:00', 64, { color: [255, 240, 214], shadow: [0, -4, 200] });
-        this.timeLab.setPosition(L.time[0] * MK, HH - L.time[1] * MK);
+        this.timeLab.setPosition(L.time[0] * MK, TY - L.time[1] * MK);
         this.timeLab.setCascadeOpacityEnabled(true);
         st.addChild(this.timeLab, 21);
         // viền đỏ phập phồng quanh màn lúc sắp hết giờ (anh 27/10: "thời gian chuyển sang đỏ và có nhấp nháy cảnh báo")
@@ -123,16 +142,16 @@ var SSBoard = cc.Layer.extend({
         this.warn.setVisible(false);
         st.addChild(this.warn, 300);
         this.iceIcon = SSUi.icon('ic_snow', 50);
-        this.iceIcon.setPosition(L.ice[0] * MK, HH - L.ice[1] * MK);
+        this.iceIcon.setPosition(L.ice[0] * MK, TY - L.ice[1] * MK);
         this.iceIcon.setVisible(false);
         st.addChild(this.iceIcon, 21);
 
         this.goalLab = SSArt.label('0/0', 44, { color: [255, 240, 214], shadow: [0, -4, 200] });
-        this.goalLab.setPosition(L.goal[0] * MK, HH - L.goal[1] * MK);
+        this.goalLab.setPosition(L.goal[0] * MK, TY - L.goal[1] * MK);
         st.addChild(this.goalLab, 20);
         var fill = SSArt.sprite('ui_white');               // ruột cam trong rãnh thanh tiến độ có sẵn trên biển
         fill.setAnchorPoint(0, 0.5);
-        fill.setPosition(L.fill[0] * MK, HH - L.fill[2] * MK);
+        fill.setPosition(L.fill[0] * MK, TY - L.fill[2] * MK);
         fill.setColor(cc.color(255, 150, 30));
         fill.setScale(0, 11 * MK / 8);
         st.addChild(fill, 20);
@@ -151,15 +170,15 @@ var SSBoard = cc.Layer.extend({
      * bí ngô band_front (z 16, cắt từ cùng ảnh nên khít); bong bóng / thanh giây z 17; chân dung hàng chờ vào 3 ô bảng NEXT.
      */
     _buildCustomers: function () {
-        var st = this.stage, HH = this.HH, MK = SSG.MK, L = SSArt.L;
-        this.counterTop = HH - L.counter * MK;
+        var st = this.stage, TY = this.TY, MK = SSG.MK, L = SSArt.L;
+        this.counterTop = TY - L.counter * MK;
         this.custBase = this.counterTop - 18;               // đáy tượng khuất sau mặt quầy
-        this.custY = HH - L.face * MK;                      // tầm mặt khách (chữ bay, loé)
+        this.custY = TY - L.face * MK;                      // tầm mặt khách (chữ bay, loé)
         this.custLayer = new cc.Node();
         st.addChild(this.custLayer, 14);
         var front = SSArt.sprite('band_front');
         front.setAnchorPoint(0.5, 0);
-        front.setPosition(540, HH - L.cut * MK);
+        front.setPosition(540, TY - L.cut * MK);
         st.addChild(front, 16);
         this.views = {};
         this.slotUsed = [null, null];
@@ -171,18 +190,18 @@ var SSBoard = cc.Layer.extend({
 
     /** Dải sạp sống động: đèn chập chờn (bí ngô / dây đèn Noel), bọt xanh sủi từ vạc của Hazel / hơi bốc từ ca cacao. */
     _bandLife: function () {
-        var st = this.stage, HH = this.HH, MK = SSG.MK, L = SSArt.L, lc = L.lampColor, fz = L.fizz;
+        var st = this.stage, TY = this.TY, MK = SSG.MK, L = SSArt.L, lc = L.lampColor, fz = L.fizz;
         L.lamps.forEach(function (q, i) {
             var g = SSArt.fx('fx_glow'), d = 0.45 + (i % 3) * 0.22;
             g.setColor(cc.color(lc[0], lc[1], lc[2]));
             g.setScale(0.55);
-            g.setPosition(q[0] * MK, HH - q[1] * MK);
+            g.setPosition(q[0] * MK, TY - q[1] * MK);
             g.setOpacity(90);
             st.addChild(g, 12);
             g.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(d, 160), cc.fadeTo(d * 0.7, 70), cc.fadeTo(d * 0.5, 130),
                                                      cc.fadeTo(d, 80))));
         });
-        for (var i = 0; i < 6; i++) this._bubble(fz[0] * MK, HH - fz[1] * MK, i * 0.4, fz);
+        for (var i = 0; i < 6; i++) this._bubble(fz[0] * MK, TY - fz[1] * MK, i * 0.4, fz);
     },
 
     _bubble: function (cx, cy, delay, fz) {
@@ -207,7 +226,7 @@ var SSBoard = cc.Layer.extend({
      * buồn = khói tím từ vạc. hold > 0 thì sau hold giây coi như về dáng thường.
      */
     _hz: function (pose, hold) {
-        var self = this, MK = SSG.MK, x = SSArt.L.host[0] * MK, y = this.HH - SSArt.L.host[1] * MK;
+        var self = this, MK = SSG.MK, x = SSArt.L.host[0] * MK, y = this.TY - SSArt.L.host[1] * MK;
         if (pose === 'happy' && this._hzPose !== 'happy') this._burst(this.stage, x, y, 7, 0, 0.6, SSArt.L.hostArc);
         else if (pose === 'sad' && this._hzPose !== 'sad') this._smoke(this.stage, x, y - 10, 0.45);
         this._hzPose = pose;
@@ -276,7 +295,7 @@ var SSBoard = cc.Layer.extend({
     },
 
     _boardArea: function () {
-        return { top: this.HH - SSArt.L.cut * SSG.MK - 12, bottom: SSArt.L.barTop };   // dưới mép quầy, trên thanh vật phẩm
+        return { top: this.TY - SSArt.L.cut * SSG.MK - 12, bottom: SSArt.L.barTop };   // dưới mép quầy, trên thanh vật phẩm
     },
 
     /** Đặt vị trí quầy theo SSCore.layout + co bàn cho vừa vùng giữa. */
@@ -787,7 +806,7 @@ var SSBoard = cc.Layer.extend({
         bub.removeAllChildren(true);
         // 3 xiên cách 66 (cũ 48 — anh 27/10: "sát nhau quá"), nhóm rộng 200; thân 250 / 490 khớp ss_art.BUBBLES
         var groups = c.any ? 1 : c.need.length, gw = 200, w = groups * gw + (groups - 1) * 40 + 50;
-        var barX = 0, barY = this.HH - SSArt.L.pbar * SSG.MK;
+        var barX = 0, barY = this.TY - SSArt.L.pbar * SSG.MK;
         v.bar.setPosition(barX, barY);
         v.secLab.setPosition(barX, barY + 1);
         v.dots.setPosition(barX, barY - 32);                 // chấm số đơn dưới thanh giây (trên đầu là bong bóng)
@@ -905,7 +924,7 @@ var SSBoard = cc.Layer.extend({
             var ks = rest ? rest.split(',') : [], NX = SSArt.L.next;   // 3 ô trống của bảng NEXT trong ảnh dải sạp
             for (var i = 0; i < ks.length && i < 3; i++) {
                 var ic = SSUi.icon('cust_' + ks[i], 80);
-                ic.setPosition(NX[0] * SSG.MK, this.HH - NX[i + 1] * SSG.MK);
+                ic.setPosition(NX[0] * SSG.MK, this.TY - NX[i + 1] * SSG.MK);
                 this.queueNode.addChild(ic);
             }
         }
@@ -928,7 +947,7 @@ var SSBoard = cc.Layer.extend({
                 }
             } else if (e.type === 'gift') {
                 SSSound.play('coin');
-                self._float(560, self.HH - 180, '+' + e.v + 's', [140, 240, 110]);
+                self._float(560, self.TY - 180, '+' + e.v + 's', [140, 240, 110]);
                 self._lastSec = -1;
             } else if (e.type === 'wrong') {
                 SSSound.play('wrong');
@@ -1423,8 +1442,8 @@ var SSBoard = cc.Layer.extend({
             this.iceIcon.setVisible(true);
             this._lastSec = -1;
             SSSound.play('freeze');
-            this._float(560, this.HH - 180, 'FREEZE ' + SSDefs.FREEZE_SECONDS + 's', [140, 220, 255]);
-            this._flash(this.stage, 468, this.HH - 80, 0.6, 0);
+            this._float(560, this.TY - 180, 'FREEZE ' + SSDefs.FREEZE_SECONDS + 's', [140, 220, 255]);
+            this._flash(this.stage, 468, this.TY - 80, 0.6, 0);
         } else if (id === 'juice') {
             var before = Math.max(0, this._limit() - this.used);
             this.bonus += SSDefs.JUICE_SECONDS;
@@ -1592,7 +1611,7 @@ var SSBoard = cc.Layer.extend({
 
     /** Potion: lọ thuốc bay từ ô vào đồng hồ, nghiêng rót rồi vỡ loé xanh; luật (+giờ) chạy ngay sau đó. */
     _potionFx: function (arg, done) {
-        var self = this, MK = SSG.MK, L = SSArt.L, to = cc.p(L.clock[0] * MK, this.HH - L.clock[1] * MK);
+        var self = this, MK = SSG.MK, L = SSArt.L, to = cc.p(L.clock[0] * MK, this.TY - L.clock[1] * MK);
         this._flyIcon('bo_juice', this._boostPos('juice'), to, 124, 110, cc.p(-200, 420), cc.p(-120, -260), 0.7,
             function (fly) {
                 fly.runAction(cc.sequence(cc.rotateTo(0.14, -70), cc.delayTime(0.06), cc.callFunc(function () {
@@ -1612,7 +1631,7 @@ var SSBoard = cc.Layer.extend({
      * một vòng giữa tia sáng xanh, chữ "+20s" to bật dưới đồng hồ rồi bay vào số giờ.
      */
     _timeGain: function (from, to) {
-        var self = this, MK = SSG.MK, L = SSArt.L, tl = this.timeLab, cx = L.clock[0] * MK, cy = this.HH - L.clock[1] * MK;
+        var self = this, MK = SSG.MK, L = SSArt.L, tl = this.timeLab, cx = L.clock[0] * MK, cy = this.TY - L.clock[1] * MK;
         this._rolling = true;
         this._timeWarn(false);
         tl.stopActionByTag(93);
@@ -1638,12 +1657,12 @@ var SSBoard = cc.Layer.extend({
                                  cc.removeSelf(true)));
         this._burst(this.stage, cx, cy, 9, 0, 0.8);
         var big = SSArt.label('+' + Math.round(to - from) + 's', 96, { font: 'title', color: [130, 255, 110], shadow: [0, -6, 200] });
-        big.setPosition(L.time[0] * MK, this.HH - 250);
+        big.setPosition(L.time[0] * MK, this.TY - 250);
         big.setScale(0);
         big.setCascadeOpacityEnabled(true);
         this.stage.addChild(big, 460);
         big.runAction(cc.sequence(cc.scaleTo(0.2, 1.25).easing(cc.easeBackOut()), cc.scaleTo(0.1, 1), cc.delayTime(0.35),
-                                  cc.spawn(cc.moveTo(0.3, L.time[0] * MK, this.HH - L.time[1] * MK).easing(cc.easeSineIn()),
+                                  cc.spawn(cc.moveTo(0.3, L.time[0] * MK, this.TY - L.time[1] * MK).easing(cc.easeSineIn()),
                                            cc.scaleTo(0.3, 0.4), cc.fadeOut(0.3)),
                                   cc.removeSelf(true)));
         SSSound.play('coin');
@@ -1865,7 +1884,7 @@ var SSBoard = cc.Layer.extend({
             if ((st[k].lock && st[k].lock.kind === id) || (id === 'coffin' && st[k].shutter))
                 return this.bY + this.sv[k].node.getPositionY() * this.bScale;
         }
-        return this.HH - 380 * SSG.MK;
+        return this.TY - 380 * SSG.MK;
     },
 
     /**

@@ -33,6 +33,9 @@ var CacheKey = {
     LOCK_TABS_COUNTRIES_KEY: "LOCK_TABS_COUNTRIES_KEY",
     // 03/12: so ngay (tinh tu DATE_INSTALLED_KEY) phai cho moi hien tab CARDS - remote `cardsTabDelayDays`.
     CARDS_TAB_DELAY_DAYS_KEY: "CARDS_TAB_DELAY_DAYS_KEY",
+    // 11/12: nhu tren cho tab CASUAL (`casualTabDelayDays`) va cac tab he may retro NES/SNES/... (`retroTabDelayDays`).
+    CASUAL_TAB_DELAY_DAYS_KEY: "CASUAL_TAB_DELAY_DAYS_KEY",
+    RETRO_TAB_DELAY_DAYS_KEY: "RETRO_TAB_DELAY_DAYS_KEY",
     // 07/12: remote `showSearchGames` - false = bo buoc nut SEARCH, het delay la hien thang danh sach.
     SHOW_SEARCH_GAMES_KEY: "SHOW_SEARCH_GAMES_KEY",
     // 08/12 (nhanh ios, P2): truong config RIENG iOS - chi RemoteConfig.buildFieldsIOS dung,
@@ -57,6 +60,8 @@ var CacheKey = {
     REPORT_AD_URL_IOS_KEY: "REPORT_AD_URL_IOS_KEY",
     PREMIUM_PRIVACY_URL_IOS_KEY: "PREMIUM_PRIVACY_URL_IOS_KEY",
     PREMIUM_CLOSE_DELAY_SEC_KEY: "PREMIUM_CLOSE_DELAY_SEC_KEY",   // 08/12: premiumCloseDelaySec (nút X màn mua trễ)
+    // 11/12: remote `alwaysOpenMainGame` - true = ban app co game chu luon vao thang game chu, Back trong game la thoat app.
+    ALWAYS_OPEN_MAIN_GAME_KEY: "ALWAYS_OPEN_MAIN_GAME_KEY",
 
     DATE_INSTALLED_KEY: "DATE_INSTALLED_KEY",
     LAST_TIME_SHOW_NEW_GAME_KEY: "LAST_TIME_SHOW_NEW_GAME_KEY",

@@ -16,7 +16,10 @@ var ALMap = cc.Layer.extend({
         this.ctl = ctl;
         var W = cc.winSize.width, H = cc.winSize.height, art = ALArt.exists(ALArt.path(ALMap.BG)), self = this;
         this.W = W; this.H = H;
-        var root = ALMenus.backdrop(this, art ? ALMap.BG : 'bg_board.jpg', art ? 0 : 150);
+        // iOS ngang (anh 08/12): SX = khe tai thỏ / góc bo mỗi bên — nút / chữ thanh trên dời vào (Android SX = 0). Hai mép nền
+        // chỉ lật dải trời (ALMap.EDGE) thay vì gương 480 px lộ đảo / ô màn thừa — CẢ Android (anh 09/12: máy Android rộng vẫn lỗi 2 bên)
+        var SX = this._safeX = ALUi.safeSide(), TB = SX > 0 ? ALMap.TOP_SAFE : ALMap.TOP;
+        var root = ALMenus.backdrop(this, art ? ALMap.BG : 'bg_board.jpg', art ? 0 : 150, false, art ? ALMap.EDGE : null);
         this.k = root.getScale();
         this.ox = root.getPositionX();
         var ov = this.ov = new ALUi.Overlay(W, H, 0);
@@ -27,23 +30,23 @@ var ALMap = cc.Layer.extend({
         for (var g = 1; g <= ALData.STAGES; g++) this._node(g, pos.nodes[g - 1]);
         for (var i = 0; i < ALData.ISLANDS.length; i++) this._isle(i, pos.isles[i]);
         var t = ALArt.label('WORLD MAP', 26, { ax: 0, color: [255, 214, 70] });
-        t.setPosition(84, H - 36);
+        t.setPosition(84 + SX, H - 36);
         this.addChild(t, 6);
         var back = ALUi.spriteButton('btn_back', function () { ctl.toTitle(); });
         back.setScale(0.6); back._sw = 0.6; back._back = true;
-        ov.add(back, 44, H - 36);
-        ALMenus.coinsRow(this, W - 130, H - 36);
+        ov.add(back, 44 + SX, H - 36);
+        ALMenus.coinsRow(this, W - TB.coin - SX, H - 36);
         // STABLE + DICE trên thanh trên, cạnh xu (anh 30/10: chuyển khỏi góc dưới — chỗ đó đè tên đảo / sao đảo 1)
         var ra = !!ALMenus.readyAnimal(), rd = ALSave.canDice();
-        var db = ALUi.button('DICE', 124, 42, function () { self._dice(); }, { art: 'plate', size: 16, color: rd ? [255, 230, 120] : null });
+        var db = ALUi.button('DICE', TB.diceW, 42, function () { self._dice(); }, { art: 'plate', size: 16, color: rd ? [255, 230, 120] : null });
         var di = ALArt.diceSprite(ALSave.get().dice, 28, 28);
         di.setPosition(-34, 0);
         db.addChild(di, 3);
         db._label.setPositionX(12);
-        ov.add(db, W - 238, H - 36);
+        ov.add(db, W - TB.dice - SX, H - 36);
         if (rd) ALMenus.pulse(db, 1.08);
-        var sb = ov.add(ALUi.button('LAIR', 132, 42, function () { ctl.toStable(); },
-            { art: 'plate', size: 16, color: ra ? [255, 230, 120] : null }), W - 372, H - 36);
+        var sb = ov.add(ALUi.button('LAIR', TB.lairW, 42, function () { ctl.toStable(); },
+            { art: 'plate', size: 16, color: ra ? [255, 230, 120] : null }), W - TB.lair - SX, H - 36);
         if (ra) ALMenus.pulse(sb, 1.08);
         // PLAY giữa đáy: vào thẳng ván màn xa nhất đang mở, không qua bảng màn
         var g0 = ALSave.get().stage;
@@ -267,7 +270,7 @@ var ALMap = cc.Layer.extend({
         ov.add(ALUi.button('PLAY', 210, 56, function () { close(); self.ctl.startMatch(g); }, { size: 26 }), W / 2, cy - ph / 2 + 44);
         var bx = ALUi.spriteButton('btn_back', close);
         bx.setScale(0.6); bx._sw = 0.6; bx._back = true;
-        ov.add(bx, 44, H - 36);
+        ov.add(bx, 44 + this._safeX, H - 36);
     },
 
     /** Biểu tượng vuông size (đánh dấu _ic: neo giữa khi xếp hàng). */
@@ -333,7 +336,7 @@ var ALMap = cc.Layer.extend({
         }
         var x = ALUi.spriteButton('btn_back', close);
         x.setScale(0.6); x._sw = 0.6; x._back = true;
-        ov.add(x, 44, H - 36);
+        ov.add(x, 44 + this._safeX, H - 36);
     },
 
     onBack: function () {
@@ -343,6 +346,12 @@ var ALMap = cc.Layer.extend({
 });
 
 ALMap.BG = 'map_bg.jpg';
+// thanh trên (đơn vị màn, tính từ mép phải): tâm hàng xu / nút DICE / nút LAIR + bề ngang hai nút. TOP_SAFE = iOS ngang có
+// khe tai thỏ (ALUi.safeSide): cả cụm dời vào SX nên gom sát + nút hẹp lại, không thì LAIR đè thẻ trùm ô màn 5-5 (x ~ W/2 + 36)
+ALMap.TOP = { coin: 130, dice: 238, diceW: 124, lair: 372, lairW: 132 };
+ALMap.TOP_SAFE = { coin: 118, dice: 199, diceW: 112, lair: 319, lairW: 116 };
+// iOS ngang: px mép trái / phải map_bg.jpg chỉ có trời / mây (đảo bắt đầu từ x ~116 / tận x ~1460) — lật xen kẽ ra hai bên
+ALMap.EDGE = [96, 64];
 // bảng màn: khoảng cách tâm 3 cột thẻ boss (cũng là bề ngang cột chữ chiêu) + số ký tự mỗi dòng giải thích chiêu
 ALMap.POP_COL = 180;
 ALMap.POP_WRAP = 24;

@@ -59,6 +59,8 @@ var Lines7Lobby = cc.Layer.extend({
 
         // Chiều cao banner ở mép TRÊN, đơn vị thiết kế. 0 cho tới khi quảng cáo về.
         this._bannerH = 0;
+        // Tai thỏ / Dynamic Island (đv winSize, chỉ iOS dọc > 0): mọi mốc neo dưới max(banner, _st) — xem _bnY.
+        this._st = l7SafeTop();
 
         this._buildUI();
         this._initTouch();
@@ -220,8 +222,8 @@ var Lines7Lobby = cc.Layer.extend({
         }
     },
 
-    /** Mép dưới dải banner (toạ độ cocos). */
-    _bnY: function () { return this._H - (this._bannerH || 0); },
+    /** Mép dưới dải banner / vùng tai thỏ, lấy cái thấp hơn (toạ độ cocos). */
+    _bnY: function () { return this._H - Math.max(this._bannerH || 0, this._st || 0); },
 
     /** Toạ độ cocos của một mốc đo từ MÉP DƯỚI BANNER xuống (mockup đo theo kiểu này). */
     _yb: function (v) { return this._bnY() - v; },
@@ -259,11 +261,16 @@ var Lines7Lobby = cc.Layer.extend({
 
         // 05/11: nút "<" và ví là CỤM (khung 3 lát + icon + số là con một node) để bung / trượt cùng nhau
         var bkg = this._grp(ch, 39, cy, 1);
-        bkg.addChild(L7Assets.slice3H('pill', 46, 46), 0);
-        var chev = L7Assets.spH('i_back', 20);
-        chev.setPosition(-1, 0);
-        bkg.addChild(chev, 1);
-        this._hit.push({ x: 8, y: cy - 30, w: 62, h: 60, act: 'back', top: true });
+        // bản một game trên iOS không được rời game: ở HOME nhóm "<" để trống, không vùng chạm (trang khác "<" về HOME
+        // vẫn giữ; phím back cứng giữ nguyên) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave || this._page !== 'menu') {
+            bkg.addChild(L7Assets.slice3H('pill', 46, 46), 0);
+            var chev = L7Assets.spH('i_back', 20);
+            chev.setPosition(-1, 0);
+            bkg.addChild(chev, 1);
+            this._hit.push({ x: 8, y: cy - 30, w: 62, h: 60, act: 'back', top: true });
+        }
 
         var tl = this._t(ch, title, 28, L7_INK, 77, cy, 0);
 

@@ -92,9 +92,13 @@ var BPLobby = cc.Layer.extend({
         var gear = BPUi.pieceButton('btn_gear', 0, -dy);
         L.addChild(gear, 1);
         BPUi.button(this.zone, gear, function () { BPPopups.settings(self); });
-        var back = BPUi.pieceButton(BPUiLayout.at.btn_backL ? 'btn_backL' : 'btn_gear', 0, -dy);
-        L.addChild(back, 1);
-        BPUi.button(this.zone, back, function () { self._askExit(); });
+        // bản một game trên iOS không được rời game: không tạo nút BACK sảnh (phím back cứng giữ nguyên) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) {
+            var back = BPUi.pieceButton(BPUiLayout.at.btn_backL ? 'btn_backL' : 'btn_gear', 0, -dy);
+            L.addChild(back, 1);
+            BPUi.button(this.zone, back, function () { self._askExit(); });
+        }
         // chạm cả viên xu / gem: sang cửa hàng; viên tim: hết mạng thì popup hồi tim
         var plusC = BPUi.pieceButton('pill_coin', 0, -dy), plusG = BPUi.pieceButton('pill_gem', 0, -dy);
         var plusL = BPUi.pieceButton('pill_life', 0, -dy);

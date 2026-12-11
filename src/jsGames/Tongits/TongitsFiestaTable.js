@@ -134,6 +134,32 @@
         mxGap: 1.5, mxLineH: 10, mxRowGap: 6, mxRowGapMin: 3, mxPadMin: 5.5, mxPad: 6, mxStepK: 0.22, mxColX: 11, mxFanPad: 3
     };
 
+    /*
+     * 09/12 iOS ngang (TongitsFiesta.safeX = S > 0): cot TRAI (menu, hai ghe bot qua `ring` - ghe phai doi xung, ghe minh,
+     * vien coin + dia D minh, nut emoji) cong S, cot PHAI (vi, PEEK / UNBLOCK, hop PTS, SORT) tru S - doi thang trong G (TF.G
+     * dung chung voi TongitsFiestaShow). Khu bo bot bam theo ghe (fx). S = 0 (Android): khong dung toi G -> y nguyen tung
+     * diem. G0 = so goc, ap lai tu G0 nen goi nhieu lan khong cong don.
+     */
+    var SAFE_L = ['menu', 'ring', 'ringImg', 'ringMe', 'pillMe', 'dealerMe', 'emo'];
+    // bang MENU 4 dong (khai duoi file) + hai mep tay bai (handL tu trai, handRM tu mep phai: tay bai khong de len ghe minh / SORT)
+    var SAFE_LX = ['menuX', 'menuLX', 'menuSndLX', 'menuSwX', 'handL', 'handRM'];
+    var SAFE_R = ['wallet', 'peek', 'unblock', 'pts', 'sort'], SAFE_RX = ['walletCapX', 'walletNumX'];
+    var G0 = null;
+    function tfSafeG() {
+        var S = TF.safeX ? TF.safeX() : 0, i, k;
+        if (!S && !G0) return 0;
+        if (!G0) {
+            G0 = {};
+            var all = SAFE_L.concat(SAFE_R, SAFE_LX, SAFE_RX);
+            for (i = 0; i < all.length; i++) { k = all[i]; G0[k] = (typeof G[k] === 'number') ? G[k] : G[k].slice(); }
+        }
+        for (i = 0; i < SAFE_L.length; i++) { k = SAFE_L[i]; G[k][0] = G0[k][0] + S; }
+        for (i = 0; i < SAFE_R.length; i++) { k = SAFE_R[i]; G[k][0] = G0[k][0] - S; }
+        for (i = 0; i < SAFE_LX.length; i++) { k = SAFE_LX[i]; G[k] = G0[k] + S; }
+        for (i = 0; i < SAFE_RX.length; i++) { k = SAFE_RX[i]; G[k] = G0[k] - S; }
+        return S;
+    }
+
     var GOLD = TF.GOLD, CREAM = cc.color(255, 240, 214), SH = cc.color(26, 8, 4), WHITE = cc.color(255, 255, 255);
     var DIMC = cc.color(150, 140, 150), DIM_TX = cc.color(196, 186, 190);
 
@@ -376,7 +402,7 @@
         // goc (banner bop ban thi ghe tut theo).
         sv.place = function (px, py, dir) {
             sv.dir = (dir < 0) ? -1 : 1;
-            sv.fx = px + sv.dir * 40;
+            sv.fx = px + sv.dir * (40 + (layer._safeX || 0));   // 09/12: ghe doi vao S -> mep khu bo bot cung doi
             put(px - sv.dir * (100 - G.ring[0]), py + (G.ring[1] - 384), sv.dir);
         };
         sv.placeMe = function () { sv.fx = G.ringMe[0]; put(G.ringMe[0], G.ringMe[1], 1); };
@@ -607,6 +633,7 @@
 
     M._build = function () {
         var self = this;
+        this._safeX = tfSafeG();             // 09/12 iOS ngang: truoc moi thu dat theo G
         this._uiFont = TF.FONT;
         var oSeat = TgKit.seat, oBtn = TgKit.button;
         TgKit.seat = tfSeat;
@@ -715,7 +742,7 @@
         this._coinCap.setPosition(G.walletCapX + dx, G.walletTY);
         this._coinLb.setPosition(G.walletNumX + dx, G.walletTY);
         this._coinBump = this._tfWallet;
-        this._coinXY = { x: 783.4 + dx, y: G.wallet[1] };
+        this._coinXY = { x: 783.4 + dx - (this._safeX || 0), y: G.wallet[1] };
         this.refreshCoins();
     };
 

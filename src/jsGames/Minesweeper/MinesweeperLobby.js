@@ -179,6 +179,9 @@ var MinesweeperLobby = cc.Layer.extend({
         this._backIn.addChild(msSpH('btn_back', g.back.h));
         this._backNode.addChild(this._backIn);
         this._ui.addChild(this._backNode, 2);
+        // App "một game" trên iOS: không được rời game -> ẩn nút back (về danh sách game) và _hit bỏ vùng chạm của nó (anh 11/12).
+        this._canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (!this._canLeave) this._backNode.setVisible(false);
 
         for (var i = 0; i < MS_DIFF.length; i++) this._cards.push(this._card(g, i));
 
@@ -627,7 +630,7 @@ var MinesweeperLobby = cc.Layer.extend({
 
     _hit: function (p) {
         var g = this._geo(), i, r;
-        if (this._in(p, g.back)) return 'back';
+        if (this._canLeave && this._in(p, g.back)) return 'back';
         if (this._in(p, g.play)) return 'play';
         for (i = 0; i < MS_DIFF.length; i++) {
             r = this._cardRect(g, i);

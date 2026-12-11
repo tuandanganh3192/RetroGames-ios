@@ -137,6 +137,16 @@ function gwFmtNum(n) {
     return s + out;
 }
 
+/**
+ * Vùng an toàn mép trên (tai thỏ / Dynamic Island) theo điểm thiết kế cc.winSize (08/12/2026, iOS dọc). Chỉ iOS dọc
+ * > 0 (GameUtils.safeTopDesign của portal mới); Android, portal cũ chưa có hàm = 0 -> bố cục y nguyên từng điểm.
+ * Sảnh / bản đồ / UPGRADES / MISSIONS / HUD trong trận đo mép trên từ H - gwSafeTop(); nền vẫn phủ kín H.
+ */
+function gwSafeTop() {
+    var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+    return st > 0 ? st : 0;
+}
+
 // ── Phóng to MỌI object thêm 20% (#515) ─────────────────────────────
 //
 // Chủ dự án yêu cầu "tất cả object trong ván" to thêm 20%: tàu mình, tàu địch,

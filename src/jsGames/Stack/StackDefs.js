@@ -265,6 +265,16 @@ function stkTopY(H) { return Math.round(H * STK_TOP_FRAC); }
 function stkTapY(H) { return Math.round(H * STK_TAP_FRAC); }
 
 /**
+ * Vùng an toàn mép trên (tai thỏ / Dynamic Island), đơn vị thiết kế = cc.winSize: chỉ iOS dọc > 0 (GameUtils.safeTopDesign
+ * của portal). Android / portal cũ chưa có hàm = 0 -> mọi thứ neo mép trên (HUD, ví, nút back, lớp kết ván, trang sảnh)
+ * y như cũ. Nền, tháp bánh (stkTopY) và TAP TO START (stkTapY) KHÔNG trừ.
+ */
+function stkSafeTop() {
+    var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+    return st > 0 ? st : 0;
+}
+
+/**
  * Nhịp thở của DÒNG MỜI CHẠM — "TAP TO START" ở sảnh và "TAP TO RESTART" ở màn
  * thua dùng CHUNG hàm này (#312).
  *

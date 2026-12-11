@@ -19,6 +19,10 @@ var PFView = cc.Node.extend({
         this.W = W; this.H = H; this.m = m;
         var Z = H / 500;
         this.Z = Z;
+        // iOS ngang: máy quay đi quá tường thêm _camIn để võ sĩ bị dồn góc không nằm dưới tai thỏ (anh 09/12). Chặn 32:
+        // ảnh sàn 1536 px phủ ±775 thế giới, tường ±720, rung màn tối đa ~21 (12 x 1,8) -> 720 + 32 + 21 < 775, nền vẫn
+        // phủ kín. Android 0.
+        this._camIn = Math.min(PFUi.safeX(), 32 * Z);
         this.FLOOR = 74 * Z;
         this._shake = 0; this._shakeA = 0; this._t = 0;
         this.box = [0, 0, 0, 0];
@@ -486,7 +490,7 @@ var PFView = cc.Node.extend({
     render: function () {
         var m = this.m, W = this.W, Z = this.Z, F = this.FLOOR;
         this._t++;
-        var cam = m.camX(W / 2 / Z), sx = 0, sy = 0;
+        var cam = m.camX((W / 2 - this._camIn) / Z), sx = 0, sy = 0;
         if (this._shake > 0) {
             this._shake--;
             var a = this._shakeA * (this._shake / 16 + 0.3);

@@ -420,18 +420,20 @@ var GuiSplash = BaseGui.extend({
         if (this.entered || !this.animDone) return;
         this.entered = true;
 
-        if (GameUtils.isUserPlayedOldVersion()) {
+        // Nhánh review: người dùng cũ đi thẳng menu thường, không hỏi isReview().
+        var oldUser = GameUtils.isUserPlayedOldVersion();
+        var inReview = !oldUser && GameUtils.isReview();
+        // Phiên một game quyết TRƯỚC khi dựng màn (anh 11/12): iPhone review không có reviewTabs vốn mở Thư viện game iOS
+        // (IOSLibraryUI.js) thay lưới pixel, mà màn đó không có đường mở game chủ -> phiên một game dựng menu review
+        // (splash vẫn đè lên, không ai thấy). Ngoài phiên một game: y như cũ.
+        var single = GameUtils.shouldOpenMainGameOnly(inReview, oldUser);
+        if (inReview && !single && typeof IOSLibraryUI !== "undefined" && IOSLibraryUI.shouldUse())
+            IOSLibraryUI.open();
+        else if (inReview)
+            gv.guiMgr.addGui(GameUtils.PORTRAIT_PORTAL ? new GuiCasualGamesPortrait() : new GuiCasualGames(),
+                             GuiId.CASUAL_GAMES, LayerId.LAYER_GUI);
+        else
             gv.guiMgr.addGui(new GuiStart(), GuiId.START, LayerId.LAYER_GUI);
-        } else {
-            // iPhone bản review không có reviewTabs: Thư viện game iOS (IOSLibraryUI.js) thay lưới pixel.
-            if (GameUtils.isReview() && typeof IOSLibraryUI !== "undefined" && IOSLibraryUI.shouldUse())
-                IOSLibraryUI.open();
-            else if (GameUtils.isReview())
-                gv.guiMgr.addGui(GameUtils.PORTRAIT_PORTAL ? new GuiCasualGamesPortrait() : new GuiCasualGames(),
-                                 GuiId.CASUAL_GAMES, LayerId.LAYER_GUI);
-            else
-                gv.guiMgr.addGui(new GuiStart(), GuiId.START, LayerId.LAYER_GUI);
-        }
 
         // Menu dựng xong không ném exception = gói CDN chạy được. Hạ cờ chống
         // sập. Tới được dòng này nghĩa là main.js/project.json/jsList của gói
@@ -444,6 +446,14 @@ var GuiSplash = BaseGui.extend({
         // Người dùng bấm notification lúc app đang tắt hẳn thì lệnh mở game đã bị hoãn
         // lại từ onResume (chạy trước đây 3.5 giây). Giờ chạy nó.
         NativeUtils.openPendingGameIfAny();
+
+        // 11/12 (anh): phiên một game (iOS review offline, hoặc nhánh review + KV alwaysOpenMainGame) - vào thẳng game chủ, không thấy menu; thoát game là thoát app
+        // (GameUtils.backToMainScene). Menu vẫn dựng ở trên vì đường mở game (tải CDN, quay máy) nằm ở đó,
+        // nhưng splash đứng đè lên và nuốt chạm tới lúc scene game chạy.
+        if (single) {
+            this.enterMainGameOnly();
+            return;
+        }
 
         // Game chủ của bản app (GameUtils.MAIN_GAME_SCENE): lần mở đầu vào thẳng game, thoát ra
         // là menu vừa dựng ở trên. Hoãn một nhịp cho menu vào việc xong và splash gỡ hẳn.
@@ -460,6 +470,39 @@ var GuiSplash = BaseGui.extend({
         }
 
         this.destroy();
+    },
+
+    /**
+     * Phiên một game (GameUtils.shouldOpenMainGameOnly). Splash giữ nguyên, đứng trên menu vừa dựng; game chủ mở
+     * ở nhịp sau. reveal: gỡ splash (lúc scene game sắp chạy, hoặc game phải tải nên cần thấy tiến độ ở ô).
+     * fail: không mở nổi game chủ -> gỡ splash, hạ cờ một game, app chạy như thường (menu + popup thử lại).
+     */
+    enterMainGameOnly: function () {
+        GameUtils.SINGLE_MAIN_GAME = true;
+        this.setLocalZOrder(100000);
+        var self = this, gone = false;
+        var reveal = function () {
+            if (gone) return;
+            gone = true;
+            self.destroy();
+        };
+        var auto = {
+            reveal: reveal,
+            fail: function () {
+                cc.log("GuiSplash: khong mo duoc game chu, ve menu nhu app thuong");
+                GameUtils.SINGLE_MAIN_GAME = false;
+                reveal();
+            }
+        };
+        setTimeout(function () {
+            var menu = gv.guiMgr.getGuiById(GuiId.CASUAL_GAMES);
+            if (!menu) {
+                var start = gv.guiMgr.getGuiById(GuiId.START);
+                menu = start && start.guiRetroGames;
+            }
+            if (menu && menu.openMainGame) menu.openMainGame(auto);
+            else auto.fail();
+        }, 0);
     }
 });
 

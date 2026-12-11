@@ -30,7 +30,7 @@ var SDShop = SDScreen.extend({
         pn.setPosition(X(M.panel[0]), L.y(M.panel[1]));
         this.pn = pn;
         this._reg('khung', pn, pn.sdW, pn.sdH, 'body');
-        var pl = SDUi.titlePlate(this.body, T.title, M.plate[2] * k, { kind: 'screen', h: M.plate[3] * k, size: this.tx(M.titleSz), z: 6 });
+        var pl = SDUi.titlePlate(this.body, T.title, M.plate[2] * k, { kind: 'screen', h: M.plate[3] * k, size: this.tx(M.titleSz), z: 6, crown: SDScreen.crownOf(M, k) });
         pl.setPosition(X(M.plate[0]), L.y(M.plate[1]));
         this.plate = pl;
         this._reg('tam tieu de', pl, pl.sdW, pl.sdH, 'top');
@@ -185,11 +185,12 @@ var SDShop = SDScreen.extend({
     _unit: function (kind, row, isNew) {
         var self = this, T = SDShop.T, P = this.P;
         if (!row) return { title: T.allOwned, icon: 'k2.ic.check', ih: 0.6, kind: 'owned' };
-        var hero = kind === 'hero', sk = hero ? SDSkins.hero(row.id) : SDSkins.pet(row.id);
+        var hero = kind === 'hero', sk = hero ? SDSkins.hero(SDParts.vis('hero', row.id)) : SDSkins.pet(SDParts.vis('pet', row.id));
         var price = row.price || {}, cur = price.g ? 'gem' : 'coin';
         // tab HEROES (4 thẻ): ảnh thẻ nhỏ chung một trang (SDHeroes của S1, trang 'cards') thay 2 trang hero to; thẻ NEW HERO (mockup,
         // hero to 130 đv) dùng trang skin sảnh của hero đó
-        var card = !isNew && SDShop.cardsOk();
+        // thẻ NEW HERO của bộ chưa tải về máy (gói tải riêng, SDParts): ảnh thẻ (trang cards, luôn trong game chính)
+        var card = SDShop.cardsOk() && (!isNew || !SDParts.has(hero ? 'hero' : 'pet', row.id));
         return { title: isNew ? (hero ? T.newHero : T.newPet) : row.name, hero: hero ? row.id : null, pet: hero ? null : row.id, card: card,
                  page: sk && !card ? (hero ? sk.lobbyPage : sk.page) : null, isNew: isNew, row: row, kind: cur, price: price.g || price.c || 0,
                  rar: SDUi.rarOf(row), locked: SDShop.needLv(row) > (P.lv | 0) ? SDShop.needLv(row) : 0,
@@ -226,10 +227,10 @@ var SDShop = SDScreen.extend({
             var sp, th = it.hero ? M.heroH * k : M.petH * k;
             if (it.card) {
                 // ảnh thẻ (đóng ~100 đv hero / thân thú chuẩn): không phóng quá cỡ đóng
-                th = it.hero ? Math.min(th, M.cardHeroH) : Math.min(th, M.cardPetH);
+                th = it.hero ? Math.min(th, M.cardHeroH) / SDHeroes.szMax() : Math.min(th, M.cardPetH);   // hero cao nhat dan vua cho cu
                 sp = SDHeroes.cardSprite(it.hero ? 'card_' + it.hero : 'pcard_' + it.pet, th, it.pet);
             } else {
-                var nm = it.hero ? SDSkins.hero(it.hero).wave.f[0] : SDSkins.pet(it.pet).show.f[0];
+                var nm = it.hero ? SDSkins.hero(SDParts.vis('hero', it.hero)).wave.f[0] : SDSkins.pet(SDParts.vis('pet', it.pet)).show.f[0];
                 sp = new cc.Sprite();
                 SDSkins.setFrame(sp, nm);
                 var bx = SDSkins.box(nm), bh = bx ? bx[3] - bx[1] : 300;
@@ -301,7 +302,7 @@ var SDShop = SDScreen.extend({
 
     _bag: function (c, i) {
         var self = this, U = SDTreasure.U, r = SDMeta.shopBag(this.P, i);
-        if (r === 'money') { U.moneyPop(this, 'gem'); return; }
+        if (r === 'money') { U.moneyPop(this, 'gem', SDData.SHOP.bags[i].gems - (this.P.gems | 0)); return; }
         if (!r || typeof r !== 'object') return;
         SDSave.flush();
         this.refreshTop();
@@ -312,23 +313,32 @@ var SDShop = SDScreen.extend({
     _buy: function (c, kind, row) {
         var self = this, P = this.P, U = SDTreasure.U, T = SDShop.T;
         var r = kind === 'hero' ? SDMeta.buyHero(P, row.id) : SDMeta.buyPet(P, row.id);
-        if (r === 'money') { U.moneyPop(this, row.price && row.price.g ? 'gem' : 'coin'); return; }
+        if (r === 'money') { var gm = !!(row.price && row.price.g); U.moneyPop(this, gm ? 'gem' : 'coin', gm ? row.price.g - (P.gems | 0) : (row.price ? row.price.c : 0) - (P.coins | 0)); return; }
         if (r === 'level') { U.toast(this, SDText.T.locked + (row.lv || row.unlockLv || SDShop.needLv(row) || ''), c.b.n); return; }
         if (r !== 'ok') { U.toast(this, r === 'owned' ? T.owned : SDTreasure.T.fail, c.b.n); return; }
         SDSave.flush();
         this.refreshTop();
         SDSound.play('best');
-        var p = new SDUi.Pop(this, 270, { title: kind === 'hero' ? T.gotHero : T.gotPet, h: 300, titleSize: 24, onBack: function () { done(); } });
+        var p = new SDUi.Pop(this, 270, { title: kind === 'hero' ? T.gotHero : T.gotPet, h: 300, titleSize: 24, onBack: function () { done(); }, tapOut: function () { done(); } });
         // trang skin của bộ vừa mua có thể chưa nạp (tab không vẽ thẻ to của nó): nạp trước khi gán khung; đóng popup -> _tab -> _skins gỡ lại
-        var sk = kind === 'hero' ? SDSkins.hero(row.id) : SDSkins.pet(row.id), pg = kind === 'hero' ? sk.lobbyPage : sk.page;
-        if (pg && !SDArt.loaded(pg)) SDArt.loadPage(pg);
-        var nm = kind === 'hero' ? sk.wave.f[0] : sk.show.f[0];
-        var sp = new cc.Sprite(), bx = SDSkins.box(nm), bh = bx ? bx[3] - bx[1] : 300;
-        SDSkins.setFrame(sp, nm);
-        var th = kind === 'hero' ? 132 : 84;
-        sp.setScale(th / bh * 0.2);
+        // bộ chưa tải về máy (SDParts): hình = ảnh thẻ (trang cards) + tải nền NGAY (anh 02/12: mở khoá / mua thì tải nền)
+        var got = SDParts.has(kind, row.id), sp, s1, th = kind === 'hero' ? 132 : 84;
+        SDParts.fetch(kind, row.id);
+        if (got) {
+            var sk = kind === 'hero' ? SDSkins.hero(SDParts.vis('hero', row.id)) : SDSkins.pet(SDParts.vis('pet', row.id)), pg = kind === 'hero' ? sk.lobbyPage : sk.page;
+            if (pg && !SDArt.loaded(pg)) SDArt.loadPage(pg);
+            var nm = kind === 'hero' ? sk.wave.f[0] : sk.show.f[0], bx = SDSkins.box(nm), bh = bx ? bx[3] - bx[1] : 300;
+            sp = new cc.Sprite();
+            SDSkins.setFrame(sp, nm);
+            s1 = th / bh;
+        } else {
+            SDHeroes.needCards();
+            sp = SDHeroes.cardSprite(kind === 'hero' ? 'card_' + row.id : 'pcard_' + row.id, kind === 'hero' ? Math.min(th, SDShop.M.cardHeroH) / SDHeroes.szMax() : Math.min(th, SDShop.M.cardPetH), kind === 'hero' ? null : row.id);
+            s1 = sp.getScale();
+        }
+        sp.setScale(s1 * 0.2);
         p.add(sp, 0, kind === 'hero' ? -18 : 30, 4);
-        sp.runAction(cc.scaleTo(0.35, th / bh).easing(cc.easeBackOut()));
+        sp.runAction(cc.scaleTo(0.35, s1).easing(cc.easeBackOut()));
         U.sparkle(this, sp, 10, 70, true);
         p.text(row.name, 20, 0, -40, { maxW: 240 });
         var done = function () { p.close(); self._tab(self.cur); };
@@ -353,7 +363,7 @@ SDShop.open = function (owner, tab) {
 
 /** Hero / thú chưa có, rẻ nhất trước: giá xu trước, giá ngọc sau. kind 'hero' | 'pet'. */
 SDShop.forSale = function (P, kind) {
-    var A = kind === 'hero' ? SDData.HEROES : SDData.PETS, own = kind === 'hero' ? P.hl : P.pl, out = [], i;
+    var A = SDData.shown(kind === 'hero' ? 'hero' : 'pet'), own = kind === 'hero' ? P.hl : P.pl, out = [], i;   // lưới 15 chưa duyệt: bỏ hero / thú mới
     for (i = 0; i < A.length; i++) if (A[i].price && !own[A[i].id]) out.push(A[i]);
     // đã đủ cấp trước, rồi giá xu trước giá ngọc, rồi rẻ trước
     out.sort(function (a, b) {
@@ -380,7 +390,7 @@ SDShop.needLv = function (row) { return row && (row.lv || row.unlockLv) || 0; };
 SDShop.T = {
     title: 'SHOP', tabs: ['SPECIAL', 'HEROES', 'COINS', 'GEMS'], gift: 'DAILY GIFT', pile: 'COIN PILE', gemBag: 'GEM BAG',
     newHero: 'NEW HERO', newPet: 'NEW PET', newTag: 'NEW', best: 'BEST', free: 'FREE', watch: 'WATCH', tomorrow: 'TOMORROW', go: 'GO',
-    owned: 'OWNED', allOwned: 'ALL OWNED', comeBack: 'Come back tomorrow!', got: 'YOU GOT', gotHero: 'NEW HERO!', gotPet: 'NEW PET!',
+    owned: 'OWNED', allOwned: 'ALL OWNED', comeBack: 'Come back tomorrow!', got: 'REWARD!', gotHero: 'NEW HERO!', gotPet: 'NEW PET!',
     useNow: 'USE NOW', bags: ['COIN STACK', 'COIN HEAP', 'COIN CHEST'], missions: 'MISSIONS', ach: 'ACHIEVEMENTS', level: 'LEVEL UP',
     strip: 'Watch videos for free gems -', today: 'today'
 };
@@ -388,7 +398,10 @@ SDShop.T = {
 // px mockup g4_shop (1536 x 1024): [tâm x, tâm y, rộng, cao]; cỡ chữ = đv ở g = 1 (measure_s2.py)
 SDShop.M = {
     screen: [9, 61, 1527, 988], top: 166, bot: 970,
-    panel: [763, 607, 1274, 722], panelBw: 16, plate: [768, 221.5, 468, 104], titleSz: 47.3,
+    // 03/12: panel / plate đo điểm ảnh (mép ngoài khung kem 249..969; thân tấm 169,9..275,4)
+    panel: [763, 609, 1274, 720], panelBw: 16, plate: [768, 222.65, 468, 105.5], titleSz: 47.3,
+    // 07/12 vương miện k5 trong tấm (đo điểm ảnh mockup g4): tâm x trái / phải, tâm y, cao nội dung
+    crown: [598, 939, 221.5, 51.1],
     fanX: [495.5, 1040], fanY: 206.5, fanH: 47,                // chùm tia vàng hai bên tấm SHOP (phần vàng, px mockup)
     tabs: [[372.5, 271], [642, 260], [902.5, 255], [1167.5, 267]], tabY: 322, tabH: 66, tabSz: 22.2,
     cardX: [301.5, 611.5, 920.5, 1231.5], cardY: 616.5, card: [302, 473],

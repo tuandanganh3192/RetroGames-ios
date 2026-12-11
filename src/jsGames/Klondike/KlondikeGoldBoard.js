@@ -62,10 +62,13 @@
 
     M._computeLayout = function () {
         var d = D(), W = this.W, H = this.H;
+        // 08/12 iOS: moi thu bam DINH (thanh tren, dai SCORE, hang noc + nen, dinh cot) do tu T = H - ST (vung an toan
+        // tren, chi iOS doc > 0); cot bai bam day giu nguyen -> cot ngan lai dung ST (cach tinh OFF_DOWN tu co theo cho).
+        var T = H - (this.ST || 0);
         this.colX = [];
         for (var i = 0; i < d.COLS; i++) this.colX.push(d.MARGIN_X + i * (d.CARD_W + d.COL_GAP) + d.CARD_W / 2);
-        this.statY = H - G.statsY;
-        this.topY = H - G.topY;
+        this.statY = T - G.statsY;
+        this.topY = T - G.topY;
         this.tabTop = this.topY - d.CARD_H / 2 - G.tabGap;
         var base = this.bannerPad;
         this.btnY = base + G.btnY;
@@ -93,7 +96,9 @@
 
     /** Thanh go tren (mockup kb_table): X kem, SOLITAIRE serif kem, vi (pill toi + xu + so vang). */
     M._buildHud = function () {
-        var W = this.W, H = this.H, self = this;
+        var W = this.W, self = this;
+        // 08/12 iOS: ca thanh go + X / CHEAT / SOLITAIRE / vi ha xuong vung an toan (ST); nen ban (_buildFelt) van phu kin.
+        var H = this.H - (this.ST || 0);
         var hud = new cc.Node();
         this.addChild(hud, CardTable.Z_HUD);
         this._hud = hud;
@@ -105,6 +110,9 @@
         bar.setPosition(W / 2, H + 3 * PX * k);
         hud.addChild(bar, 0);
         this._hudBg = bar;
+        // 09/12 iOS (anh "bo HAN slot nen o topbar"): ST > 0 thi BO nen thanh go, X / CHEAT / SOLITAIRE / vi nam thang tren
+        // nen ban, van duoi ST. (08/12 lam nham thanh keo nen kin len tran - KG.capUp, anh khong muon.) ST = 0: y nhu cu.
+        if (this.ST > 0) bar.setVisible(false);
 
         // X (mockup chu X kem tam (36,5; 30,7)) - o cham 56 x 56 nhu CardTable._iconButton
         var S = 56, xb = new cc.Node(), xv = new cc.Node();
@@ -202,7 +210,7 @@
 
     /** Dai SCORE / TIME / MOVES (tam dai 103,3 tu dinh, nhan kem 18,5, so vang 40). */
     M._buildStats = function () {
-        var W = this.W, H = this.H;
+        var W = this.W, H = this.H - (this.ST || 0);     // 08/12 iOS: dai SCORE do tu day vung an toan tren
         var node = new cc.Node();
         this.addChild(node, 200);
         this._statNode = node;
@@ -798,7 +806,8 @@
         var cut = rib ? 0 : 48;            // khong co bang ron chuoi -> khung ngan lai
         var h = S.h - cut, sh = cut / 2;
         var p = KG.popup(this, S.w, h, { title: 'YOU WIN!', kind: 'gold', titleW: S.titleW, titleH: S.titleH,
-                                         titleDY: S.titleDY, titleSize: S.titleSize, cy: this.H - S.cyTop + sh });
+                                         titleDY: S.titleDY, titleSize: S.titleSize,
+                                         cy: this.H - (this.ST || 0) - S.cyTop + sh });     // 08/12 iOS: theo hang nen
         var b = p.box;
         KG.snd('win');
         // SAU khung (tren man toi): chum tia lon xoay cham + hoa giay / la vang roi (day 2,5 s dau, roi thua dan mai mai)

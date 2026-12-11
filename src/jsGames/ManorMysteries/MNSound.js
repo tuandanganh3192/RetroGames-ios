@@ -17,6 +17,7 @@ var MNSound = (function () {
     (function () {
         var i, k;
         for (i = 0; i < NAMES.length; i++) SFX[NAMES[i]] = [DIR + 's_' + NAMES[i] + '.ogg'];
+        SFX.undo = [DIR + 's_erase.ogg'];          // s_undo.ogg giống hệt s_erase (md5) -> bỏ file trùng (kiểm toán dung lượng 07/12)
         for (k in VAR) if (VAR.hasOwnProperty(k)) {
             SFX[k] = [];
             for (i = 0; i < VAR[k]; i++) SFX[k].push(DIR + 's_' + k + i + '.ogg');

@@ -5,8 +5,8 @@
  *     (CasualAds.roundEnded -> giãn cách bên Java): ván thứ >= INTER_FROM (3), tổng giây chơi >= NEW_PLAYER_SEC (10 phút đầu
  *     không chèn), cách lần quảng cáo trước (chèn hoặc rewarded xem xong) >= CD giây. Số gom ở CFG.
  *   - REWARDED khi người chơi tự bấm: HỒI SINH 1 lần / ván.
- *   - BANNER CHỈ trong lúc chạy (sảnh / màn nạp hideBanner — luật studio 14/11), neo MÉP TRÊN giữa: hai góc dưới là nút
- *     NHẢY / TRƯỢT và cả nửa màn là vùng chạm, banner đáy sẽ ăn chạm nhầm. HUD trên né hộp banner (SDPlay._layoutHud).
+ *   - KHÔNG BANNER ở đâu cả (anh 07/12: "bỏ show banner trong game đi"): sảnh / màn nạp / bàn chơi đều hideBanner. attachBanner
+ *     còn giữ (neo MÉP TRÊN) nhưng game không gọi nữa.
  * Mọi đường gọi lại ĐÚNG MỘT lần, kể cả không có quảng cáo / quá hạn 15 s; về game qua CasualAds.afterAd.
  */
 var SDAds = (function () {

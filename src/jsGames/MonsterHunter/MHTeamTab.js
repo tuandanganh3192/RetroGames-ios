@@ -225,7 +225,7 @@ MHTeamTab.prototype = {
             var ic = L.icons[i];
             if (!ic || !ic.isVisible()) continue;
             var y = st.convertToNodeSpace(ic.convertToWorldSpace(cc.p(0, 0))).y;
-            if (y < -hy + 300 || y > hy - 100) continue;
+            if (y < -hy + 300 || y > hy - MHLayout.safeTop() - 100) continue;
             if (MHProfile.canLevelUp(L.ids[i])) return { id: L.ids[i], node: ic };
         }
         return null;

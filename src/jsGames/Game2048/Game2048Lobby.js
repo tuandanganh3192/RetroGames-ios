@@ -64,6 +64,10 @@ var Game2048Lobby = cc.Layer.extend({
         var ws = cc.director.getWinSize();
         this._W = ws.width;
         this._H = ws.height;
+        // iOS dọc: vùng tai thỏ / Dynamic Island (đv winSize) -> khối nội dung sảnh tính như màn cao H - st (cùng đáy),
+        // nền vẫn phủ kín H. Android / portal cũ chưa có hàm = 0 -> y như cũ.
+        this._st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        if (!(this._st > 0)) this._st = 0;
 
         this._sel = G2Profile.size();
         this._tut = null;                // tutorial đang mở hay không
@@ -126,7 +130,7 @@ var Game2048Lobby = cc.Layer.extend({
     /** @param intro true = lần dựng đầu (vào sảnh): các cụm hiện lần lượt; false = dựng lại vì đổi thẻ. */
     _build: function (intro) {
         if (this._root) this._root.removeFromParent(true);
-        var W = this._W, H = this._H, i;
+        var W = this._W, H = this._H - this._st, i;     // iOS: trừ tai thỏ (st = 0 -> H cũ)
 
         // Co cả khối: lề trên/dưới co trước (mockup 108), hết lề mới co nội dung.
         var m = Math.max(G2L_MIN_M, Math.min(G2L_MAX_M, (H - G2L_H) / 2));
@@ -145,7 +149,9 @@ var Game2048Lobby = cc.Layer.extend({
         // ── Đầu màn ────────────────────────────────────────────────────
         // Nút quay lại (popup rời game) và "?" (xem lại hướng dẫn — tutorial chỉ tự bật đúng một lần trong đời máy, ai
         // lỡ bấm SKIP là mất luôn nếu không có cửa này).
-        this._btnBack = this._place(g2SpH('back', G2L.back.h), G2L.back, 4);
+        // bản một game trên iOS không được rời game: không tạo nút <, _btnBack = null (_hit bỏ qua) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        this._btnBack = canLeave ? this._place(g2SpH('back', G2L.back.h), G2L.back, 4) : null;
         this._btnHelp = this._place(g2SpH('help', G2L.help.h), G2L.help, 4);
         fx.logo = this._place(g2Sp('logo'), G2L.logo, 3).node;
         fx.plank = this._place(g2Sp('plank'), G2L.plank, 3).node;
@@ -266,7 +272,7 @@ var Game2048Lobby = cc.Layer.extend({
 
         // ── nút < ? ──
         if (intro) {
-            g2FxPop(this._btnBack.node, 0);
+            if (this._btnBack) g2FxPop(this._btnBack.node, 0);
             g2FxPop(this._btnHelp.node, F.lbStep);
         }
 

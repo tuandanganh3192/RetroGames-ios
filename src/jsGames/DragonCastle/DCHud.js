@@ -11,6 +11,8 @@ var DCHud = cc.Node.extend({
         this.L = L;
         this._onPause = onPause;
         var W = L.W, H = L.H, h = L.hud;
+        // iOS ngang: cum chu + nut tam dung + do dang lui vao trong le tai tho / goc bo (L.safeX; Android 0 = y nhu cu)
+        var SX = L.safeX || 0;
         var bg = new cc.LayerColor(cc.color(18, 22, 44, 255), W, h);
         bg.setPosition(0, H - h);
         this.addChild(bg, 0);
@@ -29,7 +31,7 @@ var DCHud = cc.Node.extend({
         this.hi = DCArt.label('000000', fs, { ax: 0 });
         var groups = [[null, this.stage], [null, this.score], ['ui_ico_clock', this.time], ['ui_ico_lives', this.lives],
             ['ui_ico_trophy', this.hi]];
-        var xl = 12, xr = W - h * 1.3 - 10, sum = 0, gi;
+        var xl = 12 + SX, xr = W - SX - h * 1.3 - 10, sum = 0, gi;
         var gw = function (g, k) { return (g[0] ? ic * k + 4 : 0) + g[1].textWidth(); };
         for (gi = 0; gi < groups.length; gi++) sum += gw(groups[gi], 1);
         var room = xr - xl, k = 1;
@@ -54,14 +56,14 @@ var DCHud = cc.Node.extend({
         }
         var pz = DCArt.sprite('ui_btn_pause');
         pz.setScale(h * 0.78 / 112);
-        pz.setPosition(W - h * 0.7, y);
+        pz.setPosition(W - SX - h * 0.7, y);
         this.addChild(pz, 2);
-        this.pauseBtn = { x: W - h * 0.7, y: y, r: h * 0.6 };
+        this.pauseBtn = { x: W - SX - h * 0.7, y: y, r: h * 0.6 };
         // do dang + boss o dai trai, ngay duoi thanh
         this._loadNodes = {};
         // do dang (item) o dai trai: co icon theo be ngang dai (anh che 30/10 "to ra hon cho de nhin": truoc 26 / chu 15)
         // va hang dau (bom xN + lua xN ~ 4,5 co icon) phai lot dai trai, khong lan vao tuong san
-        var lx = Math.max(6, L.x0 * 0.06);
+        var lx = SX + Math.max(6, (L.x0 - SX) * 0.06);
         var isz = Math.round(Math.max(22, Math.min(DCHud.ITEM_MAX, L.T * 1.15, (L.x0 - 4 - lx) / 4.5)));
         this._isz = isz;
         this._ifs = Math.round(isz * 0.5);

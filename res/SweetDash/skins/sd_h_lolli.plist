@@ -4,629 +4,200 @@
 <dict>
 	<key>frames</key>
 	<dict>
-		<key>lolli_apex</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1093,806},{191,188}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{191,188}}</string>
-			<key>sourceSize</key>
-			<string>{191,188}</string>
-		</dict>
-		<key>lolli_dash1</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1001,1004},{215,178}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{215,178}}</string>
-			<key>sourceSize</key>
-			<string>{215,178}</string>
-		</dict>
-		<key>lolli_dash2</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1461,1004},{224,173}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{224,173}}</string>
-			<key>sourceSize</key>
-			<string>{224,173}</string>
-		</dict>
-		<key>lolli_dash3</key>
-		<dict>
-			<key>frame</key>
-			<string>{{229,1191},{236,164}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{236,164}}</string>
-			<key>sourceSize</key>
-			<string>{236,164}</string>
-		</dict>
-		<key>lolli_down1</key>
-		<dict>
-			<key>frame</key>
-			<string>{{2,806},{199,194}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{199,194}}</string>
-			<key>sourceSize</key>
-			<string>{199,194}</string>
-		</dict>
-		<key>lolli_down2</key>
-		<dict>
-			<key>frame</key>
-			<string>{{275,1004},{205,181}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{205,181}}</string>
-			<key>sourceSize</key>
-			<string>{205,181}</string>
-		</dict>
-		<key>lolli_down3</key>
-		<dict>
-			<key>frame</key>
-			<string>{{469,1191},{225,150}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{225,150}}</string>
-			<key>sourceSize</key>
-			<string>{225,150}</string>
-		</dict>
-		<key>lolli_down4</key>
-		<dict>
-			<key>frame</key>
-			<string>{{698,1191},{225,140}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{225,140}}</string>
-			<key>sourceSize</key>
-			<string>{225,140}</string>
-		</dict>
-		<key>lolli_fall</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1635,380},{190,206}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{190,206}}</string>
-			<key>sourceSize</key>
-			<string>{190,206}</string>
-		</dict>
 		<key>lolli_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1220,1004},{237,176}}</string>
+			<string>{{2,605},{244,155}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{237,176}}</string>
+			<string>{{0,0},{244,155}}</string>
 			<key>sourceSize</key>
-			<string>{237,176}</string>
+			<string>{244,155}</string>
 		</dict>
 		<key>lolli_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{484,1004},{257,180}}</string>
+			<string>{{509,605},{246,154}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{257,180}}</string>
+			<string>{{0,0},{246,154}}</string>
 			<key>sourceSize</key>
-			<string>{257,180}</string>
+			<string>{246,154}</string>
 		</dict>
 		<key>lolli_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1004},{269,183}}</string>
+			<string>{{759,605},{242,154}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{269,183}}</string>
+			<string>{{0,0},{242,154}}</string>
 			<key>sourceSize</key>
-			<string>{269,183}</string>
+			<string>{242,154}</string>
 		</dict>
 		<key>lolli_fly4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{745,1004},{252,179}}</string>
+			<string>{{250,605},{255,154}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{252,179}}</string>
+			<string>{{0,0},{255,154}}</string>
 			<key>sourceSize</key>
-			<string>{252,179}</string>
-		</dict>
-		<key>lolli_getup</key>
-		<dict>
-			<key>frame</key>
-			<string>{{218,598},{209,204}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{209,204}}</string>
-			<key>sourceSize</key>
-			<string>{209,204}</string>
+			<string>{255,154}</string>
 		</dict>
 		<key>lolli_giant</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1671,2},{226,218}}</string>
+			<string>{{267,396},{203,202}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{226,218}}</string>
+			<string>{{0,0},{203,202}}</string>
 			<key>sourceSize</key>
-			<string>{226,218}</string>
-		</dict>
-		<key>lolli_hit1</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1008,598},{183,202}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{183,202}}</string>
-			<key>sourceSize</key>
-			<string>{183,202}</string>
-		</dict>
-		<key>lolli_hit2</key>
-		<dict>
-			<key>frame</key>
-			<string>{{205,806},{196,193}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{196,193}}</string>
-			<key>sourceSize</key>
-			<string>{196,193}</string>
-		</dict>
-		<key>lolli_hit3</key>
-		<dict>
-			<key>frame</key>
-			<string>{{2,598},{212,204}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{212,204}}</string>
-			<key>sourceSize</key>
-			<string>{212,204}</string>
-		</dict>
-		<key>lolli_land</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1288,806},{209,187}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{209,187}}</string>
-			<key>sourceSize</key>
-			<string>{209,187}</string>
+			<string>{203,202}</string>
 		</dict>
 		<key>lolli_lb_eyes</key>
 		<dict>
 			<key>frame</key>
-			<string>{{927,1191},{96,59}}</string>
+			<string>{{1005,605},{85,39}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{96,59}}</string>
+			<string>{{0,0},{85,39}}</string>
 			<key>sourceSize</key>
-			<string>{96,59}</string>
+			<string>{85,39}</string>
 		</dict>
 		<key>lolli_lb_idle1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{332,2},{330,369}}</string>
+			<string>{{2,2},{209,390}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{330,369}}</string>
+			<string>{{0,0},{209,390}}</string>
 			<key>sourceSize</key>
-			<string>{330,369}</string>
+			<string>{209,390}</string>
 		</dict>
 		<key>lolli_lb_idle2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1334,2},{333,347}}</string>
+			<string>{{215,2},{209,389}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{333,347}}</string>
+			<string>{{0,0},{209,389}}</string>
 			<key>sourceSize</key>
-			<string>{333,347}</string>
+			<string>{209,389}</string>
 		</dict>
 		<key>lolli_lb_idle3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{326,374}}</string>
+			<string>{{880,2},{209,388}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{326,374}}</string>
+			<string>{{0,0},{209,388}}</string>
 			<key>sourceSize</key>
-			<string>{326,374}</string>
+			<string>{209,388}</string>
 		</dict>
 		<key>lolli_lb_wave1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{666,2},{330,367}}</string>
+			<string>{{661,2},{215,388}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{330,367}}</string>
+			<string>{{0,0},{215,388}}</string>
 			<key>sourceSize</key>
-			<string>{330,367}</string>
+			<string>{215,388}</string>
 		</dict>
 		<key>lolli_lb_wave2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1000,2},{330,367}}</string>
+			<string>{{428,2},{229,388}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{330,367}}</string>
+			<string>{{0,0},{229,388}}</string>
 			<key>sourceSize</key>
-			<string>{330,367}</string>
+			<string>{229,388}</string>
 		</dict>
 		<key>lolli_revive1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1182,380},{238,207}}</string>
+			<string>{{942,396},{192,185}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{238,207}}</string>
+			<string>{{0,0},{192,185}}</string>
 			<key>sourceSize</key>
-			<string>{238,207}</string>
+			<string>{192,185}</string>
 		</dict>
 		<key>lolli_revive2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1618,598},{200,197}}</string>
+			<string>{{728,396},{210,195}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{200,197}}</string>
+			<string>{{0,0},{210,195}}</string>
 			<key>sourceSize</key>
-			<string>{200,197}</string>
-		</dict>
-		<key>lolli_rise</key>
-		<dict>
-			<key>frame</key>
-			<string>{{431,598},{187,204}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{187,204}}</string>
-			<key>sourceSize</key>
-			<string>{187,204}</string>
-		</dict>
-		<key>lolli_run1</key>
-		<dict>
-			<key>frame</key>
-			<string>{{390,380},{193,212}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{193,212}}</string>
-			<key>sourceSize</key>
-			<string>{193,212}</string>
-		</dict>
-		<key>lolli_run2</key>
-		<dict>
-			<key>frame</key>
-			<string>{{987,380},{191,211}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{191,211}}</string>
-			<key>sourceSize</key>
-			<string>{191,211}</string>
-		</dict>
-		<key>lolli_run3</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1829,380},{187,206}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{187,206}}</string>
-			<key>sourceSize</key>
-			<string>{187,206}</string>
-		</dict>
-		<key>lolli_run4</key>
-		<dict>
-			<key>frame</key>
-			<string>{{622,598},{187,203}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{187,203}}</string>
-			<key>sourceSize</key>
-			<string>{187,203}</string>
-		</dict>
-		<key>lolli_run5</key>
-		<dict>
-			<key>frame</key>
-			<string>{{2,380},{187,214}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{187,214}}</string>
-			<key>sourceSize</key>
-			<string>{187,214}</string>
-		</dict>
-		<key>lolli_run6</key>
-		<dict>
-			<key>frame</key>
-			<string>{{193,380},{193,213}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{193,213}}</string>
-			<key>sourceSize</key>
-			<string>{193,213}</string>
-		</dict>
-		<key>lolli_run7</key>
-		<dict>
-			<key>frame</key>
-			<string>{{587,380},{190,212}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{190,212}}</string>
-			<key>sourceSize</key>
-			<string>{190,212}</string>
-		</dict>
-		<key>lolli_run8</key>
-		<dict>
-			<key>frame</key>
-			<string>{{813,598},{191,202}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{191,202}}</string>
-			<key>sourceSize</key>
-			<string>{191,202}</string>
+			<string>{210,195}</string>
 		</dict>
 		<key>lolli_skill1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{607,806},{262,190}}</string>
+			<string>{{474,396},{250,201}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{262,190}}</string>
+			<string>{{0,0},{250,201}}</string>
 			<key>sourceSize</key>
-			<string>{262,190}</string>
+			<string>{250,201}</string>
 		</dict>
 		<key>lolli_skill2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1501,806},{268,186}}</string>
+			<string>{{2,396},{261,205}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{268,186}}</string>
+			<string>{{0,0},{261,205}}</string>
 			<key>sourceSize</key>
-			<string>{268,186}</string>
-		</dict>
-		<key>lolli_slide1</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1689,1004},{213,172}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{213,172}}</string>
-			<key>sourceSize</key>
-			<string>{213,172}</string>
-		</dict>
-		<key>lolli_slide2</key>
-		<dict>
-			<key>frame</key>
-			<string>{{2,1191},{223,169}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{223,169}}</string>
-			<key>sourceSize</key>
-			<string>{223,169}</string>
-		</dict>
-		<key>lolli_slidein</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1773,806},{206,184}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{206,184}}</string>
-			<key>sourceSize</key>
-			<string>{206,184}</string>
-		</dict>
-		<key>lolli_spin1</key>
-		<dict>
-			<key>frame</key>
-			<string>{{873,806},{216,190}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{216,190}}</string>
-			<key>sourceSize</key>
-			<string>{216,190}</string>
-		</dict>
-		<key>lolli_spin2</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1822,598},{206,196}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{206,196}}</string>
-			<key>sourceSize</key>
-			<string>{206,196}</string>
-		</dict>
-		<key>lolli_spin3</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1405,598},{209,197}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{209,197}}</string>
-			<key>sourceSize</key>
-			<string>{209,197}</string>
-		</dict>
-		<key>lolli_spin4</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1195,598},{206,200}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{206,200}}</string>
-			<key>sourceSize</key>
-			<string>{206,200}</string>
-		</dict>
-		<key>lolli_spin5</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1424,380},{207,206}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{207,206}}</string>
-			<key>sourceSize</key>
-			<string>{207,206}</string>
-		</dict>
-		<key>lolli_spin6</key>
-		<dict>
-			<key>frame</key>
-			<string>{{781,380},{202,211}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{202,211}}</string>
-			<key>sourceSize</key>
-			<string>{202,211}</string>
-		</dict>
-		<key>lolli_takeoff</key>
-		<dict>
-			<key>frame</key>
-			<string>{{405,806},{198,191}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{198,191}}</string>
-			<key>sourceSize</key>
-			<string>{198,191}</string>
+			<string>{261,205}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -636,7 +207,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_h_lolli.webp</string>
 		<key>size</key>
-		<string>{2032,1364}</string>
+		<string>{1136,764}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

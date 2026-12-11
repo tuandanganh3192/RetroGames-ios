@@ -6,7 +6,7 @@
  * Toạ độ ẢO: mỗi màn dựng trên một "stage" bề ngang 1080 / u (stage.setScale(k * u), k = winW / 1080, u = min(1, VH / 1800)
  * cho máy bảng) - xem MNArt.stage(). Chữ TTF tạo ở cỡ x Q (Q = số pixel thật / đơn vị ảo) rồi thu 1/Q để nét (luật chữ mờ).
  *
- *   MNArt.sprite('btn_back', 95)            sprite rộng 95 đv (giữ tỉ lệ); MNArt.sprite('c_plaque', 900, 168) ép cả 2 chiều
+ *   MNArt.sprite('b_back', 95)              sprite rộng 95 đv (giữ tỉ lệ); MNArt.sprite('c_plaque', 900, 168) ép cả 2 chiều
  *   MNArt.label('PLAY', 44, MNArt.C.cream, {font: 'black', w: 300, align: 'center'}) -> node bọc (getContentSize theo đv)
  *   MNArt.safeTop(winH) -> px tai thỏ phải chừa (ước, Android 15+)
  */
@@ -27,14 +27,10 @@ var MNArt = (function () {
     }
 
     // mảnh có chữ vẽ sẵn: bản tiếng Việt <tên>_vi (Codex vẽ cùng tờ, cùng cỡ) - sprite() tự đổi khi MNText.lang() = 'vi'
-    var VI_ART = { g_ev_title: 1, t_solved: 1, t_new: 1, t_soon: 1, c_stamp: 1, c_rib: 1, c_guilty: 1,
-                   c_rib_howto: 1, c_rib_set2: 1, b_tx_undo: 1, b_tx_submit: 1, c_tx_nq: 1, c_tx_keep: 1, c_tx_hint: 1,
-                   c_tx_htp: 1, c_tx_back: 1, c_tx_next: 1, c_tx_start: 1,
-                   c_tx_claim: 1, c_tx_nextc: 1, c_tx_reward: 1,
-                   g_rib_today: 1, g_rib_miss: 1, g_rib_chest: 1, g_tx_play: 1, g_tx_claim: 1, g_tx_claimw: 1, g_seal2: 1, g_rib_rank: 1, g_done: 1, g_tx_cont: 1 };
-    var TABK = ['all', 'easy', 'med', 'hard', 'exp'];
-    for (var ti = 0; ti < TABK.length; ti++) { VI_ART['t_tab_' + TABK[ti] + '_on'] = 1; VI_ART['t_tab_' + TABK[ti] + '_off'] = 1; }
-    function local(name) { return VI_ART[name] && typeof MNText !== 'undefined' && MNText.lang() === 'vi' ? name + '_vi' : name; }
+    // anh 03/12: bản tiếng Việt chỉ là cheat test -> KHÔNG có ảnh chữ _vi; ảnh có chữ (nút, ruy băng, tab...) dùng luôn bản EN ở mọi
+    // ngôn ngữ, chỉ chữ TTF dựng bằng code mới đổi theo ngôn ngữ
+    var VI_ART = {};
+    function local(name) { return name; }
 
     /** Sprite từ mảnh kit. w (và h) theo đv ảo; chỉ w = giữ tỉ lệ; không đưa = cỡ gốc. Thiếu file = node rỗng + báo. */
     function sprite(name, w, h) {
@@ -48,6 +44,7 @@ var MNArt = (function () {
             return s;
         }
         s = new cc.Sprite(path(name));
+        s._mn = name;           // tên ảnh: Pop.visBounds bỏ hiệu ứng toả (quầng / tia / pháo) khi đo khối popup
         size(s, w, h);
         return s;
     }
@@ -109,7 +106,7 @@ var MNArt = (function () {
         main.setPosition(W / 2, H / 2);
         node.addChild(main, 1);
         node._lb = main;
-        node._fs = sz;
+        node._fs = sz; node._font = o.font || 'bold';
         return node;
     }
 
@@ -191,7 +188,7 @@ var MNArt = (function () {
             if (same) { L.t += (L.gi === a.gi ? '' : ' ') + a.t; L.gi = a.gi; }
             else segs.push({ t: a.t, f: a.f, col: a.col, line: a.line, gi: a.gi, gi0: a.gi });
         }
-        var x = 0, line = -1, lastGi = -1, maxX = 0, labs = [];
+        var x = 0, line = -1, lastGi = -1, maxX = 0, labs = [], lineW = [];
         for (i = 0; i < segs.length; i++) {
             var s0 = segs[i];
             if (s0.line !== line) { line = s0.line; x = 0; lastGi = -1; }
@@ -202,10 +199,13 @@ var MNArt = (function () {
             x += w0;
             lastGi = s0.gi;
             maxX = Math.max(maxX, x);
+            lineW[line] = x;
         }
         var H = P.lines * lh;
         node.setContentSize(cc.size(maxX, H));
         for (j = 0; j < labs.length; j++) {
+            // o.center: mỗi dòng canh giữa bề rộng khối (bóng thoại hướng dẫn)
+            if (o.center) labs[j].x += (maxX - lineW[labs[j].line]) / 2;
             labs[j].n.setPosition(labs[j].x, H - (labs[j].line + 0.5) * lh);
             node.addChild(labs[j].n, 1);
         }
@@ -224,9 +224,15 @@ var MNArt = (function () {
         return node;
     }
 
-    /** Tai thỏ / lỗ camera (px màn thật): app SDK 36 trên Android 15+ bị ép tràn viền. Harness ép MNArt._safeTop. */
+    /**
+     * Tai thỏ / lỗ camera (px màn thật): app SDK 36 trên Android 15+ bị ép tràn viền. Harness ép MNArt._safeTop.
+     * iOS dọc (08/12): Dynamic Island / tai thỏ = GameUtils.safeTopPx() (px màn thật như hàm này; portal cũ chưa có -> 0).
+     * Android giữ nguyên công thức cũ.
+     */
     function safeTop(HH) {
         if (MNArt._safeTop !== undefined) return MNArt._safeTop;
+        var ios = (typeof GameUtils !== 'undefined' && GameUtils.safeTopPx) ? GameUtils.safeTopPx() : 0;
+        if (ios > 0) return ios;
         if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_ANDROID) return 0;
         var av = parseInt(cc.sys.osVersion, 10) || 0;
         return av >= 15 && HH >= 2100 ? Math.round(HH * 0.042 - 18) : 0;
@@ -248,6 +254,21 @@ var MNArt = (function () {
         return { node: n, W: W, H: H, TY: H - st, u: u, k: k, cx: W / 2 };
     }
 
+    // khung vàng quanh màn (screenFrame, g_frm_*) đã bỏ 02/12 theo anh ("Sảnh bỏ viền vàng bao quanh đi")
+    /**
+     * Đầu sảnh cao t_head_tall (1510 x 1942): 1042 px dưới = t_head_hub (tranh đã duyệt, đáy mờ dần vào nỉ), 900 px trên = trời
+     * Codex nối liền (mk_headtall.py). Neo tại mép trên tranh cũ (topY) -> Hale / logo / loading vẫn đo theo khung t_head cũ;
+     * màn dài lộ thêm trời. Bề ngang >= W (tablet phủ hết, co đều).
+     */
+    function headTall(par, cx, topY, W, z) {
+        var hd = sprite('t_head_tall', Math.max(1080, W));
+        hd.setAnchorPoint(0.5, 1042 / 1942);
+        hd.setPosition(cx, topY);
+        hd._h0 = 1042;
+        par.addChild(hd, z);
+        return hd;
+    }
+
     /** Ô sàn theo tên phòng (kit t6 b_f_*). */
     var FLOOR = {
         'Study': 'b_f_oak', 'Library': 'b_f_oak', 'Dining Room': 'b_f_checker', 'Greenhouse': 'b_f_grass', 'Garden': 'b_f_grass',
@@ -257,6 +278,27 @@ var MNArt = (function () {
     function floorOf(room) { return FLOOR[room] || 'b_f_oak'; }
 
     /** Mảnh đồ vật t6: 1 ô; đồ 2 ô (giường, bàn dài, thảm dài) mảnh riêng; bàn ở Thư phòng / Thư viện = bàn viết. */
+    // hộp ĐẶC (alpha >= 128) từng ảnh đồ, tỉ lệ [x0, y0, x1, y1] gốc trên-trái - biển tên phòng tính phần che theo hộp này
+    // OBB-BEGIN (tools/mn/obj_bbox.py)
+    var OBB = {"b_o_barrel":[0.01,0.01,0.99,0.99],"b_o_bed2":[0.004,0.005,0.996,0.995],"b_o_billiard2":[0.003,0.008,0.997,0.992],"b_o_bookshelf":[0.01,0.008,0.99,0.992],"b_o_cabinet":[0.007,0.009,0.993,0.991],"b_o_chair":[0.01,0.008,0.99,0.992],"b_o_clock":[0.016,0.007,0.984,0.993],"b_o_cuerack":[0.011,0.008,0.989,0.992],"b_o_desk":[0.008,0.008,0.992,0.992],"b_o_fireplace":[0.008,0.009,0.992,0.991],"b_o_painting":[0.009,0.007,0.991,0.993],"b_o_piano":[0.008,0.008,0.992,0.992],"b_o_plant":[0.008,0.008,0.992,0.992],"b_o_rose":[0.009,0.008,0.991,0.992],"b_o_rug":[0.008,0.008,0.992,0.992],"b_o_rug2":[0.003,0.012,0.997,0.988],"b_o_statue":[0.015,0.008,0.985,0.992],"b_o_stove":[0.007,0.007,0.993,0.993],"b_o_table":[0.007,0.006,0.993,0.994],"b_o_table2":[0.003,0.008,0.997,0.992],"b_o_xtree":[0.014,0.01,0.982,0.99]};
+    // OBB-END
+    /**
+     * Loại đồ với biển tên phòng (anh 03/12 "cho biển đè lên mép THẢM và đồ thấp / phẳng để nằm giữa đoạn tường, không che phần
+     * chính của đồ đặc trưng"): 'rug' thảm (che <= 50 % hộp), 'low' bàn / bàn dài / bàn bi-a / tủ thấp (<= 30 %), còn lại 'keep'
+     * (ghế, tượng, đồng hồ, giường, cây...: chỉ được đè dải CHÂN <= 18 % chiều cao hoặc mép bên <= 12 % bề ngang, tổng <= 15 %).
+     */
+    var OBJ_KIND = { b_o_rug: 'rug', b_o_rug2: 'rug', b_o_table: 'low', b_o_table2: 'low', b_o_desk: 'low', b_o_billiard2: 'low', b_o_cabinet: 'low' };
+    /** Biển che hộp đồ T (có T.k) phần giao [x0, y0, x1, y1] (y lên) có được phép không (luật OBJ_KIND). */
+    function objCoverOk(T, x0, y0, x1, y1) {
+        var w = T[2] - T[0], h = T[3] - T[1], ox = Math.min(x1, T[2]) - Math.max(x0, T[0]), oy = Math.min(y1, T[3]) - Math.max(y0, T[1]);
+        if (ox <= 1 || oy <= 1) return true;
+        var f = ox * oy / Math.max(1, w * h);
+        if (T.k === 'rug') return f <= 0.5;
+        if (T.k === 'low') return f <= 0.3;
+        if (f > (T.rot ? 0.12 : 0.15)) return false;
+        if (ox <= 0.12 * w || (T.rot && oy <= 0.12 * h)) return true;
+        return !T.rot && Math.min(y1, T[3]) <= T[1] + 0.18 * h;
+    }
     function objPiece(t, two, room, i) {
         if (two) return t === 'bed' ? 'b_o_bed2' : t === 'table' ? 'b_o_table2' : t === 'rug' ? 'b_o_rug2' : t === 'billiard' ? 'b_o_billiard2' : 'b_o_' + t;
         if (t === 'table') return room === 'Study' || room === 'Library' ? 'b_o_desk' : 'b_o_table';
@@ -297,10 +339,13 @@ var MNArt = (function () {
                 sp.setPosition(a.x, a.y);
             }
             parent.addChild(sp, z);
-            if (out) {   // hộp đồ trên bàn (đồ xoay 90 độ: đổi rộng / cao) - biển tên phòng né
-                var ow = cs.width * sp.getScaleX(), oh = cs.height * sp.getScaleY();
-                if (j >= 0 && !horiz) { var tq = ow; ow = oh; oh = tq; }
-                out.push([sp.getPositionX() - ow / 2, sp.getPositionY() - oh / 2, sp.getPositionX() + ow / 2, sp.getPositionY() + oh / 2]);
+            if (out) {   // hộp ĐẶC của đồ trên bàn (đồ xoay 90 độ thuận: trên ảnh -> phải) - biển tên phòng né theo loại (OBJ_KIND)
+                var ow = cs.width * sp.getScaleX(), oh = cs.height * sp.getScaleY(), nm = local(objPiece(t, j >= 0, room, i)), f = OBB[nm] || [0, 0, 1, 1];
+                var px = sp.getPositionX(), py = sp.getPositionY(), rot = j >= 0 && !horiz, T;
+                if (!rot) T = [px - ow / 2 + f[0] * ow, py + oh / 2 - f[3] * oh, px - ow / 2 + f[2] * ow, py + oh / 2 - f[1] * oh];
+                else T = [px + (0.5 - f[3]) * oh, py + (0.5 - f[2]) * ow, px + (0.5 - f[1]) * oh, py + (0.5 - f[0]) * ow];
+                T.k = OBJ_KIND[nm] || 'keep'; T.rot = rot; T.nm = nm;
+                out.push(T);
             }
         }
     }
@@ -353,10 +398,10 @@ var MNArt = (function () {
                 if (t) _plist = JSON.parse(t);
             } catch (e) { _plist = {}; }
         }
-        var src = _plist[group] || [], vi = typeof MNText !== 'undefined' && MNText.lang() === 'vi', out = [];
+        var src = _plist[group] || [], out = [];
         for (var i = 0; i < src.length; i++) {
-            var n = src[i], isVi = /_vi$/.test(n);
-            if (isVi !== vi && (isVi || VI_ART[n])) continue;
+            var n = src[i];
+            if (/_vi$/.test(n)) continue;      // không còn ảnh _vi (anh 03/12); preload cũ có thì bỏ
             out.push(path(n));
         }
         return out;
@@ -433,7 +478,7 @@ var MNArt = (function () {
         return { changed: changed, n: n, ms: Date.now() - t0, files: all.length };
     }
 
-    return { C: C, FONT: FONT, VI_ART: VI_ART, local: local, path: path, has: has, sprite: sprite, size: size, w: w, h: h, label: label, fit: fit,
-             safeTop: safeTop, stage: stage, floorOf: floorOf, objPiece: objPiece, objects: objects, portrait: portrait, square: square, avatar: avatar, tag: tag, whoCol: whoCol, rich: rich, richMeasure: richMeasure, unload: unload, cacheCheck: cacheCheck, preload: preload, preloadCached: preloadCached,
+    return { OBJ_KIND: OBJ_KIND, objCoverOk: objCoverOk, C: C, FONT: FONT, VI_ART: VI_ART, local: local, path: path, has: has, sprite: sprite, headTall: headTall, size: size, w: w, h: h, label: label, fit: fit,
+             safeTop: safeTop, stage: stage, floorOf: floorOf, objPiece: objPiece, objects: objects, portrait: portrait, square: square, avatar: avatar, tag: tag, whoCol: whoCol, rich: rich, richMeasure: richMeasure, unload: unload, cacheCheck: cacheCheck, preload: preload, preloadCached: preloadCached, preloadList: preloadList,
              q: function () { return Q; } };
 })();

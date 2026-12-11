@@ -94,6 +94,8 @@ var CardLobby = cc.Layer.extend({
         // thật thành dải đen bên phải (#570).
         this.W = this._W = cc.winSize.width;
         this.H = this._H = cc.winSize.height;
+        // 08/12 iOS: vung an toan tren (CardTable.safeTop - chi iOS doc > 0); sanh theme do thanh tren / logo tu H - ST.
+        this.ST = (typeof CardTable !== 'undefined' && CardTable.safeTop) ? CardTable.safeTop() : 0;
 
         var cfg = this.setup() || {};
         this.cfg = cfg;
@@ -476,11 +478,14 @@ var CardLobby = cc.Layer.extend({
         var W = this.W, H = this.H, L = this.L, cy = H - L.topH / 2;
         var font = this._uiFont;
 
-        var back = new ccui.Text('< BACK', font, 18);
-        back.setAnchorPoint(0, 0.5);
-        back.setPosition(14, cy);
-        back.setColor(CardTable.INK_DIM);
-        this.addChild(back, 2);
+        // 11/12 (anh): khong duoc roi game (app mot game iOS) thi khong ve "< BACK" (o cham bo o _initInput)
+        if (this._canLeave()) {
+            var back = new ccui.Text('< BACK', font, 18);
+            back.setAnchorPoint(0, 0.5);
+            back.setPosition(14, cy);
+            back.setColor(CardTable.INK_DIM);
+            this.addChild(back, 2);
+        }
 
         // 18/09 (anh chot): khung DOC dua ten game XUONG mot dai rieng ngay
         // duoi thanh tren, chu art co lon. Thanh tren chi con BACK va vi.
@@ -1285,6 +1290,15 @@ var CardLobby = cc.Layer.extend({
     },
 
     /**
+     * 11/12 (anh): app "mot game" tren iOS (vao thang game chu, khong co menu) -> roi game vo nghia, sanh AN nut back
+     * (ca o cham). Hoi qua typeof: portal cu chua co GameUtils.canLeaveGame thi van nhu cu. Moi sanh ve (TgLobby,
+     * *VegasLobby, *GoldLobby...) goi ham nay luc dung nut back. Phim back cung giu nguyen (iOS khong co phim do).
+     */
+    _canLeave: function () {
+        return !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+    },
+
+    /**
      * Hop "roi game?".
      *
      * 18/09 (anh chot): KHONG dung `_showExitPopup` cua portal nua. Hop do
@@ -1379,18 +1393,23 @@ var CardLobby = cc.Layer.extend({
 
     _initInput: function () {
         var self = this, L = this.L, H = this.H, W = this.W;
+        // 08/12 iOS: thanh tren ha xuong ST (vung an toan) -> o cham tinh tu day thanh toi mep man (ST = 0: y nhu cu).
+        var st = this.ST || 0;
 
         // Hai ô chạm không có nút: "< BACK" và cụm xu ở thanh trên. Đăng ký SAU
         // các nút để nút thắng nếu có chồng lấn (không có, nhưng thứ tự này là
         // thứ tự đọc được).
-        this._hits.push({
-            rect: cc.rect(0, H - L.topH, 100, L.topH),
-            cb: function () { self._exitPopup(); }
-        });
+        // 11/12 (anh): app mot game iOS -> khong dang ky o "< BACK" (nut da an, khong de vung cham vo hinh)
+        if (this._canLeave()) {
+            this._hits.push({
+                rect: cc.rect(0, H - st - L.topH, 100, L.topH + st),
+                cb: function () { self._exitPopup(); }
+            });
+        }
         this._hits.push({
             // Chạm vào ví là mở tủ đồ — cử chỉ ai cũng thử, và nó dẫn đúng chỗ
             // tiêu tiền. Cửa SHOP vẫn còn cho người không nghĩ ra.
-            rect: cc.rect(W - 130, H - L.topH, 130, L.topH),
+            rect: cc.rect(W - 130, H - st - L.topH, 130, L.topH + st),
             cb: function () { self.openShop(); }
         });
         // 18/09: sảnh nào bỏ thẻ SETUP (`_noSetup`, xem TgLobby) thì không đăng

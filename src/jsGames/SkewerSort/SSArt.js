@@ -353,6 +353,17 @@ var SSArt = (function () {
         }
     }
 
+    /**
+     * Vùng an toàn trên theo đơn vị stage (rộng 1080), HH = cao cả màn theo stage (= winSize.height / K). iOS dọc (08/12):
+     * Dynamic Island / tai thỏ lấy từ GameUtils.safeTopDesign() (đơn vị cc.winSize; portal cũ chưa có hàm -> 0) đổi sang
+     * stage x HH / winSize.height. Android / màn ngang = 0 (giữ nguyên bố cục cũ từng pixel). SSArt._safeTop (harness) ép giá trị.
+     */
+    function safeTop(HH) {
+        if (typeof SSArt !== 'undefined' && SSArt._safeTop !== undefined) return SSArt._safeTop;
+        var d = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        return d > 0 ? Math.round(d * HH / cc.winSize.height) : 0;
+    }
+
     /** Nền bàn chơi (phố Hollow Lane đêm, ảnh 1024 x 1536) phủ kín stage, phóng theo bề nào thiếu. */
     function background(HH) {
         var sp = new cc.Sprite(BG);
@@ -368,15 +379,16 @@ var SSArt = (function () {
      * bên). Ảnh có đường lát đá nối thêm dưới đáy (LOBBY_FLOOR): cảnh chính được ĐẨY LÊN node.lift để nút PLAY / LEVELS
      * không đè dàn khách và trên đầu bớt trống (anh 27/10) — đẩy tối đa hết phần đường nối, nhưng chừa mép trên logo
      * >= 150 dưới đỉnh màn (nút back / xu). Máy dài hơn ảnh thì phần trên tô màu trời. Trả node; node.imgH = cao ảnh trong
-     * stage (tính từ đáy cảnh chính), node.lift = đáy cảnh chính.
+     * stage (tính từ đáy cảnh chính), node.lift = đáy cảnh chính. ST (tuỳ chọn, iOS tai thỏ = safeTop): nút back / xu hạ ST
+     * nên mép trên logo chừa 150 dưới HH - ST; trời vẫn tô kín tới HH.
      */
-    function lobbyBackground(HH) {
+    function lobbyBackground(HH, ST) {
         var node = new cc.Node();
         var sp = new cc.Sprite(LOBBY);
         var cs = sp.getContentSize(), s = 1080 / (cs.width || 1024), fl = LOBBY_FLOOR * s;
         var h = (cs.height || 2236) * s - fl;               // cao từ đáy cảnh chính tới đỉnh trời
         var logoTop = h - LOBBY_EXT * s - T.logoTop * s;     // mép trên logo (cả que xiên) trong ảnh gốc
-        var lift = Math.max(0, Math.min(fl, HH - 150 - logoTop));
+        var lift = Math.max(0, Math.min(fl, HH - (ST || 0) - 150 - logoTop));
         sp.setAnchorPoint(0.5, 0);
         sp.setScale(s);
         sp.setPosition(540, lift - fl);
@@ -707,7 +719,7 @@ var SSArt = (function () {
         FONT: FONT, THEMES: THEMES, setTheme: setTheme, seasonTheme: seasonTheme, themeFor: themeFor, preload: preload,
         unload: unload, has: has, sprite: sprite, item: item, fx: fx, imageButton: imageButton,
         itemFrame: itemFrame, s9: s9, panel: panel, levelPanel: levelPanel, pausePanel: pausePanel, frameText: frameText,
-        wood: wood, background: background, lobbyBackground: lobbyBackground, label: label,
+        wood: wood, safeTop: safeTop, background: background, lobbyBackground: lobbyBackground, label: label,
         setText: setText, tint: tint,
         button: button, roundButton: roundButton, blocker: blocker, bar: bar, visibleUp: visibleUp, snow: snow
     };

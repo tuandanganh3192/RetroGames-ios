@@ -49,6 +49,8 @@ var CardTable = cc.Layer.extend({
 
         this.W = cc.winSize.width;
         this.H = cc.winSize.height;
+        // Vung an toan tren (chi iOS doc > 0, xem CardTable.safeTop) - doc truoc _buildFelt / _buildHud.
+        this.ST = CardTable.safeTop();
 
         // Khoảng cao banner đã chiếm. Game đọc số này để đặt bàn chơi, KHÔNG
         // được vẽ đè lên (#473 — banner đè UI King Match).
@@ -524,6 +526,20 @@ CardTable.BTN_HIT    = 56;
 
 CardTable.Z_HUD   = 10000;
 CardTable.Z_POPUP = 20000;
+
+/**
+ * 08/12/2026 (iOS, anh: "nen van full, chi day UI xuong"): vung an toan TREN (Dynamic Island / tai tho) theo diem
+ * thiet ke cc.winSize. Chi iOS DOC tra > 0 (GameUtils.safeTopDesign cua portal moi); Android, portal cu chua co ham,
+ * va khung NGANG (8 game ban ngang - tai tho nam canh trai / phai) deu tra 0 -> bo cuc y nguyen tung diem.
+ * Ban / sanh / ban do luu vao `this.ST`; giao dien bam DINH do tu `H - ST`, nen phu kin man van do tu `H`.
+ */
+CardTable.safeTop = function () {
+    if (typeof GameUtils === 'undefined' || !GameUtils.safeTopDesign) return 0;
+    if (cc.winSize.width >= cc.winSize.height) return 0;
+    var v = 0;
+    try { v = +GameUtils.safeTopDesign(); } catch (e) { v = 0; }
+    return (v > 0) ? Math.round(v) : 0;
+};
 
 /**
  * Phím back cứng: đóng lớp phủ TRÊN CÙNG có `_onBack` (con trực tiếp của

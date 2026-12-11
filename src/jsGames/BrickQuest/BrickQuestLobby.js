@@ -147,8 +147,10 @@ var BrickQuestLobby = cc.Layer.extend({
         // SẢNH KHÔNG CÒN BANNER (xem onEnter). _H0 và _H bằng nhau và bằng chiều
         // cao thật của màn; giữ cả hai tên để mọi chỗ đang đọc _H0 (nền phủ toàn
         // màn) không phải sửa theo.
+        // Tai thỏ / Dynamic Island (iOS dọc): _H = đỉnh DÙNG ĐƯỢC = H0 - safeTop -> khung sảnh (_root) dựng trong 0.._H;
+        // nền / hạt sao / nền mờ popup vẫn phủ _H0. Android / portal cũ: safeTop = 0 -> _H == _H0 như cũ.
         this._H0 = size.height;
-        this._H = size.height;
+        this._H = size.height - bqSafeTop();
         this._scene = scene;
         this._uiFont = BQ_FONT;  // popup thoát dùng chung (Popups.js) đọc font này
         this._hit = [];
@@ -330,14 +332,18 @@ var BrickQuestLobby = cc.Layer.extend({
         // ══ thanh trên: BACK (ảnh in sẵn chữ) + ví kim cương ════════════
         // Cụm dẫn đầu (slot 0): BACK bật ra, ví trượt vào từ mép phải.
         var by = T(36) + P;
-        var back = BQUi.spH('back', 32);
-        var bw = back.getContentSize().width * back.getScale();
-        this._grpBegin(46 + bw / 2, by, 'pop', 0);
-        back.setAnchorPoint(cc.p(0, 0.5));
-        back.setPosition(46, by);
-        this._art.addChild(back, 0);
-        this._grpEnd();
-        this._hit.push({ x: 40, y: by - 22, w: bw + 12, h: 44, act: 'back' });
+        // bản một game trên iOS không được rời game: không vẽ BACK, không vùng chạm (phím back cứng giữ nguyên) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) {
+            var back = BQUi.spH('back', 32);
+            var bw = back.getContentSize().width * back.getScale();
+            this._grpBegin(46 + bw / 2, by, 'pop', 0);
+            back.setAnchorPoint(cc.p(0, 0.5));
+            back.setPosition(46, by);
+            this._art.addChild(back, 0);
+            this._grpEnd();
+            this._hit.push({ x: 40, y: by - 22, w: bw + 12, h: 44, act: 'back' });
+        }
 
         var chip = BQUi.spH('gemchip', 32);
         var cw = chip.getContentSize().width * chip.getScale();

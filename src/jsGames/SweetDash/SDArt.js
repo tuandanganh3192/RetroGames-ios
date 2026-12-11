@@ -2,13 +2,14 @@
 /**
  * Nạp + dựng hình Gummy Rush (mã SweetDash) theo bảng SDKit (code game KHÔNG gọi đường dẫn ảnh trực tiếp).
  *   SDArt.loadPage('hero');  SDArt.sprite('it.c');  SDArt.frame('m_run1');  SDArt.heroFrame(sp, 'm_run1')  SDArt.label('PLAY', 30, { edge: [..] })
- *   SDArt.scaleOf('ob.r') -> tỉ lệ khung -> cỡ hiển thị;  SDArt.safeSide() -> lề tai thỏ hai bên (đv, khung ngang)
+ *   SDArt.scaleOf('ob.r') -> tỉ lệ khung -> cỡ hiển thị;  SDArt.safeSide() -> lề tai thỏ hai bên (đv, khung ngang; Android 15 ước, iOS từ portal)
  * Bẫy JSB áp vào đây: addSpriteFrames truyền đủ plist + ảnh và gỡ bản cũ trước (atlas đổi qua CDN); SpriteFrame tra một lần
  * rồi giữ; chữ TTF vẽ ở cỡ x Q rồi thu 1/Q (Q = cc.view.getScaleY, màn 1080 cao phóng khung 500 lên ~2,16 lần: chữ không mờ);
  * không đặt trường trùng thuộc tính native (tag / name / color ...) lên node — dùng tiền tố sd.
  */
 var SDArt = (function () {
     var Q = 1, _frames = {}, _missing = {}, _loaded = {};
+    var OVER = 1;                      // popup phóng > 1 (SDUi.Pop grow): chữ dựng lúc này vẽ ở cỡ x Q x OVER, thu 1 / (Q x OVER)
     var EDGE = [94, 9, 5];             // viền chữ mặc định: nâu đỏ đậm (đo viền chữ trắng thanh trên / HUD mockup 11)
 
     function setQ() {
@@ -157,24 +158,25 @@ var SDArt = (function () {
 
     /**
      * Nhãn cỡ `size` (đv): chữ trắng viền đậm + bóng lệch xuống. o.color [r,g,b]; o.edge [r,g,b] viền; o.plain = chữ trơn
-     * (không viền / bóng); o.ax / o.ay neo. Trả node (bật cascade opacity); node.setText(s), node.textW().
+     * (không viền / bóng); o.halo = chỉ VIỀN quanh chữ (không bóng lệch), dày o.owK em (mặc định 0,09) — vd viền trắng quanh số điểm
+     * GAME OVER như mockup; o.ax / o.ay neo. Trả node (bật cascade opacity); node.setText(s), node.textW().
      */
     function label(str, size, o) {
         o = o || {};
-        var c = o.color || [255, 255, 255], edge = o.edge || EDGE, plain = !!o.plain;
-        var ow = plain ? 0 : Math.max(1, Math.round(size * Q * 0.09));
+        var c = o.color || [255, 255, 255], edge = o.edge || EDGE, plain = !!o.plain, q = Q * OVER;
+        var ow = plain ? 0 : Math.max(1, Math.round(size * q * (o.owK || 0.09)));
         var node = new cc.Node();
         if (node.setCascadeOpacityEnabled) node.setCascadeOpacityEnabled(true);
         var make = function () {
-            var l = ttf(String(str), Math.round(size * Q));
+            var l = ttf(String(str), Math.round(size * q));
             if (ow) outline(l, edge, ow);
-            l.setScale(1 / Q);
+            l.setScale(1 / q);
             l.setAnchorPoint(o.ax === undefined ? 0.5 : o.ax, o.ay === undefined ? 0.5 : o.ay);
             return l;
         };
         var main = make(), back = null;
         textColor(main, c);
-        if (!plain) {
+        if (!plain && !o.halo) {
             back = make();
             textColor(back, edge);
             back.setPosition(0, -Math.max(1.5, size * 0.08));
@@ -186,10 +188,30 @@ var SDArt = (function () {
             main.setString(String(s));
             if (back) back.setString(String(s));
         };
-        node.textW = function () { return main.getContentSize().width / Q; };
-        node.inkW = function () { return (main.getContentSize().width + 2 * ow) / Q; };      // + viền hai bên
+        node.textW = function () { return main.getContentSize().width / q; };
+        node.inkW = function () { return (main.getContentSize().width + 2 * ow) / q; };      // + viền hai bên
         node.setTextColor = function (col) { textColor(main, col); };
         return node;
+    }
+
+    /**
+     * Khối cha sắp phóng x (> 1, vd SDUi.Pop grow): nhãn dựng từ giờ vẽ ở cỡ x Q x x rồi thu 1 / (Q x x) — trên màn vẫn 1 px chữ
+     * = 1 px màn (luật cấm setScale > 1 cho chữ). Dựng xong gọi over(1). Cỡ / bề ngang nhãn (textW) vẫn theo đv chưa phóng.
+     */
+    function over(x) { OVER = Math.max(1, Math.min(2, x || 1)); return OVER; }
+
+    /**
+     * Lề trái / phải glyf Asap ExtraBold (phần nghìn em, đo hộp glyf file TTF 07/12): nhãn canh theo bề ngang BƯỚC chữ nên mực chữ lệch
+     * (lề trái ký tự đầu - lề phải ký tự cuối) / 2. inkDx(str, size) = dịch ngang (đv, nhân thêm scale nhãn) để TÂM MỰC vào giữa.
+     * CAP_DY: tâm dải chữ hoa thấp hơn tâm hộp dòng (asc 0,934 / desc 0,212 / cao hoa 0,70) 0,011 em -> nhãn + CAP_DY x cỡ.
+     */
+    var BEAR = { A: [-5, -6], B: [57, 21], C: [37, 19], D: [57, 37], E: [57, 39], F: [57, 37], G: [37, 54], H: [57, 57], I: [56, 55], J: [2, 50], K: [57, 0], L: [57, 19], M: [57, 57], N: [57, 57], O: [37, 37], P: [57, 8], Q: [37, 21], R: [57, 18], S: [9, 9], T: [8, 8], U: [49, 49], V: [-4, -4], W: [-4, -4], X: [0, 0], Y: [-8, -8], Z: [28, 27], 0: [20, 19], 1: [44, 28], 2: [25, 48], 3: [28, 59], 4: [6, 14], 5: [38, 40], 6: [29, 24], 7: [37, 29], 8: [24, 24], 9: [24, 29], '!': [67, 32], '?': [19, 14], '.': [19, 19], ',': [-13, 19], '-': [35, 35], ':': [19, 19], '%': [9, 8], '+': [40, 40], '/': [0, 0], '&': [12, -7] };
+    var CAP_DY = 0.011;
+    function inkDx(str, size) {
+        str = String(str);
+        var a = BEAR[str.charAt(0)], b = BEAR[str.charAt(str.length - 1)];
+        if (!a || !b) return 0;
+        return (b[1] - a[0]) / 2000 * size;
     }
 
     /** Thu nhãn cho vừa bề ngang w (chỉ thu). */
@@ -206,6 +228,10 @@ var SDArt = (function () {
     function safeSide() {
         if (SDArt._safe !== undefined) return SDArt._safe;
         try {
+            // iOS ngang: tai thỏ / Dynamic Island + góc bo (anh 08/12) - portal iOS v10 có GameUtils.safeSideDesign() (đv thiết kế,
+            // iPhone 15 ~7 % bề ngang mỗi bên); portal cũ chưa có hàm -> 0. Android giữ nguyên nhánh dưới.
+            if (cc.sys && cc.sys.os === cc.sys.OS_IOS)
+                return Math.round((typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? (GameUtils.safeSideDesign() || 0) : 0);
             if (!cc.sys || cc.sys.os !== cc.sys.OS_ANDROID) return 0;
             var av = parseInt(cc.sys.osVersion, 10) || 0, fs = cc.view.getFrameSize(), longPx = Math.max(fs.width, fs.height);
             if (av < 15 || longPx < 2100) return 0;
@@ -230,6 +256,6 @@ var SDArt = (function () {
     }
 
     return { setQ: setQ, q: function () { return Q; }, loadPage: loadPage, unloadPage: unloadPage, loadFile: loadFile, loaded: function (id) { return !!_loaded[id]; },
-             frame: frame, frameSize: frameSize, scaleOf: scaleOf, sprite: sprite, spriteF: spriteF, heroFrame: heroFrame, cover: cover, label: label, fit: fit,
+             frame: frame, frameSize: frameSize, scaleOf: scaleOf, sprite: sprite, spriteF: spriteF, heroFrame: heroFrame, cover: cover, label: label, fit: fit, over: over, inkDx: inkDx, CAP_DY: CAP_DY,
              safeSide: safeSide, unload: unload, EDGE: EDGE, _missing: _missing };
 })();

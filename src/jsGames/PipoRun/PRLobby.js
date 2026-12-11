@@ -9,6 +9,8 @@ var PRLobby = cc.Layer.extend({
         this.scene = scene;
         var ws = cc.winSize, W = ws.width, H = ws.height;
         this.W = W; this.H = H;
+        // iOS màn ngang: tai thỏ + góc bo che mép trái / phải -> nút góc, ống, lâu đài dời vào trong (Android = 0, y nguyên)
+        var SX = this._sideX = (typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? GameUtils.safeSideDesign() : 0;
         var p = PRSave.get();
         this.sel = Math.min(p.unlocked, p.last !== undefined ? Math.max(p.last, 0) : p.unlocked);
         if (this.sel > p.unlocked) this.sel = p.unlocked;
@@ -41,9 +43,9 @@ var PRLobby = cc.Layer.extend({
         // hai bên lưới màn (anh 12/11: "2 nhân vật đứng 2 bên ô level chưa hợp lí"): trái = ỐNG XUẤT PHÁT, Pipo chui lên
         // đứng trên miệng ống, bấm PLAY thì chui xuống ống vào màn; phải = LÂU ĐÀI ĐÍCH, công chúa đứng trên tường thành
         // chờ cứu (qua 8-4 thì vẫy tay mừng) -> lưới màn ở giữa thành đường đi từ ống tới lâu đài
-        var cw = Math.min(80, (W - 180) / 8), tw = cw - 12, gx = W / 2 - cw * 4 + cw / 2;
+        var cw = Math.min(80, (W - 180 - 2 * SX) / 8), tw = cw - 12, gx = W / 2 - cw * 4 + cw / 2;
         this.cw = cw; this.tw = tw; this.gx = gx;
-        var gL = gx - tw / 2, gR = gx + 7 * cw + tw / 2, px = gL / 2, pk = T / 64 * 1.02;
+        var gL = gx - tw / 2, gR = gx + 7 * cw + tw / 2, px = (gL + SX) / 2, pk = T / 64 * 1.02;
         var pipe = [['t_pipeTL', -0.5, 1.5], ['t_pipeTR', 0.5, 1.5], ['t_pipeL', -0.5, 0.5], ['t_pipeR', 0.5, 0.5]];
         for (var k = 0; k < pipe.length; k++) {
             var pp = PRArt.sprite(pipe[k][0]);
@@ -61,7 +63,7 @@ var PRLobby = cc.Layer.extend({
         this._heroAt(this.heroDy);
 
         var castle = PRArt.sprite('goal_castle'), cz = castle.getContentSize();
-        var cs = Math.min(124, W - gR - 12) / cz.width, cx = (gR + W) / 2;
+        var cs = Math.min(124, W - SX - gR - 12) / cz.width, cx = (gR + W - SX) / 2;
         castle.setScale(cs);
         castle.setAnchorPoint(0.5, 0);
         castle.setPosition(cx, T * 3);
@@ -192,7 +194,7 @@ var PRLobby = cc.Layer.extend({
         this.btnPlay = { x: W / 2, y: 54, w: 250, h: play.getContentSize().height * ps };
         play.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.6, ps * 1.04), cc.scaleTo(0.6, ps))));
 
-        var self = this, S = 48;
+        var self = this, S = 48, SX = this._sideX;
         function icon(frame, x, on, cb) {
             var b = PRArt.sprite(frame);
             b.setScale(S / b.getContentSize().width);
@@ -203,33 +205,36 @@ var PRLobby = cc.Layer.extend({
             return o;
         }
         this.smalls = [
-            icon('ui_ic_story', 48, true, function () { self.scene.playTrailer(); }),
-            icon('ui_ic_music', W - 106, p.music, function (b) {
+            icon('ui_ic_story', 48 + SX, true, function () { self.scene.playTrailer(); }),
+            icon('ui_ic_music', W - 106 - SX, p.music, function (b) {
                 var q = PRSave.get(); q.music = !q.music; PRSave.flush();
                 self._iconOn(b, q.music);
                 PRSound.music('', false);
                 if (q.music) PRSound.music('m_title', true);
             }),
-            icon('ui_ic_sound', W - 48, p.sfx, function (b) {
+            icon('ui_ic_sound', W - 48 - SX, p.sfx, function (b) {
                 var q = PRSave.get(); q.sfx = !q.sfx; PRSave.flush();
                 self._iconOn(b, q.sfx);
             })
         ];
-        this._text('TOP ' + this._pad(p.best), 12, 62, H - 16, 6, 0);
+        this._text('TOP ' + this._pad(p.best), 12, 62 + SX, H - 16, 6, 0);
         // nút BACK góc trên trái như các game khác của portal (anh 12/11: "chưa có button về game menu, có popup xác nhận")
-        var bb = PRArt.sprite('ui9_back'), BS = 48;
-        bb.setScale(BS / bb.getContentSize().width);
-        bb.setPosition(30, H - 28);
-        this.addChild(bb, 6);
-        this.btnBack = bb;
-        this.smalls.push({ x: 30, y: H - 28, w: BS + 8, h: BS + 8, sp: bb, cb: function () { self._exitPop(); } });
+        // App "một game" trên iOS: không được rời game -> không dựng nút này, không có ô chạm (anh 11/12)
+        if (!(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame())) {
+            var bb = PRArt.sprite('ui9_back'), BS = 48;
+            bb.setScale(BS / bb.getContentSize().width);
+            bb.setPosition(30 + SX, H - 28);
+            this.addChild(bb, 6);
+            this.btnBack = bb;
+            this.smalls.push({ x: 30 + SX, y: H - 28, w: BS + 8, h: BS + 8, sp: bb, cb: function () { self._exitPop(); } });
+        }
         // cheat (chỉ gói test): MỘT nút icon góc trên phải mở bảng CHEATS (anh 12/11: "cho các option cheat vào 1 nút")
         if (PRCheat.on()) {
             var cb = PRArt.sprite('ui4_cheat'), CS = 44;
             cb.setScale(CS / cb.getContentSize().width);
-            cb.setPosition(W - 30, H - 28);
+            cb.setPosition(W - 30 - SX, H - 28);
             this.addChild(cb, 6);
-            this.smalls.push({ x: W - 30, y: H - 28, w: CS + 8, h: CS + 8, sp: cb, cb: function () { self._cheatPop(); } });
+            this.smalls.push({ x: W - 30 - SX, y: H - 28, w: CS + 8, h: CS + 8, sp: cb, cb: function () { self._cheatPop(); } });
         }
         this._select(this.sel);
     },

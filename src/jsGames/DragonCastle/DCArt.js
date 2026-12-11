@@ -2,7 +2,7 @@
 /**
  * DCArt — do hoa Bomb Knight: Dragon Castle. Ba trang atlas sinh bang tools/dc/art.py tu bo art da duyet
  * (scratch-mh/dyna2d): dc_sprites (nhan vat / quai / boss / bom / lua / vat pham, o = 80 px), dc_tiles (t_<theme>_<o>),
- * dc_ui (ui_<nut>). Anh rieng: side_<theme>.webp (tam canh trai | phai), title_bg.webp, map.webp, logo.webp,
+ * dc_ui (ui_<nut>). Anh rieng: side_<theme>.webp (tam canh trai | phai), title_bg.webp, map_wide.webp, logo.webp,
  * story/<intro|ending>_<1..4>.webp (tranh phim mo dau / ket, tools/dc/story.py). 10/11: het PNG / JPG, toan bo WebP (atlas +
  * logo khong mat, anh nen tu nguon) - doi lai thi sua tools/dc/art.py + story.py, khong doi tay o day.
  *
@@ -13,7 +13,7 @@
 var DCArt = (function () {
     var ROOT = 'res/DragonCastle/';
     var PAGES = ['dc_sprites', 'dc_tiles', 'dc_ui', 'dc_vbtn'];
-    var IMAGES = ['title_bg.webp', 'map.webp', 'logo.webp'];
+    var IMAGES = ['title_bg.webp', 'map_wide.webp', 'logo.webp'];
     var THEMES = ['r1_wall', 'r2_rocky', 'r3_river', 'r4_forest', 'r5_cave', 'r6_castle1', 'r7_machine', 'r8_dragonhall'];
     // Paytone One (OFL, res/fonts/font_ui.ttf): chu hoa cao 0,69 em, de doc hon font pixel cu (chu hoa chi 0,5 em, nhin
     // nho va lech duoi). CAP_LIFT: tam chu hoa nam duoi tam khung LabelTTF 0,071 em (hhea 2280 / -580, cap 1408 / 2048)

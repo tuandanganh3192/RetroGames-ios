@@ -7,106 +7,106 @@
 		<key>bird_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{366,2},{172,171}}</string>
+			<string>{{2,229},{240,176}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{172,171}}</string>
+			<string>{{0,0},{240,176}}</string>
 			<key>sourceSize</key>
-			<string>{172,171}</string>
+			<string>{240,176}</string>
 		</dict>
 		<key>bird_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{941,2},{174,168}}</string>
+			<string>{{491,229},{240,168}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{174,168}}</string>
+			<string>{{0,0},{240,168}}</string>
 			<key>sourceSize</key>
-			<string>{174,168}</string>
+			<string>{240,168}</string>
 		</dict>
 		<key>bird_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{760,2},{177,168}}</string>
+			<string>{{246,229},{241,173}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{177,168}}</string>
+			<string>{{0,0},{241,173}}</string>
 			<key>sourceSize</key>
-			<string>{177,168}</string>
+			<string>{241,173}</string>
 		</dict>
 		<key>bird_fly4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1119,2},{173,168}}</string>
+			<string>{{735,229},{248,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{173,168}}</string>
+			<string>{{0,0},{248,166}}</string>
 			<key>sourceSize</key>
-			<string>{173,168}</string>
+			<string>{248,166}</string>
 		</dict>
 		<key>bird_happy</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{191,190}}</string>
+			<string>{{298,2},{252,205}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{191,190}}</string>
+			<string>{{0,0},{252,205}}</string>
 			<key>sourceSize</key>
-			<string>{191,190}</string>
+			<string>{252,205}</string>
 		</dict>
 		<key>bird_show1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{197,2},{165,173}}</string>
+			<string>{{554,2},{249,189}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{165,173}}</string>
+			<string>{{0,0},{249,189}}</string>
 			<key>sourceSize</key>
-			<string>{165,173}</string>
+			<string>{249,189}</string>
 		</dict>
 		<key>bird_show2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1296,2},{166,165}}</string>
+			<string>{{807,2},{251,186}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{166,165}}</string>
+			<string>{{0,0},{251,186}}</string>
 			<key>sourceSize</key>
-			<string>{166,165}</string>
+			<string>{251,186}</string>
 		</dict>
 		<key>bird_skill</key>
 		<dict>
 			<key>frame</key>
-			<string>{{542,2},{214,168}}</string>
+			<string>{{2,2},{292,223}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{214,168}}</string>
+			<string>{{0,0},{292,223}}</string>
 			<key>sourceSize</key>
-			<string>{214,168}</string>
+			<string>{292,223}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -116,7 +116,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_p_bird.webp</string>
 		<key>size</key>
-		<string>{1464,196}</string>
+		<string>{1060,408}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

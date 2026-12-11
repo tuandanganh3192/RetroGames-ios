@@ -94,6 +94,7 @@
         if (!bg) { CardTable.prototype._buildFelt.call(this); return; }
         this.addChild(bg, -2);
         this._bgImg = bg;
+        if (this.ST > 0) this._tjFeltDown(bg, this.ST);
         var rk = (id === 'ocean') ? 'tj_felt_rim_silver' : 'tj_felt_rim_gold';
         this._tjRimKey = TJ.has(rk) ? rk : 'tj_felt_rim_gold';
         TJ.music('table');
@@ -102,11 +103,29 @@
         this.addChild(this._felt, 0);
     };
 
+    /**
+     * 08/12 iOS (vung an toan tren ST > 0): ni neo DINH de hoa tiet (skyline NIGHTFALL) nam dung trong khung Art Deco - khung
+     * ha ST thi ni ha theo ST, khe [H - ST, H] lap bang chinh dai tren cung cua ni LAT DOC (noi lien mep, khong dai den).
+     * Ni cao >= man (cover) nen ha ST van phu kin day. ST = 0 (Android / portal cu): khong goi.
+     */
+    M._tjFeltDown = function (host, st) {
+        var sp = host.getChildren()[0];
+        host.setPositionY(host.getPositionY() - st);
+        if (!sp || !sp.getTexture || !sp.getTexture()) return;
+        var cs = sp.getContentSize(), k = sp.getScaleY() || 1;
+        var cap = new cc.Sprite(sp.getTexture(), cc.rect(0, 0, cs.width, Math.min(cs.height, st / k + 2)));
+        cap.setFlippedY(true);
+        cap.setScale(sp.getScaleX(), k);
+        cap.setAnchorPoint(0.5, 0);
+        cap.setPosition(sp.getPositionX(), sp.getPositionY() - 1);
+        host.addChild(cap);
+    };
+
     /** Khung Art Deco (lop rieng): vach tren 103 diem tu dinh, vach duoi 111 diem tren hang 4 o (doi theo banner). */
     M._tjPlaceRim = function () {
         var k = this._tjRimKey;
         if (!k || !TJ.has(k)) return;
-        var yTop = this.H - G.rimTop + G.rimTopPad;
+        var yTop = this.H - (this.ST || 0) - G.rimTop + G.rimTopPad;     // 08/12 iOS: khung ha theo HUD (vung an toan ST)
         var yBot = this.bannerPad + G.rimBot - G.rimBotPad;
         var h = Math.max(200, yTop - yBot);
         if (this._tjRim && this._tjRimH === h) return;
@@ -120,7 +139,8 @@
 
     /** Thanh tren onyx (mockup tb_table): X nga, LEVEL n serif nga, vi = xu + so vang can phai (khong pill). */
     M._buildHud = function () {
-        var W = this.W, H = this.H, self = this;
+        // 08/12 iOS: thanh onyx + X / LEVEL n / vi ha xuong vung an toan tren (ST, chi iOS doc > 0); ni ban van phu kin.
+        var W = this.W, H = this.H - (this.ST || 0), self = this;
         var hud = new cc.Node();
         this.addChild(hud, CardTable.Z_HUD);
         this._hud = hud;
@@ -131,6 +151,9 @@
         bar.setPosition(W / 2, H - G.lineY + G.topLinePx * k);
         hud.addChild(bar, 0);
         this._hudBg = bar;
+        // 09/12 iOS (anh "bo HAN slot nen o topbar"): ST > 0 thi BO nen thanh onyx, X / LEVEL / vi nam thang tren nen ban,
+        // van duoi ST. ST = 0: y nhu cu.
+        if (this.ST > 0) bar.setVisible(false);
 
         var S = 56, xb = new cc.Node(), xv = new cc.Node();
         xb.setContentSize(S, S);
@@ -181,7 +204,7 @@
 
     /** Dai SCORE (nga + so vang) + vien RESTART LEVEL tim vien vang (bam DINH). */
     M._buildStatBar = function () {
-        var H = this.H;
+        var H = this.H - (this.ST || 0);     // 08/12 iOS: dai SCORE / RESTART do tu day vung an toan tren
         var bar = new cc.Node();
         this.addChild(bar, 60);
         this._statBar = bar;
@@ -219,7 +242,7 @@
      */
     M._measure = function () {
         var L = this.st.L, W = this.W, H = this.H, bp = this.bannerPad;
-        var top = H - G.playTop;
+        var top = H - (this.ST || 0) - G.playTop;     // 08/12 iOS: tran vung choi duoi HUD da ha ST -> thap tu co theo cho
         var pileTop0 = bp + G.pileCY;                               // + pch/2 duoi day
         var kTab = 1 + (L.tiers - 1) * TP_STEP_MAX;
         var room = top - pileTop0 - G.meterGap - G.meterH - G.minB0 - G.minB1;
@@ -1075,7 +1098,7 @@
         this._tjSkyFlash(0.55);
         // chu PEAK +500 (ART word/peak) noi len tren skyline roi tan; 2 ngon mot luc -> chu serif du phong
         if (nPeaks > 0) {
-            var y = H - 146, word = new cc.Node();
+            var y = H - (this.ST || 0) - 146, word = new cc.Node();     // 08/12 iOS: tren skyline (ni da ha ST)
             word.setPosition(W / 2 + 5, y);
             fxl.addChild(word, 5);
             if (nPeaks === 1 && TJ.has('tj_word_peak')) word.addChild(TJ.img('tj_word_peak'), 1);
@@ -1105,7 +1128,7 @@
     M._tjSkyFlash = function (peak, hold) {
         if (!TJ.has('tj_felt_sky')) return;
         var sk = TJ.fx.additive(TJ.img('tj_felt_sky'));
-        sk.setPosition(G.skyX, this.H - G.skyY);
+        sk.setPosition(G.skyX, this.H - (this.ST || 0) - G.skyY);     // 08/12 iOS: ni (skyline nuong san) da ha ST
         sk.setOpacity(0);
         this.addChild(sk, -1);
         sk.runAction(cc.sequence(cc.fadeTo(0.25, Math.round(255 * peak)), cc.delayTime(hold || 0.5), cc.fadeOut(0.6),
@@ -1368,6 +1391,7 @@
      */
     M._tjWinMoment = function (stars, left, sc0, cb) {
         var self = this, W = this.W, H = this.H, i;
+        var T = H - (this.ST || 0);     // 08/12 iOS: moc tinh tu DINH (den pha / sao / chu / phao hoa) theo ni + khung da ha ST
         TJ.duck(6500);
         var layer = new cc.Node();
         this.addChild(layer, Z_FX);
@@ -1385,7 +1409,7 @@
             (function (k, i) {
                 var bm = TJ.fx.additive(TJ.img(k)), bs = bm.getScale() * 0.85;
                 bm.setAnchorPoint(0.5, 0.02);
-                bm.setPosition(MOM.beamX[i], H - MOM.beamY);
+                bm.setPosition(MOM.beamX[i], T - MOM.beamY);
                 var a0 = (i - 1) * 24 + (i === 1 ? -14 : 0);
                 bm.setRotation(a0);
                 bm.setScale(bs * 0.6, 0.01);
@@ -1400,11 +1424,11 @@
         // 2. phao hoa vang / tim (no lan luot, lap lai)
         for (i = 0; i < MOM.fwork.length * 2; i++) {
             var f = MOM.fwork[i % MOM.fwork.length];
-            TJ.fx.firework(layer, f[0] + (Math.random() - 0.5) * 30, H - f[1] - (Math.random() - 0.5) * 30, 2,
+            TJ.fx.firework(layer, f[0] + (Math.random() - 0.5) * 30, T - f[1] - (Math.random() - 0.5) * 30, 2,
                            0.55 + Math.random() * 0.25, 0.15 + i * 0.32, f[2] === 1);
         }
         // 3. ba sao bat (vang = da kiem; rong = chua)
-        var sy = H - MOM.starY;
+        var sy = T - MOM.starY;
         for (i = 0; i < 3; i++) {
             (function (k) {
                 var on = k < stars, sk = on ? 'tj_pop_star' : 'tj_pop_star0';
@@ -1425,7 +1449,7 @@
             })(i);
         }
         // 4. CAO TRAO: LEVEL CLEAR! dap xuong + tia + loe sang + vach hoa tiet
-        var wy = H - MOM.wordY;
+        var wy = T - MOM.wordY;
         top.runAction(cc.sequence(cc.delayTime(0.45), cc.callFunc(function () {
             TJ.snd('fanfare');
             TJ.fx.flash(self, W, H, CardSprite.Z_DRAG + 190, 80, 0, cc.color(255, 236, 190));
@@ -1458,7 +1482,7 @@
             TJ.fx.shake(self, 4);
             if (TJ.has('tj_word_clearorn')) {
                 var orn = TJ.img('tj_word_clearorn'), os = orn.getScale();
-                orn.setPosition(W / 2, H - MOM.ornY);
+                orn.setPosition(W / 2, T - MOM.ornY);
                 orn.setScale(0.01);
                 top.addChild(orn, 5);
                 orn.runAction(cc.sequence(cc.delayTime(0.15), cc.scaleTo(0.3, os).easing(cc.easeBackOut())));
@@ -1479,7 +1503,7 @@
                     c.setVisible(false);
                     top.addChild(c, 2);
                     var p0 = self._stockPos, mid = cc.p(W * 0.42 + k * 6, H * 0.52 + k * 4);
-                    var p1 = cc.p(W * 0.70 - k * 3, H - 400 + k * 6);
+                    var p1 = cc.p(W * 0.70 - k * 3, T - 400 + k * 6);
                     c.runAction(cc.sequence(cc.delayTime(0.9 + k * 0.12), cc.callFunc(function () {
                         c.setVisible(true);
                         TJ.snd('flip', k % 2);
@@ -1502,7 +1526,7 @@
         // 6. hoa giay roi ca man + bot champagne noi tu day
         TJ.spawner(top, 0, TJ.fx.conf, W, H, 0.06, MOM.dur - 0.6, 0.45);
         for (i = 0; i < 4; i++) TJ.fx.bubbles(layer, W / 2, this.bannerPad + 140, W - 80, 3, 6, 260, 0.5 + i * 0.6);
-        TJ.fx.twinkle(layer, W / 2, H - 230, W - 40, 200, 2, 0.14, MOM.dur - 0.4, 0.4, 0.2, COL.win);
+        TJ.fx.twinkle(layer, W / 2, T - 230, W - 40, 200, 2, 0.14, MOM.dur - 0.4, 0.4, 0.2, COL.win);
 
         // cham man sau skipAfter giay: bo qua toi bang thuong
         var t0 = Date.now(), ended = false, end;

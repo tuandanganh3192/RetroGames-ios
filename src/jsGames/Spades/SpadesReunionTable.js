@@ -465,7 +465,8 @@
         }
         sv.bubble = null;
 
-        var X = function (x) { return x + ((layer.W || cc.winSize.width) - 889) * g.ax; };
+        // 09/12 iOS ngang: ghe trai (ax 0) / phai (ax 1) lui vao trong le an toan S (SpadesReunion.safeX, Android = 0)
+        var X = function (x) { var S = SDR.safeX(); return x + ((layer.W || cc.winSize.width) - 889 - 2 * S) * g.ax + S; };
         var kind = null;
         var setTagKind = function (k) {
             if (k === kind) return;
@@ -630,7 +631,11 @@
     var M = SDR.table = SDR.table || {};
 
     /** x tren man 889 -> x that theo neo ngang `ax`. */
-    M._sdrX = function (x, ax) { return x + (this.W - 889) * (ax === undefined ? 0.5 : ax); };
+    /** 09/12 iOS ngang: nhom neo trai / phai lui vao trong le an toan S hai ben (SpadesReunion.safeX; S = 0 y nhu cu). */
+    M._sdrX = function (x, ax) {
+        var S = SDR.safeX(), k = (ax === undefined ? 0.5 : ax);
+        return x + (this.W - 889 - 2 * S) * k + S;
+    };
 
     /** Nut MENU vuong xanh goc tren trai (mockup), khong lot bang. */
     M._tgSkin = function () {

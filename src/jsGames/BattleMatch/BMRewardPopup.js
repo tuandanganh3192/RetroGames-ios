@@ -695,7 +695,7 @@ var BMRewardPopup = (function () {
         if (host.bannerLift) host.bannerLift([st.contBtn, st.bonusBtn, st.wrap], p.content && p._cy !== undefined ? { n: p.content, y: p._cy } : null);
         if (o.title) { show(st.title, true); L.setText(st.title, o.title); } else show(st.title, false);
         // việc 15: tiêu đề cách mép trên TITLE_TOP (máy dài theo mép trên; không thấp hơn chỗ prefab)
-        if (st.title && st.title._def && st.title._def.p) st.title.setPositionY(Math.max(st.title._def.p[1], (host.hy || 960) - TITLE_TOP));
+        if (st.title && st.title._def && st.title._def.p) st.title.setPositionY(Math.max(st.title._def.p[1], (host.hy || 960) - L.safeTop() - TITLE_TOP));   // iOS: thêm tai thỏ
         // wow 05/11: tiêu đề (DAILY REWARD / REWARDS) bung + loé + chùm lấp lánh khi khung rơi xong
         if (o.title) L.fx.head(st.title, BM_FX.LAND, { s: 640, r: 300 });
         // hạt 2D_PickItem_01 đặt sẵn trong prefab (playOnAwake): BMLayout không tự chạy hạt

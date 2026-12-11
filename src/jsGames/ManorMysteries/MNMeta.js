@@ -47,8 +47,9 @@ var MNMeta = (function () {
     }
     /** Nhận quà xong: số khiên trên HUD sảnh (coinLb) / bàn cập nhật ngay. */
     function hud(owner) {
-        if (owner.coinLb && owner.coinLb._lb) owner.coinLb._lb.setString(MNText.num(MNSave.get().shields));
+        if (owner._coinSet) owner._coinSet();
         if (owner._badge) owner._badge();
+        if (owner._missBadge) owner._missBadge();          // số đỏ nút NHIỆM VỤ giảm ngay khi NHẬN (máy 07/12)
     }
     /** Đóng khi chạm ngoài khung / back. */
     function outClose(p, fb) {
@@ -75,65 +76,93 @@ var MNMeta = (function () {
 
     // ================================================================ [1] VỤ HÔM NAY
     function calendar(owner, onPlay) {
-        var T = MNText.T, S = sys(13, 496, 55, 740), M = S.M, N = S.N;
+        // anh 03/12 chốt phương án B (tờ manor-art/today0312/tm1.png, cột giữa): khung cao hơn, DECEMBER + lưới hạ xuống có chỗ thở,
+        // quà 7 ngày trên thanh vàng mảnh (nút xanh tick = đã nhận, nút vàng sáng nhấp nháy = hôm nay, nút xám + khoá = ngày sau),
+        // chữ DAY n dưới thanh, tấm kem 1 câu chỉ dẫn. Toạ độ đo bằng script trên tờ B (khung ngoài x 522..1018, y 78..982) rồi đổi
+        // sang hệ tờ cũ: x = 13 + (x B - 522) * 0,9738, y = 55 + (y B - 78) * 0,9738 (bề ngang khung giữ 483 như cũ).
+        var T = MNText.T, S = sys(13, 496, 55, 935.3), M = S.M, N = S.N;
         var cal = MNProgress.calendar(), dl = MNProgress.daily();
         var p = new MNUi.Pop(owner, 940, (S.yB - S.yT) * K + 120, { panel: false });
         var fb = frame(p, S);
         p.art('g_rib_today', 418 * K, M(255.5), N(103), 9);
-        p.art('g_calpaper', 434 * K, M(257.5), N(314), 3, 324 * K);
-        p.add(lab(T.months[cal.m - 1], 27, NAVY), M(259), N(176), 6);
-        orn(p, M(117), N(177), 40, true); orn(p, M(399), N(177), 40, false);
-        // lưới 7 cột (tờ: x tâm 80 + 59,33 c, ô rộng 55). Hàng có dấu sáp cao 65 (số trên, dấu dưới - như hàng đầu tờ), hàng
-        // thường 46, khe 3; tổng quá vùng lưới 200..461 thì co đều các hàng
-        var TW = 55, PX = 59.33, X0 = 80, RH = [], tot = 12;
+        p.art('g_calpaper', 434 * K, M(255.5), N(347.1), 3, 354.5 * K);          // tờ B: giấy 548..994 x 196..560
+        p.add(lab(T.months[cal.m - 1], 25.3, NAVY), M(259.4), N(205.9), 6);      // chữ hoa 220..246
+        orn(p, M(112.3), N(206), 39, true); orn(p, M(398), N(206), 39, false);
+        // lưới 7 cột x 5 hàng đều (tờ B: ô 55 x 48, bước ngang 61 / dọc 52, cột 1 tâm 590; vùng lưới 274..544 -> khối 5 hàng canh
+        // giữa vùng; số cao 22 px tờ B = 21,4). Ngày đã giải (anh 03/12 chọn kiểu a trên tờ sv1.png, bỏ tem sáp đỏ che số): ô nền xanh
+        // lục đậm g_daytile_ok, số trắng giữa ô, tick vàng g_tick_gold nhỏ ở góc trên phải KHÔNG đè số (tờ sv1: tick ~0,36 bề ô,
+        // đẩy ra sát góc vì số 2 chữ số rộng hơn). Hôm nay = viền vàng b_glow nhấp nháy, cả khi hôm nay đã giải (xanh + viền).
+        var TW = 53.6, TH = 46.7, PX = 59.4, PY = 50.6, X0 = 79.2, yc = 245.9 + (262.9 - 4 * PY - TH) / 2;
+        var okArt = MNArt.has('g_daytile_ok') && MNArt.has('g_tick_gold');
+        p._today = null; p._solved = [];
         for (var r = 0; r < 5; r++) {
-            var sealed = false;
-            for (var c = 0; c < 7; c++) { var q = cal.days[r * 7 + c]; if (q && q.done) sealed = true; }
-            RH.push(sealed ? 65 : 46); tot += RH[r];
-        }
-        var rk = Math.min(1, 261 / tot), yc = 200;
-        for (r = 0; r < 5; r++) {
-            var h = RH[r] * rk, y = N(yc + h / 2), top = yc;
-            for (c = 0; c < 7; c++) {
-                var x = M(X0 + c * PX), dd = cal.days[r * 7 + c];
-                p.art('g_daytile', TW * K, x, y, 4, h * K);
+            var y = N(yc + TH / 2 + r * PY);
+            for (var c = 0; c < 7; c++) {
+                var x = M(X0 + c * PX), dd = cal.days[r * 7 + c], ok = dd && dd.done && okArt;
+                p.art(ok ? 'g_daytile_ok' : 'g_daytile', TW * K, x, y, 4, TH * K);
                 if (!dd) continue;
-                if (dd.today) p.art('b_glow', TW * K * 1.34, x, y, 5, h * K + TW * K * 0.34);
-                var nb = lab(String(dd.d), 20, NAVY);
-                if (dd.done) {             // tờ: số tâm 16 px dưới mép ô, dấu sáp 56 x 36 tâm 45 px dưới mép; ngày khác giữa ô
-                    p.add(nb, x, N(top + 16 * rk), 6);
-                    p.art('g_seal2', 56 * K * rk, x, N(top + 45 * rk), 7);
-                } else p.add(nb, x, y, 6);
+                if (dd.today) {
+                    var tg = p.art('b_glow', TW * K * 1.34, x, y, 5, TH * K + TW * K * 0.34);
+                    tg.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.7, 120).easing(cc.easeSineInOut()), cc.fadeTo(0.7, 255).easing(cc.easeSineInOut()))));
+                    p._today = tg;
+                }
+                var nb = p.add(lab(String(dd.d), 21.4, ok ? IVORY : NAVY), x, y, 6);
+                if (ok) p._solved.push({ num: nb, tick: p.art('g_tick_gold', 16.5 * K, x + 19.5 * K, y + 18.5 * K, 7) });
+                else if (dd.done) p.art('g_check', 17 * K, x + (TW / 2 - 9) * K, y + (TH / 2 - 8) * K, 7);
             }
-            yc += h + 3 * rk;
         }
-        // chuỗi ngày
-        // lửa + chữ thành 1 cụm canh giữa (tờ: lửa 126,5..165,5, chữ 183..395); chữ dài (VI) co cho vừa giữa 2 hoa văn
-        // chữ như hàng sao S3: Merriweather Black trắng ngà + viền tối, cỡ theo chữ hoa tờ (23 px); dài thì co vừa giữa 2 hoa văn
-        var sl = lab(dl.streak > 0 ? MNText.fmt(T.streakN, dl.streak) : T.streak0, 23, IVORY, { outline: C.shadow });
+        // chuỗi ngày: lửa + chữ 1 cụm canh giữa (tờ B: lửa 627..672, chữ hoa 595..622 = 26,3 tờ, cụm tâm 773,5)
+        var sl = lab(dl.streak > 0 ? MNText.fmt(T.streakN, dl.streak) : T.streak0, 26.3, IVORY, { outline: C.shadow });
         sl.setAnchorPoint(0, 0.5);
-        MNArt.fit(sl, 236 * K);
-        var gx = M(260.75) - (56.5 * K + MNArt.w(sl)) / 2;      // cụm = lửa 39 + khe 17,5 + chữ; tâm cụm tờ 260,75
-        p.art('g_flame', 39 * K, gx + 19.5 * K, N(505), 6);
-        p.add(sl, gx + 56.5 * K, N(505), 6);
-        orn(p, M(85), N(507), 46, true); orn(p, M(428), N(507), 46, false);
-        // quà 7 bước: ô kem dọc, DAY n, quà, tick cho bước đã nhận trong vòng hiện tại
-        var GX = [64, 126.2, 188.4, 250.6, 312.8, 375, 442.5], GW = [60, 60, 60, 60, 60, 60, 73];
+        // soát 07/12: "1 DAY STREAK" chạm mũi hoa văn phải (cụm rộng hơn khe giữa 2 hoa văn) -> cụm lửa + chữ cách mũi hoa văn
+        // >= 14 đv mỗi bên (hoa văn t_orn không lề trong ảnh, tâm M(84) / M(427), rộng 48,7 tờ), chữ dài (chuỗi 2 chữ số, VI) tự nhỏ
+        // cụm canh giữa 2 mũi hoa văn (tâm M(255,5); tờ đặt 258 - lệch 4,7 đv làm khe 2 bên không đều)
+        var halfMax = (M(427) - M(84) - 48.7 * K) / 2 - 14;
+        MNArt.fit(sl, Math.min(236 * K, 2 * halfMax - 59 * K));
+        var gx = M(255.5) - (59 * K + MNArt.w(sl)) / 2;
+        p.art('g_flame', 44 * K, gx + 22 * K, N(571.6), 6);
+        p.add(sl, gx + 59 * K, N(571.6), 6);
+        orn(p, M(84), N(573), 48.7, true); orn(p, M(427), N(573), 48.7, false);
+        // quà 7 bước trên thanh vàng (tờ B: quà tâm y 675, thanh y 717 x 558..984, nút đường kính 25 tâm x 581 + 63,17 k,
+        // DAY n chữ hoa 741..752). Đã nhận: k < bước; hôm nay chưa giải: bước hiện tại sáng; còn lại mờ + khoá.
+        var claimed = dl.done && dl.giftStep === 0 ? 7 : dl.giftStep, todayK = dl.done ? -1 : dl.giftStep;
+        var yI = N(636.4), yR = N(677.3), NK = 24.3 / 113;           // nút kit: vòng ngoài 113 px ảnh = 24,3 tờ
+        p.add(MNPopups._slice3('g_st_rail', 418 * K, 48 * 4.6 / 17 * K, 50), M(255.5), yR, 4);
+        var ST_ART = { done: ['g_st_done', 123], today: ['g_st_today', 218], lock: ['g_st_lock', 125] };     // [ảnh, bề ngang ảnh px]
+        p._streak = [];
         for (var k = 0; k < 7; k++) {
-            var gx = M(GX[k]), gy = N(588.5);
-            p.add(MNPopups._slice3('g_daytile', GW[k] * K, 93 * K, 34, true), gx, gy, 4);
-            var dlb = lab(MNText.fmt(T.dayN, k + 1), 11, NAVY);
-            MNArt.fit(dlb, GW[k] * K * 0.82);
-            p.add(dlb, gx, N(556), 6);
-            giftIcon(p, MNProgress.GIFTS[k], gx, N(594), k === 6 ? 48 : 42, 5);
-            if (k < dl.giftStep) p.art('g_check', 30 * K, gx + 6 * K, N(617), 7);
+            var nx = M(70.45 + k * 61.51), st = 'lock';
+            if (k < claimed) st = 'done'; else if (k === todayK) st = 'today';
+            var gi = giftIcon(p, MNProgress.GIFTS[k], nx, yI + (k === 6 ? -1.5 * K : 0), k === 6 ? 41.5 : (MNProgress.GIFTS[k].s ? 44.8 : 44.1), 5);
+            var nart = ST_ART[st], nd = p.art(nart[0], nart[1] * NK * K, nx, yR, st === 'today' ? 6 : 5);
+            if (st === 'today') {
+                var gl = p.art('c_rays', 64 * K, nx, yI, 4);        // quầng vàng sau quà hôm nay (tờ B: bóng đèn sáng 646..711)
+                gl.setColor(cc.color(255, 205, 90)); gl.setOpacity(140);
+                gl.runAction(cc.repeatForever(cc.rotateBy(12, 360)));
+                gl.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.7, 230).easing(cc.easeSineInOut()), cc.fadeTo(0.7, 110).easing(cc.easeSineInOut()))));
+                MNUi.Fx.breathe(nd, 0.12, 1.4, 0);
+                MNUi.Fx.breathe(gi, 0.06, 1.4, 0);
+            } else if (st === 'lock') {
+                gi.setColor(cc.color(95, 92, 88)); gi.setOpacity(175);
+                p.art('t_lock', 16.5 * K, nx + 17 * K, yI - 18 * K, 7);       // tờ B: khoá 970..987 x 682..705
+            }
+            var dlb = lab(MNText.fmt(T.dayN, k + 1), 11.7, st === 'lock' ? cc.color(200, 194, 180) : IVORY, { outline: C.shadow });
+            MNArt.fit(dlb, 54 * K);
+            p.add(dlb, nx, N(706), 6);
+            p._streak.push({ st: st, icon: gi, node: nd, label: dlb });
         }
-        sbtn(p, 'c_btn_green', 150, 264, 65, M(256), N(690), 'g_tx_play', 135, function () {
+        // tấm kem chỉ dẫn (tờ B: tấm 551..989 x 777..847, 2 dòng tâm y 799,5 / 820,5, rộng chữ 359 -> chữ hoa 12,2 tờ, đo lại bằng tools/mn/today_cmp.py)
+        p.add(MNPopups._slice3('c_plaque', 426.5 * K, 68 * K, 80), M(254.5), N(769.8), 4);
+        var hl = lab(T.calHow.join('\n'), 12.2, NAVY);           // 1 nhãn 2 dòng (khoảng dòng của font), tâm giữa 2 dòng tờ 767,9
+        MNArt.fit(hl, 390 * K, 54 * K);
+        p.add(hl, M(254.5), N(767.9), 6);
+        // CHƠI (tờ B: nút 620..920 x 870..950, hoa văn 2 bên tâm x 585 / 953)
+        sbtn(p, 'c_btn_green', 150, 292, 78, M(254.5), N(865.2), 'g_tx_play', 150, function () {
             p.closeFx(function () { if (onPlay) onPlay(); });
         });
-        orn(p, M(82), N(690), 56, true); orn(p, M(428), N(690), 56, false);
+        orn(p, M(74.3), N(865.2), 54, true); orn(p, M(432.7), N(865.2), 54, false);
         outClose(p, fb);
-        p.place(fb.top + 40 * K, fb.bot);
+        p.place(fb.top, fb.bot); p.centerVis();          // anh 03/12: khối THẬT giữa vùng an toàn (cũ + 40 đv đỉnh -> thấp 37 đv)
         p.open();
         return p;
     }
@@ -141,11 +170,11 @@ var MNMeta = (function () {
     // ================================================================ [5] NHIỆM VỤ NGÀY
     var MICON = { solve2: 'g_m_mag', solve3: 'g_m_mag', easy2: 'g_m_mag', medium1: 'g_m_mag', hard1: 'g_m_mag', daily1: 'g_m_mag',
                   nohint1: 'g_m_nohint', perfect1: 'g_m_nohint', x20: 'g_m_x' };
-    function rewardRow(p, r, x, y, hPx, numCap) {
+    function rewardRow(p, r, x, y, hPx, numCap, st2, k2) {
         var out = [], items = [];
         if (r.s) items.push(['c_sv_shield', r.s, 234 / 274]);
         if (r.h) items.push(['g_bulb', r.h, 0.648]);
-        var step = items.length > 1 ? 46 : 0, k = items.length > 1 ? 0.72 : 1;
+        var step = items.length > 1 ? (st2 || 46) : 0, k = items.length > 1 ? (k2 || 0.72) : 1;
         for (var i = 0; i < items.length; i++) {
             var dx = (i - (items.length - 1) / 2) * step * 2;
             out.push(p.art(items[i][0], hPx * k * K * items[i][2], x + (dx - 22 * k) * K, y, 6));
@@ -154,46 +183,172 @@ var MNMeta = (function () {
         }
         return out;
     }
+    /** Mọi node lá (sprite / LabelTTF) dưới n (gồm n nếu là lá). */
+    function leaves(n, out) {
+        out = out || [];
+        var ks = n.getChildren ? n.getChildren() : [];
+        if (!ks.length) out.push(n);
+        for (var i = 0; i < ks.length; i++) leaves(ks[i], out);
+        return out;
+    }
+    /** Quà đã nhận: xám + mờ ~40 % (t = 0: đặt ngay; > 0: chuyển dần). */
+    var GOT_COL = [118, 118, 118], GOT_OP = 150;
+    function dimGot(nodes, t) {
+        for (var i = 0; i < nodes.length; i++) {
+            var ls = leaves(nodes[i]);
+            for (var j = 0; j < ls.length; j++) {
+                if (!t) { ls[j].setColor(cc.color(GOT_COL[0], GOT_COL[1], GOT_COL[2])); ls[j].setOpacity(GOT_OP); }
+                else { ls[j].runAction(cc.spawn(cc.tintTo(t, GOT_COL[0], GOT_COL[1], GOT_COL[2]), cc.fadeTo(t, GOT_OP))); }
+            }
+        }
+    }
+    /** Toạ độ tâm node n trong node đích dst (cùng cây; không xoay). */
+    function posIn(n, dst) {
+        // gốc toạ độ cha (thế giới) + vị trí n + lệch từ điểm neo tới tâm (theo cỡ thật = cỡ x scale tích luỹ)
+        var par = n.getParent(), cs = n.getContentSize(), ap = n.getAnchorPoint ? n.getAnchorPoint() : { x: 0.5, y: 0.5 };
+        var p0 = par.convertToWorldSpace(cc.p(0, 0)), p1 = par.convertToWorldSpace(cc.p(1, 1)), kx = p1.x - p0.x, ky = p1.y - p0.y;
+        var w = cc.p(p0.x + (n.getPositionX() + (0.5 - ap.x) * cs.width * n.getScaleX()) * kx, p0.y + (n.getPositionY() + (0.5 - ap.y) * cs.height * n.getScaleY()) * ky);
+        var o = dst.convertToWorldSpace(cc.p(0, 0)), u = dst.convertToWorldSpace(cc.p(1, 1));
+        return cc.p((w.x - o.x) / Math.max(1e-6, u.x - o.x), (w.y - o.y) / Math.max(1e-6, u.y - o.y));
+    }
+    /**
+     * NHẬN nhiệm vụ tại chỗ (anh 07/12 "có cảm giác gui đóng đi bật lại, nên là quà bật ra, bay về slot, dấu tick đập vào (vẫn còn hình
+     * quà bên dưới tối đi)"): popup đứng yên, chỉ hàng đó đổi -
+     *   0,00 nút NHẬN thu biến;  0,05 quà nảy to + lấp lánh;  0,35 bản sao quà bay cong lên viên HUD (khiên -> viên khiên; gợi ý: sảnh
+     *   không có viên gợi ý -> bay lên giữa hàng HUD, nổ "+n");  0,95 viên nảy + đếm số;  0,45 quà gốc tối dần + trượt về giữa ô;
+     *   0,75 dấu tick đập từ 2x xuống + rung nhẹ.  HUD sau lớp tối: bản sao viên khiên đặt TRÊN lớp tối tới khi đếm xong rồi mờ đi.
+     */
+    function claimFx(owner, p, gifts, r, cx, cy, sh0) {
+        var L = p.layer, hud0 = owner.hud, now = MNSave.get().shields, T0 = 0.35, FLY = 0.6;
+        // quà nảy + lấp lánh
+        for (var i = 0; i < gifts.length; i++) {
+            var g = gifts[i], b0 = [g.getScaleX(), g.getScaleY()];
+            g.runAction(cc.sequence(cc.delayTime(0.05), cc.scaleTo(0.14, b0[0] * 1.35, b0[1] * 1.35).easing(cc.easeBackOut()), cc.scaleTo(0.16, b0[0], b0[1])));
+        }
+        MNUi.Fx.sparkle(p.box, cx, cy + 28 * K, 70, 6, 24, 0.05);
+        // viên khiên tạm TRÊN lớp tối (hud sảnh); số cũ -> đếm lên khi quà tới
+        var clone = null, dst = null;
+        if (hud0 && hud0.sh && r.s) {
+            clone = p._shClone;
+            if (!clone) {
+                var H = MNLobby.HUD;
+                clone = MNPopups._slice3('c_pill_time', H.PW, H.PH, 90);
+                var q = posIn(hud0.sh, L);
+                clone.setPosition(q.x, q.y);
+                L.addChild(clone, 5);
+                MNLobby.hudFill(clone, 'c_sv_shield', MNText.num(sh0));
+                p._shClone = clone;
+            }
+            clone.stopAllActions();
+            clone.setOpacity(255);
+            var ls0 = leaves(clone); for (var z = 0; z < ls0.length; z++) { ls0[z].stopAllActions(); ls0[z].setOpacity(255); }
+            dst = clone._ic ? posIn(clone._ic, L) : clone.getPosition();
+        }
+        var hudY = hud0 && hud0.sh ? posIn(hud0.sh, L).y : owner.TY - 120;
+        var items = [];
+        if (r.s) items.push(['c_sv_shield', r.s, 234 / 274]);
+        if (r.h) items.push(['g_bulb', r.h, 0.648]);
+        for (var k = 0; k < items.length; k++) (function (it, k) {
+            var src = gifts[k * 2] ? posIn(gifts[k * 2], L) : posIn(p.box, L);
+            var to = it[0] === 'c_sv_shield' && dst ? dst : cc.p(owner.W / 2, hudY - 6);
+            var fl = MNArt.sprite(it[0], 0, 64), s1 = fl.getScaleX();
+            fl.setPosition(src.x, src.y); fl.setVisible(false);
+            L.addChild(fl, 6);
+            var mid = cc.p((src.x + to.x) / 2 + (k ? -160 : 160), Math.max(src.y, to.y) + 160);
+            fl.runAction(cc.sequence(cc.delayTime(T0 + k * 0.12), cc.callFunc(function () { fl.setVisible(true); }),
+                cc.spawn(cc.bezierTo(FLY, [cc.p(src.x, src.y + 120), mid, to]).easing(cc.easeSineIn()), cc.scaleTo(FLY, s1 * 0.78)),
+                cc.callFunc(function () {
+                    MNSound.play('coin');
+                    if (it[0] === 'c_sv_shield' && clone) {
+                        var cb = clone._bs || [1, 1];
+                        clone.runAction(cc.sequence(cc.scaleTo(0.09, cb[0] * 1.16, cb[1] * 1.16), cc.scaleTo(0.2, cb[0], cb[1]).easing(cc.easeBackOut())));
+                        if (clone._lab) MNUi.Fx.countUp(clone, clone._lab, sh0, now, 0.5, MNText.num, 0);
+                        MNUi.Fx.sparkle(L, to.x, to.y, 60, 5, 7, 0);
+                    } else {
+                        // sảnh không có viên gợi ý: nổ "+n" ngay dưới hàng HUD rồi bay lên mờ đi
+                        var pn = new cc.Node(), ic = MNArt.sprite('g_bulb', 0, 58), nl = lab('+' + it[1], 30, CREAM, { outline: C.shadow });
+                        ic.setPosition(-30, 0); nl.setPosition(30, 0);
+                        pn.addChild(ic); pn.addChild(nl);
+                        pn.setPosition(to.x, to.y); L.addChild(pn, 7);
+                        MNUi.Fx.popIn(pn, 0, 1, 0.4);
+                        MNUi.Fx.sparkle(L, to.x, to.y, 60, 5, 7, 0);
+                        var lf = leaves(pn);
+                        for (var j = 0; j < lf.length; j++) lf[j].runAction(cc.sequence(cc.delayTime(0.6), cc.fadeOut(0.35)));
+                        pn.runAction(cc.sequence(cc.delayTime(0.25), cc.moveBy(0.7, cc.p(0, 40)), cc.removeSelf()));
+                    }
+                }), cc.removeSelf()));
+        })(items[k], k);
+        // viên tạm mờ đi khi đếm xong (mờ từng lá: chữ viền không đọng)
+        if (clone) {
+            var tEnd = T0 + FLY + 0.95;
+            clone.runAction(cc.sequence(cc.delayTime(tEnd), cc.callFunc(function () {
+                var lf = leaves(clone);
+                for (var j = 0; j < lf.length; j++) lf[j].runAction(cc.fadeOut(0.3));
+            }), cc.delayTime(0.32), cc.callFunc(function () { if (p._shClone === clone) p._shClone = null; }), cc.removeSelf()));
+        }
+    }
     function missions(owner) {
         var T = MNText.T, S = sys(525, 1011, 57, 740), M = S.M, N = S.N, list = MNProgress.missions();
-        var p = new MNUi.Pop(owner, 940, (S.yB - S.yT) * K + 120, { panel: false });
+        var p = new MNUi.Pop(owner, 1000, (S.yB - S.yT) * K + 120, { panel: false });
         var fb = frame(p, S);
         p.art('g_rib_miss', 440 * K, M(771), N(105), 9);
+        // anh 02/12 "Ghép lại gui mission cho chuẩn": toạ độ đo lại trên tờ gc_s2 (lưới 20 px tờ, scratch miss_grid): tấm x 546..992,
+        // viền vàng trong ~7 px tờ -> mọi thứ (vòng icon, nút NHẬN, quà) nằm TRONG mặt kem 554..985, không chờm viền như bản cũ.
         var RY = [253.5, 399.5, 545.5];
         for (var i = 0; i < list.length; i++) (function (it, ry, idx) {
             var claim = it.done && !it.claimed;
             p.art('g_mplate', 445 * K, M(769.5), N(ry), 3, 127 * K);
             if (!claim) {
-                p.art(MICON[it.id] || 'g_m_mag', 89 * K, M(587.5), N(ry), 5);
-                var tl = lab(MNText.mission(it), 17, NAVY, { w: 205 * K, align: 'left' });
+                // tờ hàng 1-2: vòng icon tâm 600 d 90, chữ từ 655 (2 dòng trên), thanh 655..836 tâm y +28,5, vạch 852,5, quà tâm 920
+                p.art(MICON[it.id] || 'g_m_mag', 88 * K, M(600), N(ry), 5);
+                var tl = lab(MNText.mission(it), 17, NAVY, { w: 183 * K, align: 'left' });
                 tl.setAnchorPoint(0, 0.5);
-                MNArt.fit(tl, 205 * K, 60 * K);              // tối đa 2 dòng trên thanh (tờ: 2 dòng y -48..+4 quanh tâm chữ)
-                p.add(tl, M(643), N(ry - 22), 6);
-                bar(p, M(739.5), N(ry + 29.5), 193, 26, it.n / it.g, it.n + '/' + it.g);
-                p.art('c_set_div', 25 * 0.38 * K, M(853), N(ry), 5, 88 * K);
-                if (it.claimed) p.art('g_check', 46 * K, M(915), N(ry), 6);
-                else rewardRow(p, it.r, M(915), N(ry - 3), 60, 24);
+                MNArt.fit(tl, 183 * K, 58 * K);
+                p.add(tl, M(655), N(ry - 20), 6);
+                bar(p, M(745.5), N(ry + 28.5), 181, 27, it.n / it.g, it.n + '/' + it.g);
+                p.art('c_set_div', 25 * 0.24 * K, M(852.5), N(ry), 5, 86 * K);
+                var rw = rewardRow(p, it.r, M(920), N(ry - 2), 56, 24, 33, 0.66);      // 2 quà: gọn trong 860..983 (giữa vạch và viền)
+                if (it.claimed) { dimGot(rw, 0); p.art('g_check', 46 * K, M(920), N(ry), 8); }     // đã nhận: quà tối + tick đè (anh 07/12)
             } else {
-                // việc xong chưa nhận (tờ hàng 3): chữ 1 dòng, thanh ngắn, quà nhỏ trên nút NHẬN vàng
-                p.art(MICON[it.id] || 'g_m_mag', 85 * K, M(582), N(ry - 3), 5);
-                var t2 = lab(MNText.mission(it), 17, NAVY, { w: 165 * K, align: 'left' });
+                // tờ hàng 3 (việc xong chưa nhận): vòng icon tâm 599 d 84, chữ 1 dòng từ 648, thanh 648..790, vạch 806; bên phải: quà trên
+                // (tâm y -28), nút NHẬN vàng dưới (150 x 50, tâm 898) - cả cụm trong mặt kem, không chạm viền phải
+                p.art(MICON[it.id] || 'g_m_mag', 84 * K, M(599), N(ry), 5);
+                // chữ: từ mép trong tấm (ry - 56) tới đỉnh thanh (ry + 11) -> 2 dòng cỡ 16 vừa (VI "Phá 1 vụ / hoàn hảo" không bị co 3 dòng)
+                var t2 = lab(MNText.mission(it), 16, NAVY, { w: 148 * K, align: 'left' });
                 t2.setAnchorPoint(0, 0.5);
-                MNArt.fit(t2, 165 * K, 46 * K);
-                p.add(t2, M(631), N(ry - 31), 6);
-                bar(p, M(714.5), N(ry + 21), 165, 28, 1, it.g + '/' + it.g);
-                p.art('c_set_div', 25 * 0.38 * K, M(804), N(ry - 1.5), 5, 103 * K);
-                var rw = rewardRow(p, it.r, it.r.s && it.r.h ? M(905) : M(859), N(ry - 30), 50, 22);
-                var b = sbtn(p, 'g_btn_gold', 60, 135, 56, M(922), N(ry + 25), 'g_tx_claimw', 92, function () {
-                    var got = MNProgress.claimMission(idx);
+                MNArt.fit(t2, 148 * K, 58 * K);
+                p.add(t2, M(648), N(ry - 21), 6);
+                bar(p, M(719), N(ry + 24), 142, 26, 1, it.g + '/' + it.g);
+                p.art('c_set_div', 25 * 0.24 * K, M(806), N(ry), 5, 96 * K);
+                var gifts = rewardRow(p, it.r, M(898), N(ry - 28), 44, 21);
+                var b = sbtn(p, 'g_btn_gold', 60, 150, 50, M(898), N(ry + 24), 'g_tx_claimw', 92, function () {
+                    if (!b.on) return;
+                    var sh0 = MNSave.get().shields, got = MNProgress.claimMission(idx);
                     if (!got) return;
+                    b.on = false;
                     MNSound.play('coin');
-                    MNUi.Fx.sparkle(p.box, M(922), N(ry + 25), 160, 6, 24, 0.3);
-                    hud(owner);
-                    p.closeFx(function () { missions(owner); });
+                    // nút thu biến; quà nảy + bay về HUD; quà gốc tối + trượt về giữa ô; tick đập vào (popup đứng yên)
+                    var bs = b.node._bs || [b.node.getScaleX(), b.node.getScaleY()];
+                    b.node.stopAllActions();
+                    b.node.runAction(cc.sequence(cc.scaleTo(0.15, bs[0] * 0.01, bs[1] * 0.01).easing(cc.easeBackIn()), cc.callFunc(function () { b.node.setVisible(false); })));
+                    claimFx(owner, p, gifts, it.r, M(898), N(ry), sh0);
+                    hud(owner);                       // HUD thật (dưới lớp tối) + số đỏ NHIỆM VỤ đổi ngay; viên tạm trên lớp tối đếm số
+                    for (var gi = 0; gi < gifts.length; gi++) gifts[gi].runAction(cc.sequence(cc.delayTime(0.45), cc.moveBy(0.25, cc.p(0, -26 * K))));
+                    for (gi = 0; gi < gifts.length; gi++) { var lf = leaves(gifts[gi]); for (var lj = 0; lj < lf.length; lj++) { lf[lj].setColor(cc.color(255, 255, 255)); lf[lj].setOpacity(255); lf[lj].runAction(cc.sequence(cc.delayTime(0.45), cc.spawn(cc.tintTo(0.25, GOT_COL[0], GOT_COL[1], GOT_COL[2]), cc.fadeTo(0.25, GOT_OP)))); } }
+                    var ck = p.art('g_check', 46 * K, M(898), N(ry - 2), 8), cks = ck.getScaleX();
+                    ck.setVisible(false); ck.setScale(cks * 2);
+                    ck.runAction(cc.sequence(cc.delayTime(0.75), cc.callFunc(function () { ck.setVisible(true); MNSound.play('place'); }),
+                        cc.scaleTo(0.22, cks).easing(cc.easeBackOut()),
+                        cc.moveBy(0.04, cc.p(-5, 0)), cc.moveBy(0.06, cc.p(10, 0)), cc.moveBy(0.05, cc.p(-7, 0)), cc.moveBy(0.04, cc.p(2, 0))));
+                    p._claimAnim = { idx: idx, check: ck, gifts: gifts, btn: b };
                 });
                 b.sound = 'button';
             }
         })(list[i], RY[i], i);
+        // nút X đỏ tròn góc trên phải khung (anh 02/12 "có dấu x đỏ tắt ở góc"; như CÀI ĐẶT) - ngoài đầu phải ruy băng, vùng chạm >= 48 dp
+        var bx = p.button('c_cross', 60 * K, M(1003), N(64), '', function () { p.closeFx(); }, { sound: 'button', z: 12 });
+        bx.w = Math.max(bx.w, 150); bx.h = Math.max(bx.h, 150);
+        p.xBtn = bx;
         // giờ ra việc mới: nhãn dựng lại mỗi phút đổi (fit đo cỡ lúc dựng)
         var ft = null, ftS = '';
         var tick = function () {
@@ -210,23 +365,16 @@ var MNMeta = (function () {
         p.box.runAction(cc.repeatForever(cc.sequence(cc.delayTime(1), cc.callFunc(tick))));
         orn(p, M(594), N(688), 46, true); orn(p, M(940), N(688), 46, false);
         outClose(p, fb);
-        p.place(fb.top + 40 * K, fb.bot);
+        p.place(fb.top, fb.bot); p.centerVis();          // anh 03/12: khối THẬT giữa vùng an toàn (cũ + 40 đv đỉnh -> thấp 37 đv)
         p.open();
         return p;
     }
     /** Thanh 3 lớp: rãnh g_bar_gr < ruột g_bar_fill (cc.ProgressTimer BAR, không scale ruột) + số "n/g". */
     function bar(p, x, y, wPx, hPx, f, str, capPx) {
-        p.art('g_bar_gr', wPx * K, x, y, 5, hPx * K);
-        var sp = MNArt.sprite('g_bar_fill', (wPx - 4) * K, (hPx - 6) * K), n = sp;
-        if (typeof cc.ProgressTimer === 'function') {
-            n = new cc.ProgressTimer(MNArt.sprite('g_bar_fill'));
-            n.setType(cc.ProgressTimer.TYPE_BAR);
-            n.setMidpoint(cc.p(0, 0.5));
-            n.setBarChangeRate(cc.p(1, 0));
-            n.setPercentage(Math.max(0, Math.min(1, f)) * 100);
-            n.setScale(sp.getScaleX(), sp.getScaleY());
-        } else if (f < 1) sp.setScaleX(sp.getScaleX() * Math.max(0.001, f));
-        p.add(n, x, y, 6);
+        p.add(MNPopups.pill('g_bar_gr', wPx * K, hPx * K), x, y, 5);      // rãnh slice3: 2 đầu không méo
+        var n = MNPopups.bar3('g_bar_fill', (wPx - 4) * K, (hPx - 6) * K);       // ruột 3 đoạn: đầu bo không méo (07/12)
+        n.setPercentage(Math.max(0, Math.min(1, f)) * 100);
+        p.add(n, x, y + MNPopups.barFillY(hPx * K), 6);               // đồng tâm với phần thấy của rãnh
         var lb = lab(str, capPx || 15, CREAM, { outline: C.shadow });
         p.add(lb, x, y, 7);
     }
@@ -276,10 +424,10 @@ var MNMeta = (function () {
             p.add(more, M(256), N(1350), 6);
         }
         outClose(p, fb);
-        p.place(fb.top + 40 * K, fb.bot);
+        p.place(fb.top, fb.bot); p.centerVis();          // anh 03/12: khối THẬT giữa vùng an toàn (cũ + 40 đv đỉnh -> thấp 37 đv)
         p.open();
         return p;
     }
 
-    return { calendar: calendar, missions: missions, chest: chest, K: K, _bar: function (p, x, y, w, h, f, s, c) { var k0 = K; return bar(p, x, y, w * MNBook.K / k0, h * MNBook.K / k0, f, s, c * MNBook.K / k0); } };
+    return { calendar: calendar, missions: missions, chest: chest, hud: hud, _GOT: GOT_OP, K: K, _bar: function (p, x, y, w, h, f, s, c) { var k0 = K; return bar(p, x, y, w * MNBook.K / k0, h * MNBook.K / k0, f, s, c * MNBook.K / k0); } };
 })();

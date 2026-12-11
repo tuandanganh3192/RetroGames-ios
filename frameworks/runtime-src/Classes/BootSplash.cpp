@@ -287,9 +287,10 @@ void buildPortrait(float W, float H, float s)
     g_shown = true;
     readRpBg();     // bốn màu vẫn gửi JS (themeJs) cho popup cũ; nền D không dùng
 
-    // Nhóm tab mở gần nhất (RP.savedGroup): chưa có file / hỏng thì casual (máy mới cài, kể cả máy người duyệt: không
-    // ra phòng retro; menu review / lưới pixel cũng tranh casual và không lưu nhóm).
-    std::string grp = "casual";
+    // Nhóm tab mở gần nhất (RP.savedGroup): chưa có file / hỏng thì retro. C++ không biết game chủ: JS (RP.initSplash)
+    // ghi nhóm mặc định RP.defaultGroup (nhóm tab game chủ, không có thì retro) ngay lần mở đầu, từ lần sau C++ đọc file
+    // (anh 11/12/2026, Retro Console iOS: mới cài ra tranh casual / lá bài là sai).
+    std::string grp = "retro";
     const std::string groupPath = fu->getWritablePath() + kRpGroupFile;
     if (fu->isFileExist(groupPath))
     {

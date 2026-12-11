@@ -7,93 +7,106 @@
 		<key>sheep_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1180,2},{183,166}}</string>
+			<string>{{409,2},{201,174}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{183,166}}</string>
+			<string>{{0,0},{201,174}}</string>
 			<key>sourceSize</key>
-			<string>{183,166}</string>
+			<string>{201,174}</string>
 		</dict>
 		<key>sheep_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{628,2},{185,168}}</string>
+			<string>{{1022,2},{218,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{185,168}}</string>
+			<string>{{0,0},{218,166}}</string>
 			<key>sourceSize</key>
-			<string>{185,168}</string>
+			<string>{218,166}</string>
 		</dict>
 		<key>sheep_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{442,2},{182,169}}</string>
+			<string>{{804,2},{214,169}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{182,169}}</string>
+			<string>{{0,0},{214,169}}</string>
 			<key>sourceSize</key>
-			<string>{182,169}</string>
+			<string>{214,169}</string>
+		</dict>
+		<key>sheep_fly4</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1435,2},{219,164}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{219,164}}</string>
+			<key>sourceSize</key>
+			<string>{219,164}</string>
 		</dict>
 		<key>sheep_happy</key>
 		<dict>
 			<key>frame</key>
-			<string>{{224,2},{214,200}}</string>
+			<string>{{221,2},{184,180}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{214,200}}</string>
+			<string>{{0,0},{184,180}}</string>
 			<key>sourceSize</key>
-			<string>{214,200}</string>
+			<string>{184,180}</string>
 		</dict>
 		<key>sheep_show1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{817,2},{179,168}}</string>
+			<string>{{614,2},{186,173}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{179,168}}</string>
+			<string>{{0,0},{186,173}}</string>
 			<key>sourceSize</key>
-			<string>{179,168}</string>
+			<string>{186,173}</string>
 		</dict>
 		<key>sheep_show2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1000,2},{176,168}}</string>
+			<string>{{1244,2},{187,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{176,168}}</string>
+			<string>{{0,0},{187,166}}</string>
 			<key>sourceSize</key>
-			<string>{176,168}</string>
+			<string>{187,166}</string>
 		</dict>
 		<key>sheep_skill</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{218,203}}</string>
+			<string>{{2,2},{215,181}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{218,203}}</string>
+			<string>{{0,0},{215,181}}</string>
 			<key>sourceSize</key>
-			<string>{218,203}</string>
+			<string>{215,181}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -103,7 +116,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_p_sheep.webp</string>
 		<key>size</key>
-		<string>{1368,208}</string>
+		<string>{1656,188}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

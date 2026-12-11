@@ -38,36 +38,11 @@ var MNCheat = (function () {
         if (owner instanceof MNBoard) { owner._save(); sc.startCase(owner.lv, owner.idx); } else sc.toLobby();
     }
 
+    // tỉ lệ viền ảnh panel (đo trên panel.webp 452x545) + khoảng đệm (đv hộp)
+    var FR_T = 0.17, FR_B = 0.094, PAD_T = 12 + 36, PAD_B = 45 + 40;
     function popup(owner) {
         var T = MNText.T, C = MNArt.C, inBoard = typeof MNBoard !== 'undefined' && owner instanceof MNBoard;
-        // cao khung theo số hàng (bàn có thêm 2 nút): đầu 215 + gợi ý 130 + hàng nút 120 + ngôn ngữ 130 + ĐÓNG 200
-        var S = MNSave.get(), nRow = inBoard ? 8 : 6, h = 215 + 130 * 2 + nRow * 120 + 130 + 200, p = new MNUi.Pop(owner, 820, h, {});
-        p.art('title_plate', 560, 0, h / 2 - 20, 9, 108);
-        p.add(MNArt.label(T.cheat, 50, C.cream, { font: 'black', outline: cc.color(70, 10, 18) }), 0, h / 2 - 18, 10);
-        var y = h / 2 - 215;               // dưới mép trong khung panel
-        // gợi ý vô hạn: công tắc như popup cài đặt
-        p.text(T.chHint, 38, -80, y, C.navy, { font: 'black' });
-        // công tắc: gợi ý vô hạn, video thưởng giả (rewarded trả thưởng ngay - thử nút x2 trên CASE SOLVED)
-        function toggle(key, ty, after) {
-            var sw = p.button(S.cheat[key] ? 'sw_on' : 'sw_off', 140, 245, ty, '', null, { sound: 'select' });
-            sw.cb = function () {
-                S.cheat[key] = !S.cheat[key];
-                MNSave.flush();
-                log(key + ' ' + S.cheat[key]);
-                var nb = MNArt.sprite(S.cheat[key] ? 'sw_on' : 'sw_off', 150);
-                nb.setPosition(sw.x, sw.y);
-                p.box.addChild(nb, 8);
-                sw.node.removeFromParent(true);
-                sw.node = nb;
-                nb._bs = [nb.getScaleX(), nb.getScaleY()];
-                if (after) after();
-            };
-        }
-        toggle('hint', y, function () { if (inBoard && owner._badge) owner._badge(); });
-        y -= 130;
-        p.text(T.chRv, 38, -80, y, C.navy, { font: 'black' });
-        toggle('rv', y);
-        y -= 130;
+        var S = MNSave.get(), p = null;
         var rows = [];
         if (inBoard) {
             rows.push([T.chShow, 'btn_green', function () { p.closeFx(function () { solveBoard(owner, false); }); }]);
@@ -99,6 +74,15 @@ var MNCheat = (function () {
             log('unlock all');
             p.closeFx(function () { if (!inBoard) reopen(owner); else MNPopups.toast(owner, T.chDone); });
         }]);
+        // anh 03/12 "cheat thêm mở all manor": mở mọi chương trên bản đồ (xem hết các nhà) - UNLOCK ALL CASES chỉ mở vụ, không mở chương.
+        // Bản đồ coi chương cuối là "đang chơi", mọi chương trước sáng như đã xong; bỏ hoạt cảnh mở khoá (mapSeen = số chương)
+        if (!inBoard) rows.push([T.chChap, 'btn_dark', function () {
+            S.cheat.all = true; S.cheat.chAll = true;
+            S.mapSeen = MNProgress.chapters();
+            MNSave.flush();
+            log('unlock all chapters');
+            p.closeFx(function () { reopen(owner); });
+        }]);
         rows.push([T.chTut, 'btn_dark', function () {
             log('tutorial');
             p.closeFx(function () { MNTutorial.replay(owner.scene); });
@@ -110,6 +94,37 @@ var MNCheat = (function () {
             if (r.next) MNProgress.addXp(r.to - 1 - r.xp);
             p.closeFx(function () { MNPopups.toast(owner, T.chDone); });
         }]);
+        // cao khung theo SỐ HÀNG THẬT. Ảnh panel kéo giãn theo h nên viền dày theo tỉ lệ: mép trong trên 13,6 % h (góc ~16,5 %),
+        // dưới 9,4 %, hai bên 9,7 % w. Hàng đầu (công tắc cao 72) cách mép trong góc trên >= 12 đv, hàng ngôn ngữ cách mép dưới + 40
+        // (Rvc64 03/12: 7 hàng ở khung cố định 215 -> "Unlimited hints" đè viền vàng)
+        var nRow = rows.length, h = Math.round((PAD_T + 260 + nRow * 120 + 10 + PAD_B) / (1 - FR_T - FR_B));
+        p = new MNUi.Pop(owner, 820, h, {});
+        p.art('title_plate', 560, 0, h / 2 - 20, 9, 108);
+        p.add(MNArt.label(T.cheat, 50, C.cream, { font: 'black', outline: cc.color(70, 10, 18) }), 0, h / 2 - 18, 10);
+        var y = h / 2 - Math.round(FR_T * h + PAD_T);      // dưới mép trong khung panel
+        // gợi ý vô hạn: công tắc như popup cài đặt
+        p.text(T.chHint, 38, -80, y, C.navy, { font: 'black' });
+        // công tắc: gợi ý vô hạn, video thưởng giả (rewarded trả thưởng ngay - thử nút x2 trên CASE SOLVED)
+        function toggle(key, ty, after) {
+            var sw = p.button(S.cheat[key] ? 'sw_on' : 'sw_off', 140, 245, ty, '', null, { sound: 'select' });
+            sw.cb = function () {
+                S.cheat[key] = !S.cheat[key];
+                MNSave.flush();
+                log(key + ' ' + S.cheat[key]);
+                var nb = MNArt.sprite(S.cheat[key] ? 'sw_on' : 'sw_off', 150);
+                nb.setPosition(sw.x, sw.y);
+                p.box.addChild(nb, 8);
+                sw.node.removeFromParent(true);
+                sw.node = nb;
+                nb._bs = [nb.getScaleX(), nb.getScaleY()];
+                if (after) after();
+            };
+        }
+        toggle('hint', y, function () { if (inBoard && owner._badge) owner._badge(); });
+        y -= 130;
+        p.text(T.chRv, 38, -80, y, C.navy, { font: 'black' });
+        toggle('rv', y);
+        y -= 130;
         for (var i = 0; i < rows.length; i++) p.button(rows[i][1], 560, 0, y - i * 120, rows[i][0], rows[i][2], { size: 36, h: 100 });
         y -= rows.length * 120 + 10;
         // ngôn ngữ: 2 nút, nút đang chọn màu xanh

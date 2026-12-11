@@ -148,6 +148,17 @@
     };
     PDS.G_TABLE = G;
 
+    /**
+     * 09/12 iOS ngang (anh: "10 game bai ngang van chua co safezone"): khe tai tho / goc bo moi ben cua ban (PusoyDosSkyline
+     * .safeX, Android = 0), nho san tren layer `_safeX`. Neo trai (ax 0) cong S, neo phai (ax 1) tru S, neo giua giu nguyen
+     * -> menu, bang HAND / PER CARD, ghe trai / phai / minh, vi, PEEK, LEFT, SORT, mep tay bai doi vao; nen van phu kin.
+     */
+    function pdsSafe(layer) {
+        var sx = layer._safeX;
+        if (sx === undefined) sx = layer._safeX = PDS.safeX ? PDS.safeX() : 0;
+        return sx;
+    }
+
     /* ===================================================================== *
      * GHE
      * ===================================================================== */
@@ -317,7 +328,10 @@
         }
         sv.bubble = null;
 
-        var X = function (x) { return x + ((layer.W || cc.winSize.width) - 889) * g.ax; };
+        var X = function (x) {
+            var sx = pdsSafe(layer);
+            return x + ((layer.W || cc.winSize.width) - 889) * g.ax + (sx ? sx * (1 - 2 * g.ax) : 0);
+        };
         sv.relayout = function () {
             sv.ax = X(g.ring[0]); sv.ay = g.ring[1];
             sv.avatar.setPosition(sv.ax, sv.ay);
@@ -460,7 +474,11 @@
     var M = PDS.table = PDS.table || {};
 
     /** x tren man 889 -> x that theo neo ngang `ax`. */
-    M._pdsX = function (x, ax) { return x + (this.W - 889) * (ax === undefined ? 0.5 : ax); };
+    M._pdsX = function (x, ax) {
+        var sx = pdsSafe(this);
+        if (ax === undefined) ax = 0.5;
+        return x + (this.W - 889) * ax + (sx ? sx * (1 - 2 * ax) : 0);
+    };
 
     /** Nut MENU vuong goc tren trai (mockup), khong lot bang. */
     M._tgSkin = function () {

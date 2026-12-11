@@ -27,7 +27,7 @@ var SDMissions = SDScreen.extend({
         var X = function (px) { return cx + (px - M.panel[0]) * k; };
         this.X = X;
         var pn = this.panel(cx, L.y(M.panel[1]), M.panel[2] * k, M.panel[3] * k, T.title,
-            { plateW: M.plate[2] * k, plateH: M.plate[3] * k, plateY: (M.plate[1] - (M.panel[1] - M.panel[3] * 0.5)) * k, size: this.tx(M.titleSz) });
+            { plateW: M.plate[2] * k, plateH: M.plate[3] * k, plateY: (M.plate[1] - (M.panel[1] - M.panel[3] * 0.5)) * k, size: this.tx(M.titleSz), crown: SDScreen.crownOf(M, k) });
         pn.plate.setPositionX((M.plate[0] - M.panel[0]) * k);
         this.pn = pn;
         this._reg('khung', pn, pn.sdW, pn.sdH, 'body');
@@ -85,8 +85,7 @@ var SDMissions = SDScreen.extend({
 
     _deco: function (panelL) {
         var M = SDMissions.M, L = this.L, k = L.k, P = this.P;
-        SDSkins.use(P.hero, P.pet, true);                     // nạp trang thú (giữ trang sảnh hero đang dùng)
-        var PT = SDSkins.pet(P.pet);
+        var PT = SDParts.use(P.hero, P.pet, true).PT;         // nạp trang thú (giữ trang sảnh hero đang dùng; chưa tải -> mặc định)
         // Gummy ló (kit4, mockup g5): cạnh phải THẲNG nấp sau viền sọc khung (mép phải M.peek[0] px), đỉnh mũ M.peek[1], cao M.peek[2]
         var pl0 = M.panel[0] - M.panel[2] * 0.5, xr = panelL + (M.peek[0] - pl0) * k, ph0 = M.peek[2] * k;
         var pk = ph0 / SDUi.contentPx('k4.gummy.peek').h, pw = SDUi.contentPx('k4.gummy.peek').w * pk;
@@ -157,7 +156,7 @@ var SDMissions = SDScreen.extend({
         this.progLb = t2;
         var bx0 = (M.bar[0] - M.prog[0]) * k, bw = M.bar[2] * k;
         this.txts.push({ nm: 'Daily progress', lb: t1, n: pr, x0: lx, x1: bx0 - bw * 0.5 - 4, row: 1 }, { nm: 'diem', lb: t2, n: pr, x0: lx, x1: bx0 - bw * 0.5 - 4, row: 1 });
-        var bar = SDUi.kbar(pr, bx0, (M.prog[1] - M.bar[1]) * k, bw, 'pink', { h: M.bar[3] * k, z: 2 });
+        var bar = SDUi.kbar(pr, bx0, (M.prog[1] - M.bar[1]) * k, bw, 'pink', { h: M.bar[3] * k, z: 2, light: true });
         bar.setPct(Math.min(1, Ms.pts / tot) * 100);
         this.bar = bar;
         var KEYS = ['k2.ic.chestWood', 'k2.ic.chestSilver', 'k2.ic.chestGold'];
@@ -224,10 +223,12 @@ var SDMissions = SDScreen.extend({
         var lb = this._fitText(n, text, this.tx(M.textSz), x0, x1, h);
         this.txts.push({ nm: 'chu hang ' + (i + 1), lb: lb, n: n, x0: x0, x1: x1, row: 1 });
         var bx = (M.rbar[0] - M.row[0]) * k, bw = M.rbar[2] * k;
-        var bar = SDUi.kbar(n, bx, 0, bw, 'green', { h: Math.min(M.rbar[3] * k, h * 0.5), z: 1, pct: goal ? Math.min(100, val / goal * 100) : 100 });
-        var bt = U.lab(n, SDText.num(val) + '/' + SDText.num(goal), this.tx(M.barSz), bx + bw * 0.5 - 8, h * 0.03,
-            { color: SDUi.MAROON, plain: true, ax: 1 }, 3);
-        SDArt.fit(bt, bw - 16);
+        // 07/12 (anh: "ô nhỏ, chữ nâu chìm trên nền nâu"): như mockup g5 — rãnh KEM sáng (kbar light), số "x/y" đỏ sẫm VIỀN TRẮNG cỡ
+        // mockup (mực chữ số 21 px mockup -> barSz 16,9), lề phải 15 px mockup
+        var bar = SDUi.kbar(n, bx, 0, bw, 'green', { h: Math.min(M.rbar[3] * k, h * 0.5), z: 1, light: true, pct: goal ? Math.min(100, val / goal * 100) : 100 });
+        var bt = U.lab(n, SDText.num(val) + '/' + SDText.num(goal), this.tx(M.barSz), bx + bw * 0.5 - M.barIn * k, h * 0.03,
+            { color: SDUi.MAROON, edge: [255, 251, 242], ax: 1 }, 3);
+        SDArt.fit(bt, bw - 2 * M.barIn * k);
         this.txts.push({ nm: 'so hang ' + (i + 1), lb: bt, n: n, x0: bx - bw * 0.5, x1: bx + bw * 0.5, row: 1 });
         // 2 vạch ngăn cột kit4 (thanh | thưởng | nút — mockup g5: x 1014 / 1164,5, cao 52 / 74 hàng)
         var dv = [], di;
@@ -371,13 +372,16 @@ SDMissions.T = {
 // px mockup g5_missions (1536 x 1024): [tâm x, tâm y, rộng, cao]; cỡ chữ = đv ở g = 1 (measure_s2.py)
 SDMissions.M = {
     screen: [5, 75, 1530, 963], top: 190, bot: 952,
-    panel: [809, 588, 1154, 724], plate: [801.5, 239, 613, 98], titleSz: 44.2,
+    // 03/12: panel / plate đo điểm ảnh (mép ngoài viền sọc 231..943; thân tấm 184,2..288,3)
+    panel: [809, 587, 1154, 712], plate: [801.5, 236.25, 613, 104.1], titleSz: 44.2,
+    // 07/12 vương miện k5 trong tấm (đo điểm ảnh mockup g5): tâm x trái / phải, tâm y, cao nội dung
+    crown: [563, 1037.5, 232.75, 49.2],
     tabs: [[620, 330.5, 248, 60, 20.6], [903, 331, 300, 60, 18.6]], reset: [1217, 334.5, 248, 46], resetSz: 14.4,
     prog: [806.5, 433, 1075, 128], progTx: 301, progT1: 404, progT2: 440.5, progSz1: 16.3, progSz2: 18.7,
     bar: [896.5, 464, 797, 32], chestY: 412, chestH: 68, mark: [56, 40], markSz: 15,
     row: [807.5, 0, 1075], rowY: [546.5, 625, 703, 781.5, 860], rowH: 74,
     icon: [338.5, 64], text: 397, textSz: 17.7,
-    rbar: [857, 0, 270, 31], barSz: 13.3,
+    rbar: [857, 0, 270, 31], barSz: 16.9, barIn: 15,
     rew: [1060, 40], rewTx: 1093, rewSz: 17.1, achRewSz: 14, btn: [1257.5, 149, 55], btnSz: 18, check: 51,
     achY0: 410, achStep: 76, achH: 68,
     pet: [160, 382, 93], peek: [254, 430, 340],     // thú: tâm + cao thân; peek: mép phải (nấp sau viền), đỉnh, cao Gummy ló

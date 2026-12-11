@@ -412,7 +412,8 @@
         }
         sv.bubble = null;
 
-        var X = function (x) { return x + ((layer.W || cc.winSize.width) - 889) * g.ax; };
+        // 09/12 iOS ngang: ghe trai (ax 0) / phai (ax 1) lui vao trong le an toan S (HeartsLiner.safeX, Android = 0)
+        var X = function (x) { var S = HLN.safeX(); return x + ((layer.W || cc.winSize.width) - 889 - 2 * S) * g.ax + S; };
         sv.relayout = function () {
             sv.ax = X(g.ring[0]); sv.ay = g.ring[1];
             sv.avatar.setPosition(sv.ax, sv.ay);
@@ -537,7 +538,11 @@
     var M = HLN.table = HLN.table || {};
 
     /** x tren man 889 -> x that theo neo ngang `ax`. */
-    M._hlnX = function (x, ax) { return x + (this.W - 889) * (ax === undefined ? 0.5 : ax); };
+    /** 09/12 iOS ngang: nhom neo trai / phai lui vao trong le an toan S hai ben (HeartsLiner.safeX; S = 0 y nhu cu). */
+    M._hlnX = function (x, ax) {
+        var S = HLN.safeX(), k = (ax === undefined ? 0.5 : ax);
+        return x + (this.W - 889 - 2 * S) * k + S;
+    };
     /** Tam vong chu thap giua ban (cho bon la don ve). */
     M._hlnMid = function () { return { x: this._hlnX(G.mid[0]), y: G.mid[1] }; };
 

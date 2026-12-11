@@ -952,8 +952,21 @@ var GinVegas = (function () {
         layer.scheduleOnce(function () { land(); }, 0.30 + 0.10 + (n - 1) * 0.045 + 0.67 + 0.3);
     }
 
+    /**
+     * 09/12/2026 (iOS NGANG, anh: "10 game bai ngang van chua co safezone"): le an toan HAI BEN (tai tho / Dynamic Island
+     * + goc bo) theo diem thiet ke cc.winSize = GameUtils.safeSideDesign() (max trai / phai, doi xung). Chi iOS ngang > 0;
+     * Android / portal cu chua co ham = 0 -> bo cuc y nguyen tung diem. Nen van phu kin, chi UI bam mep doi vao S.
+     */
+    function safeX() {
+        if (typeof GameUtils === 'undefined' || !GameUtils.safeSideDesign) return 0;
+        var v = 0;
+        try { v = +GameUtils.safeSideDesign(); } catch (e) { v = 0; }
+        return (v > 0) ? Math.round(v) : 0;
+    }
+
     return {
         unlisten: unlisten,
+        safeX: safeX,
         DIR: DIR,
         PX: PX,
         fx: fx,

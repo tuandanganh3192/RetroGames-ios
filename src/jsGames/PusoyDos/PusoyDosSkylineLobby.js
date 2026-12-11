@@ -130,7 +130,10 @@
         _layout: function () {
             this._super();
             var L = this.L;
-            L.dx = this.W - W0;            // man rong hon mockup: cot phai dich theo
+            // 09/12 iOS ngang: L.sx = khe tai tho / goc bo moi ben (PusoyDosSkyline.safeX, Android = 0): nut back (+ CHEAT) cong
+            // sx, cot phai tru sx, hang cua gian trong [sx, W - sx]; nen + thanh duoi van phu kin man.
+            L.sx = V.safeX ? V.safeX() : 0;
+            L.dx = this.W - W0 - L.sx;     // man rong hon mockup: cot phai dich theo
             L.topH = 74;                   // o cham back / vi (CardLobby._initInput) phu het nut
         },
 
@@ -147,8 +150,12 @@
 
         _buildTopBar: function () {
             var self = this, L = this.L, dx = L.dx;
-            var back = put(this, 'pds_lb_back', G.back[0], G.back[1], 2);
-            back._pdFrom = 't';
+            var bx = G.back[0] + L.sx;
+            // 11/12 (anh): app mot game iOS -> khong ve nut back, khong dang ky o cham (CardLobby._canLeave)
+            var back = this._canLeave() ? put(this, 'pds_lb_back', bx, G.back[1], 2) : null;
+            // o cham back cua CardLobby._initInput nam x 0..100: nut doi vao thi them o cham NGAY nut (dang ky truoc -> thang)
+            if (back && L.sx > 0) this._hits.push({ rect: cc.rect(bx - 40, this.H - L.topH, 80, L.topH), cb: function () { self._exitPopup(); } });
+            if (back) back._pdFrom = 't';
             var logo = put(this, 'pds_lb_logo', G.logo[0] + dx, G.logo[1], 2);
             logo._pdFrom = 't';
 
@@ -175,7 +182,7 @@
             this._coinBump = wn;
             // nut CHEAT (CardCheat.js chung moi game bai - chi app test, luat 21) ben phai nut back
             if (this._cheatBtn && this._cheatBtn.getParent()) this._cheatBtn.removeFromParent(true);
-            this._cheatBtn = (typeof CardCheat !== 'undefined') ? CardCheat.lobbyButton(this, G.back[0] + 84, G.back[1], 20) : null;
+            this._cheatBtn = (typeof CardCheat !== 'undefined') ? CardCheat.lobbyButton(this, bx + 84, G.back[1], 20) : null;
             // Cham ca pill (ca nut +) = mo cua hang - dang ky TRUOC o cham goc phai cua CardLobby.
             var ww = V.IMG.pds_lb_wallet.w * PX, wh = V.IMG.pds_lb_wallet.h * PX;
             this._hits.push({ rect: cc.rect(wx - ww / 2, wy - wh / 2, ww, wh), cb: function () { self.openShop(); } });
@@ -314,7 +321,7 @@
          */
         _buildBottomBar: function () {
             var self = this, L = this.L, W = this.W, i;
-            var rw = G.rail[2] + L.dx;
+            var rw = G.rail[2] + (this.W - W0);
             var rail = V.slice9('pds_lb_rail', rw, V.IMG.pds_lb_rail.h * PX);
             rail.setPosition(W / 2, G.rail[1]);
             rail._pdFrom = 'b';
@@ -329,10 +336,10 @@
                 function () { self._openStats(); },
                 function () { self.openShop(); }
             ];
-            var x0 = G.doors[0][0], x5 = G.doors[5][0] + L.dx;
+            var x0 = G.doors[0][0] + L.sx, x5 = G.doors[5][0] + L.dx;
             this._pdDoors = [];
             for (i = 0; i < 6; i++) {
-                var x = (L.dx === 0) ? G.doors[i][0] : x0 + (x5 - x0) * i / 5;
+                var x = (L.dx === 0 && !L.sx) ? G.doors[i][0] : x0 + (x5 - x0) * i / 5;
                 var y = G.doors[i][1];
                 var hold = new cc.Node();
                 hold.setPosition(x, y);

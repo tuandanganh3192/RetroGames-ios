@@ -35,32 +35,43 @@ var ASLayout = (function () {
         return e;
     }
 
-    function compute(HH, R, minSide, ext, dpu) {
+    /**
+     * Vùng an toàn mép trên (tai thỏ / Dynamic Island) theo px STAGE: K = px cc.winSize mỗi px stage. Chỉ iOS dọc > 0
+     * (GameUtils.safeTopDesign của portal, đơn vị cc.winSize); portal Android cũ chưa có hàm / Android / node harness = 0.
+     */
+    function safeTop(K) {
+        var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        return st > 0 && K > 0 ? st / K : 0;
+    }
+
+    /** T = vùng an toàn mép trên (px stage, safeTop): HUD hạ xuống T, cảnh + khay xếp trong HH - T; T = 0 -> y như cũ. */
+    function compute(HH, R, minSide, ext, dpu, T) {
         R = Math.max(0, R || 0);
+        T = Math.max(0, T || 0);
         var uMin = dpu > 0 ? Math.max(0.3, Math.min(U_MIN, BTN_DP / (BOOST_W * dpu))) : U_MIN;
         ext = ext || SCENE;
         var y0 = ext.y0 - PAD, y1 = ext.y1 + PAD, H = Math.max(200, y1 - y0);
         var sigCap = Math.min(1, 1080 / Math.max(1, ext.x1 - ext.x0 + 2 * PAD));
         var ms = Math.max(60, minSide || 122);
         var sigT = Math.min(sigCap, Math.max(SIG_BG, dpu > 0 ? ITEM_DP / (ms * dpu) : MIN_FRAC * 1080 / ms));
-        var u = Math.max(uMin, Math.min(1, (HH - R - H * sigT) / (TOP + BOT)));
-        var band = HH - R - (TOP + BOT) * u;
+        var u = Math.max(uMin, Math.min(1, (HH - T - R - H * sigT) / (TOP + BOT)));
+        var band = HH - T - R - (TOP + BOT) * u;
         var sigma = Math.max(0.3, Math.min(sigCap, band / H));
         var spare = Math.max(0, band - H * sigma);
-        var blockTop = TOP * u + spare * 0.5;                    // y XUỐNG (từ mép trên vùng thấy) của y0 thiết kế
+        var blockTop = T + TOP * u + spare * 0.5;                    // y XUỐNG (từ mép trên vùng thấy) của y0 thiết kế
         var ox = 540 * (1 - sigma), l = ox + (ext.x0 - PAD) * sigma, r = ox + (ext.x1 + PAD) * sigma;
         if (l < 0) ox -= l; else if (r > 1080) ox -= r - 1080;
         return {
-            HH: HH, R: R, u: u, sigma: sigma, spare: spare, ext: ext,
+            HH: HH, R: R, T: T, u: u, sigma: sigma, spare: spare, ext: ext,
             ox: ox, oy: HH - blockTop - (1920 - y0) * sigma,       // stage = (ox + x sigma, oy + (1920 - yd) sigma)
-            hudBot: HH - TOP * u,                                   // y stage đáy khối HUD
+            hudBot: HH - T - TOP * u,                                   // y stage đáy khối HUD
             trayTop: R + BOT * u,                                   // y stage đỉnh khối khay
             sceneTop: HH - blockTop, sceneBot: HH - blockTop - H * sigma
         };
     }
 
     /** y stage của toạ độ thiết kế y XUỐNG trong khối HUD (neo đỉnh). */
-    function yTop(L, yd) { return L.HH - yd * L.u; }
+    function yTop(L, yd) { return L.HH - (L.T || 0) - yd * L.u; }
     /** x stage trong khối HUD / khay (thu u quanh giữa). */
     function xMid(L, x) { return 540 + (x - 540) * L.u; }
     /** y stage của toạ độ thiết kế y XUỐNG trong khối khay + booster (neo đáy, trên banner). */
@@ -71,6 +82,6 @@ var ASLayout = (function () {
     function unscene(L, sx, sy) { return { x: (sx - L.ox) / L.sigma, yd: 1920 - (sy - L.oy) / L.sigma }; }
 
     return { TOP: TOP, BOT: BOT, ANCHOR: ANCHOR, SCENE: SCENE, SIG_BG: SIG_BG, MIN_FRAC: MIN_FRAC, ITEM_DP: ITEM_DP, BTN_DP: BTN_DP,
-             U_MIN: U_MIN, extent: extent, compute: compute, yTop: yTop, xMid: xMid, yBot: yBot, scene: scene,
+             U_MIN: U_MIN, safeTop: safeTop, extent: extent, compute: compute, yTop: yTop, xMid: xMid, yBot: yBot, scene: scene,
              unscene: unscene };
 })();

@@ -40,13 +40,17 @@ var ALPlay = cc.Layer.extend({
         var ih = ALData.ISLE_HALF || ALPlay.ISLE_HALF;
         // hai bảng HUD sát mép màn (anh 30/10 lần 3: "2 cột thông tin sát 2 mép trái phải hơn"); bàn co cho vừa khe giữa hai bảng
         // (bàn 56 cũ không co dưới 1 như mockup)
-        var half = W / (2 * k), z = Math.min(ALData.ZOOM || ALPlay.ZOOM, (half - ALPlay.PANEL - ALPlay.EDGE - 12) / ih);
+        // iOS ngang (anh 08/12 "tai thỏ che mất khu của mình, phải đẩy lùi sang"): bảng HUD + bàn tính trong phần giữa trừ khe tai
+        // thỏ / góc bo SX mỗi bên (halfIn); nền bàn + gương vẫn phủ cả màn (half). Android SX = 0: halfIn = half, y như cũ
+        var SX = this._safeX = ALUi.safeSide();
+        var half = W / (2 * k), halfIn = (W - 2 * SX) / (2 * k);
+        var z = Math.min(ALData.ZOOM || ALPlay.ZOOM, (halfIn - ALPlay.PANEL - ALPlay.EDGE - 12) / ih);
         if (!ALData.ZOOM) z = Math.max(1, z);
         this.board.zoom(z);
         // khung phủ cho camera: vùng stage đang thấy + vùng bàn phủ (ảnh + hai dải gương 480 px, sau zoom gốc)
         var vy = (H / k - 1024) / 2, B0 = this.board;
         this._view = [768 - half, 768 + half, -vy, 1024 + vy, B0._ox - 480 * z, B0._ox + 2016 * z, B0._oy, B0._oy + 1024 * z];
-        var lx = Math.min(0, Math.round(768 - half + ALPlay.EDGE));
+        var lx = Math.min(0, Math.round(768 - halfIn + ALPlay.EDGE));
         this.hud = new ALHud(this, g, this.board, bo, -lx);
         st.addChild(this.hud, 1);
         this.hud.left.setPosition(lx, 1024);
@@ -318,7 +322,7 @@ var ALPlay = cc.Layer.extend({
         if (t.kind === 'lane') body = t.color === 'red' ? 'Your lane. ' + body : cn + ' lane. ' + body;
         if (t.kind === 'start') body = t.color === 'red' ? 'Roll a 6 to bring your piece out.' : cn + ' pieces come out here on a 6.';
         var rgb = t.color ? ALData.RGB[t.color] : tip[2];
-        var bh = 44 + ALUi.wrap(ALArt.sentence(body), 36).length * 23, x = Math.max(196, Math.min(this.W - 196, lp.x));
+        var bh = 44 + ALUi.wrap(ALArt.sentence(body), 36).length * 23, x = Math.max(196 + this._safeX, Math.min(this.W - 196 - this._safeX, lp.x));
         var y = lp.y + 36 + bh / 2;
         if (y + bh / 2 > this.H - 8) y = lp.y - 30 - bh / 2;
         this._tileBub = ALUi.bubble(this, tip[0], body, x, y, rgb, 45, 2.8);
@@ -362,7 +366,7 @@ var ALPlay = cc.Layer.extend({
         if (this._tileBub) { this._tileBub.close(); this._tileBub = null; }
         var wp = node.getParent().convertToWorldSpace(node.getPosition()), lp = this.convertToNodeSpace(wp);
         var bh = 44 + ALUi.wrap(ALArt.sentence(why[1]), 36).length * 23, bb = node.getBoundingBox();
-        var x = Math.min(this.W - 196, lp.x + bb.width / 2 + 206), y = Math.max(bh / 2 + 8, Math.min(this.H - bh / 2 - 8, lp.y));
+        var x = Math.min(this.W - 196 - this._safeX, lp.x + bb.width / 2 + 206), y = Math.max(bh / 2 + 8, Math.min(this.H - bh / 2 - 8, lp.y));
         this._tileBub = ALUi.bubble(this, why[0], why[1], x, y, [255, 190, 120], 45, 2.6);
         node.runAction(cc.sequence(cc.rotateTo(0.05, -6), cc.rotateTo(0.05, 6), cc.rotateTo(0.05, -3), cc.rotateTo(0.05, 0)));
         ALSound.sfx('nomove');

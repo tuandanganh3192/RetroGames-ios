@@ -326,6 +326,49 @@ var RM_BOOSTERS = [
 var RM_FONT = 'res/RoyalMatch/rm_font.ttf';
 
 /**
+ * Chữ TTF NÉT (anh 09/12/2026: "text slot coin nhòe", rồi "sửa hết"). Game dọc chạy khung rộng 500 điểm, máy 1080-1179 px
+ * phóng ~2,2 lần; LabelTTF vẽ glyph ở đúng cỡ thiết kế (CSF = 1) rồi bị kéo -> nhoè. rmTTF vẽ ở cỡ x Q (Q = hệ số phóng màn,
+ * kẹp 1..3) rồi thu 1/Q, và trả mọi số đo / cỡ / khung xuống dòng / hệ số co về ĐƠN VỊ THIẾT KẾ để code bố cục cũ chạy y
+ * nguyên: getContentSize chia Q, setFontSize / setDimensions nhân Q, setScale / getScale (+ X / Y) giữ hệ số 1/Q bên dưới.
+ * Ghi đè chỉ ăn khi JS gọi: ĐỪNG chạy cc.scaleTo / scaleBy thẳng lên nhãn (action native gọi setScale C++, mất 1/Q, chữ to
+ * gấp Q) — chạy trên node cha. getBoundingBox native đã đúng đơn vị thiết kế (nội dung Q lần x thu 1/Q).
+ */
+function rmQ() {
+    var s = (cc.view && cc.view.getScaleY) ? cc.view.getScaleY() : 1;
+    return Math.max(1, Math.min(3, s || 1));
+}
+
+function rmTTF(text, size, dims, ha, va, font) {
+    var q = rmQ(), f = font || RM_FONT, l;
+    if (dims) {
+        var d = cc.size(dims.width * q, dims.height * q);
+        l = (va !== undefined) ? new cc.LabelTTF(text, f, size * q, d, ha, va)
+            : (ha !== undefined) ? new cc.LabelTTF(text, f, size * q, d, ha) : new cc.LabelTTF(text, f, size * q, d);
+    } else {
+        l = new cc.LabelTTF(text, f, size * q);
+    }
+    var nat = { setScale: l.setScale, getScale: l.getScale, setScaleX: l.setScaleX, setScaleY: l.setScaleY,
+                getScaleX: l.getScaleX, getScaleY: l.getScaleY, getContentSize: l.getContentSize,
+                setFontSize: l.setFontSize, getFontSize: l.getFontSize, setDimensions: l.setDimensions };
+    l.__q = q;
+    l.setScale = function (sx, sy) { nat.setScale.call(l, sx / q, (sy === undefined ? sx : sy) / q); };
+    l.getScale = function () { return nat.getScale.call(l) * q; };
+    l.setScaleX = function (s) { nat.setScaleX.call(l, s / q); };
+    l.setScaleY = function (s) { nat.setScaleY.call(l, s / q); };
+    l.getScaleX = function () { return nat.getScaleX.call(l) * q; };
+    l.getScaleY = function () { return nat.getScaleY.call(l) * q; };
+    l.getContentSize = function () { var s = nat.getContentSize.call(l); return cc.size(s.width / q, s.height / q); };
+    l.setFontSize = function (fs) { nat.setFontSize.call(l, fs * q); };
+    l.getFontSize = function () { return nat.getFontSize.call(l) / q; };
+    l.setDimensions = function (a, b) {
+        if (a && typeof a === 'object') nat.setDimensions.call(l, cc.size(a.width * q, a.height * q));
+        else nat.setDimensions.call(l, cc.size(a * q, b * q));
+    };
+    nat.setScale.call(l, 1 / q);
+    return l;
+}
+
+/**
  * RMLevels — kho 200 màn.
  *
  * Bốn file RoyalMatchLevels1..4.js gọi RMLevels.add(). Chúng được sinh ra bằng
@@ -808,10 +851,13 @@ var RM_WOW = {
  *
  * topH/botH ĐI THEO thanh trên và thanh dưới thật (xem RM_TOP_H / RM_BOT_H).
  * Để hai con số này lệch với chỗ vẽ là bàn cờ chui vào gầm thanh mục tiêu.
+ *
+ * `topInset` (tuỳ chọn) = vùng tai thỏ / Dynamic Island (rmSafeTop, chỉ iOS dọc > 0): HUD hạ xuống đúng bấy nhiêu nên
+ * dải trên chừa thêm chừng ấy. Không truyền / 0 -> y như cũ.
  */
-function rmLayout(W, H, w, h, bannerH) {
+function rmLayout(W, H, w, h, bannerH, topInset) {
     bannerH = bannerH || 0;
-    var topH = RM_TOP_H;               // dải Target + vua + Moves
+    var topH = RM_TOP_H + (topInset > 0 ? topInset : 0);   // dải Target + vua + Moves (+ tai thỏ iOS)
     var botH = RM_BOT_H + bannerH;     // hàng 5 nút tròn + banner
     var padX = 14;
     var availW = W - padX * 2;
@@ -861,6 +907,15 @@ function rmLayout(W, H, w, h, bannerH) {
  * nằm trong dải ruy-băng cao 82 và trong nút cao 54-62, xuống dòng là tràn theo
  * chiều ĐỨNG, còn tệ hơn tràn ngang. Chúng đi qua rmFitLabel().
  */
+
+/**
+ * Vùng an toàn mép trên (tai thỏ / Dynamic Island), đơn vị thiết kế = cc.winSize: chỉ iOS dọc > 0 (GameUtils.safeTopDesign
+ * của portal). Android / portal cũ chưa có hàm = 0 -> thanh trên sảnh, bảng chọn màn, HUD bàn chơi y như cũ.
+ */
+function rmSafeTop() {
+    var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+    return st > 0 ? st : 0;
+}
 
 /** Số hàng ảnh gốc ở đáy rm_goal_panel không đặt được đồ lên, / tổng số hàng. */
 var RM_PANEL_FOOT = 26 / 379;

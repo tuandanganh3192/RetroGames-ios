@@ -291,7 +291,9 @@ var MHMiningLayer = cc.Layer.extend({
         top.addChild(row, 3);
         MHLayout.restamp(top, -1);
         // màn thấp (16:9): dải đối thủ chạm thanh máu quái trên -> hạ cả cụm quái trên (gốc, lớp ô đạn) xuống khoảng trống giữa sân
-        var ev = this.v.e, need = ev && ev.root ? ev.pos.y + H.E_TOP - (this.hy + ry - H.ROW_H / 2 - H.E_GAP) : 0;
+        // ancUC neo y = hy - MHLayout.safeTop() (iOS hạ dưới tai thỏ; Android 0) -> đáy dải đối thủ trên stage theo đó
+        var hyA = this.hy - MHLayout.safeTop();
+        var ev = this.v.e, need = ev && ev.root ? ev.pos.y + H.E_TOP - (hyA + ry - H.ROW_H / 2 - H.E_GAP) : 0;
         if (need > 0) {
             ev.root.setPositionY(ev.root.getPositionY() - need);
             if (ev.front) ev.front.setPositionY(ev.front.getPositionY() - need);
@@ -304,7 +306,7 @@ var MHMiningLayer = cc.Layer.extend({
         // trái "EFFECTIVE" cách đầu thanh máu) và chuỗi 1 dòng "SUPER EFFECTIVE" (630 px, chạm thanh máu) xuống 2 dòng như
         // "NOT VERY / EFFECTIVE" (effTight, _effective) - đáy nét vẫn trên hàng ô đạn hai bên.
         if (ev && ev.eff && ev.effPos && ev.front) {
-            var lim = this.hy + ry - H.ROW_H / 2 - H.E_GAP - ev.front.getPositionY() - H.EFF_UP;
+            var lim = hyA + ry - H.ROW_H / 2 - H.E_GAP - ev.front.getPositionY() - H.EFF_UP;
             if (ev.effPos.y > lim) {
                 ev.effPos = cc.p(ev.effPos.x + H.EFF_DX, lim);
                 ev.eff.setPosition(ev.effPos);

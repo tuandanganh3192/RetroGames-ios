@@ -398,6 +398,13 @@ var MDHomePage = (function () {
             // PANDOKU (anh 01/11): nút Cheat cạnh Back chỉ ở gói test
             this._levels_btn = n.find('Root/LevelsBtn');                              // PANDOKU (anh 01/11): nút Levels (chỗ Daily)
             if (this._levels_btn) this.bind_press_release_scale(this._levels_btn);
+            // bản một game trên iOS không được rời game: ẩn nút Back tròn góc trên trái (ẩn = MDInput bỏ qua chạm;
+            // Header là Control neo tuyệt đối, không dồn nút khác); phím back cứng giữ nguyên (anh 11/12)
+            var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+            if (!canLeave) {
+                var homeBack = n.find('Root/VBoxContainer/Header/BackBtn');
+                if (homeBack) homeBack.setVisibleG(false);
+            }
             var cheatBtn = n.find('Root/VBoxContainer/Header/CheatBtn');
             if (cheatBtn) {
                 cheatBtn.setVisibleG(typeof MDSettingPage !== 'undefined' && MDSettingPage.cheatPkg());

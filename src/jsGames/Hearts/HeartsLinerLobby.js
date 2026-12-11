@@ -174,7 +174,11 @@
         _layout: function () {
             this._super();
             var L = this.L;
-            L.dx = this.W - W0;            // man rong hon mockup: cot phai dich theo
+            // 09/12 iOS ngang: le an toan hai ben S (HeartsLiner.safeX, Android = 0) - nut back / CHEAT lui vao S, cot phai
+            // (vi, logo, PLAY, bang muc cuoc) lui them S; thanh duoi van gian kin man (L.dxFull), 6 cua chia trong [S, W - S]
+            L.sx = V.safeX ? V.safeX() : 0;
+            L.dxFull = this.W - W0;
+            L.dx = L.dxFull - L.sx;        // man rong hon mockup: cot phai dich theo
             L.topH = 74;                   // o cham back / vi (CardLobby._initInput) phu het nut
         },
 
@@ -191,8 +195,15 @@
 
         _buildTopBar: function () {
             var self = this, L = this.L, dx = L.dx;
-            var back = put(this, 'hln_lb_back', G.back[0], G.back[1], 2);
-            back._hlFrom = 't';
+            // 11/12 (anh): app mot game iOS -> khong ve nut back, khong dang ky o cham (CardLobby._canLeave)
+            var back = this._canLeave() ? put(this, 'hln_lb_back', G.back[0] + L.sx, G.back[1], 2) : null;
+            if (back) back._hlFrom = 't';
+            if (back && L.sx > 0) {
+                // o cham back cua CardLobby._initInput la x 0..100 (mep man) -> nut da lui vao S: dang ky o cham rieng TRUOC
+                var bw = V.IMG.hln_lb_back.w * PX, bh = V.IMG.hln_lb_back.h * PX;
+                this._hits.push({ rect: cc.rect(G.back[0] + L.sx - bw / 2 - 8, G.back[1] - bh / 2 - 8, bw + 16, this.H - G.back[1] + bh / 2 + 8),
+                                  cb: function () { self._exitPopup(); } });
+            }
             var logo = put(this, 'hln_lb_logo', G.logo[0] + dx, G.logo[1], 2);
             logo._hlFrom = 't';
             this._hlLogo = logo;
@@ -223,7 +234,7 @@
         /** Nut CHEAT (CardCheat.js chung moi game bai - chi app test, luat 21) ben phai nut back (mockup hl_cheat). */
         _hlCheat: function () {
             if (this._cheatBtn && this._cheatBtn.getParent()) this._cheatBtn.removeFromParent(true);
-            this._cheatBtn = (typeof CardCheat !== 'undefined') ? CardCheat.lobbyButton(this, G.cheat[0], G.cheat[1], 20) : null;
+            this._cheatBtn = (typeof CardCheat !== 'undefined') ? CardCheat.lobbyButton(this, G.cheat[0] + (this.L.sx || 0), G.cheat[1], 20) : null;
         },
 
         /** Xu bay ve vi = dong xu vang cua mockup (manh nut keo). */
@@ -388,7 +399,7 @@
          */
         _buildBottomBar: function () {
             var self = this, L = this.L, W = this.W, i;
-            var rw = G.rail[2] + L.dx;
+            var rw = G.rail[2] + L.dxFull;
             var rail = V.slice9('hln_lb_rail', rw, V.IMG.hln_lb_rail.h * PX);
             rail.setPosition(W / 2, G.rail[1]);
             rail._hlFrom = 'b';
@@ -404,7 +415,8 @@
                 function () { self.openShop(); }
             ];
             // man rong: cua i dich them dx * i / 5 (cua dau giu mep trai, cua cuoi theo mep phai); vach giua hai cua
-            var sh = function (i) { return L.dx * i / 5; };
+            // 09/12: cua dau lui vao S, cua cuoi theo mep phai - S (S = 0: y nhu cu)
+            var sh = function (i) { return L.sx + (L.dx - L.sx) * i / 5; };
             for (i = 0; i < G.divX.length; i++) {
                 var dv = put(this, 'hln_lb_div', G.divX[i] + sh(i + 0.5), G.divY, 3);
                 dv._hlFrom = 'b';

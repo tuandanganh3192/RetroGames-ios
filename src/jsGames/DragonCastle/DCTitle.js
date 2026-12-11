@@ -36,11 +36,15 @@ var DCTitle = cc.Node.extend({
         } else {
             this._main = ov.add(DCUi.roundButton('ui_btn_play', d, 'START', function () { self.scene.startGame(true); }, { size: fs }), W / 2, y);
         }
+        // iOS ngang: nut X / banh rang lui vao trong le tai tho + goc bo (DCUi.safeX; Android 0 = y nhu cu)
+        var SX = DCUi.safeX();
         // thoat ra sanh app: nut X (nha = HOME ve man tieu de trong tam dung / GAME OVER, khong dung trung)
-        ov.add(DCUi.iconButton('ui_btn_close', 40, function () { self.scene.exitGame(); }), 30, H - 30);
+        // ban mot game tren iOS khong duoc roi game: khong tao nut X (phim back cung giu nguyen) (anh 11/12)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) ov.add(DCUi.iconButton('ui_btn_close', 40, function () { self.scene.exitGame(); }), 30 + SX, H - 30);
         // banh rang: mo bang SETTINGS (MUSIC / SOUND rieng + CHEAT o goi test); truoc chi tat tieng va mo di nen anh tuong
         // nut hong (29/10)
-        ov.add(DCUi.iconButton('ui_btn_settings', 44, function () { self._settings(); }), W - 32, H - 32);
+        ov.add(DCUi.iconButton('ui_btn_settings', 44, function () { self._settings(); }), W - 32 - SX, H - 32);
         // diem cao: chu day du + cup (nhu HUD), so co dau phay, khong dem so 0 (anh che "HI 005200" kho hieu 29/10)
         var hiRow = new cc.Node();
         var hi = DCArt.label('HIGH SCORE  ' + DCTitle.fmt(p.hi), DCTitle.HI_SIZE, { color: [255, 236, 170], ax: 0 });

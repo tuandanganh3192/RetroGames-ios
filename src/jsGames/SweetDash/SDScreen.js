@@ -35,14 +35,19 @@ var SDScreen = cc.Layer.extend({
         this.gT = Math.min(1, (W - 2 * this.S - 6) / (1012 * this.k + 54));
         this.extra = Math.max(0, W - 2 * this.S - 1012 * this.k * this.g);
         this.TB = 70 * this.k;
-        this.addChild(SDArt.cover('bgLobby', W, HH), 0);
+        // nền: đặt như sảnh (SDLobby.ctor) — chân tường ở SDLobby.FLOOR cao màn (màn dài không tụt sàn xuống), bục HEROES / PETS đứng
+        // hẳn trên sàn (anh 02/12: "bệ đứng đang lơ lửng")
+        this.bg = SDArt.cover('bgLobby', W, HH);
+        var bh = this.bg.getContentSize().height * this.bg.getScale();
+        this.bg.setPositionY(Math.max(HH - bh, Math.min(0, HH * SDLobby.FLOOR - (900 - 566) / 900 * bh)) + bh * 0.5);
+        this.addChild(this.bg, 0);
         this.items = [];
         SDLobby.prototype._buildTop.call(this);
         this.back.cb = function () { self.onBack(); };
         this.body = new cc.Node();
         if (this.body.setCascadeOpacityEnabled) this.body.setCascadeOpacityEnabled(true);
         this.addChild(this.body, 5);
-        this.area = { x0: this.S + 8, x1: W - this.S - 8, y0: 8, y1: this._tY(74) - 8 };
+        this.area = { x0: this.S + 8, x1: W - this.S - 8, y0: 8, y1: this._barB() - 8 };
         this.refreshTop();
         if (o.build) o.build(this);
         if (this.build) this.build();
@@ -50,18 +55,37 @@ var SDScreen = cc.Layer.extend({
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
-            onTouchBegan: function (t) { SDUi.route(me, 'b', t.getLocation()); return true; },
-            onTouchEnded: function (t) { SDUi.route(me, 'e', t.getLocation()); },
-            onTouchCancelled: function (t) { SDUi.route(me, 'c', t.getLocation()); }
+            // vùng kéo cuộn (màn khai dragHit / dragDown / dragMove / dragUp — lưới cuộn HEROES / PETS 03/12, KHÔNG cc.ScrollView: bẫy JSB
+            // nuốt chạm): chạm trong vùng vẫn nhấn nút (thẻ) như thường; kéo quá ngưỡng (dragMove trả true) thì nhả nút (không chọn)
+            onTouchBegan: function (t) {
+                var pt = t.getLocation();
+                if (!me.pops.length && !me._dg && me.dragHit && me.dragHit(pt)) { me._dg = { id: t.getID(), moved: false }; me.dragDown(pt); }
+                SDUi.route(me, 'b', pt);
+                return true;
+            },
+            onTouchMoved: function (t) {
+                var d = me._dg;
+                if (d && d.id === t.getID() && me.dragMove(t.getLocation()) && !d.moved) { d.moved = true; SDUi.route(me, 'c', t.getLocation()); }
+            },
+            onTouchEnded: function (t) {
+                var d = me._dg;
+                if (d && d.id === t.getID()) { me._dg = null; me.dragUp(); if (d.moved) return; }
+                SDUi.route(me, 'e', t.getLocation());
+            },
+            onTouchCancelled: function (t) {
+                var d = me._dg;
+                if (d && d.id === t.getID()) { me._dg = null; me.dragUp(); }
+                SDUi.route(me, 'c', t.getLocation());
+            }
         }), this);
         this.scheduleUpdate();
         return true;
     },
 
     // ---- hình học thanh trên + tiện ích dựng: mượn đúng hàm của sảnh (một nguồn số đo)
-    _tL: SDLobby.prototype._tL, _tR: SDLobby.prototype._tR, _tY: SDLobby.prototype._tY,
+    _tL: SDLobby.prototype._tL, _tR: SDLobby.prototype._tR, _tY: SDLobby.prototype._tY, _barB: SDLobby.prototype._barB,
     _node: SDLobby.prototype._node, _spr: SDLobby.prototype._spr, _lab: SDLobby.prototype._lab,
-    _setLifeT: SDLobby.prototype._setLifeT,
+    _setLifeT: SDLobby.prototype._setLifeT, _curLayout: SDLobby.prototype._curLayout,
 
     /** Làm mới thanh trên (như SDLobby._refresh, phần thanh trên): tim mạng, giờ hồi, cấp + XP, xu, ngọc. Chuỗi chỉ đổi khi số đổi. */
     refreshTop: function () {
@@ -93,22 +117,24 @@ var SDScreen = cc.Layer.extend({
         pn.setPosition(x, y);
         if (title) {
             var pw = o.plateW || Math.min(w - 60, Math.max(200, w * 0.6)), ph = o.plateH || 38;
-            pn.plate = SDUi.titlePlate(pn, title, pw, { kind: 'screen', h: ph, size: o.size || 27, z: 5 });
+            pn.plate = SDUi.titlePlate(pn, title, pw, { kind: 'screen', h: ph, size: o.size || 27, z: 5, crown: o.crown });
             pn.plate.setPosition(0, h * 0.5 - (o.plateY || 33));
         }
         return pn;
     },
 
     /** Hiện lần lượt: món chờ lượt ẨN hẳn; tới lượt hiện + bung từ 0,6 (easeBackOut). t0 = trễ đầu (s), bước 0,06 s. */
-    reveal: function (nodes, t0) {
-        var i, d = t0 || 0.05;
+    reveal: function (nodes, t0, step, dur) {
+        // step = khoảng giữa hai món (mặc định 0,06 s), dur = thời gian bung mỗi món (0,24 s) — màn nhiều món (TREASURES 24 món) bước
+        // ngắn hơn cho cả màn hiện xong nhanh (anh 07/12: "màn treasure hiện ra lâu")
+        var i, d = t0 || 0.05, st = step || 0.06, du = dur || 0.24;
         for (i = 0; i < nodes.length; i++) {
             var n = nodes[i];
             if (!n) continue;
             var k = n.getScale();
             n.setVisible(false);
             n.setScale(k * 0.6);
-            n.runAction(cc.sequence(cc.delayTime(d + i * 0.06), cc.show(), cc.scaleTo(0.24, k).easing(cc.easeBackOut())));
+            n.runAction(cc.sequence(cc.delayTime(d + i * st), cc.show(), cc.scaleTo(du, k).easing(cc.easeBackOut())));
         }
     },
 
@@ -118,9 +144,15 @@ var SDScreen = cc.Layer.extend({
         if (this.onUpdate) this.onUpdate(dt);
     },
 
+    /** y (đv màn) chân tường nền sảnh = mép sàn (ảnh nền 900 cao, sàn từ hàng 566 — như SDLobby): vật đứng trên sàn có đáy dưới y này. */
+    floorY: function () {
+        var b = this.bg, h = b.getContentSize().height * b.getScale();
+        return b.getPositionY() - h * 0.5 + h * (900 - 566) / 900;
+    },
+
     /** Popup đặt dưới thanh trên (như sảnh). */
     popAvoid: function () {
-        return [{ x0: 0, x1: this.W, y0: this._tY(74), y1: this.HH }];
+        return [{ x0: 0, x1: this.W, y0: this._barB(), y1: this.HH }];
     },
 
     /** BACK / phím back: đóng popup trên cùng; không có thì o.onBack, mặc định về sảnh. */
@@ -136,3 +168,13 @@ var SDScreen = cc.Layer.extend({
         else this.ctl.toLobby();
     }
 });
+
+/**
+ * Vương miện tấm tiêu đề màn từ số đo mockup M.crown = [tâm x trái, tâm x phải, tâm y, cao nội dung] (px mockup) quanh tâm tấm
+ * M.plate, k = đv / px -> { x: [trái, phải], y, h } (đv) cho SDUi.titlePlate o.crown. Không có M.crown -> null (mặc định).
+ */
+SDScreen.crownOf = function (M, k) {
+    var C = M.crown;
+    if (!C) return null;
+    return { x: [(C[0] - M.plate[0]) * k, (C[1] - M.plate[0]) * k], y: (M.plate[1] - C[2]) * k, h: C[3] * k };
+};

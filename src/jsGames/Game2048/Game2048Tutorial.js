@@ -33,6 +33,10 @@ var Game2048Tutorial = cc.Layer.extend({
         var ws = cc.director.getWinSize();
         this._W = ws.width;
         this._H = ws.height;
+        // iOS dọc: vùng tai thỏ / Dynamic Island (đv winSize) -> tiêu đề / SKIP / bàn minh hoạ tính như màn cao H - st,
+        // nền + lớp phủ vẫn phủ kín H. Android / portal cũ chưa có hàm = 0 -> y như cũ.
+        this._st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        if (!(this._st > 0)) this._st = 0;
         this._onDone = onDone || null;
         this._idx = 0;
         this._page = null;
@@ -98,7 +102,7 @@ var Game2048Tutorial = cc.Layer.extend({
         this._dns = [dn, dnA];
         var fxt = [];     // dòng tiêu đề -> bung so le
 
-        var W = this._W, H = this._H;
+        var W = this._W, H = this._H - this._st;        // iOS: trừ tai thỏ (st = 0 -> H cũ)
         var p = G2_TUT_PAGES[this._idx];
         var i, r, c;
 

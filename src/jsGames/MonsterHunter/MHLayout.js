@@ -87,6 +87,13 @@ var MHLayout = (function () {
     };
     // stage dựng gần nhất: scene, nửa ngang (neo camera / cover mặc định theo nó khi người gọi không truyền hx)
     var curScene = 'LoadingScene', HX = 540;
+    // vùng an toàn mép trên (tai thỏ / Dynamic Island, px gốc của stage): chỉ iOS dọc > 0 (GameUtils.safeTopDesign của portal,
+    // đơn vị cc.winSize, chia K); Android / portal cũ chưa có hàm = 0 -> neo trên (ca 6-8) + item layout neo T y như cũ
+    var ST = 0;
+    function safeTopOf(K) {
+        var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        return st > 0 && K > 0 ? st / K : 0;
+    }
     function fitHeight(scene) {
         var fs = cc.view.getFrameSize(), list = FIT_H[scene] || [];
         if (!fs || !(fs.width > 0)) return false;
@@ -560,7 +567,7 @@ var MHLayout = (function () {
         var p = def.p || [0, 0];
         if (def.ca !== undefined && o.hy) {
             var hx = o.hx || HX;
-            p = [[-hx, 0, hx][def.ca % 3], [-o.hy, 0, o.hy][Math.floor(def.ca / 3)]];
+            p = [[-hx, 0, hx][def.ca % 3], [-o.hy, 0, ST > 0 ? o.hy - ST : o.hy][Math.floor(def.ca / 3)]];
         }
         n.setPosition(p[0], p[1]);
         if (def.s) { n.setScaleX(def.s[0]); n.setScaleY(def.s[1]); }
@@ -860,6 +867,7 @@ var MHLayout = (function () {
         n.setScale(K);
         parent.addChild(n, z || 0);
         n.K = K; n.hx = fh ? ws.width / 2 / K : 540; n.hy = ws.height / 2 / K;
+        n.st = ST = safeTopOf(K);
         curScene = scene; HX = n.hx;
         return n;
     }
@@ -1086,7 +1094,7 @@ var MHLayout = (function () {
         (function walk(n, x, y) {
             var d = n._def;
             if (d && d.lay && d.li) {
-                var dTop = hy - (y + d.lay[3]), dBot = -hy - (y + d.lay[1]);
+                var dTop = (ST > 0 ? hy - ST : hy) - (y + d.lay[3]), dBot = -hy - (y + d.lay[1]);
                 var dL = -hx - (x + d.lay[0]), dR = hx - (x + d.lay[2]);
                 for (var k in d.li) {
                     var f = d.li[k], c = n.getChildByName(k);
@@ -1126,6 +1134,8 @@ var MHLayout = (function () {
         /** Neo camera tk2d -> vị trí px trên stage (0 LowerLeft .. 8 UpperRight). */
         anchor: function (ca, hy, hx) { hx = hx || HX; return cc.p([-hx, 0, hx][ca % 3], [-hy, 0, hy][Math.floor(ca / 3)]); },
         /** Nửa ngang (px gốc) của stage dựng gần nhất = GameTools.extendedScreenWidth / 2. */
-        hx: function () { return HX; }
+        hx: function () { return HX; },
+        /** Vùng an toàn mép trên (px gốc) của stage dựng gần nhất: iOS dọc > 0, còn lại 0 (HUD neo trên đã hạ chừng này). */
+        safeTop: function () { return ST; }
     };
 })();

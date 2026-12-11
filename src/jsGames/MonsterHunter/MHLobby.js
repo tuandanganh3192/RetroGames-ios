@@ -238,9 +238,10 @@ var MHLobby = cc.Layer.extend({
     /** Nút mũi tên về menu game: đăng ký (lại) như nút thanh tab — fixed, đứng sau nội dung tab nên được xét trước. */
     _regBack: function () {
         var self = this;
-        if (!this.backBtn) return;
-        this.scope.off(this.backBtn);
-        this.scope.on(this.backBtn, function () { self.tapBack(); }, { fixed: true, down: 0.9, rect: this.BACK_RECT });
+        if (this.backBtn) {
+            this.scope.off(this.backBtn);
+            this.scope.on(this.backBtn, function () { self.tapBack(); }, { fixed: true, down: 0.9, rect: this.BACK_RECT });
+        }
         if (!this.cheatBtn) return;
         this.scope.off(this.cheatBtn);
         this.scope.on(this.cheatBtn, function () { MHSound.click(); MHSettingTab.cheatPopup(self); },
@@ -269,6 +270,7 @@ var MHLobby = cc.Layer.extend({
      */
     _buildBack: function (anchor) {
         if (!anchor) return null;
+        if (!MHSettingTab.canLeave()) return null;   // app "một game" trên iOS: không dựng nút rời game (anh 11/12)
         var n = new cc.Node();
         n.setPosition(this.BACK_POS[0], this.BACK_POS[1]);
         n.addChild(MHArt.sprite(this.BACK_SP, [this.BACK_K, this.BACK_K]), 0);

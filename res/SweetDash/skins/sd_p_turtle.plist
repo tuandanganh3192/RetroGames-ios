@@ -7,106 +7,106 @@
 		<key>turtle_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{715,2},{227,191}}</string>
+			<string>{{480,2},{194,172}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{227,191}}</string>
+			<string>{{0,0},{194,172}}</string>
 			<key>sourceSize</key>
-			<string>{227,191}</string>
+			<string>{194,172}</string>
 		</dict>
 		<key>turtle_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{213,279},{225,172}}</string>
+			<string>{{198,195},{202,168}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{225,172}}</string>
+			<string>{{0,0},{202,168}}</string>
 			<key>sourceSize</key>
-			<string>{225,172}</string>
+			<string>{202,168}</string>
 		</dict>
 		<key>turtle_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{670,279},{223,158}}</string>
+			<string>{{608,195},{204,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{223,158}}</string>
+			<string>{{0,0},{204,166}}</string>
 			<key>sourceSize</key>
-			<string>{223,158}</string>
+			<string>{204,166}</string>
 		</dict>
 		<key>turtle_fly4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{442,279},{224,168}}</string>
+			<string>{{404,195},{200,167}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{224,168}}</string>
+			<string>{{0,0},{200,167}}</string>
 			<key>sourceSize</key>
-			<string>{224,168}</string>
+			<string>{200,167}</string>
 		</dict>
 		<key>turtle_happy</key>
 		<dict>
 			<key>frame</key>
-			<string>{{279,2},{226,242}}</string>
+			<string>{{269,2},{207,181}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{226,242}}</string>
+			<string>{{0,0},{207,181}}</string>
 			<key>sourceSize</key>
-			<string>{226,242}</string>
+			<string>{207,181}</string>
 		</dict>
 		<key>turtle_show1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{509,2},{202,203}}</string>
+			<string>{{678,2},{192,172}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{202,203}}</string>
+			<string>{{0,0},{192,172}}</string>
 			<key>sourceSize</key>
-			<string>{202,203}</string>
+			<string>{192,172}</string>
 		</dict>
 		<key>turtle_show2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,279},{207,191}}</string>
+			<string>{{2,195},{192,170}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{207,191}}</string>
+			<string>{{0,0},{192,170}}</string>
 			<key>sourceSize</key>
-			<string>{207,191}</string>
+			<string>{192,170}</string>
 		</dict>
 		<key>turtle_skill</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{273,273}}</string>
+			<string>{{2,2},{263,189}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{273,273}}</string>
+			<string>{{0,0},{263,189}}</string>
 			<key>sourceSize</key>
-			<string>{273,273}</string>
+			<string>{263,189}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -116,7 +116,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_p_turtle.webp</string>
 		<key>size</key>
-		<string>{944,472}</string>
+		<string>{872,368}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

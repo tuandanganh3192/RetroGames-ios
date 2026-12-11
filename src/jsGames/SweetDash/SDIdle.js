@@ -10,14 +10,15 @@
  * hình), thú lơ lửng (nhấp nhô sin + nghiêng + co giãn theo nhịp bay). Không đổi tranh liên tục.
  *
  *   var I = SDIdle.hero(sp, { base: k, h: caoDv, idle: 'gummy_lb_idle1', wave: 'gummy_lb_wave2', eyes: spMat, set: SDSkins.setFrame })
- *   I.step(dt) mỗi khung; I.poke() = cử chỉ ngay; I.base(k) = đổi hệ số phóng gốc; I.y0 = y nền của sprite (nhún tính từ đây)
+ *   I.step(dt) mỗi khung; I.poke() = cử chỉ ngay; I.pop() / J.pop() = phồng nảy (lên cấp); I.base(k) = đổi hệ số phóng gốc; I.y0 = y nền của sprite (nhún tính từ đây)
+ *   o.fx(khung) (tuỳ chọn) = tâm chân - neo, px khung -> x nền là chỗ tâm chân, không phải neo (bục HEROES / PETS)
  *   var J = SDIdle.pet(sp, { base: k, h: caoDv, x: x, y: y }) ; J.step(dt) ; J.happy() = lộn một vòng ; J.at(x, y) = đổi chỗ
  * Hàm thuần (harness node gọi được): SDIdle.heroPose(t, g) / SDIdle.petPose(t, hp) trả số, không đụng cocos.
  */
 var SDIdle = (function () {
     var TAU = Math.PI * 2;
     // bù nhún khung chạy (px khung, + = nâng): thân gần phẳng như game gốc (đầu lệch ±0,7 %). Sinh: tools/sd/run_bob.py
-    /*GEN-RUNDY (tools/sd/run_bob.py)*/ var RUN_DY = {"choco_run1":-5.4,"choco_run2":2.1,"choco_run3":-5.3,"choco_run4":7.1,"choco_run5":1.8,"choco_run6":-1.5,"choco_run7":-2.3,"choco_run8":3.5,"cotton_run1":-3.0,"cotton_run2":-0.9,"cotton_run3":0.7,"cotton_run4":4.3,"cotton_run5":-0.0,"cotton_run6":0.5,"cotton_run7":-2.1,"cotton_run8":0.6,"lolli_run1":-1.4,"lolli_run2":-0.5,"lolli_run3":1.4,"lolli_run4":2.6,"lolli_run5":-3.1,"lolli_run6":-1.3,"lolli_run7":-1.5,"lolli_run8":3.7,"m_run1":-4.2,"m_run2":5.4,"m_run3":-4.1,"m_run4":3.2,"m_run5":-2.0,"m_run6":4.4,"m_run7":-5.0,"m_run8":2.2,"mint_run1":-2.0,"mint_run2":-1.9,"mint_run3":-1.8,"mint_run4":4.7,"mint_run5":-1.2,"mint_run6":-2.6,"mint_run7":-0.3,"mint_run8":5.1,"queen_run1":-0.6,"queen_run2":-0.8,"queen_run3":-0.6,"queen_run4":0.4,"queen_run5":0.3,"queen_run6":2.8,"queen_run7":-1.4,"queen_run8":-0.2,"soda_run1":-1.8,"soda_run2":-1.0,"soda_run3":-0.9,"soda_run4":3.0,"soda_run5":-2.1,"soda_run6":-1.6,"soda_run7":0.0,"soda_run8":4.3,"toffee_run1":-0.6,"toffee_run2":-0.4,"toffee_run3":0.4,"toffee_run4":3.2,"toffee_run5":-1.6,"toffee_run6":1.2,"toffee_run7":-1.3,"toffee_run8":-0.8}; /*END-GEN-RUNDY*/
+    /*GEN-RUNDY (tools/sd/run_bob.py)*/ var RUN_DY = {"choco_run1":-5.4,"choco_run2":2.1,"choco_run3":-5.3,"choco_run4":7.1,"choco_run5":1.8,"choco_run6":-1.5,"choco_run7":-2.3,"choco_run8":3.5,"m_run1":-4.2,"m_run2":5.4,"m_run3":-4.1,"m_run4":3.2,"m_run5":-2.0,"m_run6":4.4,"m_run7":-5.0,"m_run8":2.2,"soda_run1":-1.8,"soda_run2":-1.0,"soda_run3":-0.9,"soda_run4":3.0,"soda_run5":-2.1,"soda_run6":-1.6,"soda_run7":0.0,"soda_run8":4.3}; /*END-GEN-RUNDY*/
     var BREATH = 2.4;          // chu kỳ thở (s)
     var BREATH_Y = 0.009;      // thở: NÉN dọc tối đa 1,8 % (chỉ nén, không vươn cao hơn khung gốc — không chạm logo), ngang nở một nửa
     var GEST = 1.45;           // cử chỉ: tổng thời gian (s)
@@ -77,8 +78,16 @@ var SDIdle = (function () {
         return { dy: dy, rot: rot, sx: sx, sy: sy };
     }
 
+    /** Phồng nảy (lên cấp / vừa mua): hệ số co giãn [sx, sy] ở p giây trong lượt (POP s): phồng nhanh -> nén nhẹ -> về 1. */
+    var POP = 0.55;
+    function popK(p) {
+        if (!(p >= 0) || p >= POP) return [1, 1];
+        var q = p / POP, a = Math.sin(Math.PI * Math.min(1, q / 0.55)) * (q < 0.55 ? 1 : 0), b = q >= 0.55 ? Math.sin(Math.PI * (q - 0.55) / 0.45) : 0;
+        return [1 + 0.10 * a - 0.03 * b, 1 + 0.13 * a - 0.05 * b];
+    }
+
     function hero(sp, o) {
-        var S = { t: Math.random() * BREATH, g: -1, next: o.first !== undefined ? o.first : rnd(GEST_GAP), blink: rnd(BLINK_GAP), cur: null,
+        var S = { t: Math.random() * BREATH, g: -1, p: -1, next: o.first !== undefined ? o.first : rnd(GEST_GAP), blink: rnd(BLINK_GAP), cur: null,
                   k: o.base || 1, h: o.h || 100, y0: sp.getPositionY(), x0: sp.getPositionX() };
         function frame(name) {
             if (name === S.cur) return;
@@ -93,14 +102,17 @@ var SDIdle = (function () {
                 if (S.g >= 0) { S.g += dt; if (S.g >= GEST) { S.g = -1; S.next = rnd(GEST_GAP); } }
                 else { S.next -= dt; if (S.next <= 0) S.g = 0; }
                 var P = heroPose(S.t, S.g), e = S.e || 1;
+                if (S.p >= 0) { S.p += dt; var pk = popK(S.p); P.sx *= pk[0]; P.sy *= pk[1]; if (S.p >= POP) S.p = -1; }
                 // trần: phần nhô lên trên đỉnh khung gốc (giãn dọc + bật) không vượt o.room đv (vd khoảng trống dưới logo)
                 if (o.room !== undefined) {
                     var up = (o.top || 0) * (P.sy - 1) + P.dy * S.h, room = Math.max(0, o.room);
                     if (up > room) { var f = room / up; P.dy *= f; if (P.sy > 1) P.sy = 1 + (P.sy - 1) * f; }
                 }
                 frame(P.wave && o.wave ? o.wave : o.idle);
+                e = S.e || 1;
                 sp.setScale(S.k * e * P.sx, S.k * e * P.sy);
-                sp.setPosition(S.x0, S.y0 + P.dy * S.h);
+                // o.fx(khung) = tâm chân - neo (px khung): x0 là chỗ TÂM CHÂN (bục HEROES / PETS — chân đứng giữa mặt bục mọi khung)
+                sp.setPosition(S.x0 - (o.fx ? o.fx(S.cur) * S.k * e * P.sx : 0), S.y0 + P.dy * S.h);
                 sp.setRotation(P.rot);
                 // chớp mắt: chỉ trên khung đứng (miếng mắt đo theo khung idle), không chớp giữa cử chỉ
                 if (o.eyes) {
@@ -114,6 +126,7 @@ var SDIdle = (function () {
                 }
             },
             poke: function () { if (S.g < 0 || S.g > 1.3) S.g = 0; },
+            pop: function () { S.p = 0; },
             base: function (k) { S.k = k; },
             at: function (x, y) { S.x0 = x; S.y0 = y; },
             busy: function () { return S.g >= 0; },
@@ -123,18 +136,20 @@ var SDIdle = (function () {
     }
 
     function pet(sp, o) {
-        var S = { t: Math.random() * HOVER, hp: -1, k: o.base || 1, h: o.h || 50, x: o.x || 0, y: o.y || 0 };
+        var S = { t: Math.random() * HOVER, hp: -1, p: -1, k: o.base || 1, h: o.h || 50, x: o.x || 0, y: o.y || 0 };
         return {
             step: function (dt) {
                 dt = Math.min(dt, 0.1);
                 S.t += dt;
                 if (S.hp >= 0) { S.hp += dt; if (S.hp >= 0.75) S.hp = -1; }
                 var P = petPose(S.t, S.hp);
+                if (S.p >= 0) { S.p += dt; var pk = popK(S.p); P.sx *= pk[0]; P.sy *= pk[1]; if (S.p >= POP) S.p = -1; }
                 sp.setPosition(S.x, S.y + P.dy * S.h);
                 sp.setRotation(P.rot);
                 sp.setScale(S.k * P.sx, S.k * P.sy);
             },
             happy: function () { if (S.hp < 0) S.hp = 0; },
+            pop: function () { S.p = 0; },
             at: function (x, y) { S.x = x; S.y = y; },
             base: function (k) { S.k = k; },
             _S: S
@@ -148,5 +163,5 @@ var SDIdle = (function () {
         return ((bx ? fs.h - bx[1] : fs.h) - a[1] * fs.h) * k * (a[2] || 1);
     }
 
-    return { hero: hero, pet: pet, topOf: topOf, heroPose: heroPose, petPose: petPose, GEST: GEST, BREATH: BREATH, HOVER: HOVER, RUN_DY: RUN_DY };
+    return { hero: hero, pet: pet, topOf: topOf, heroPose: heroPose, petPose: petPose, popK: popK, POP: POP, GEST: GEST, BREATH: BREATH, HOVER: HOVER, RUN_DY: RUN_DY };
 })();

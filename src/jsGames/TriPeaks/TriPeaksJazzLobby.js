@@ -166,17 +166,24 @@
         /* ---- thanh tren + logo ---------------------------------------------------------------------------------- */
 
         _buildTopBar: function () {
-            var W = this.W, H = this.H;
+            // 08/12 iOS: thanh tren + vi + logo do tu day vung an toan tren (ST, chi iOS doc > 0); nen lounge giu nguyen.
+            var W = this.W, H = this.H - (this.ST || 0);
             var top = new cc.Node();
             this.addChild(top, Z.top);
             this._tjTop = top;
             var bar = TJ.stretch('tj_lb_top', W + 4, (G.topH + 2) * 1.085);
             bar.setPosition(W / 2, H - (G.topH + 2) / 2 + 1);
             top.addChild(bar, 0);
-            var back = TJ.text('< BACK', G.backSize, { font: 'sans', ax: 0, color: IVORY, shDY: 1.5 });
-            back.setPosition(G.backX, H - G.backT);
-            top.addChild(back, 2);
-            this._tjBack = back;
+            // 09/12 iOS (anh "bo HAN slot nen o topbar"): ST > 0 thi BO dai nen thanh tren, < BACK / vi nam thang tren nen
+            // sanh, van duoi ST. ST = 0: y nhu cu.
+            if (this.ST > 0) bar.setVisible(false);
+            // 11/12 (anh): app mot game iOS -> khong ve "< BACK" (o cham cua CardLobby._initInput cung bo theo _canLeave)
+            if (this._canLeave()) {
+                var back = TJ.text('< BACK', G.backSize, { font: 'sans', ax: 0, color: IVORY, shDY: 1.5 });
+                back.setPosition(G.backX, H - G.backT);
+                top.addChild(back, 2);
+                this._tjBack = back;
+            }
             // vi mockup tb_lobby: vien ONYX vien vang (khong phai vien tim tj_ui_pill) -> pill shop/sh_pill lot sau
             var wp = TJ.slice9('tj_sh_pill', G.walletW * 1.091, G.walletH * 1.41);
             wp.setPosition(G.walletX, H - G.walletT - 1);
@@ -211,7 +218,8 @@
             var N = NPC;
             var root = new cc.Node();
             var at = N.at;
-            root.setPosition(W / 2 + (at[0] - 250) * k, H / 2 + (at[1] - 444.5) * k);
+            // 08/12 iOS: hostess ha theo logo (ST) cho logo khong de len dau; chan van khuat sau PLAY / thanh duoi.
+            root.setPosition(W / 2 + (at[0] - 250) * k, H / 2 + (at[1] - 444.5) * k - (this.ST || 0));
             root.setScale(k);
             root.setCascadeOpacityEnabled(true);
             this.addChild(root, Z.npc);
@@ -746,7 +754,8 @@
             // duoi bong bong o goc DUOI-TRAI anh (mui chi xuong trai) -> dat bong bong sat mep PHAI, day ngang mieng
             // (cao hon thi de len long vu / mat hostess)
             var cx = Math.min(this.W - 8 - BW / 2, mx + 60 + BW / 2), cy = my + 2 + bh / 2;
-            if (cy + bh / 2 > this.H - G.topH - 70) cy = this.H - G.topH - 70 - bh / 2;
+            var capY = this.H - (this.ST || 0) - G.topH - 70;      // 08/12 iOS: tran duoi thanh tren da ha ST
+            if (cy + bh / 2 > capY) cy = capY - bh / 2;
             var node = hitNode(this, cx, cy, BW, bh, Z.greet);
             var bub = TJ.img('tj_lb_bubble');
             bub.setScale(PX * s);
@@ -791,7 +800,7 @@
          * 3 cua hien lan luot, hostess hien dan roi chao. Khoa cham ~0,9 s. Chi doi vi tri / scale / hien.
          */
         _intro: function () {
-            var self = this, H = this.H, W = this.W, i;
+            var self = this, H = this.H - (this.ST || 0), W = this.W, i;     // 08/12 iOS: H chi dung cho sao quanh logo
             TJ.music('lobby');
             var slide = function (node, dx, dy, delay, dur) {
                 if (!node) return;

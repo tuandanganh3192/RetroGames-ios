@@ -540,15 +540,15 @@
 		<key>tb_strip</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1116,554},{124,95}}</string>
+			<string>{{1546,186},{147,113}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{124,95}}</string>
+			<string>{{0,0},{147,113}}</string>
 			<key>sourceSize</key>
-			<string>{124,95}</string>
+			<string>{147,113}</string>
 		</dict>
 		<key>time_pill</key>
 		<dict>

@@ -1,7 +1,7 @@
 // FILE: src/jsGames/DragonCastle/DCMap.js
 /**
- * DCMap — ban do vuong quoc giua cac Round (ban goc: round-map sau moi man x-8, va luc bat dau). Anh map.webp = ui/mapS_3
- * (duong vang chu S lien 1 -> 8) cat 16:9; 8 huy hieu do tay tren anh goc 1536 x 1024 (MARKS, nhu
+ * DCMap — ban do vuong quoc giua cac Round (ban goc: round-map sau moi man x-8, va luc bat dau). Anh map_wide.webp: giua = ui/mapS_3
+ * (duong vang chu S lien 1 -> 8) cat 16:9, hai ben noi rong (MAP_PAD); 8 huy hieu do tay tren anh goc 1536 x 1024 (MARKS, nhu
  * scratch-mh/dyna2d/tools/compose_worldmap.py). Dau hiep si di tu chang cu sang chang moi, ruy bang ten chang dat sat
  * huy hieu (khong che cong trinh). Cham hoac 4 s thi di tiep. Dau hiep si di DOC DUONG HAT VANG (ROADS), khong cat thang
  * (anh che 30/10 "dau nhan vat khong di theo dung duong noi").
@@ -12,26 +12,29 @@ var DCMap = cc.Node.extend({
         this._done = done;
         var ws = cc.director.getWinSize(), W = ws.width, H = ws.height;
         this.W = W; this.H = H;
-        var bg = DCArt.image('map.webp');
+        var bg = DCArt.image(DCMap.IMG);
         // CA CHIEU CAO anh luon nam tron trong man: 8 huy hieu tu day toi dinh deu thay (anh che 30/10: man 20:9 phu kin
-        // theo be ngang thi cat mat day, chang 1-3 roi ra ngoai). Man rong hon 16:9 con hai dai trong hai ben -> lap bang
-        // ban lat guong cua chinh anh (mep la bien / may / tuong thanh), toi nhe cho mat de vao giua.
+        // theo be ngang thi cat mat day, chang 1-3 roi ra ngoai; cover o 1084 x 500 phai cat 162 / 900 px, mat huy hieu 3
+        // hoac lau dai / rong tren dinh). Anh map_wide.webp 2048 x 900 = ban do 1600 x 900 cu GIU NGUYEN o giua + hai dai
+        // MAP_PAD px Codex ve noi (bien / may / tuong thanh / nui lua) -> man toi ~2,27:1 (iPhone ngang 2,17, Android 20:9
+        // 2,22) phu kin bang anh that. Anh che 09/12 "2 ben co nen xam trong, co ve bi cat lap" (ban lat guong nhuom xam).
         var bs = bg.getContentSize(), s = H / bs.height, iw = bs.width * s;
         bg.setScale(s);
         bg.setPosition(W / 2, H / 2);
         this.addChild(bg, 0);
+        // man con rong hon ca anh rong (> 2,27:1): lap them ban lat guong, KHONG nhuom (mau lien tung pixel o mep)
         if (iw < W - 1) {
             for (var side = -1; side <= 1; side += 2) {
-                var mir = DCArt.image('map.webp');
+                var mir = DCArt.image(DCMap.IMG);
                 mir.setScale(s);
                 mir.setFlippedX(true);
                 mir.setPosition(W / 2 + side * iw, H / 2);
-                mir.setColor(cc.color(DCMap.EDGE_TINT[0], DCMap.EDGE_TINT[1], DCMap.EDGE_TINT[2]));
                 this.addChild(mir, 0);
             }
         }
         this._s = s;
-        this._ox = (W - bs.width * s) / 2;
+        // goc toa do MARKS / ROADS = mep trai phan ban do 1600 px o giua (bo hai dai noi MAP_PAD)
+        this._ox = (W - (bs.width - 2 * DCMap.MAP_PAD) * s) / 2;
         this._oy = (H - bs.height * s) / 2;
         this._bh = bs.height;
         this.from = fromRound; this.to = toRound;
@@ -81,7 +84,9 @@ var DCMap = cc.Node.extend({
         var above = tp.y + 12 + DCMap.KNIGHT + 6 + 24 + rh / 2;
         var cy = above + rh / 2 <= H - 6 ? above : tp.y - 24 - rh / 2;
         var half = Math.max(DCMap.RIB_W, nm.textWidth()) / 2 + 6;
-        card.setPosition(Math.min(Math.max(tp.x, half), W - half), cy);
+        // iOS ngang: the chang xe ngang khong lot vao le tai tho + goc bo (DCUi.safeX; Android 0 = y nhu cu)
+        var SX = DCUi.safeX();
+        card.setPosition(Math.min(Math.max(tp.x, half + SX), W - half - SX), cy);
         card.setOpacity(0);
         this.addChild(card, 7);
         this._card = card;
@@ -106,7 +111,7 @@ var DCMap = cc.Node.extend({
         return this._px(M[0] * k, M[1] * k - cropY);
     },
 
-    /** Diem tren anh map.webp (px, y xuong) -> toa do man. */
+    /** Diem tren phan ban do 1600 x 900 giua anh (px, y xuong) -> toa do man. */
     _px: function (px, py) {
         return { x: this._ox + px * this._s, y: this._oy + (this._bh - py) * this._s };
     },
@@ -164,21 +169,24 @@ var DCMap = cc.Node.extend({
     onExit: function () {
         if (this._tl) cc.eventManager.removeListener(this._tl);
         this._tl = null;
-        DCArt.release('map.webp');
+        DCArt.release(DCMap.IMG);
         this._super();
     }
 });
 
 // cao dau hiep si tren ban do (don vi thiet ke, sprite ui_ico_lives 72 px)
 DCMap.KNIGHT = 54;
-/** Be ngang ruy bang ten chang (giu ti le anh); mau nhan hai dai lat guong o man rong hon 16:9. */
+/** Be ngang ruy bang ten chang (giu ti le anh). */
 DCMap.RIB_W = 230;
-DCMap.EDGE_TINT = [170, 170, 185];
+/** Anh ban do rong 2048 x 900 (tools/dc/art.py) va be ngang moi dai noi hai ben (px anh); toa do MARKS / ROADS tinh tren
+ * phan 1600 px o giua. */
+DCMap.IMG = 'map_wide.webp';
+DCMap.MAP_PAD = 224;
 DCMap.MARKS = [[225, 876], [674, 844], [1170, 884], [1107, 555], [432, 570], [426, 240], [818, 255], [1326, 230]];
 /**
- * Moc giua huy hieu i va i + 1 (ROADS[i - 1]), toa do anh map.webp (1600 x 900, y xuong): do tu chuoi hat vang tren anh
+ * Moc giua huy hieu i va i + 1 (ROADS[i - 1]), toa do phan ban do 1600 x 900 giua map_wide.webp (y xuong): do tu chuoi hat vang tren anh
  * (loc mau hat -> Dijkstra bam hat, cho hat bi che (cau tau 2-3, sau guong nuoc 3-4, cua hang 5) thi cat thang -> rut
- * gon sai so 3 px). Doi anh map.webp thi phai do lai.
+ * gon sai so 3 px). Doi phan giua anh ban do thi phai do lai.
  */
 DCMap.ROADS = [
     [[366, 836], [378, 828], [434, 818], [442, 810], [520, 804], [526, 800], [666, 800]],

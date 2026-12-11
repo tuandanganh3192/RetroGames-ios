@@ -4,10 +4,75 @@
 <dict>
 	<key>frames</key>
 	<dict>
+		<key>k10_nonet</key>
+		<dict>
+			<key>frame</key>
+			<string>{{2,878},{151,154}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{151,154}}</string>
+			<key>sourceSize</key>
+			<string>{151,154}</string>
+		</dict>
+		<key>k10_retry</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1869,1036},{82,84}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{82,84}}</string>
+			<key>sourceSize</key>
+			<string>{82,84}</string>
+		</dict>
+		<key>k10_ring_cap</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1006,1177},{55,56}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{55,56}}</string>
+			<key>sourceSize</key>
+			<string>{55,56}</string>
+		</dict>
+		<key>k10_ring_fill</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1787,681},{177,182}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{177,182}}</string>
+			<key>sourceSize</key>
+			<string>{177,182}</string>
+		</dict>
+		<key>k10_ring_track</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1605,681},{178,182}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{178,182}}</string>
+			<key>sourceSize</key>
+			<string>{178,182}</string>
+		</dict>
 		<key>k2_ic_bear</key>
 		<dict>
 			<key>frame</key>
-			<string>{{143,1021},{102,96}}</string>
+			<string>{{730,1036},{102,96}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -20,7 +85,7 @@
 		<key>k2_ic_bee</key>
 		<dict>
 			<key>frame</key>
-			<string>{{249,1021},{97,96}}</string>
+			<string>{{836,1036},{97,96}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -33,7 +98,7 @@
 		<key>k2_ic_bolt</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1543,1021},{59,69}}</string>
+			<string>{{814,1177},{59,69}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -46,7 +111,7 @@
 		<key>k2_ic_chestGold</key>
 		<dict>
 			<key>frame</key>
-			<string>{{371,878},{169,139}}</string>
+			<string>{{883,878},{169,139}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -59,7 +124,7 @@
 		<key>k2_ic_chestQ</key>
 		<dict>
 			<key>frame</key>
-			<string>{{741,878},{163,138}}</string>
+			<string>{{1253,878},{163,138}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -72,7 +137,7 @@
 		<key>k2_ic_chestSilver</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,878},{185,139}}</string>
+			<string>{{514,878},{185,139}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -85,7 +150,7 @@
 		<key>k2_ic_chestWood</key>
 		<dict>
 			<key>frame</key>
-			<string>{{191,878},{176,139}}</string>
+			<string>{{703,878},{176,139}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -98,7 +163,7 @@
 		<key>k2_ic_coin</key>
 		<dict>
 			<key>frame</key>
-			<string>{{350,1021},{97,96}}</string>
+			<string>{{937,1036},{97,96}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -111,7 +176,7 @@
 		<key>k2_ic_coinPile</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1209,878},{175,137}}</string>
+			<string>{{1721,878},{175,137}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -124,7 +189,7 @@
 		<key>k2_ic_coins</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1605,681},{188,140}}</string>
+			<string>{{157,878},{188,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -137,7 +202,7 @@
 		<key>k2_ic_crown</key>
 		<dict>
 			<key>frame</key>
-			<string>{{718,1021},{105,88}}</string>
+			<string>{{1476,1036},{105,88}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -150,7 +215,7 @@
 		<key>k2_ic_drop</key>
 		<dict>
 			<key>frame</key>
-			<string>{{632,1021},{82,94}}</string>
+			<string>{{1219,1036},{82,94}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -163,7 +228,7 @@
 		<key>k2_ic_gem</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1797,681},{161,140}}</string>
+			<string>{{349,878},{161,140}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -176,7 +241,7 @@
 		<key>k2_ic_gemBag</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1694,878},{145,137}}</string>
+			<string>{{308,1036},{145,137}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -189,7 +254,7 @@
 		<key>k2_ic_gems</key>
 		<dict>
 			<key>frame</key>
-			<string>{{544,878},{193,138}}</string>
+			<string>{{1056,878},{193,138}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -202,7 +267,7 @@
 		<key>k2_ic_gift</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1388,878},{152,137}}</string>
+			<string>{{2,1036},{152,137}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -215,7 +280,7 @@
 		<key>k2_ic_giftQ</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1544,878},{146,137}}</string>
+			<string>{{158,1036},{146,137}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -228,7 +293,7 @@
 		<key>k2_ic_heart</key>
 		<dict>
 			<key>frame</key>
-			<string>{{827,1021},{103,88}}</string>
+			<string>{{1585,1036},{103,88}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -241,7 +306,7 @@
 		<key>k2_ic_heartBolt</key>
 		<dict>
 			<key>frame</key>
-			<string>{{908,878},{158,138}}</string>
+			<string>{{1420,878},{158,138}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -267,7 +332,7 @@
 		<key>k2_ic_jump2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{451,1021},{88,96}}</string>
+			<string>{{1038,1036},{88,96}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -280,7 +345,7 @@
 		<key>k2_ic_lock</key>
 		<dict>
 			<key>frame</key>
-			<string>{{934,1021},{82,88}}</string>
+			<string>{{1692,1036},{82,88}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -293,7 +358,7 @@
 		<key>k2_ic_magnet</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1070,878},{135,138}}</string>
+			<string>{{1582,878},{135,138}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -306,7 +371,7 @@
 		<key>k2_ic_rocket</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1843,878},{128,136}}</string>
+			<string>{{457,1036},{128,136}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -319,7 +384,7 @@
 		<key>k2_ic_shoe</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,1021},{137,97}}</string>
+			<string>{{589,1036},{137,97}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -332,7 +397,7 @@
 		<key>k2_ic_star</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1466,1021},{73,69}}</string>
+			<string>{{737,1177},{73,69}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -345,7 +410,7 @@
 		<key>k2_ic_watch</key>
 		<dict>
 			<key>frame</key>
-			<string>{{543,1021},{85,95}}</string>
+			<string>{{1130,1036},{85,95}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -358,7 +423,7 @@
 		<key>k2_ic_wing</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1294,1021},{88,69}}</string>
+			<string>{{565,1177},{88,69}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -657,7 +722,7 @@
 		<key>k4_ic_camera</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1111,1021},{104,73}}</string>
+			<string>{{2,1177},{104,73}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -670,7 +735,7 @@
 		<key>k4_ic_dot</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1606,1021},{67,68}}</string>
+			<string>{{877,1177},{67,68}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -683,7 +748,7 @@
 		<key>k4_ic_flag</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1386,1021},{76,69}}</string>
+			<string>{{657,1177},{76,69}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -696,7 +761,7 @@
 		<key>k4_ic_restart</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1020,1021},{87,87}}</string>
+			<string>{{1778,1036},{87,87}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -709,7 +774,7 @@
 		<key>k4_ic_sparkle</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1219,1021},{71,73}}</string>
+			<string>{{110,1177},{71,73}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -719,6 +784,97 @@
 			<key>sourceSize</key>
 			<string>{71,73}</string>
 		</dict>
+		<key>k5_ic_crown</key>
+		<dict>
+			<key>frame</key>
+			<string>{{185,1177},{93,72}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{93,72}}</string>
+			<key>sourceSize</key>
+			<string>{93,72}</string>
+		</dict>
+		<key>k5_ic_lock</key>
+		<dict>
+			<key>frame</key>
+			<string>{{948,1177},{54,59}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{54,59}}</string>
+			<key>sourceSize</key>
+			<string>{54,59}</string>
+		</dict>
+		<key>k6_dropsL</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1305,1036},{82,89}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{82,89}}</string>
+			<key>sourceSize</key>
+			<string>{82,89}</string>
+		</dict>
+		<key>k6_dropsR</key>
+		<dict>
+			<key>frame</key>
+			<string>{{1391,1036},{81,89}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{81,89}}</string>
+			<key>sourceSize</key>
+			<string>{81,89}</string>
+		</dict>
+		<key>k6_tile_bolt</key>
+		<dict>
+			<key>frame</key>
+			<string>{{282,1177},{91,71}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{91,71}}</string>
+			<key>sourceSize</key>
+			<string>{91,71}</string>
+		</dict>
+		<key>k6_tile_star</key>
+		<dict>
+			<key>frame</key>
+			<string>{{377,1177},{90,71}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{90,71}}</string>
+			<key>sourceSize</key>
+			<string>{90,71}</string>
+		</dict>
+		<key>k6_tile_wing</key>
+		<dict>
+			<key>frame</key>
+			<string>{{471,1177},{90,71}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{90,71}}</string>
+			<key>sourceSize</key>
+			<string>{90,71}</string>
+		</dict>
 	</dict>
 	<key>metadata</key>
 	<dict>
@@ -727,7 +883,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_items.webp</string>
 		<key>size</key>
-		<string>{1992,1120}</string>
+		<string>{1992,1252}</string>
 		<key>smartupdate</key>
 		<string>gummyrush</string>
 		<key>textureFileName</key>

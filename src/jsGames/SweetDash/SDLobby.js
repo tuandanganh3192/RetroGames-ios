@@ -3,8 +3,9 @@
  * SẢNH Gummy Rush (mã SweetDash, khung ngang) — bố cục theo mockup "11 GUMMY RUSH" anh duyệt, toạ độ ĐO bằng script trên mockup
  * (runner-work/g/measure.py -> bảng SDLobby.M, px mockup 1012 x 668; 1 px = 500 / 668 đv):
  *   - Thanh trên: BACK (luật studio: góc trên trái, về portal) | huy hiệu cấp + thanh XP | LIVES (5 tim + giờ hồi) ...
- *     COINS (+) | GEMS (+) | thư | cài đặt. Nhóm trái neo lề trái, nhóm phải neo lề phải; màn hẹp thì thu cả thanh (gT).
- *   - Trái: bảng WEEKLY RANKING (tab WORLD 1 / 2 khoá / 3 khoá, thời gian còn lại, 5 hàng: bạn + 4 đối thủ bot — SDMeta).
+ *     COINS (+) | GEMS (+) | cài đặt — MỖI viên / nút một nền riêng trên dải bánh quế (không tấm nền chung). Nhóm trái neo lề
+ *     trái, nhóm phải neo lề phải; màn hẹp thì thu cả thanh (gT).
+ *   - Trái: bảng WEEKLY RANKING (một world: viên thời gian còn lại ngay dưới chữ tiêu đề; danh sách giải 25 người CUỘN — SDMeta).
  *   - Giữa: logo GUMMY RUSH, Gummy đứng thở / chớp mắt / vẫy trên bục sọc + biển tên "GUMMY • Lv.N", thú cupcake bay cạnh.
  *   - Dưới: 5 nút HEROES / PETS (màn bộ sưu tập) / TREASURES / SHOP / MISSIONS ("Coming soon", KHÔNG chấm đỏ giả) + PLAY to.
  *   Màn hẹp hơn mockup (4:3): thu đều phần thân (g); rộng hơn: PLAY dạt phải, khối giữa vào giữa phần dư. Lề tai thỏ S.
@@ -15,9 +16,11 @@
  * Sảnh không banner (hideBanner). Chạm: một listener TOUCH_ONE_BY_ONE -> SDUi.route. Back (onKeyReleased ở scene) -> portal.
  */
 var SDLobby = cc.Layer.extend({
-    ctor: function (ctl) {
+    /** o.daily: lần đầu trong ngày còn quà (SDController.toLobby) -> popup DAILY REWARD sau khi sảnh bung (SDDaily.pop). */
+    ctor: function (ctl, o) {
         this._super();
         this.ctl = ctl;
+        this.o = o || {};
         var ws = cc.winSize, W = ws.width, HH = ws.height;
         this.W = W; this.HH = HH;
         this.btns = []; this.pops = [];
@@ -52,22 +55,51 @@ var SDLobby = cc.Layer.extend({
         this._buildRank();
         this._buildCenter();
         this._buildMenu();
+        if (typeof SDCheat !== 'undefined') SDCheat.lobbyBtn(this);      // gói test: nút CHEAT góc phải dưới thanh trên (SDCheat)
         this._refresh(true);
         this._intro();
         // thưởng hạng tuần cũ chờ nhận (SDMeta.week -> p.wkPay): popup WEEKLY REWARD sau khi sảnh bung xong
-        if (P.wkPay) this.runAction(cc.sequence(cc.delayTime(1.3), cc.callFunc(function () { if (!me.pops.length) SDDaily.weekPop(me); })));
+        // quà ngày (o.daily): popup DAILY sau 0,8 s; đóng xong mà còn thưởng tuần thì SDDaily.pop tự mở WEEKLY
+        // combo ẩn tìm ra (P.cmbNew — 07/12 tìm ra lúc USE / EQUIP cặp ở HEROES / PETS, popup bật ngay ở đó; còn sót, vd tắt app giữa
+        // popup): popup SECRET COMBO! TRƯỚC (0,8 s); đóng xong mới tới DAILY / WEEKLY
+        var cmb = SDHeroes.comboDue(P);
+        if (cmb) this.runAction(cc.sequence(cc.delayTime(0.8), cc.callFunc(function () {
+            if (me.pops.length) return;
+            SDHeroes.comboPop(me, cmb, function () {
+                if (me.o.daily) SDDaily.pop(me);
+                else if (P.wkPay) SDDaily.weekPop(me);
+            });
+        })));
+        else {
+            if (this.o.daily) this.runAction(cc.sequence(cc.delayTime(0.8), cc.callFunc(function () { if (!me.pops.length) SDDaily.pop(me); })));
+            if (P.wkPay) this.runAction(cc.sequence(cc.delayTime(1.3), cc.callFunc(function () { if (!me.pops.length) SDDaily.weekPop(me); })));
+        }
         var me = this;
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
             onTouchBegan: function (t) {
                 var pt = t.getLocation();
+                // trong khung danh sách bảng tuần (không popup mở): kéo cuộn — trong khung không có nút nào
+                if (!me.pops.length && !me.ls.drag && me._lsHit(pt)) { me._lsDown(pt, t.getID()); return true; }
                 if (SDUi.route(me, 'b', pt)) return true;
                 me._pokeHero(pt);
                 return true;
             },
-            onTouchEnded: function (t) { SDUi.route(me, 'e', t.getLocation()); },
-            onTouchCancelled: function (t) { SDUi.route(me, 'c', t.getLocation()); }
+            onTouchMoved: function (t) {
+                var d = me.ls.drag;
+                if (d && d.id === t.getID()) me._lsMove(t.getLocation());
+            },
+            onTouchEnded: function (t) {
+                var d = me.ls.drag;
+                if (d && d.id === t.getID()) { me._lsUp(); return; }
+                SDUi.route(me, 'e', t.getLocation());
+            },
+            onTouchCancelled: function (t) {
+                var d = me.ls.drag;
+                if (d && d.id === t.getID()) { me._lsUp(); return; }
+                SDUi.route(me, 'c', t.getLocation());
+            }
         }), this);
         this.scheduleUpdate();
         return true;
@@ -82,7 +114,10 @@ var SDLobby = cc.Layer.extend({
     // thanh trên: nhóm trái lùi sang phải nhường BACK (dB), nhóm phải neo lề phải
     _tL: function (mx) { return this.S + 6 + 54 * this.gT + (mx - 8) * this.k * this.gT; },
     _tR: function (mx) { return this.W - this.S - (1012 - mx) * this.k * this.gT; },
-    _tY: function (my) { return this.HH - my * this.k * this.gT; },
+    // dọc: thu quanh TÂM lòng bánh quế (35 px mockup) — màn hẹp (gT < 1) các viên nhỏ lại vẫn giữa lòng, không dạt lên đỉnh màn
+    _tY: function (my) { return this.HH - (SDLobby.TOP_CY + (my - SDLobby.TOP_CY) * this.gT) * this.k; },
+    /** Đáy thanh trên (đv màn, y lên): hết sọc kẹo dưới dải bánh quế — nội dung / popup dưới mức này. */
+    _barB: function () { return this.HH - this.TBV; },
 
     _node: function (z) {
         var n = new cc.Node();
@@ -109,8 +144,14 @@ var SDLobby = cc.Layer.extend({
         var M = SDLobby.M, T = SDLobby.TXT, k = this.k, gT = this.gT, self = this, ctl = this.ctl, i;
         var top = this._node(8);
         this.top = top;
-        // dải bánh quế nền thanh trên (lặp ngang hết bề rộng)
+        // dải bánh quế nền thanh trên (lặp ngang hết bề rộng): lòng bánh quế tới 70 px mockup như mockup 11gummy (các viên nằm GỌN
+        // trong lòng, cách mép dưới như mockup), sọc kẹo nằm dưới lòng (anh 03/12: thanh chật về chiều cao — trước dải cao 53 đv,
+        // sọc kẹo cắt ngang đáy các viên). Không thu theo gT. TBV = đáy thấy được của dải (hết sọc) tính từ đỉnh màn.
         var tb = SDArt.sprite('ui.tb'), tg = SDKit.piece(SDKit.A['ui.tb'].f), tk = tb.sdK, tw = tg.w * tk;
+        this.TBV = tg.h * tk * SDLobby.TB_VIS;
+        // iOS (anh 09/12 "top bar đang bị hở phía trên"): art ui.tb có TB_PAD hàng trong suốt trên đỉnh -> đẩy CẢ thanh (nền + viên + nút)
+        // lên đúng chừng đó cho nền kịch sát trần; đáy thanh (_barB) giữ nguyên. Android giữ y nguyên.
+        if (cc.sys && cc.sys.os === cc.sys.OS_IOS) top.setPositionY(Math.round(SDLobby.TB_PAD * tg.h * tk * 10) / 10);
         tb.setAnchorPoint(0, 1); tb.setPosition(0, this.HH);
         top.addChild(tb, 0);
         for (var x = tw - 0.5; x < this.W; x += tw - 0.5) {
@@ -121,20 +162,36 @@ var SDLobby = cc.Layer.extend({
         var u = function (px) { return px * k * gT; };
         // chữ: cỡ mockup x gT nhưng không dưới MIN_TXT (>= 11 dp ở máy 1080 cao 420 dpi) — luật chữ đọc được
         var tx = function (base) { return Math.max(SDLobby.MIN_TXT, base * gT); };
-        // BACK
-        this.back = SDUi.btn(this, top, 'ui.back', this.S + 8 + u(61.1) * 0.5, this._tY(35.6), { w: u(61.1), z: 6, hitW: 64, hitH: 64 }, function () { ctl.exitGame(); });
+        // 07/12 (anh: "XP với LIVES to hơn chút, căn giữa slot theo chiều dọc; COINS / GEMS cách xa setting 1 chút, tự giãn theo độ
+        // dài số"): mọi viên + nút tâm dọc = TÂM LÒNG BÁNH QUẾ (SDLobby.TOP_CY đo từ art ui.tb, không theo y lệch của mockup);
+        // XP + LIVES to TOP_UP lần (XP giữ mép trái dưới huy hiệu, dài sang phải; LIVES dời theo, giữ khe mockup LIVES_GAP)
+        var CY = SDLobby.TOP_CY, UP = SDLobby.TOP_UP;
+        // BACK (nút tròn cao gần bằng lòng: giữ y mockup — cách đáy lòng >= 2 đv)
+        this.back = SDUi.btn(this, top, 'ui.back', this.S + 8 + u(61.1) * 0.5, this._tY(35.6), { w: u(61.1), z: 6, hitW: 64, hitH: 64 }, function () { self._leave(); });
+        // App "một game" trên iOS: không được rời game -> ẩn BACK (về portal) + on = false, SDUi.hit bỏ qua (anh 11/12)
+        if (typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame()) {
+            this.back.n.setVisible(false);
+            this.back.on = false;
+        }
         // huy hiệu cấp + XP
-        this.xp = SDUi.bar3(top, 'ui.xpTrack', 'ui.xpFill', 'ui.xpFrame', this._tL(M.xp[0]), this._tY(M.xp[1]), u(M.xp[2]), 2);
-        this.xpLb = this._lab(this.xp.node, '', tx(T.xp), u(M.xpLb[0] - M.xp[0]), u(M.xp[1] - M.xpLb[1]), { edge: [4, 31, 35] }, 6);
+        var xw = M.xp[2] * UP, xl = M.xp[0] - M.xp[2] * 0.5, xc = xl + xw * 0.5, xr = xl + xw;
+        var xlx = M.xpLb[0] + (xr - (M.xp[0] + M.xp[2] * 0.5)) * 0.5;
+        this.xp = SDUi.bar3(top, 'ui.xpTrack', 'ui.xpFill', 'ui.xpFrame', this._tL(xc), this._tY(CY), u(xw), 2);
+        this.xpLb = this._lab(this.xp.node, '', tx(T.xp * UP), u(xlx - xc), u(M.xp[1] - M.xpLb[1]) * UP, { edge: [4, 31, 35] }, 6);
         // phần thanh XP lộ ra (phải huy hiệu .. trong viền phải): chữ không chui dưới huy hiệu khi chữ không thu theo thanh
-        this.xpL = u(M.badge[0] + M.badge[2] * 0.5 - M.xp[0]) + 3;
-        this.xpR = u(M.xp[2] * 0.5 - 12);
-        this.xpX = u(M.xpLb[0] - M.xp[0]);
-        this.badge = this._spr(top, 'ui.badge', this._tL(M.badge[0]), this._tY(M.badge[1]), u(M.badge[2]), 4);
-        this.lvLb = this._lab(top, '1', tx(T.badge), this._tL(M.badge[0]), this._tY(M.badge[1]) + 1, { edge: [146, 1, 7] }, 5);
-        // LIVES
+        this.xpL = u(M.badge[0] + M.badge[2] * 0.5 - xc) + 3;
+        this.xpR = u(xw * 0.5 - 12 * UP);
+        this.xpX = u(xlx - xc);
+        // huy hiệu: lệch dọc so thanh XP như mockup (37,6 - 35,7)
+        this.badge = this._spr(top, 'ui.badge', this._tL(M.badge[0]), this._tY(CY + M.badge[1] - M.xp[1]), u(M.badge[2]), 4);
+        this.lvLb = this._lab(top, '1', tx(T.badge), this._tL(M.badge[0]), this._tY(CY + M.badge[1] - M.xp[1]) + 1, { edge: [146, 1, 7] }, 5);
+        // LIVES: cả viên (khung + chữ + tim) phóng UP quanh tâm; số đo bên trong vẫn px mockup của viên gốc
+        var lw = M.lives[2] * UP, lc = xr + SDLobby.LIVES_GAP + lw * 0.5;
         this.lives = SDUi.pill3(top, 'ui.lives', u(M.lives[2]), 2);
-        this.lives.setPosition(this._tL(M.lives[0]), this._tY(M.lives[1]));
+        this.lives.setPosition(this._tL(lc), this._tY(CY));
+        this.lives.setScale(UP);
+        this.lives.sdW *= UP; this.lives.sdH *= UP;
+        this.livesR = this._tL(lc) + this.lives.sdW * 0.5;
         // chữ LIVES: vị trí mockup (sát tim đầu); thanh thu (gT < 1) mà chữ không thu (MIN_TXT) thì lùi trái, vẫn cách tim >= 1 đv
         // và cách mép trái thanh >= 10 px mockup. Không lọt (màn hẹp) thì bỏ chữ, dãy tim dời vào giữa khoảng trống trái giờ hồi
         // (tim đã đủ nghĩa). Bề ngang chữ đo theo font thật (inkW) — harness kiểm chữ trong khung.
@@ -157,37 +214,47 @@ var SDLobby = cc.Layer.extend({
         }
         this.lifeT = this._lab(this.lives, '', tx(T.timer), u(M.livesT[0] - M.lives[0]), 0, {}, 3);
         this.lifeTX = u(M.livesT[0] - M.lives[0]); this.lifeTR = u(M.lives[2]) * 0.5 - 5;     // chữ dài (FULL) không chạm mép phải
-        this.livesBtn = SDUi.btn(this, top, null, this._tL(M.lives[0]), this._tY(M.lives[1]), { w: u(M.lives[2]), h: u(56), sound: 'button' }, function () {
+        this.livesBtn = SDUi.btn(this, top, null, this._tL(lc), this._tY(CY), { w: u(lw), h: u(56) * UP, sound: 'button' }, function () {
             var L = SDMeta.lives(self.P);
             if (L.n < L.max) ctl.livesPop(self);
         });
-        // COINS / GEMS
+        // COINS / GEMS (bỏ nút thư 02/12): neo PHẢI — GEMS cách nút cài đặt SDLobby.CUR_GAP px mockup (trước 15), COINS cách GEMS
+        // CUR_SEP như mockup. Bề ngang mỗi viên = icon + max(chữ COINS, dãy số) + nút + (lề trong như mockup) — số dài thì viên dài
+        // sang TRÁI (sdSetW + _curLayout khi bề ngang dãy số đổi). Tối đa: hai viên chia khoảng từ mép phải LIVES (+ CUR_MIN) tới nút
+        // cài đặt; số dài hơn thì rút gọn 12K / 3M (SDUi.num cells).
+        var gearL = this._tR(M.gear[0]) - u(M.gear[2]) * 0.5;
+        this.curR = gearL - u(SDLobby.CUR_GAP);
+        this._curSep = u(SDLobby.CUR_SEP);
+        var curRoom = this.curR - (this.livesR + u(SDLobby.CUR_MIN)) - this._curSep;
         var cur = function (m, icon, lbl, onPlus) {
+            var pl0 = m.pill[0] - m.pill[2] * 0.5, pr0 = m.pill[0] + m.pill[2] * 0.5;
+            var icIn = u(m.icon[0] - pl0), plIn = u(pr0 - m.plus[0]);
+            var fixL = u(m.icon[0] + m.icon[2] * 0.5 - pl0 + SDLobby.CUR_PAD), fixR = u(pr0 - m.plus[0] + m.plus[2] * 0.5 + SDLobby.CUR_PAD);
             var n = SDUi.pill3(top, 'ui.cur', u(m.pill[2]), 2);
-            n.setPosition(self._tR(m.pill[0]), self._tY(m.pill[1]));
-            // chữ COINS / GEMS: giữa khoảng icon .. nút + (màn hẹp chữ không thu theo thanh nên dời cho khỏi chạm icon)
-            var lx = gT >= 0.999 ? u(m.lb[0] - m.pill[0]) : u((m.icon[0] + m.icon[2] * 0.5 + m.plus[0] - m.plus[2] * 0.5) * 0.5 - m.pill[0]);
-            var ic = self._spr(n, icon, u(m.icon[0] - m.pill[0]), u(m.pill[1] - m.icon[1]), u(m.icon[2]), 3);
-            var lb = self._lab(n, lbl, tx(T.curLb), lx, u(m.pill[1] - m.lb[1]), {}, 3);
-            // màn hẹp: chữ COINS / GEMS (không thu dưới MIN_TXT) không lọt khoảng icon .. nút + thì bỏ chữ (icon đủ nghĩa), số vào giữa
-            var room = u(m.plus[0] - m.plus[2] * 0.5 - m.icon[0] - m.icon[2] * 0.5), capOn = lb.inkW() + 2 <= room;
+            n.setPosition(0, self._tY(CY));
+            var ic = self._spr(n, icon, 0, u(m.pill[1] - m.icon[1]), u(m.icon[2]), 3);
+            var lb = self._lab(n, lbl, tx(T.curLb), 0, u(m.pill[1] - m.lb[1]), {}, 3);
+            var maxW = curRoom * 0.5, room = maxW - fixL - fixR;
+            // màn hẹp: chữ COINS / GEMS (không thu dưới MIN_TXT) không lọt viên tối đa thì bỏ chữ (icon đủ nghĩa), số vào giữa dọc
+            var capOn = lb.inkW() + 2 <= room;
             lb.setVisible(capOn);
-            // số ô = số chữ số lọt khoảng icon .. nút + (theo cỡ chữ thật, >= 3); số dài hơn thì rút gọn 12K / 3M
-            // dãy n ô = (n - 1) bước + 1 chữ số (bề rộng font 0,535 em + viền 2 x 0,09 em)
-            var nf = tx(T.curNum), cells = Math.max(3, Math.floor((room - 0.72 * nf) / (nf * T.curAdv)) + 1);
+            // số ô tối đa = số chữ số lọt viên tối đa (theo cỡ chữ thật, 3..7); dãy n ô = (n - 1) bước + 1 chữ số (0,535 em + viền 2 x 0,09 em)
+            var nf = tx(T.curNum), cells = Math.max(3, Math.min(7, Math.floor((room - 0.72 * nf) / (nf * T.curAdv)) + 1));
             var num = SDUi.num(n, nf, cells, 'c', { adv: T.curAdv, cells: cells });
             num.cells = cells;
-            num.n.setPosition(gT >= 0.999 && capOn ? u(m.num[0] - m.pill[0]) : u((m.icon[0] + m.icon[2] * 0.5 + m.plus[0] - m.plus[2] * 0.5) * 0.5 - m.pill[0]),
-                              capOn ? u(m.pill[1] - m.num[1]) : u(1));
-            var pl = SDUi.btn(self, top, 'ui.plus', self._tR(m.plus[0]), self._tY(m.plus[1]), { w: u(m.plus[2]), z: 4, hitW: 48, hitH: 48 }, onPlus);
-            return { n: n, num: num, lb: lb, icon: ic, plus: pl };
+            num.n.setPositionY(capOn ? u(m.pill[1] - m.num[1]) : u(1));
+            var pb = SDUi.btn(self, top, 'ui.plus', 0, self._tY(CY + m.plus[1] - m.pill[1]), { w: u(m.plus[2]), z: 4, hitW: 48, hitH: 48 }, onPlus);
+            var o = { n: n, num: num, lb: lb, icon: ic, plus: pb, capOn: capOn, minC: capOn ? lb.inkW() + 2 : 0, nf: nf,
+                      fixL: fixL, fixR: fixR, icIn: icIn, plIn: plIn, w: -1 };
+            // bề ngang theo dãy số: set gọi từ sảnh / mọi màn / xu bay -> xếp lại viên (chỉ khi bề ngang đổi)
+            var set0 = num.set;
+            num.set = function (v) { set0(v); self._curLayout(); };
+            return o;
         };
         // nút + cạnh COINS / GEMS (sảnh + mọi màn SDScreen): cửa hàng đúng tab (SDShop tự đổi tab tại chỗ)
         this.coins = cur(M.coins, 'ui.coin', SDText.T.coins, function () { SDShop.open(self, 'coins'); });
         this.gems = cur(M.gems, 'ui.gem', SDText.T.gems, function () { SDShop.open(self, 'gems'); });
-        this.mail = SDUi.btn(this, top, 'ui.mail', this._tR(M.mail[0]), this._tY(M.mail[1]), { w: u(M.mail[2]), z: 4, hitW: 64, hitH: 64 }, function () {
-            ctl.soonPop(self, SDText.T.mail);
-        });
+        this._curLayout();
         this.gear = SDUi.btn(this, top, 'ui.gear', this._tR(M.gear[0]), this._tY(M.gear[1]), { w: u(M.gear[2]), z: 4, hitW: 64, hitH: 64 }, function () {
             ctl.settingsPop(self);
         });
@@ -200,61 +267,219 @@ var SDLobby = cc.Layer.extend({
         this.lifeT.setPositionX(Math.min(this.lifeTX, this.lifeTR - this.lifeT.inkW() * 0.5));
     },
 
+    /** Xếp viên COINS / GEMS theo bề ngang dãy số (neo phải: GEMS sát curR, COINS bên trái GEMS cách CUR_SEP). Chỉ đổi khi bề ngang đổi. */
+    _curLayout: function () {
+        if (!this.coins || !this.gems) return;
+        var self = this, x = this.curR;
+        var place = function (c) {
+            // dãy số rút gọn (12K / 3M): chữ K / M rộng hơn bước chữ số ~0,5 em
+            var nw = c.num.width() + (String(c.num.get()).length > c.num.cells ? 0.5 * c.nf : 0);
+            var w = Math.max(c.fixL + Math.max(c.minC, nw) + c.fixR, c.n.sdMinW || 0);
+            if (Math.abs(w - c.w) > 0.01) {
+                c.w = w;
+                c.n.sdSetW(w);
+                c.icon.setPositionX(c.icIn - w * 0.5);
+                // chữ + số giữa khoảng icon .. nút +
+                var mid = (c.fixL - c.fixR) * 0.5;
+                c.lb.setPositionX(mid);
+                c.num.n.setPositionX(mid);
+            }
+            var cx = x - w * 0.5;
+            if (Math.abs(c.n.getPositionX() - cx) > 0.01) {
+                c.n.setPositionX(cx);
+                c.plus.n.setPositionX(cx + w * 0.5 - c.plIn);
+            }
+            x = cx - w * 0.5 - self._curSep;
+        };
+        place(this.gems);
+        place(this.coins);
+    },
+
     // ================================================================== bảng xếp hạng tuần
+    /**
+     * Bảng WEEKLY RANKING (anh 03/12): tấm tiêu đề đỏ cao thêm, viên "time left" ngay dưới chữ tiêu đề (SDLobby.HEAD, px khung
+     * rank_panel); bỏ dải tối sau dãy tab cũ — lòng bánh quế với danh sách CẢ GIẢI (SDMeta.CFG.RANK_N = 25 hàng; cỡ + nhịp hàng như
+     * mockup, liền nhau) kéo đầy từ đáy tấm tiêu đề tới đáy bảng (PANEL_IN), cuộn dọc trong lòng bánh quế của khung: ClippingNode khuôn DrawNode chữ nhật vẽ MỘT lần (không drawDot, không vẽ lại),
+     * KHÔNG cc.ScrollView (bẫy JSB nuốt chạm) — kéo đi qua listener duy nhất của sảnh (_lsHit / _lsDown / _lsMove / _lsUp), quán
+     * tính + kéo quá mép thì nảy về (_lsStep trong update, không tạo object mỗi khung); hàng ngoài khung ẩn. Mở sảnh: hàng của bạn
+     * vào giữa khung (chưa kéo tay thì hạng đổi vẫn bám theo bạn).
+     * Hàng: khung kem / vàng (bạn), hạng (vương miện 1-3, số), avatar viền vàng như mockup (bot: mặt người trang sd_av, vòng vàng
+     * bằng vòng ui.av_you; bạn: ui.av_you), tên, điểm. Chữ chỉ dựng lại khi đổi.
+     */
     _buildRank: function () {
-        var M = SDLobby.M, T = SDLobby.TXT, k = this.k, g = this.g, self = this, i;
+        var M = SDLobby.M, T = SDLobby.TXT, k = this.k, g = this.g, i, WF = SDLobby.RANK_WF;
         var u = function (px) { return px * k * g; };
-        var tx = function (base) { return Math.max(SDLobby.MIN_TXT, base * g); };
+        // 07/12 (anh: "bảng xếp hạng rộng ra, ô to hơn chút"): khung giãn NGANG WF (mép trái giữ chỗ mockup, cao giữ — dọc đã kín giữa
+        // thanh trên và dãy nút), hàng + avatar + huy hiệu hạng + khe hàng to WF, chữ to RANK_TF
+        var tx = function (base) { return Math.max(SDLobby.MIN_TXT, base * g * SDLobby.RANK_TF); };
+        var w = function (px) { return u(px) * WF; };
         var pn = this._node(5);
         this.rank = pn;
         // dọc: GIỮA khoảng đáy thanh trên -> đỉnh dãy 5 nút (khe trên = khe dưới) — theo mockup thì đáy bảng sát dãy nút (anh 02/12)
         var rk = SDUi.contentPx('ui.rank'), pnH = u(M.panel[2]) * rk.h / rk.w, mn = SDUi.contentPx('ui.mnHeroes');
         var mnTop = this._yB(M.menuY) + u(M.menu[0][1]) * mn.h / mn.w * 0.5;
-        var cx = this._xL(M.panel[0]), cy = Math.max(mnTop + pnH * 0.5, (this.HH - this.TB + mnTop) * 0.5);
+        var cx = this._xL(M.panel[0] + M.panel[2] * (WF - 1) * 0.5), cy = Math.max(mnTop + pnH * 0.5, (this._barB() + mnTop) * 0.5);
         pn.setPosition(cx, cy);
-        this._spr(pn, 'ui.rank', 0, 0, u(M.panel[2]), 0);
-        var rx = function (mx) { return u(mx - M.panel[0]); }, ry = function (my) { return u(M.panel[1] - my); };
-        // tab WORLD
-        this.tabs = [];
-        for (i = 0; i < 3; i++) {
-            var tm = M.tabs[i], key = i === 0 ? 'ui.tabOn' : 'ui.tabOff';
-            var tb = SDUi.btn(this, pn, key, rx(tm[0]), ry(tm[1]), { w: u(tm[2]), z: 2, sound: 'button' }, (function (n) {
-                return function () { self._tab(n); };
-            })(i));
-            // chữ giữa tab như mockup (đo: tâm chữ = tâm tab, mockup không vẽ ổ khoá); tab khoá thêm ổ khoá nhỏ làm huy hiệu góc trên
-            // phải tab, không đè chữ
-            var tl = this._lab(tb.n, SDText.T.world + ' ' + (i + 1), tx(T.world), 0, u(1), { color: [86, 11, 1], plain: true }, 4);
-            if (i) {
-                var lk = this._spr(tb.n, 'ui.lock', u(tm[2]) * 0.5 - 9, 13, 0, 5);
-                lk.setScale(lk.getScaleX() * 0.8);
-            }
-            this.tabs.push({ b: tb, l: tl, lk: i ? lk : null });
-        }
-        this.timePill = this._spr(pn, 'ui.timePill', rx(M.timePill[0]), ry(M.timePill[1]), u(M.timePill[2]), 2);
-        this.timeLb = this._lab(pn, '', tx(T.time), rx(M.timePill[0]), ry(M.timePill[1]) + u(1), {}, 3);
-        // 5 hàng
+        var panel = this._spr(pn, 'ui.rank', 0, 0, u(M.panel[2]), 0);
+        panel.setScale(panel.getScaleX() * WF, panel.getScaleY());
+        this.panelSp = panel;
+        var rx = function (mx) { return w(mx - M.panel[0]); };
+        // 03/12 (anh): tấm tiêu đề cao thêm (khung vá bằng tools/sd/rank_head.py, bỏ dải tối sau dãy tab cũ): viên "time left"
+        // (ui.timePill, kit mockup) NGAY DƯỚI chữ WEEKLY RANKING — giữa dải SDLobby.HEAD (px khung), cao vừa dải trừ lề HEAD_PAD
+        var HD = SDLobby.HEAD, hc = this._fpt(panel, (HD[0] + HD[2]) * 0.5, (HD[1] + HD[3]) * 0.5);
+        var tpc = SDUi.contentPx('ui.timePill'), hdH = (HD[3] - HD[1]) * panel.getScaleY() - 2 * SDLobby.HEAD_PAD * g;
+        var tpW = Math.min(u(M.timePill[2]), hdH * tpc.w / tpc.h);
+        var tp = this._spr(pn, 'ui.timePill', hc.x, hc.y, tpW, 2), tpk = tp.sdK, tpd = SDKit.piece(SDKit.A['ui.timePill'].f);
+        // hộp nội dung viên vào đúng tâm dải; chữ giờ vào giữa MẶT tối của viên (SDLobby.TP_FACE, đo trên khung — không theo tâm khung)
+        tp.setPosition(hc.x - ((tpd.bx0 + tpd.bx1) * 0.5 - tpd.w * 0.5) * tpk, hc.y + ((tpd.by0 + tpd.by1) * 0.5 - tpd.h * 0.5) * tpk);
+        this.timePill = tp;
+        var fx = tp.getPositionX() + ((tpd.bx0 + tpd.bx1) * 0.5 - tpd.w * 0.5) * tpk;
+        var fy = tp.getPositionY() + (tpd.h * 0.5 - (SDLobby.TP_FACE[0] + SDLobby.TP_FACE[1]) * 0.5) * tpk;
+        this.timeLb = this._lab(pn, '', tx(T.time), fx, fy, {}, 3);
+        // khung nhìn danh sách = CẢ lòng bánh quế dưới tấm tiêu đề (PANEL_IN, px khung): hàng kéo liền từ mép trên lòng tới đáy bảng
+        var PI = SDLobby.PANEL_IN, step = w(M.rowStep), rw = w(M.row0[2]);
+        var vTop = this._fpt(panel, 0, PI[1]).y - SDLobby.LIST_GAP * g, vBot = this._fpt(panel, 0, PI[3]).y;
+        var x0 = rx(M.row0[0]) - rw * 0.5 - 6, x1 = rx(M.row0[0]) + rw * 0.5 + 6, N = SDMeta.CFG.RANK_N;
+        var clip, st = null;
+        if (typeof cc.ClippingNode === 'function' && typeof cc.DrawNode === 'function') {
+            st = new cc.DrawNode();
+            var wc = cc.color(255, 255, 255, 255);
+            st.drawPoly([cc.p(x0, vBot), cc.p(x1, vBot), cc.p(x1, vTop), cc.p(x0, vTop)], wc, 0, wc);
+            clip = new cc.ClippingNode(st);
+        } else clip = new cc.Node();
+        if (clip.setCascadeOpacityEnabled) clip.setCascadeOpacityEnabled(true);
+        pn.addChild(clip, 3);
+        var list = new cc.Node();
+        if (list.setCascadeOpacityEnabled) list.setCascadeOpacityEnabled(true);
+        clip.addChild(list, 0);
+        this.clip = clip; this.list = list; this.clipSt = st;     // giữ tham chiếu khuôn (ClippingNode giữ bản native)
+        // kéo: s = độ cuộn (0 = hạng 1 sát mép trên khung; tăng khi kéo lên), max = hết danh sách
+        this.ls = { s: 0, v: 0, step: step, top: vTop, bot: vBot, x0: x0, x1: x1, max: Math.max(0, N * step - (vTop - vBot)),
+                    drag: null, user: false, n: N };
+        // hàng: node giữ (ẩn khi ra ngoài khung) > thân (hoạt cảnh vào) > hình + chữ
+        var avW = w(M.av[2]);
         this.rows = [];
-        for (i = 0; i < 5; i++) {
-            var y = ry(M.row0[1] + M.rowStep * i);
+        for (i = 0; i < N; i++) {
             var row = new cc.Node();
-            if (row.setCascadeOpacityEnabled) row.setCascadeOpacityEnabled(true);
-            row.setPosition(rx(M.row0[0]), y);
-            pn.addChild(row, 3);
-            var on = this._spr(row, 'ui.rowOn', 0, 0, u(M.row0[2]), 0), off = this._spr(row, 'ui.rowOff', 0, 0, u(M.row0[2]), 0);
-            var rk = null;
-            if (i < 3) rk = this._spr(row, 'ui.rk' + (i + 1), u(M.rk[0] - M.row0[0]), u(M.row0[1] - M.rk[1]), u(M.rk[2]), 2);
-            else rk = this._lab(row, String(i + 1), tx(T.rank), u(M.rk[0] - M.row0[0]), u(M.row0[1] - M.rk[1]), { color: [86, 9, 5], plain: true }, 2);
-            var av = this._spr(row, 'ui.av_mia', u(M.av[0] - M.row0[0]), u(M.row0[1] - M.av[1]), u(M.av[2]), 2);
-            var nm = this._lab(row, '', tx(T.name), u(M.name[0] - M.row0[0]), u(1), { color: [98, 15, 8], plain: true, ax: 0 }, 3);
-            var sc = this._lab(row, '', tx(T.score), u(M.score[0] - M.row0[0]), u(1), { color: [99, 14, 8], plain: true, ax: 1 }, 3);
-            this.rows.push({ n: row, on: on, off: off, av: av, nm: nm, sc: sc, rk: rk });
+            row.setPosition(rx(M.row0[0]), -(i + 0.5) * step);
+            list.addChild(row, 1);
+            var b = new cc.Node();
+            if (b.setCascadeOpacityEnabled) b.setCascadeOpacityEnabled(true);
+            row.addChild(b, 0);
+            var on = this._spr(b, 'ui.rowOn', 0, 0, rw, 0), off = this._spr(b, 'ui.rowOff', 0, 0, rw, 0);
+            // cao hàng = khe hàng mới + phần chờm cũ (hàng chờm nhau đúng như bản mockup, không chờm thêm khi to WF)
+            var rc = SDUi.contentPx('ui.rowOn'), rh = step + (u(M.row0[2]) * rc.h / rc.w * SDLobby.ROW_FY - u(M.rowStep));
+            on.setScale(on.sdK, rh / rc.h); off.setScale(off.sdK, rh / SDUi.contentPx('ui.rowOff').h);
+            var rkN = null, ax = w(M.av[0] - M.row0[0]), ay = w(M.row0[1] - M.av[1]);
+            if (i < 3) rkN = this._spr(b, 'ui.rk' + (i + 1), w(M.rk[0] - M.row0[0]), w(M.row0[1] - M.rk[1]), w(M.rk[2]), 2);
+            else rkN = this._lab(b, String(i + 1), tx(T.rank), w(M.rk[0] - M.row0[0]), w(M.row0[1] - M.rk[1]), { color: [86, 9, 5], plain: true }, 2);
+            var inner = this._spr(b, SDKit.AVS[0], ax, ay, 0, 2);
+            var me = this._spr(b, 'ui.av_you', ax, ay, avW, 2);
+            var nm = this._lab(b, '', tx(T.name), w(M.name[0] - M.row0[0]), u(1), { color: [98, 15, 8], plain: true, ax: 0 }, 3);
+            var sc = this._lab(b, '', tx(T.score), w(M.score[0] - M.row0[0]), u(1), { color: [99, 14, 8], plain: true, ax: 1 }, 3);
+            // av = hình avatar đang hiện (bot: mặt sd_av, bạn: ui.av_you) — harness đo
+            this.rows.push({ n: row, b: b, on: on, off: off, inner: inner, me: me, av: inner, nm: nm, sc: sc, rk: rkN,
+                             ax: ax, ay: ay, inW: avW, ik: '', nmS: null, scS: null, you: null, vis: true });
+        }
+        this._lsSet(0);
+    },
+
+    /** Điểm (fx, fy) px khung (gốc trên trái) của sprite sp -> toạ độ cha của sp (sprite neo giữa, không xoay). */
+    _fpt: function (sp, fx, fy) {
+        var cs = sp.getContentSize();
+        return { x: sp.getPositionX() + (fx - cs.width * 0.5) * sp.getScaleX(), y: sp.getPositionY() + (cs.height * 0.5 - fy) * sp.getScaleY() };
+    },
+
+    /** Đặt hình khoá `key` cho sprite avatar: thu cho cạnh dài hộp nội dung = w, tâm hộp nội dung vào (x, y) của hàng. */
+    _avSet: function (sp, key, w, x, y) {
+        var d = SDKit.A[key], f = d ? SDArt.frame(d.f) : null;
+        if (!f) return;
+        sp.setSpriteFrame(f);
+        var cs = sp.getContentSize(), pc = SDKit.piece(d.f) || { bx0: 0, bx1: cs.width, by0: 0, by1: cs.height };
+        var kk = w / Math.max(1, pc.bx1 - pc.bx0, pc.by1 - pc.by0);
+        sp.setScale(kk);
+        sp.setPosition(x + (cs.width * 0.5 - (pc.bx0 + pc.bx1) * 0.5) * kk, y + ((pc.by0 + pc.by1) * 0.5 - cs.height * 0.5) * kk);
+    },
+
+    /** Một hàng bảng tuần theo dòng r của SDMeta.ranking: chỉ đổi phần khác trước (chữ setText = vẽ lại texture). */
+    _rowSet: function (w, r) {
+        if (w.you !== r.you) {
+            w.you = r.you;
+            w.on.setVisible(r.you); w.off.setVisible(!r.you);
+            w.me.setVisible(r.you); w.inner.setVisible(!r.you);
+            w.av = r.you ? w.me : w.inner;
+        }
+        if (!r.you && w.ik !== r.av) { w.ik = r.av; this._avSet(w.inner, r.av, w.inW, w.ax, w.ay); }
+        var nm = r.you ? SDText.T.you : r.name;
+        if (w.nmS !== nm) { w.nmS = nm; w.nm.setText(nm); }
+        if (w.scS !== r.score) { w.scS = r.score; w.sc.setText(String(r.score)); }
+    },
+
+    /** Độ cuộn s -> vị trí danh sách + ẩn hàng ngoài khung (chỉ setVisible khi đổi). */
+    _lsSet: function (s) {
+        var L = this.ls, i;
+        L.s = s;
+        this.list.setPositionY(L.top + s);
+        for (i = 0; i < this.rows.length; i++) {
+            var w = this.rows[i], top = L.top + s - i * L.step, v = top - L.step < L.top && top > L.bot;
+            if (w.vis !== v) { w.vis = v; w.n.setVisible(v); }
         }
     },
 
-    _tab: function (n) {
-        if (n === 0) return;
-        var lv = SDMeta.CFG.WORLD_LV[n];
-        this._toast(SDText.T.locked + ' ' + lv, this.tabs[n].b.n);
+    /** Cuộn để hàng thứ i (0 = hạng 1) vào giữa khung (kẹp trong danh sách). */
+    _lsTo: function (i) {
+        var L = this.ls;
+        L.v = 0;
+        this._lsSet(Math.max(0, Math.min(L.max, (i + 0.5) * L.step - (L.top - L.bot) * 0.5)));
+    },
+
+    /** Điểm chạm (toạ độ màn) nằm trong khung danh sách? */
+    _lsHit: function (pt) {
+        var L = this.ls;
+        if (!this.rank.isVisible()) return false;
+        var q = this.rank.convertToNodeSpace(pt);
+        return q.x >= L.x0 && q.x <= L.x1 && q.y >= L.bot && q.y <= L.top;
+    },
+    _lsDown: function (pt, id) {
+        var L = this.ls;
+        L.drag = { id: id, y: pt.y, y0: pt.y, moved: false, dt: 0 };
+        L.v = 0;
+        L.user = true;
+    },
+    _lsMove: function (pt) {
+        var L = this.ls, d = L.drag, dy = pt.y - d.y;
+        d.y = pt.y;
+        if (!d.moved) {
+            if (Math.abs(pt.y - d.y0) < SDLobby.DRAG * this.g) return;
+            d.moved = true;
+            dy = pt.y - d.y0;
+        }
+        var s = L.s;
+        if ((s < 0 && dy < 0) || (s > L.max && dy > 0)) dy *= 0.4;           // kéo quá mép: nặng tay
+        this._lsSet(Math.max(-SDLobby.OVER * this.g, Math.min(L.max + SDLobby.OVER * this.g, s + dy)));
+        L.v = 0.6 * L.v + 0.4 * dy / Math.max(d.dt, 1 / 120);
+        d.dt = 0;
+    },
+    _lsUp: function () {
+        var L = this.ls, d = L.drag;
+        L.drag = null;
+        if (!d.moved || d.dt > 0.1) L.v = 0;                // dừng tay rồi mới nhả: không trôi
+    },
+    /** Mỗi khung khi không giữ tay: quá mép thì nảy về, không thì trôi quán tính (chậm dần). */
+    _lsStep: function (dt) {
+        var L = this.ls, s = L.s;
+        if (s < 0 || s > L.max) {
+            var tg = s < 0 ? 0 : L.max;
+            s += (tg - s) * Math.min(1, dt * 12);
+            if (Math.abs(tg - s) < 0.5) s = tg;
+            L.v = 0;
+            this._lsSet(s);
+            return;
+        }
+        if (Math.abs(L.v) < 6) { L.v = 0; return; }
+        s += L.v * dt;
+        L.v *= Math.pow(0.03, dt);
+        this._lsSet(Math.max(-SDLobby.OVER * this.g, Math.min(L.max + SDLobby.OVER * this.g, s)));
     },
 
     _toast: function (text, near) {
@@ -271,21 +496,28 @@ var SDLobby = cc.Layer.extend({
         var u = function (px) { return px * k * g; };
         // khối giữa (logo + bục + hero + thú): từ vị trí mockup trong cụm cân giữa màn (_xC) dời phải cho khe trái (mép phải bảng tuần
         // -> mép trái bục) và khe phải (mép phải bục / thú -> mép phải cụm = mép phải PLAY) cân nhau (anh 02/12: nhân vật sát bảng)
-        var hx = this._xC(M.hero[0]), pnR = this._xL(M.panel[0] + M.panel[2] / 2), hhU = SDSkins.G.lH * g;
+        var hx = this._xC(M.hero[0]), pnR = this._xL(M.panel[0] + M.panel[2] * (SDLobby.RANK_WF - 0.5)), hhU = SDSkins.G.lH * g;
         var sc = hx + u(M.stage[0] - M.hero[0]), gL = sc - u(M.stage[2]) * 0.5;
         var gR = Math.max(sc + u(M.stage[2]) * 0.5, hx + SDLobby.PET_AT[0] * hhU + 0.55 * SDSkins.G.petR * hhU);
         hx += Math.max(0, SDLobby.SHIFT * ((pnR + this._xR(1012) - u(20)) - (gL + gR)) * 0.5);
         // màn hẹp: chân hero không vượt quá mép trái PLAY (hero đứng trên cột PLAY trông lệch)
         hx = Math.max(this._xC(M.hero[0]), Math.min(hx, this._xR(M.play[0]) - u(M.play[2]) * 0.5 - 22));
+        // hero giờ đứng giữa bục (tâm bục = hx + sx): vẫn không vượt mép trái PLAY - 22
         // logo theo chỗ DỌC (không thu theo bề ngang như thân): màn vuông (4:3) logo đủ cỡ + sát thanh trên như mockup (anh 02/12:
         // 4:3 logo bé và thấp); không lấn bảng xếp hạng quá mức mockup (mép giọt kẹo đè 6,4 px)
         var gl = Math.min(1, (this.HH - this.TB) / (598 * k)), ul = function (px) { return px * k * gl; };
         var lgx = Math.max(hx + u(M.logo[0] - M.hero[0]), pnR + ul(M.logo[2] / 2 - 6.4));
-        this.logo = this._spr(this, 'ui.logo', lgx, this.HH - this.TB - ul(M.logo[1] - 70), ul(M.logo[2]), 6);
-        this.stage = this._node(3);
-        this.stage.setPosition(hx, this._yB(M.hero[1]));
+        // đỉnh logo ở đáy lòng bánh quế thanh trên như mockup (70 px); sọc kẹo dưới lòng (03/12) đè lên đỉnh logo -> logo vẽ TRÊN
+        // thanh (z 9 > 8): hạ logo cho hết sọc thì chạm đầu hero ở màn 2:1 / 20:9 (harness)
+        this.logo = this._spr(this, 'ui.logo', lgx, this.HH - this.TB - ul(M.logo[1] - 70), ul(M.logo[2]), 9);
+        // 07/12 (anh: "tag tên và level ở sảnh căn giữa bục và nhân vật"): gốc khối = TÂM BỤC (bục giữ chỗ mockup); hero đứng TÂM CHÂN
+        // giữa bục (SDIdle fx = SDHeroes.feetDx, như bục HEROES / READY), biển tên giữa bục; mockup để neo hero lệch trái tâm bục 15 px
         var sx = u(M.stage[0] - M.hero[0]), sy = u(M.hero[1] - M.stage[1]);
-        this._spr(this.stage, 'ui.stage', sx, sy, u(M.stage[2]), 0);
+        this.stage = this._node(3);
+        var stx = Math.min(hx + sx, this._xR(M.play[0]) - u(M.play[2]) * 0.5 - 22);
+        this.stage.setPosition(stx, this._yB(M.hero[1]));
+        this.heroDx = stx - hx;
+        this._spr(this.stage, 'ui.stage', 0, sy, u(M.stage[2]), 0);
         // hero + thú đang dùng (SDSkins; cao SDSkins.G.lH x g, thú petR x cao hero, bay cạnh vai phải): _skinSet
         this.hero = new cc.Sprite();
         this.stage.addChild(this.hero, 2);
@@ -293,8 +525,8 @@ var SDLobby = cc.Layer.extend({
         this.eyes = new cc.Sprite();
         this.hero.addChild(this.eyes, 1);
         this.eyes.setVisible(false);
-        this.plate = this._plate3(this.stage, u(M.plate[0] - M.hero[0]), u(M.hero[1] - M.plate[1]), u(M.plate[2]), 3);
-        this.plateLb = this._lab(this.stage, '', Math.max(SDLobby.MIN_TXT, SDLobby.TXT.plate * g), u(M.plate[0] - M.hero[0]), u(M.hero[1] - M.plate[1]) + u(1), { color: [100, 13, 8], plain: true }, 4);
+        this.plate = this._plate3(this.stage, 0, u(M.hero[1] - M.plate[1]), u(M.plate[2]), 3);
+        this.plateLb = this._lab(this.stage, '', Math.max(SDLobby.MIN_TXT, SDLobby.TXT.plate * g), 0, u(M.hero[1] - M.plate[1]) + u(1), { color: [100, 13, 8], plain: true }, 4);
         this.pet = new cc.Sprite();
         this.addChild(this.pet, 4);
         this._skinSet();
@@ -305,7 +537,10 @@ var SDLobby = cc.Layer.extend({
     _skinSet: function () {
         var P = this.P, g = this.g;
         this.heroId = P.hero; this.petId = P.pet;
-        var H = SDSkins.use(P.hero, P.pet, true), PT = SDSkins.pet(P.pet);
+        // bộ chưa tải về máy (gói tải riêng, SDParts) -> bục hiện bộ mặc định, tải nền rồi tự đổi (update thấy SDParts.ver() đổi)
+        var U = SDParts.use(P.hero, P.pet, true), H = U.H, PT = U.PT;
+        this.effH = U.h; this.effP = U.p; this.ver = SDParts.ver();
+        SDParts.prefetch(P);
         this.skin = H; this.petSkin = PT;
         // MỘT khung đứng + chuyển động nội suy (SDIdle): thở, chớp mắt, nhún + vẫy định kỳ — không đổi tranh liên tục (hết giật)
         SDSkins.setFrame(this.eyes, H.eyes.f);
@@ -314,14 +549,22 @@ var SDLobby = cc.Layer.extend({
         this.hero.setPosition(0, 0);
         var idle = H.idle.f[0], wave = H.wave.f[H.wave.f.length - 1];
         // trần nhún: đỉnh hình (khung đứng / vẫy, đo hộp nội dung) không lên quá đáy logo - 3 đv (anh: hero và logo đè nhau)
-        var topH = Math.max(SDIdle.topOf(idle, H.lk * g), SDIdle.topOf(wave, H.lk * g));
+        var base = H.lk * g, topH = Math.max(SDIdle.topOf(idle, base), SDIdle.topOf(wave, base));
         var logoB = this.logo.getPositionY() - SDUi.contentPx('ui.logo').h * this.logo.getScale() * 0.5;
-        this.idleH = SDIdle.hero(this.hero, { base: H.lk * g, h: H.lh * g, idle: idle, wave: wave, top: topH,
+        // hero cao (07/12: dàn 15 cao 0,97-1,20 x Gummy, queen / star 1,20) đứng yên đã chạm đáy logo -> thu RIÊNG hero đó vừa trần;
+        // màn HEROES / READY / thẻ vẫn đúng tỉ lệ (SDHeroes.topMax thu chung cả dàn)
+        var lim = logoB - 3 - this.stage.getPositionY();
+        if (topH > lim && lim > 0) { base *= lim / topH; topH = lim; }
+        this.idleH = SDIdle.hero(this.hero, { base: base, h: H.lh * g, idle: idle, wave: wave, top: topH,
                                               room: logoB - 3 - (this.stage.getPositionY() + topH),
-                                              eyes: this.eyes, set: SDSkins.setFrame, first: this._introDone ? undefined : 2.2 });
+                                              eyes: this.eyes, set: SDSkins.setFrame, first: this._introDone ? undefined : 2.2,
+                                              fx: SDHeroes.feetDx });
         this.idleH.step(0);
         var hh = H.lh * g;
-        this.petX = this.stage.getPositionX() + SDLobby.PET_AT[0] * hh;
+        // bóng tiếp đất dưới tâm chân (SDHeroes.shadow, art Codex) — đổi hero thì đo lại bề ngang thân
+        if (this.shadow) this.shadow.removeFromParent(true);
+        this.shadow = SDHeroes.shadow(this.stage, 0, 0, SDHeroes.shadowW(idle, base, hh), 1);
+        this.petX = this.stage.getPositionX() - (this.heroDx || 0) + SDLobby.PET_AT[0] * hh;
         this.petBase = this.stage.getPositionY() + SDLobby.PET_AT[1] * hh;
         this.pet.stopAllActions();
         this.pet.setPosition(this.petX, this.petBase);
@@ -367,7 +610,7 @@ var SDLobby = cc.Layer.extend({
 
     /** Biển tên = tên hero đang dùng • Lv.cấp hero; biển dài theo chữ (chữ giữa 2 đinh tán). */
     _plateText: function () {
-        var P = this.P, dh = SDData.hero(P.hero), lv = (P.hl && P.hl[P.hero]) || 1;
+        var P = this.P, hid = this.effH || P.hero, dh = SDData.hero(hid), lv = (P.hl && P.hl[hid]) || 1;
         var t = (dh ? dh.name : SDText.T.heroName) + ' • ' + SDText.T.lv + lv;
         if (t === this._plateT) return;
         this._plateT = t;
@@ -417,30 +660,28 @@ var SDLobby = cc.Layer.extend({
         }
         this._plateText();
         if (this.missDot) this.missDot.setN(SDMissions.count(P));
-        var R = SDMeta.ranking(P), sig = R.you;
-        for (i = 0; i < 5; i++) sig = sig * 7 + R.rows[i].score * (i + 1);
-        if (sig !== this._rkSig) {
-            this._rkSig = sig;
-            for (i = 0; i < 5; i++) {
-                var r = R.rows[i], w = this.rows[i];
-                w.on.setVisible(r.you); w.off.setVisible(!r.you);
-                var f = SDArt.frame(SDKit.A['ui.' + r.av].f);
-                if (f) w.av.setSpriteFrame(f);
-                w.nm.setText(r.you ? SDText.T.you : r.name);
-                w.sc.setText(String(r.score));
-            }
+        // bảng tuần: SDMeta.ranking trả CÙNG object khi bảng không đổi -> chỉ cập nhật hàng khi đổi (bot lên điểm / bạn có điểm mới)
+        var R = SDMeta.ranking(P);
+        if (R !== this._rkObj) {
+            this._rkObj = R;
+            for (i = 0; i < this.rows.length && i < R.rows.length; i++) this._rowSet(this.rows[i], R.rows[i]);
+            // hàng của bạn vào giữa khung (lần đầu; về sau chỉ khi chưa kéo tay)
+            if (R.you !== this._rkYou) { this._rkYou = R.you; if (!this.ls.user) this._lsTo(R.you - 1); }
         }
-        var tl = SDText.T.timeLeft + '  ' + SDMeta.left(R.left);
-        if (tl !== this._tlTxt) { this._tlTxt = tl; this.timeLb.setText(tl); }
+        var lm = Math.floor(R.left / 60);                    // chữ giờ: chỉ ghép lại khi số phút đổi
+        if (lm !== this._tlMin) { this._tlMin = lm; this.timeLb.setText(SDText.T.timeLeft + '  ' + SDMeta.left(R.left)); }
         if (first) this.cnt = { t: -0.7, coins: P.coins, gems: P.gems, xp: this.xpTarget };
-        else { this.coins.num.set(P.coins); this.gems.num.set(P.gems); this.xp.setPct(this.xpTarget); }
+        else {
+            if (!(this.cnt && this.cnt.d)) { this.coins.num.set(P.coins); this.gems.num.set(P.gems); }
+            this.xp.setPct(this.xpTarget);
+        }
     },
 
     /** Hiện lần lượt, NHẸ (anh 02/12: hiệu ứng vào sảnh loạn, đè nhau): mỗi món mờ dần vào + trượt / phóng NGẮN (easeOut, không nảy
      *  vượt), thứ tự không chồng nhau — thanh trên -> bảng -> logo -> bục + hero -> nút -> thú -> PLAY. Logo và hero không bao giờ
      *  bay qua nhau (hero chỉ nhô lên 16 đv từ bục, logo chỉ phóng 0,94 -> 1 tại chỗ). Món chờ lượt ẨN hẳn. */
     _intro: function () {
-        var self = this, i;
+        var self = this, i, j;
         this._introDone = false;
         var cascade = function (n) {
             if (n.setCascadeOpacityEnabled) n.setCascadeOpacityEnabled(true);
@@ -470,7 +711,8 @@ var SDLobby = cc.Layer.extend({
         };
         slideIn(this.top, 0, 0.3, 0, 36);
         slideIn(this.rank, 0.1, 0.38, -48, 0);
-        for (i = 0; i < this.rows.length; i++) slideIn(this.rows[i].n, 0.28 + i * 0.045, 0.28, 0, -10);
+        // hàng đang thấy trong khung (thân hàng; node giữ để dành cho ẩn / hiện khi cuộn): trượt lần lượt như trước
+        for (i = 0, j = 0; i < this.rows.length; i++) if (this.rows[i].vis) slideIn(this.rows[i].b, 0.28 + (j++) * 0.045, 0.28, 0, -10);
         grow(this.logo, 0.2, 0.42, 0.94);
         // bục + hero: nhô nhẹ lên từ bục, xong thì chào (nhún + vẫy của SDIdle)
         slideIn(this.stage, 0.36, 0.4, 0, -16);
@@ -512,7 +754,17 @@ var SDLobby = cc.Layer.extend({
         dt = Math.min(dt, 0.1);
         // hero / thú đổi ở màn khác (HEROES / PETS) -> bục đổi theo (nạp trang mới, gỡ trang cũ)
         if (this.P.hero !== this.heroId || this.P.pet !== this.petId) this._skinSet();
+        else if (this.ver !== SDParts.ver()) {
+            // một gói hero / thú vừa tải xong: bộ đang dùng giờ có trên máy thì lên bục
+            this.ver = SDParts.ver();
+            var e = SDParts.eff(this.P.hero, this.P.pet);
+            if (e.h !== this.effH || e.p !== this.effP) this._skinSet();
+        }
         if (this.idleH) this.idleH.step(dt);
+        if (this.shadow && this.skin) this.shadow.lift(this.hero.getPositionY() / Math.max(1, 0.055 * this.skin.lh * this.g));
+        // danh sách bảng tuần: đang giữ tay thì đếm giờ giữa hai lần kéo (tính đà), nhả tay thì trôi / nảy về
+        if (this.ls.drag) this.ls.drag.dt += dt;
+        else if (this.ls.v || this.ls.s < 0 || this.ls.s > this.ls.max) this._lsStep(dt);
         // thú: lướt vào (0,5 s, easeOut) rồi lơ lửng (SDIdle.pet)
         if (this.idleP && this.petIn) {
             var px = this.petX;
@@ -525,9 +777,10 @@ var SDLobby = cc.Layer.extend({
             this.idleP.at(px, this.petBase);
             this.idleP.step(dt);
         }
-        // đếm số xu / gems / XP
+        // đếm số xu / gems / XP (c.d: lượt đếm xu / ngọc bay từ popup DAILY — SDHeroes.U.fly / countStep)
         var c = this.cnt;
-        if (c && c.t < 0.9) {
+        if (c && c.d) SDHeroes.U.countStep(this, dt);
+        else if (c && c.t < 0.9) {
             c.t += dt;
             var p = Math.max(0, Math.min(1, c.t / 0.8));
             p = 1 - (1 - p) * (1 - p);
@@ -554,9 +807,9 @@ var SDLobby = cc.Layer.extend({
         })));
     },
 
-    /** Popup (SDUi.Pop) đặt dưới thanh trên (đáy huy hiệu cấp = mép thấp nhất của thanh, mockup y 74). */
+    /** Popup (SDUi.Pop) đặt dưới thanh trên (đáy dải bánh quế + sọc kẹo — thấp hơn đáy huy hiệu cấp). */
     popAvoid: function () {
-        return [{ x0: 0, x1: this.W, y0: this._tY(74), y1: this.HH }];
+        return [{ x0: 0, x1: this.W, y0: this._barB(), y1: this.HH }];
     },
 
     onBack: function () {
@@ -565,9 +818,19 @@ var SDLobby = cc.Layer.extend({
             if (top.onBack) top.onBack(); else top.close();
             return;
         }
-        this.ctl.exitGame();
+        this._leave();
+    },
+
+    /**
+     * BACK ở sảnh (nút góc trên trái + phím Back Android). SDLobby.LEAVE_POP = true: popup xác nhận "LEAVE GAME?" (SDController
+     * .leavePop, mockup m3_leave anh duyệt 03/12 — bật: STAY ở lại / LEAVE về portal); false: về portal ngay như trước.
+     */
+    _leave: function () {
+        if (SDLobby.LEAVE_POP && this.ctl.leavePop) this.ctl.leavePop(this);
+        else this.ctl.exitGame();
     }
 });
+SDLobby.LEAVE_POP = true;           // 03/12 anh duyệt mockup runner-work/rl-tre/cx/m3_leave.png -> bật (SweetDashGameScene.leavePop)
 // px mockup sảnh (1012 x 668): [tâm x, tâm y, rộng(, cao)] — đo bằng runner-work/g/measure.py (khớp mẫu mảnh kit + màu)
 // cỡ chữ (đv ở tỉ lệ 1): chiều cao chữ hoa / chữ số Asap ExtraBold = mockup (runner-work/txt/measure_txt.py đo phần lẻ điểm ảnh trên
 // mock_lobby, cùng cách đo trên chính font); chữ COINS / GEMS mockup chỉ 12,3 -> lên MIN_TXT (luật >= 11 dp thắng). curAdv = bước
@@ -578,6 +841,36 @@ SDLobby.MIN_TXT = 13.6;
 SDLobby.PET_AT = [0.6, 0.64];   // giữa thân thú so chân hero (x cao hero): bên phải, ngang vai (luật: thú bay cạnh vai)
 SDLobby.PLATE_IN = 20.5;        // lề chữ biển tên mỗi bên (đv ở g = 1): mép trong đinh tán (px 45 / 307 khung, mockup)
 SDLobby.PLATE_CAP = 0.2;        // đầu biển tên (đinh tán + bo) = 20 % bề ngang khung mỗi bên; giữa (trơn) kéo ngang    // đv: cỡ chữ nhỏ nhất = 11,2 dp ở máy 1080 px cao 420 dpi (0,823 dp / đv) — luật chữ đọc được >= 11 dp
+// ô hàng bảng tuần cao bằng mockup (liền nhau, khe ~2 px như mockup; anh 02/12): mảnh row_off cắt dẹt hơn mockup (nét thấy 61 / 485 px
+// ở rộng 330 = 41,5 đv, bước 49,75) -> kéo dọc 47,75 / 41,5
+SDLobby.ROW_FY = 1.150;
+// bảng tuần (anh 07/12 "rộng ra, ô to hơn chút"): khung giãn ngang RANK_WF (hàng / avatar / khe hàng cùng tỉ lệ), chữ RANK_TF
+SDLobby.RANK_WF = 1.12;
+SDLobby.RANK_TF = 1.06;
+// bảng tuần cuộn (03/12, khung vá tools/sd/rank_head.py; px khung 525 x 548, [x0, y0, x1, y1)): HEAD = dải thân đỏ tấm tiêu đề
+// DƯỚI chữ WEEKLY RANKING (hết viền chữ hàng 75 .. gờ dưới tấm 135) — viên "time left" vào giữa dải, cách mép dải HEAD_PAD đv;
+// TP_FACE = hàng mặt tối viên time_pill (khung 285 x 63, giữa hai vành kem); PANEL_IN = lòng bánh quế (dưới viền tối cửa sổ hàng
+// 138-140 .. bóng đáy 506) = khung nhìn danh sách; khe dưới mép trên lòng (đv); kéo > DRAG đv mới cuộn; kéo quá mép tối đa OVER đv
+SDLobby.HEAD = [38, 75, 488, 135];
+SDLobby.HEAD_PAD = 2.5;
+SDLobby.TP_FACE = [14.5, 47.5];
+SDLobby.PANEL_IN = [38, 141, 488, 506];
+SDLobby.LIST_GAP = 0;
+// dải bánh quế thanh trên (khung tb_strip 113 px, mảnh kit 158 hàng): hết sọc kẹo ở hàng 152 / 158 -> phần cao thấy được
+SDLobby.TB_VIS = 152 / 158;
+SDLobby.TB_PAD = 4.5 / 113;     // hàng trong suốt trên đỉnh art ui.tb (alpha hàng 0-3 = 0, hàng 4 = 27, hàng 5 = 200 — đo tb_strip 09/12)
+SDLobby.TB_TOP = 9 / 113;       // đỉnh lòng bánh quế trong art ui.tb (hết viền tối trên: hàng 9 / 113 — đo điểm ảnh tb_strip 07/12)
+SDLobby.TOP_UP = 1.08;          // XP + LIVES to hơn mockup 8 % (anh 07/12)
+SDLobby.LIVES_GAP = 16;         // khe XP -> LIVES (px mockup)
+SDLobby.CUR_GAP = 27;           // khe GEMS -> nút cài đặt (px mockup; trước 15 — anh 07/12 "cách xa setting 1 chút")
+SDLobby.CUR_SEP = 14;           // khe COINS -> GEMS (mockup)
+SDLobby.CUR_PAD = 3;            // lề chữ / số trong viên COINS / GEMS hai bên (px mockup)
+SDLobby.CUR_MIN = 18;           // khe tối thiểu LIVES -> COINS khi số dài nhất (px mockup)
+SDLobby.TB_WAF = 131.5 / 158;  // đáy lòng bánh quế (trên sọc kẹo) = 70 px mockup khi ui.tb cao 63 đv — viên thanh trên nằm trên mức này
+// tâm dọc lòng bánh quế (px mockup từ đỉnh màn) = giữa đỉnh lòng TB_TOP và đáy lòng TB_WAF của ui.tb cao 63 đv (k = 500 / 668) -> 38,4
+SDLobby.TOP_CY = (SDLobby.TB_TOP + SDLobby.TB_WAF) * 0.5 * 63 * 668 / 500;
+SDLobby.DRAG = 6;
+SDLobby.OVER = 40;
 SDLobby.MG = 0.3;       // phần dư bề ngang (màn dài hơn mockup) làm lề mỗi bên; còn lại thành khe giữa bảng / khối giữa / PLAY
 SDLobby.SHIFT = 1;       // khối giữa dời phải: 1 = khe trái / phải cân hẳn, 0 = vị trí mockup
 SDLobby.FLOOR = 0.39;   // chân tường nền sảnh (tỉ lệ chiều cao màn từ đáy): mockup 3:2 = 0,371; nâng nhẹ cho bục đứng hẳn trên sàn
@@ -590,7 +883,9 @@ SDLobby.M = {
     logo: [523.7, 134.6, 292.2],
     panel: [197, 336, 374],
     tabs: [[90.5, 206.9, 114.9], [200, 207.5, 108.3], [305, 207.5, 108.3]], timePill: [194.9, 245.9, 198.8],
-    row0: [197.1, 294.8, 346.6], rowStep: 49.75, rk: [65.3, 293, 36.2], av: [124, 292.5, 52.8], name: [161, 293], score: [346, 293],
+    // rộng hàng = nét thấy trên mockup (hàng Leo / Amy: mép 32-362, chừa ~6 lòng bánh quế mỗi bên trong viền nâu; anh 02/12 "cell
+    // tràn ra 2 bên" khi để 346,6)
+    row0: [197.1, 294.8, 330], rowStep: 49.75, rk: [65.3, 293, 36.2], av: [124, 292.5, 52.8], name: [161, 293], score: [346, 293],
     stage: [591.4, 470.5, 373.8], plate: [601, 495.6, 215.5], hero: [576.1, 464.8], pet: [715.8, 260.8, 115.9, 98],
     menu: [[89.5, 116.9], [219.7, 115.3], [352.3, 117.6], [485.3, 116.4], [619.6, 121]], menuY: 592.5,
     play: [844.8, 588.5, 295.2]

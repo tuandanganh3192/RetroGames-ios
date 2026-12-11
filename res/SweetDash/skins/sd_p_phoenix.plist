@@ -7,106 +7,106 @@
 		<key>phoenix_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{384,2},{176,174}}</string>
+			<string>{{222,2},{165,174}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{176,174}}</string>
+			<string>{{0,0},{165,174}}</string>
 			<key>sourceSize</key>
-			<string>{176,174}</string>
+			<string>{165,174}</string>
 		</dict>
 		<key>phoenix_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{739,2},{176,167}}</string>
+			<string>{{567,2},{165,167}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{176,167}}</string>
+			<string>{{0,0},{165,167}}</string>
 			<key>sourceSize</key>
-			<string>{176,167}</string>
+			<string>{165,167}</string>
 		</dict>
 		<key>phoenix_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{919,2},{169,167}}</string>
+			<string>{{736,2},{162,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{169,167}}</string>
+			<string>{{0,0},{162,166}}</string>
 			<key>sourceSize</key>
-			<string>{169,167}</string>
+			<string>{162,166}</string>
 		</dict>
 		<key>phoenix_fly4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{564,2},{171,168}}</string>
+			<string>{{902,2},{166,164}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{171,168}}</string>
+			<string>{{0,0},{166,164}}</string>
 			<key>sourceSize</key>
-			<string>{171,168}</string>
+			<string>{166,164}</string>
 		</dict>
 		<key>phoenix_happy</key>
 		<dict>
 			<key>frame</key>
-			<string>{{212,2},{168,178}}</string>
+			<string>{{1243,2},{185,162}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{168,178}}</string>
+			<string>{{0,0},{185,162}}</string>
 			<key>sourceSize</key>
-			<string>{168,178}</string>
+			<string>{185,162}</string>
 		</dict>
 		<key>phoenix_show1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1260,2},{171,163}}</string>
+			<string>{{391,2},{172,173}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{171,163}}</string>
+			<string>{{0,0},{172,173}}</string>
 			<key>sourceSize</key>
-			<string>{171,163}</string>
+			<string>{172,173}</string>
 		</dict>
 		<key>phoenix_show2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1092,2},{164,164}}</string>
+			<string>{{1072,2},{167,163}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{164,164}}</string>
+			<string>{{0,0},{167,163}}</string>
 			<key>sourceSize</key>
-			<string>{164,164}</string>
+			<string>{167,163}</string>
 		</dict>
 		<key>phoenix_skill</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{206,197}}</string>
+			<string>{{2,2},{216,185}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{206,197}}</string>
+			<string>{{0,0},{216,185}}</string>
 			<key>sourceSize</key>
-			<string>{206,197}</string>
+			<string>{216,185}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -116,7 +116,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_p_phoenix.webp</string>
 		<key>size</key>
-		<string>{1436,204}</string>
+		<string>{1432,192}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

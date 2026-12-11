@@ -35,11 +35,15 @@ var SSLobby = cc.Layer.extend({
         this.K = ws.width / 1080;
         this.HH = ws.height / this.K;
         var HH = this.HH;
+        // ST: vùng an toàn trên (iOS dọc: Dynamic Island / tai thỏ, SSArt.safeTop; Android = 0) - nút back / CHEAT / ô xu đo từ
+        // TY = HH - ST, nền + tuyết vẫn phủ trọn HH
+        this.ST = SSArt.safeTop(HH);
+        var TY = HH - this.ST;
         this.stage = new cc.Node();
         this.stage.setScale(this.K);
         this.addChild(this.stage);
         this._popups = [];
-        var st = this.stage, pr = SSSave.get(), bg = SSArt.lobbyBackground(HH);
+        var st = this.stage, pr = SSSave.get(), bg = SSArt.lobbyBackground(HH, this.ST);
         st.addChild(bg, 0);
 
         var lvl = pr.level, UI = SSArt.wood() && SS_LOBBY_UI[SSArt.theme];
@@ -48,23 +52,26 @@ var SSLobby = cc.Layer.extend({
 
         // xu
         var cb = SSArt.s9('ui_panel_dark', 250, 96);
-        cb.setPosition(920, HH - 80);
+        cb.setPosition(920, TY - 80);
         st.addChild(cb, 10);
         var ci = SSUi.icon('ic_coin', 70);
-        ci.setPosition(840, HH - 80);
+        ci.setPosition(840, TY - 80);
         st.addChild(ci, 11);
         var cl = SSArt.label(String(pr.coins), 52, { color: [255, 220, 90], ax: 0 });
-        cl.setPosition(890, HH - 80);
+        cl.setPosition(890, TY - 80);
         st.addChild(cl, 11);
         this.coinLab = cl;
 
-        var back = SSArt.roundButton('gl_back', 110, function () { scene.exitGame(); }, { wood: true });
-        back.setPosition(80, HH - 80);
-        st.addChild(back, 10);
+        // App "một game" trên iOS: không được rời game -> không dựng nút back (về danh sách game) (anh 11/12)
+        if (!(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame())) {
+            var back = SSArt.roundButton('gl_back', 110, function () { scene.exitGame(); }, { wood: true });
+            back.setPosition(80, TY - 80);
+            st.addChild(back, 10);
+        }
         if (SSLobby.cheatOn()) {
             this._cheatBtn = SSArt.button('orange', 190, 96, SSText.UI.cheat, 44, function () { self._openCheat(); },
                                           { wood: true });
-            this._cheatBtn.setPosition(250, HH - 80);
+            this._cheatBtn.setPosition(250, TY - 80);
             st.addChild(this._cheatBtn, 10);
         }
         if (SSArt.T.snow) SSArt.snow(st, HH, 5);

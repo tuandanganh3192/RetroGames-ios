@@ -144,6 +144,9 @@
             this._super();
             var L = this.L;
             L.dx = this.W - W0;            // man rong hon mockup: cot phai dich theo
+            // 09/12 iOS ngang (anh: "game bai ngang chua co safezone"): le an toan hai ben (PokerFinal.safeX, Android = 0):
+            // nut back / CHEAT / cua dau thanh duoi dich phai, cot phai (logo, vi, bang muc cuoc, PLAY, cua cuoi) dich trai.
+            L.pkSX = V.safeX();
             L.topH = 74;                   // o cham back / vi (CardLobby._initInput) phu het nut
         },
 
@@ -162,9 +165,10 @@
         },
 
         _buildTopBar: function () {
-            var self = this, L = this.L, dx = L.dx;
-            var back = put(this, 'pkf_lb_back', G.back[0], G.back[1], 2);
-            back._pkFrom = 't';
+            var self = this, L = this.L, sx = L.pkSX || 0, dx = L.dx - sx;
+            // 11/12 (anh): app mot game iOS -> khong ve nut back, khong dang ky o cham (CardLobby._canLeave)
+            var back = this._canLeave() ? put(this, 'pkf_lb_back', G.back[0] + sx, G.back[1], 2) : null;
+            if (back) back._pkFrom = 't';
             var logo = put(this, 'pkf_lb_logo', G.logo[0] + dx, G.logo[1], 2);
             logo._pkFrom = 't';
 
@@ -187,10 +191,12 @@
             this._coinBump = wn;
             // nut CHEAT (CardCheat.js chung moi game bai - chi app test, luat 21) ben phai nut back
             if (this._cheatBtn && this._cheatBtn.getParent()) this._cheatBtn.removeFromParent(true);
-            this._cheatBtn = (typeof CardCheat !== 'undefined') ? CardCheat.lobbyButton(this, G.back[0] + 84, G.back[1], 20) : null;
+            this._cheatBtn = (typeof CardCheat !== 'undefined') ? CardCheat.lobbyButton(this, G.back[0] + 84 + sx, G.back[1], 20) : null;
             // Cham ca pill (ca nut +) = mo cua hang - dang ky TRUOC o cham goc phai cua CardLobby.
             var ww = V.IMG.pkf_lb_wallet.w * PX, wh = V.IMG.pkf_lb_wallet.h * PX;
             this._hits.push({ rect: cc.rect(wx - ww / 2, wy - wh / 2, ww, wh), cb: function () { self.openShop(); } });
+            // o cham "< BACK" cua CardLobby._initInput co dinh x 0..100: nut da dich vao trong thi them o cham theo nut
+            if (back && sx > 0) this._hits.push({ rect: cc.rect(G.back[0] + sx - 50, this.H - L.topH, 100, L.topH), cb: function () { self._exitPopup(); } });
         },
 
         /** Xu bay ve vi = dong xu Codex cua bo fx. */
@@ -220,7 +226,9 @@
             CardAssets.preload();
             this._npc = null;
             if (V.npc && V.npc.lobby) {
-                try { this._npc = V.npc.lobby(this, 1, this.W) || null; }
+                // 09/12 iOS ngang: hostess (neo trai, tay cam A/K sat mep) dich phai le an toan (Android = 0: goi nhu cu)
+                var nsx = this.L.pkSX || 0, np = (nsx > 0 && V.npc.at) ? V.npc.at('lobby', this.W) : null;
+                try { this._npc = (np ? V.npc.lobby(this, np.x + nsx, np.y, 1) : V.npc.lobby(this, 1, this.W)) || null; }
                 catch (e) { cc.log('PokerFinalLobby: npc.lobby loi ' + e); this._npc = null; }
                 if (this._npc) this._npc._pkFrom = 'l';
             }
@@ -229,7 +237,7 @@
 
         /** Bang BIG BLIND: kinh luc bao vien vang + nhanh nguyet que, dong chu tren (muc dang chon / so nguoi) + thanh keo + so moc. */
         _buildSummary: function () {
-            var L = this.L, dx = L.dx;
+            var L = this.L, dx = L.dx - (L.pkSX || 0);
             this._sumRect = cc.rect(0, 0, 0, 0);
             L.sumW = L.colW;
             var card = put(this, 'pkf_lb_panel', G.panel[0] + dx, G.panel[1], 2);
@@ -245,7 +253,7 @@
         },
 
         _buildStakeBar: function () {
-            var self = this, L = this.L, dx = L.dx, st = this.cfg.stake, n = st.choices.length, k;
+            var self = this, L = this.L, dx = L.dx - (L.pkSX || 0), st = this.cfg.stake, n = st.choices.length, k;
             // Moc CHIA DEU tren ranh, dau / cuoi = TAM HAI DAU TRON cua ranh (luat "thanh keo moc het 2 dau"): moc dau
             // phinh chip che kin dau ranh + ruot an, moc cuoi ruot xanh phu KIN ranh. Cham vang + vach + so dat theo moc.
             var gl = G.groove[0] + dx, cap = G.groove[3] / 2, gr = gl + G.groove[2];
@@ -312,7 +320,7 @@
         },
 
         _buildPlay: function () {
-            var self = this, L = this.L, dx = L.dx;
+            var self = this, L = this.L, dx = L.dx - (L.pkSX || 0);
             var x = G.play[0] + dx, y = G.play[1];
             var hold = new cc.Node();
             hold.setPosition(x, y);
@@ -358,10 +366,10 @@
                 function () { self._openStats(); },
                 function () { self.openShop(); }
             ];
-            var x0 = G.doors[0][0], x5 = G.doors[5][0] + L.dx;
+            var sx = L.pkSX || 0, x0 = G.doors[0][0] + sx, x5 = G.doors[5][0] + L.dx - sx;
             this._pkDoors = [];
             for (i = 0; i < 6; i++) {
-                var x = (L.dx === 0) ? G.doors[i][0] : x0 + (x5 - x0) * i / 5;
+                var x = (L.dx === 0 && !sx) ? G.doors[i][0] : x0 + (x5 - x0) * i / 5;
                 var y = G.doors[i][1];
                 var hold = new cc.Node();
                 hold.setPosition(x, y);
@@ -549,7 +557,7 @@
 
         var holder = new cc.Node();
         holder.setCascadeOpacityEnabled(true);
-        holder.setPosition(GB.bub[0] + L.dx * GB.dx, GB.bub[1]);
+        holder.setPosition(GB.bub[0] + L.dx * GB.dx + (L.pkSX || 0), GB.bub[1]);
         this.addChild(holder, 10);
         this._greet = holder;
         put(holder, 'pkf_lb_bubble', 0, 0, 0);

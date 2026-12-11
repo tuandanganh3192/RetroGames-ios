@@ -298,7 +298,7 @@ var StackLobby = cc.Layer.extend({
         this._nav.removeAllChildren();
         this._hit = [];
         this._counts = [];
-        var top = _stkTop(H);
+        var top = H - Math.max(H - _stkTop(H), stkSafeTop());     // iOS: max(banner, tai thỏ) — banner neo trên iOS đã gồm vùng an toàn; st = 0 -> y như cũ; popup điểm danh giữ _stkTop
         this._fx = !!fx;
         this._fxOpen = (fx === 'open');
         if (fx) { this._fxAt = this._age; this._fxKind = fx; }
@@ -347,11 +347,14 @@ var StackLobby = cc.Layer.extend({
     _pageHome: function (top) {
         var W = this._W, H = this._H, B = STK_BACK, F = STK_FX, self = this;
 
-        var back = STKAssets.spW('back', B.d);
-        back.setPosition(B.x, top - B.y);
-        this._ui.addChild(back, 3);
-        this._hit.push({ x: B.x - B.hit / 2, y: top - B.y - B.hit / 2, w: B.hit, h: B.hit, act: 'back' });
-        this._in(back, F.homeBack);
+        // App "một game" trên iOS: không được rời game -> không dựng nút back (ở HOME nó chỉ mở LEAVE GAME?) (anh 11/12)
+        if (!(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame())) {
+            var back = STKAssets.spW('back', B.d);
+            back.setPosition(B.x, top - B.y);
+            this._ui.addChild(back, 3);
+            this._hit.push({ x: B.x - B.hit / 2, y: top - B.y - B.hit / 2, w: B.hit, h: B.hit, act: 'back' });
+            this._in(back, F.homeBack);
+        }
 
         if (stkCheatOn()) {
             var ch = STKAssets.spW('cheat', B.cw);

@@ -413,6 +413,16 @@ var ALUi = (function () {
         return n;
     }
 
+    /**
+     * Khe an toàn mỗi bên (đơn vị cc.winSize) cho máy iOS màn ngang có tai thỏ / góc bo (anh 08/12 "tai thỏ che mất khu của
+     * mình, phải đẩy lùi sang"): GameUtils.safeSideDesign() của portal, dùng chung hai bên (xoay 180 độ tai thỏ đổi bên).
+     * Android / portal cũ chưa có hàm = 0 -> mọi bố cục y nguyên.
+     */
+    function safeSide() {
+        var s = (typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? GameUtils.safeSideDesign() : 0;
+        return s > 0 ? s : 0;
+    }
+
     return { slice3: slice3, slice9: slice9, panel: panel, button: button, spriteButton: spriteButton, Overlay: Overlay, toast: toast, notice: notice, wrap: wrap,
-             bubble: bubble, speech: speech };
+             bubble: bubble, speech: speech, safeSide: safeSide };
 })();

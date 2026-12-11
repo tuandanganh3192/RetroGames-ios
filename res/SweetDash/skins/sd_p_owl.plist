@@ -7,106 +7,106 @@
 		<key>owl_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{613,2},{172,170}}</string>
+			<string>{{529,2},{154,167}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{172,170}}</string>
+			<string>{{0,0},{154,167}}</string>
 			<key>sourceSize</key>
-			<string>{172,170}</string>
+			<string>{154,167}</string>
 		</dict>
 		<key>owl_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{970,2},{176,169}}</string>
+			<string>{{181,2},{175,167}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{176,169}}</string>
+			<string>{{0,0},{175,167}}</string>
 			<key>sourceSize</key>
-			<string>{176,169}</string>
+			<string>{175,167}</string>
 		</dict>
 		<key>owl_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1329,2},{161,167}}</string>
+			<string>{{360,2},{165,167}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{161,167}}</string>
+			<string>{{0,0},{165,167}}</string>
 			<key>sourceSize</key>
-			<string>{161,167}</string>
+			<string>{165,167}</string>
 		</dict>
 		<key>owl_fly4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1150,2},{175,169}}</string>
+			<string>{{2,2},{175,168}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{175,169}}</string>
+			<string>{{0,0},{175,168}}</string>
 			<key>sourceSize</key>
-			<string>{175,169}</string>
+			<string>{175,168}</string>
 		</dict>
 		<key>owl_happy</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{178,200}}</string>
+			<string>{{1253,2},{170,162}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{178,200}}</string>
+			<string>{{0,0},{170,162}}</string>
 			<key>sourceSize</key>
-			<string>{178,200}</string>
+			<string>{170,162}</string>
 		</dict>
 		<key>owl_show1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{424,2},{185,172}}</string>
+			<string>{{687,2},{167,165}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{185,172}}</string>
+			<string>{{0,0},{167,165}}</string>
 			<key>sourceSize</key>
-			<string>{185,172}</string>
+			<string>{167,165}</string>
 		</dict>
 		<key>owl_show2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{789,2},{177,169}}</string>
+			<string>{{1072,2},{177,164}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{177,169}}</string>
+			<string>{{0,0},{177,164}}</string>
 			<key>sourceSize</key>
-			<string>{177,169}</string>
+			<string>{177,164}</string>
 		</dict>
 		<key>owl_skill</key>
 		<dict>
 			<key>frame</key>
-			<string>{{184,2},{236,180}}</string>
+			<string>{{858,2},{210,164}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{236,180}}</string>
+			<string>{{0,0},{210,164}}</string>
 			<key>sourceSize</key>
-			<string>{236,180}</string>
+			<string>{210,164}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -116,7 +116,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_p_owl.webp</string>
 		<key>size</key>
-		<string>{1492,204}</string>
+		<string>{1428,172}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

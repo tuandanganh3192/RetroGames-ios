@@ -150,15 +150,16 @@ function rmOutlineText(text, size, fill, edge) {
     var host = new cc.Node();
     var offs = [[-2, -2], [0, -2], [2, -2], [-2, 0],
                 [2, 0], [-2, 2], [0, 2], [2, 2]];
+    // chữ nét theo độ phân giải máy: rmTTF (Defs) — anh 09/12 "text slot coin nhòe"
     var subs = [], i, l;
     for (i = 0; i < offs.length; i++) {
-        l = new cc.LabelTTF(text, RM_FONT, size);
+        l = rmTTF(text, size);
         l.setColor(edge);
         l.setPosition(offs[i][0], offs[i][1]);
         host.addChild(l, 0);
         subs.push(l);
     }
-    l = new cc.LabelTTF(text, RM_FONT, size);
+    l = rmTTF(text, size);
     l.setColor(fill);
     host.addChild(l, 1);
     subs.push(l);
@@ -188,6 +189,10 @@ var RoyalMatchMap = cc.Layer.extend({
         this._onClose = onClose || function () {};
         this._uiFont  = RM_FONT;      // Popups.js dùng chung đọc cờ này
         this._bannerH = bannerH || 0;
+        // iOS dọc: vùng tai thỏ / Dynamic Island (đv thiết kế) -> dải che trên (SELECT LEVEL + X) hạ xuống, phần tai thỏ
+        // phía trên phủ bằng mái rơm + dây hoa (RMAssets.notchDecor, _buildBars). Android / portal cũ = 0 -> y như cũ.
+        this._st = rmSafeTop();
+        this._notchDeco = null;
 
         this._scroll = 0;
         this._winLo = -1;
@@ -257,7 +262,7 @@ var RoyalMatchMap = cc.Layer.extend({
         var F = RM_WOW;
         this._bg.setOpacity(0);
         this._bg.runAction(cc.fadeIn(F.mapFade));
-        this._topGrp.setPosition(0, RM_MAP_TOPBAR + 24);
+        this._topGrp.setPosition(0, RM_MAP_TOPBAR + 24 + this._st);     // iOS: + tai thỏ -> thanh + mái rơm bắt đầu ngoài màn
         this._topGrp.runAction(cc.moveTo(F.mapBarT, cc.p(0, 0)).easing(cc.easeBackOut()));
         this._botGrp.setPosition(0, -(RM_MAP_BOTBAR + 24));
         this._botGrp.runAction(cc.moveTo(F.mapBarT, cc.p(0, 0)).easing(cc.easeBackOut()));
@@ -323,7 +328,7 @@ var RoyalMatchMap = cc.Layer.extend({
 
     _fitBg: function () {
         var bg = this._bg, s = bg.getContentSize();
-        var y0 = RM_MAP_BOTBAR, y1 = this._H - this._bannerH - RM_MAP_TOPBAR;
+        var y0 = RM_MAP_BOTBAR, y1 = this._H - this._bannerH - this._st - RM_MAP_TOPBAR;
         // s.width > 0: texture chưa vào thì phép chia ra Infinity, mà
         // setScale(Infinity) không ném lỗi — nó đẩy ma trận biến hình thành NaN và
         // trên JSB một node NaN đủ sức làm hỏng cả lượt vẽ.
@@ -344,7 +349,7 @@ var RoyalMatchMap = cc.Layer.extend({
     },
 
     _viewH: function () {
-        return this._H - this._bannerH - RM_MAP_TOPBAR - RM_MAP_BOTBAR;
+        return this._H - this._bannerH - this._st - RM_MAP_TOPBAR - RM_MAP_BOTBAR;
     },
 
     _viewY0: function () { return RM_MAP_BOTBAR; },
@@ -577,11 +582,11 @@ var RoyalMatchMap = cc.Layer.extend({
      */
     _mkTileText: function (s, size, fill, edge) {
         var host = new cc.Node();
-        var sh = new cc.LabelTTF(s, RM_FONT, size);
+        var sh = rmTTF(s, size);
         sh.setColor(edge);
         sh.setPosition(1, -2);
         host.addChild(sh, 0);
-        var l = new cc.LabelTTF(s, RM_FONT, size);
+        var l = rmTTF(s, size);
         l.setColor(fill);
         host.addChild(l, 1);
         return host;
@@ -596,12 +601,12 @@ var RoyalMatchMap = cc.Layer.extend({
         var host = new cc.Node();
         var offs = [[-2, -1], [2, -1], [-1, -3], [1, 1]];
         for (var i = 0; i < offs.length; i++) {
-            var e = new cc.LabelTTF(s, RM_FONT, size);
+            var e = rmTTF(s, size);
             e.setColor(cc.color(74, 38, 12));
             e.setPosition(offs[i][0], offs[i][1]);
             host.addChild(e, 0);
         }
-        var l = new cc.LabelTTF(s, RM_FONT, size);
+        var l = rmTTF(s, size);
         l.setColor(cc.color(255, 244, 222));
         host.addChild(l, 1);
         return host;
@@ -717,6 +722,12 @@ var RoyalMatchMap = cc.Layer.extend({
         this._topStrip = RMAssets.loose('rm_map_bar_top', BW);
         this._topStrip.setAnchorPoint(cc.p(0.5, 0));
         this._topGrp.addChild(this._topStrip, 0);
+        // iOS tai thỏ (st > 0): mái rơm + dây hoa đè nhẹ đỉnh thanh — thêm SAU thanh (cùng z 0 -> vẽ trên thanh), chữ /
+        // nút X z 1 vẫn nằm trên. Đục kín vùng st nên hàng thùng cuộn lên vẫn chui dưới. Android không tạo.
+        if (this._st > 0) {
+            this._notchDeco = RMAssets.notchDecor(this._W);
+            this._topGrp.addChild(this._notchDeco, 0);
+        }
 
         this._botStrip = RMAssets.loose('rm_map_bar_bot', BW);
         this._botStrip.setAnchorPoint(cc.p(0.5, 0));
@@ -729,7 +740,7 @@ var RoyalMatchMap = cc.Layer.extend({
         this._closeBtn = RMAssets.loose('rm_map_close', 46);
         this._topGrp.addChild(this._closeBtn, 1);
 
-        this._hint = new cc.LabelTTF('TAP A LEVEL TO PLAY', RM_FONT, 17);
+        this._hint = rmTTF('TAP A LEVEL TO PLAY', 17);
         this._hint.setColor(cc.color(255, 255, 255));
         this._botGrp.addChild(this._hint, 1);
 
@@ -737,12 +748,14 @@ var RoyalMatchMap = cc.Layer.extend({
     },
 
     _placeBars: function () {
-        var W = this._W, top = this._H - this._bannerH;
+        var W = this._W, top = this._H - this._bannerH - this._st;     // iOS: trừ tai thỏ (st = 0 -> y như cũ)
         if (this._bg) this._fitBg();
         var th = this._topStrip.getContentSize().height * this._topStrip.getScale();
         // Thanh trên: mép dưới (nẹp gỗ) nằm đúng ở top - TOPBAR; phần dư nhô lên
         // sát banner.
         this._topStrip.setPosition(W / 2, top - th);
+        // iOS tai thỏ: mái rơm + dây hoa (notchDecor) gốc = mép trên thanh, phủ kín vùng st tới mép màn.
+        if (this._notchDeco) this._notchDeco.setPosition(W / 2, top);
         this._botStrip.setPosition(W / 2, 0);
 
         // Chữ ở giữa phần XANH (nẹp gỗ ăn 22% đáy thanh trên, 16% đỉnh thanh dưới).
@@ -846,7 +859,7 @@ var RoyalMatchMap = cc.Layer.extend({
     },
 
     _tapAt: function (loc) {
-        var top = this._H - this._bannerH;
+        var top = this._H - this._bannerH - this._st;
 
         var c = this._closeBtn.getPosition();
         var dx = loc.x - c.x, dy = loc.y - c.y;

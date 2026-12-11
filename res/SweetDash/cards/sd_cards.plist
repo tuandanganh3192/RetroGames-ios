@@ -4,36 +4,140 @@
 <dict>
 	<key>frames</key>
 	<dict>
+		<key>card_astro</key>
+		<dict>
+			<key>frame</key>
+			<string>{{2,233},{159,207}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{159,207}}</string>
+			<key>sourceSize</key>
+			<string>{159,207}</string>
+		</dict>
+		<key>card_captain</key>
+		<dict>
+			<key>frame</key>
+			<string>{{165,233},{158,207}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{158,207}}</string>
+			<key>sourceSize</key>
+			<string>{158,207}</string>
+		</dict>
 		<key>card_choco</key>
 		<dict>
 			<key>frame</key>
-			<string>{{194,214},{177,206}}</string>
+			<string>{{794,233},{144,207}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{177,206}}</string>
+			<string>{{0,0},{144,207}}</string>
 			<key>sourceSize</key>
-			<string>{177,206}</string>
+			<string>{144,207}</string>
 		</dict>
-		<key>card_cotton</key>
+		<key>card_cloud</key>
 		<dict>
 			<key>frame</key>
-			<string>{{405,2},{190,207}}</string>
+			<string>{{327,233},{157,207}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{190,207}}</string>
+			<string>{{0,0},{157,207}}</string>
 			<key>sourceSize</key>
-			<string>{190,207}</string>
+			<string>{157,207}</string>
+		</dict>
+		<key>card_frost</key>
+		<dict>
+			<key>frame</key>
+			<string>{{488,233},{152,207}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{152,207}}</string>
+			<key>sourceSize</key>
+			<string>{152,207}</string>
 		</dict>
 		<key>card_gummy</key>
 		<dict>
 			<key>frame</key>
-			<string>{{788,2},{146,207}}</string>
+			<string>{{141,444},{136,206}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{136,206}}</string>
+			<key>sourceSize</key>
+			<string>{136,206}</string>
+		</dict>
+		<key>card_imp</key>
+		<dict>
+			<key>frame</key>
+			<string>{{281,444},{119,206}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{119,206}}</string>
+			<key>sourceSize</key>
+			<string>{119,206}</string>
+		</dict>
+		<key>card_lemon</key>
+		<dict>
+			<key>frame</key>
+			<string>{{769,2},{141,216}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{141,216}}</string>
+			<key>sourceSize</key>
+			<string>{141,216}</string>
+		</dict>
+		<key>card_lolli</key>
+		<dict>
+			<key>frame</key>
+			<string>{{648,2},{117,218}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{117,218}}</string>
+			<key>sourceSize</key>
+			<string>{117,218}</string>
+		</dict>
+		<key>card_mallow</key>
+		<dict>
+			<key>frame</key>
+			<string>{{2,444},{135,207}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{135,207}}</string>
+			<key>sourceSize</key>
+			<string>{135,207}</string>
+		</dict>
+		<key>card_peachy</key>
+		<dict>
+			<key>frame</key>
+			<string>{{644,233},{146,207}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -43,174 +147,252 @@
 			<key>sourceSize</key>
 			<string>{146,207}</string>
 		</dict>
-		<key>card_lolli</key>
+		<key>card_pudding</key>
 		<dict>
 			<key>frame</key>
-			<string>{{599,2},{185,207}}</string>
+			<string>{{502,2},{142,219}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{185,207}}</string>
+			<string>{{0,0},{142,219}}</string>
 			<key>sourceSize</key>
-			<string>{185,207}</string>
-		</dict>
-		<key>card_mint</key>
-		<dict>
-			<key>frame</key>
-			<string>{{375,214},{131,206}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{131,206}}</string>
-			<key>sourceSize</key>
-			<string>{131,206}</string>
+			<string>{142,219}</string>
 		</dict>
 		<key>card_queen</key>
 		<dict>
 			<key>frame</key>
-			<string>{{202,2},{199,207}}</string>
+			<string>{{176,2},{166,227}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{199,207}}</string>
+			<string>{{0,0},{166,227}}</string>
 			<key>sourceSize</key>
-			<string>{199,207}</string>
+			<string>{166,227}</string>
 		</dict>
 		<key>card_soda</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{196,208}}</string>
+			<string>{{346,2},{152,222}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{196,208}}</string>
+			<string>{{0,0},{152,222}}</string>
 			<key>sourceSize</key>
-			<string>{196,208}</string>
+			<string>{152,222}</string>
 		</dict>
-		<key>card_toffee</key>
+		<key>card_star</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,214},{188,206}}</string>
+			<string>{{2,2},{170,227}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{188,206}}</string>
+			<string>{{0,0},{170,227}}</string>
 			<key>sourceSize</key>
-			<string>{188,206}</string>
+			<string>{170,227}</string>
 		</dict>
 		<key>pcard_bee</key>
 		<dict>
 			<key>frame</key>
-			<string>{{700,214},{192,167}}</string>
+			<string>{{642,828},{173,155}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{192,167}}</string>
+			<string>{{0,0},{173,155}}</string>
 			<key>sourceSize</key>
-			<string>{192,167}</string>
+			<string>{173,155}</string>
 		</dict>
 		<key>pcard_bird</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,424},{152,159}}</string>
+			<string>{{710,444},{229,174}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{152,159}}</string>
+			<string>{{0,0},{229,174}}</string>
 			<key>sourceSize</key>
-			<string>{152,159}</string>
+			<string>{229,174}</string>
 		</dict>
 		<key>pcard_dragon</key>
 		<dict>
 			<key>frame</key>
-			<string>{{332,424},{158,158}}</string>
+			<string>{{498,655},{157,164}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{158,158}}</string>
+			<string>{{0,0},{157,164}}</string>
 			<key>sourceSize</key>
-			<string>{158,158}</string>
+			<string>{157,164}</string>
+		</dict>
+		<key>pcard_hamster</key>
+		<dict>
+			<key>frame</key>
+			<string>{{659,655},{138,161}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{138,161}}</string>
+			<key>sourceSize</key>
+			<string>{138,161}</string>
+		</dict>
+		<key>pcard_mammoth</key>
+		<dict>
+			<key>frame</key>
+			<string>{{2,655},{176,169}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{176,169}}</string>
+			<key>sourceSize</key>
+			<string>{176,169}</string>
 		</dict>
 		<key>pcard_owl</key>
 		<dict>
 			<key>frame</key>
-			<string>{{158,424},{170,158}}</string>
+			<string>{{819,828},{154,152}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{170,158}}</string>
+			<string>{{0,0},{154,152}}</string>
 			<key>sourceSize</key>
-			<string>{170,158}</string>
+			<string>{154,152}</string>
+		</dict>
+		<key>pcard_parrot</key>
+		<dict>
+			<key>frame</key>
+			<string>{{552,444},{154,175}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{154,175}}</string>
+			<key>sourceSize</key>
+			<string>{154,175}</string>
 		</dict>
 		<key>pcard_penguin</key>
 		<dict>
 			<key>frame</key>
-			<string>{{663,424},{157,150}}</string>
+			<string>{{164,828},{144,159}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{157,150}}</string>
+			<string>{{0,0},{144,159}}</string>
 			<key>sourceSize</key>
-			<string>{157,150}</string>
+			<string>{144,159}</string>
 		</dict>
 		<key>pcard_phoenix</key>
 		<dict>
 			<key>frame</key>
-			<string>{{824,424},{157,150}}</string>
+			<string>{{2,828},{158,159}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{157,150}}</string>
+			<string>{{0,0},{158,159}}</string>
 			<key>sourceSize</key>
-			<string>{157,150}</string>
+			<string>{158,159}</string>
+		</dict>
+		<key>pcard_pup</key>
+		<dict>
+			<key>frame</key>
+			<string>{{182,655},{150,169}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{150,169}}</string>
+			<key>sourceSize</key>
+			<string>{150,169}</string>
 		</dict>
 		<key>pcard_sheep</key>
 		<dict>
 			<key>frame</key>
-			<string>{{494,424},{165,155}}</string>
+			<string>{{801,655},{171,159}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{165,155}}</string>
+			<string>{{0,0},{171,159}}</string>
 			<key>sourceSize</key>
-			<string>{165,155}</string>
+			<string>{171,159}</string>
+		</dict>
+		<key>pcard_snail</key>
+		<dict>
+			<key>frame</key>
+			<string>{{493,828},{145,158}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{145,158}}</string>
+			<key>sourceSize</key>
+			<string>{145,158}</string>
 		</dict>
 		<key>pcard_turtle</key>
 		<dict>
 			<key>frame</key>
-			<string>{{510,214},{186,187}}</string>
+			<string>{{312,828},{177,158}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{186,187}}</string>
+			<string>{{0,0},{177,158}}</string>
 			<key>sourceSize</key>
-			<string>{186,187}</string>
+			<string>{177,158}</string>
+		</dict>
+		<key>pcard_unicorn</key>
+		<dict>
+			<key>frame</key>
+			<string>{{336,655},{158,168}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{158,168}}</string>
+			<key>sourceSize</key>
+			<string>{158,168}</string>
+		</dict>
+		<key>pcard_whale</key>
+		<dict>
+			<key>frame</key>
+			<string>{{404,444},{144,176}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{144,176}}</string>
+			<key>sourceSize</key>
+			<string>{144,176}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -220,7 +402,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_cards.webp</string>
 		<key>size</key>
-		<string>{984,588}</string>
+		<string>{976,992}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

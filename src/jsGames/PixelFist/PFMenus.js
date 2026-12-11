@@ -72,8 +72,12 @@ var PFTitle = cc.Node.extend({
         this._main = ov.add(PFUi.button('ARCADE', bw, bh, function () { self.scene.toSelect('arcade'); }, { size: 24 * u, color: [170, 50, 40] }), W / 2, y);
         ov.add(PFUi.button('VERSUS CPU', bw, bh, function () { self.scene.toSelect('versus'); }, { size: 21 * u }), W / 2, y - 60 * u);
         ov.add(PFUi.button('TRAINING', bw, bh, function () { self.scene.toSelect('training'); }, { size: 21 * u }), W / 2, y - 120 * u);
-        ov.add(PFUi.button('HOME', 110 * u, 38 * u, function () { self.scene.exitGame(); }, { size: 16 * u, color: [50, 50, 70] }), 70 * u, H - 30 * u);
-        ov.add(PFUi.button('OPTIONS', 130 * u, 38 * u, function () { self._options(); }, { size: 16 * u, color: [50, 50, 70] }), W - 80 * u, H - 30 * u);
+        var sx = PFUi.safeX();                            // iOS ngang: hai nút góc trên né tai thỏ + góc bo (Android 0)
+        // App "một game" trên iOS: không được rời game -> không dựng nút HOME (về danh sách game) (anh 11/12)
+        if (!(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame())) {
+            ov.add(PFUi.button('HOME', 110 * u, 38 * u, function () { self.scene.exitGame(); }, { size: 16 * u, color: [50, 50, 70] }), 70 * u + sx, H - 30 * u);
+        }
+        ov.add(PFUi.button('OPTIONS', 130 * u, 38 * u, function () { self._options(); }, { size: 16 * u, color: [50, 50, 70] }), W - 80 * u - sx, H - 30 * u);
         var p = PFSave.get();
         var best = PFArt.label('BEST ' + (p.best || 0) + '     WINS ' + (p.wins || 0), 13 * u, { color: [255, 236, 170], lite: true });
         best.setPosition(W / 2, 18 * u);
@@ -175,7 +179,7 @@ var PFSelect = cc.Node.extend({
         this.curs[1].setVisible(false);
         this.prev = [this._preview(W * 0.2, 1), this._preview(W * 0.8, -1)];
         this.prev[1].n.setVisible(false);
-        ov.add(PFUi.button('BACK', 100 * u, 36 * u, function () { self.onBack(); }, { size: 16 * u, color: [50, 50, 70] }), 62 * u, H - 26 * u);
+        ov.add(PFUi.button('BACK', 100 * u, 36 * u, function () { self.onBack(); }, { size: 16 * u, color: [50, 50, 70] }), 62 * u + PFUi.safeX(), H - 26 * u);
         this.go = ov.add(PFUi.button('FIGHT!', 170 * u, 46 * u, function () { self._confirm(); }, { size: 22 * u, color: [170, 50, 40] }), W / 2, 34 * u);
         this.cur = Math.max(0, this.ids.indexOf(PFSave.get().last));
         this._show(this.cur);

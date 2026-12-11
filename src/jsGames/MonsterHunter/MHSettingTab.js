@@ -33,7 +33,10 @@ var MHSettingTab = function (lobby, node) {
         self.refresh();
     });
     ['SignInBtn', 'TOS', 'versionText'].forEach(function (n) { var b = MHLayout.find(c, n); if (b) b.setVisible(false); });
-    sc.on(MHLayout.find(c, 'moreGameBtn'), function () {
+    // App "một game" trên iOS: không được rời game -> ẩn MORE GAMES, không gắn chạm (Scope.hit bỏ node ẩn) (anh 11/12).
+    var more = MHLayout.find(c, 'moreGameBtn');
+    if (!MHSettingTab.canLeave()) { if (more) more.setVisible(false); }
+    else sc.on(more, function () {
         MHSound.click();
         lobby.scene.exitGame();
     });
@@ -46,6 +49,10 @@ var MHSettingTab = function (lobby, node) {
 MHSettingTab.cheatOn = function () {
     var pkg = typeof NativeUtils !== 'undefined' && NativeUtils.getPackageNameJS ? NativeUtils.getPackageNameJS() : '';
     return MH_CHEAT_PKGS.indexOf(pkg) >= 0;
+};
+/** false = app "một game" trên iOS: ẩn mọi nút về danh sách game (MORE GAMES, mũi tên góc trái trên sảnh) (anh 11/12). */
+MHSettingTab.canLeave = function () {
+    return !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
 };
 MHSettingTab.prototype = {
     refresh: function () {

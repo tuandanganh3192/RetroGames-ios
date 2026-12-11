@@ -870,15 +870,27 @@ function l7Copy(b) { return b.slice(0); }
 // Máy 4:3 (H ~667) không đủ chỗ cho bàn 500: bàn co lại (giữa màn), khe về tối thiểu.
 
 /**
+ * Vùng an toàn mép trên (tai thỏ / Dynamic Island), đv cc.winSize: chỉ iOS dọc > 0 (GameUtils.safeTopDesign của portal);
+ * Android / portal cũ chưa có hàm / node test = 0.
+ */
+function l7SafeTop() {
+    var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+    return st > 0 ? st : 0;
+}
+
+/**
  * Tính mọi mốc từ (W, H) thật của máy và chiều cao banner. Hàm THUẦN.
  *
  * Toạ độ trả về là toạ độ cocos (gốc dưới-trái, y hướng LÊN). k = W / 500: máy nào
  * bề ngang thiết kế khác 500 thì mọi khối co theo, quy tắc giữ nguyên.
  */
-function l7Layout(W, H, bannerH) {
+function l7Layout(W, H, bannerH, st) {
     var k = W / 500;
     var bn = bannerH || 0;
-    var T = bn + 12 * k;
+    // st = vùng an toàn mép trên (tai thỏ / Dynamic Island, đv winSize; chỉ iOS dọc > 0). Banner neo trên iOS đã gồm
+    // phần này (AdsIOS cộng safeAreaInsets) nên HUD neo dưới max(banner, st). st = 0 -> T = bn + 12k như cũ.
+    st = st > 0 ? st : 0;
+    var T = Math.max(bn, st) + 12 * k;
     var fixed = (44 + 10 + 92) * k + 24 * k + (62 + 10 + 22) * k;
     var side = W;
     var A = H - T - fixed - side;
@@ -902,7 +914,7 @@ function l7Layout(W, H, bannerH) {
 
     var cell = side / L7_N;
     return {
-        W: W, H: H, k: k, bannerH: bn, grow: grow,
+        W: W, H: H, k: k, bannerH: bn, st: st, grow: grow,
         cell: cell,
         grid: side,
         gridX: (W - side) / 2,

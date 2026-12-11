@@ -167,7 +167,7 @@ var PFFight = cc.Node.extend({
         var ov = new PFUi.Overlay(W, H, 220);
         this.addChild(ov, 21);
         this._ml = ov;
-        var pw = Math.min(W - 40 * u, 700 * u), ph = H - 60 * u;
+        var pw = Math.min(W - 40 * u - 2 * PFUi.safeX(), 700 * u), ph = H - 60 * u;   // iOS ngang: bảng không lấn tai thỏ
         var pn = PFUi.panel(pw, ph);
         pn.setPosition(W / 2, H / 2);
         ov.addChild(pn, 0);

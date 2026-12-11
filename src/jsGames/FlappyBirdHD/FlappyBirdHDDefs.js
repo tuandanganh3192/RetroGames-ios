@@ -403,9 +403,12 @@ var FBH_KEY = 'fbh_profile';
  *   T     = S / FBH_TEX (px trong sheet -> điểm thiết kế), scale của mọi sprite
  *   offY  số đơn vị ẢNH thừa ra, dồn hết xuống dưới dải đất
  *   aw/ah bề ngang / chiều cao màn tính bằng đơn vị ảnh
+ *   st    vùng an toàn mép trên (tai thỏ / Dynamic Island), ĐƠN VỊ THIẾT KẾ: chỉ iOS dọc > 0
+ *         (GameUtils.safeTopDesign của portal mới); Android / portal cũ = 0. Chỉ nút BACK / nhạc
+ *         hạ xuống (và logo màn chờ co theo như đã co cho nút) — khung ảnh, trời, cột vẫn phủ cả màn.
  */
 var FBH = {
-    S: 1, T: 1, offY: 0, aw: FBH_ART_W, ah: FBH_ART_H, W: 0, H: 0,
+    S: 1, T: 1, offY: 0, aw: FBH_ART_W, ah: FBH_ART_H, W: 0, H: 0, st: 0,
 
     measure: function () {
         var ws = cc.director.getWinSize();
@@ -416,6 +419,8 @@ var FBH = {
         this.ah = this.H / this.S;
         this.aw = FBH_ART_W;
         this.offY = Math.max(0, this.ah - FBH_ART_H);
+        var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        this.st = st > 0 ? st : 0;
         return this;
     },
 

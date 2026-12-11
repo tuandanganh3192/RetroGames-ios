@@ -275,7 +275,7 @@ var MHChallenge = (function () {
                     'NewFreeGemWatchAds/bg (1)/dock';
     function hudBar(host, p, bar) {
         var ub = p.find('layout/upperBg'), hud = host.heartBar && host.heartBar.node;
-        if (ub && host.hy) ub.setPositionY(ub.getPositionY() + host.hy - UPPER_H0);
+        if (ub && host.hy) ub.setPositionY(ub.getPositionY() + host.hy - MHLayout.safeTop() - UPPER_H0);   // iOS: dưới tai thỏ
         if (!bar) return;
         if (!hud || !MHLayout.shown(hud)) { bar.setPosition(0, bar.getPositionY() - BAR_DROP); return; }
         if (host.topZ && p.z < host.topZ) { bar.setVisible(false); return; }

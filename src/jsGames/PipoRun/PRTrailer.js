@@ -78,7 +78,9 @@ var PRTrailer = cc.Layer.extend({
         this.skip = new PRArt.Text(11, 1);
         this.skip.setString('TAP TO SKIP');
         this.skip.tint(210, 210, 210);
-        this.skip.setPosition(W - 14, H - this.BART / 2);
+        // iOS màn ngang: dời vào trong tai thỏ / góc bo (Android = 0, y nguyên)
+        var SX = (typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? GameUtils.safeSideDesign() : 0;
+        this.skip.setPosition(W - 14 - SX, H - this.BART / 2);
         this.skip.setVisible(false);
         this.addChild(this.skip, 8);
 

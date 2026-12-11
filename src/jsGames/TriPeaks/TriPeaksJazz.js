@@ -409,6 +409,41 @@ var TriPeaksJazz = (function () {
         return sp;
     }
 
+    /**
+     * 08/12 iOS (anh: "bo slot nen topbar, de kich sat tran"): thanh tren da ha ST (vung an toan) -> keo NEN thanh len kin
+     * tran ma KHONG keo dan anh. `sp` = sprite thanh da dat (anh nguyen, khong atlas). Go tren cua anh (hang [rTop, r0))
+     * dat lai sat tran `yTop`; khe giua go va than thanh LAP dai than tron hang [r0, r1) cua CHINH anh, lat doc xen ke
+     * (noi guong lien mep, giu ti le, moi tam chom 1 hang len tam sau cho khong ho chi). Them vao cung cha, cung z, sau
+     * `sp` -> ve tren than cu. Chu / nut (z cao hon) van tren. Chi goi khi ST > 0.
+     */
+    function capUp(sp, rTop, r0, r1, yTop) {
+        var host = sp && sp.getParent(), tex = sp && !sp._tjMissing && sp.getTexture ? sp.getTexture() : null;
+        if (!host || !tex) return false;
+        var cs = sp.getContentSize(), sx = sp.getScaleX(), sy = sp.getScaleY() || 1;
+        var ap = sp.getAnchorPoint(), x = sp.getPositionX(), z = sp.getLocalZOrder();
+        var y = sp.getPositionY() + (1 - ap.y) * cs.height * sy - r0 * sy;    // mep tren hang r0 (cho noi voi than)
+        var yEnd = yTop - (r0 - rTop) * sy;                                  // day go tren (sat tran)
+        var tile = function (ry, rh, flip, py, ay) {
+            var t = new cc.Sprite(tex, cc.rect(0, ry, cs.width, rh));
+            t.setFlippedY(flip);
+            t.setScale(sx, sy);
+            t.setAnchorPoint(ap.x, ay);
+            t.setPosition(x, py);
+            host.addChild(t, z);
+        };
+        var L = r1 - r0, i = 0, rows, n;
+        while (yEnd - y > 0.01 && L > 2) {
+            rows = Math.min(L - 1, (yEnd - y) / sy);
+            n = Math.min(L, rows + 1);
+            if (i % 2 === 0) tile(r0, n, true, y, 0);      // lat: hang r0 nam duoi (guong voi than ngay duoi)
+            else tile(r1 - n, n, false, y, 0);            // xuoi: hang r1 - 1 nam duoi (guong voi tam truoc)
+            y += rows * sy;
+            i++;
+        }
+        tile(rTop, r0 - rTop, false, yTop, 1);
+        return true;
+    }
+
     /** Be ngang co thiet ke (diem) cua anh `k` (px x 1/1,8 x s); 0 neu chua khai. */
     function _dw(k) { var a = IMG[k]; return a ? a.w * PX * (a.s || 1) : 0; }
     /** Chieu cao co thiet ke (diem) cua anh `k`. */
@@ -1381,6 +1416,7 @@ var TriPeaksJazz = (function () {
         imgW: imgW,
         slice9: slice9,
         stretch: stretch,
+        capUp: capUp,
         dw: _dw,
         dh: _dh,
         put: put,

@@ -1,10 +1,13 @@
 // FILE: src/jsGames/SweetDash/SDReady.js
 /**
- * Màn READY (trước ván) của Gummy Rush (mã SweetDash) — khuôn mockup runner-work/mock2/g6_ready.png anh duyệt, toạ độ ĐO bằng script
- * (runner-work/phaseB/S1/measure_s1.py -> SDReady.M, px mockup):
- *   - Trái: bục sọc + hero đang dùng + thú đang dùng (SDHeroes.Stage, dáng thật SDSkins) + ô kho báu đang đeo trước bục (chạm = màn
+ * Màn READY (trước ván) của Gummy Rush (mã SweetDash) — 07/12 (anh: "giữ nhân vật bên PHẢI như sảnh, nhân vật di chuyển từ chỗ ở sảnh
+ * sang chỗ mới có transition mượt, START to hơn; tiêu đề BOOSTS bé"): khuôn mockup Codex runner-work/rl-g/mock/mock_ready2.png (bố
+ * cục mới; thẻ / tấm / nút giữ art + phong cách mockup g6 anh duyệt), toạ độ ĐO bằng script (px mockup 1536 x 1024, SDReady.M) — bố
+ * cục SDHeroes.U.Lay2: khối TRÁI (khung BOOSTS, x1 life, START) neo trái, khối PHẢI (bục, hero, thú, ô kho báu, CHANGE) neo phải.
+ * Mở từ sảnh (PLAY): cụm bục + hero + thú bắt đầu ĐÚNG chỗ + cỡ hero ở sảnh rồi lướt sang chỗ READY (SDReady.MOVE giây).
+ *   - Phải: bục sọc + hero đang dùng + thú đang dùng (SDHeroes.Stage, dáng thật SDSkins) + ô kho báu đang đeo trước bục (chạm = màn
  *     TREASURES, BACK quay lại READY) + nút xanh CHANGE (màn HEROES, BACK quay lại READY).
- *   - Phải: khung kem + tấm tiêu đề "READY" + viên "BOOSTS" + 4 thẻ boost (HEAD START / BIG ENERGY / MAGNET START: chạm bật / tắt,
+ *   - Trái: khung kem + tấm tiêu đề "READY" + viên "BOOSTS" + 4 thẻ boost (HEAD START / BIG ENERGY / MAGNET START: chạm bật / tắt,
  *     giá SDData.BOOSTS; RANDOM BOOST: xem video -> SDMeta.rndBoost, 1 lần mỗi lần vào màn) + viên TOTAL (tổng giá đang chọn).
  *     Boost đã mua từ trước (SDSave ready, chưa dùng) hiện bật sẵn, viên "READY", không tính tiền.
  *   - Dưới: viên "x1 life" + nút vàng START: hết mạng -> popup hết mạng (ở lại READY); còn mạng -> mua các boost đang chọn
@@ -16,17 +19,23 @@ var SDReady = SDScreen.extend({
     build: function () {
         var self = this, U = SDHeroes.U, M = SDReady.M, T = SDReady.T, P = this.P, i;
         SDUi.need('ui2'); SDUi.need('items');
-        var L = this.L = new U.Lay(this, M);
+        var L = this.L = new U.Lay2(this, M);
         this.sel = {};
         var keep = this.o.sel || {};
         for (i = 0; i < SDData.BOOSTS.length; i++) if (keep[SDData.BOOSTS[i].id] && !P.ready[SDData.BOOSTS[i].id]) this.sel[SDData.BOOSTS[i].id] = 1;
         this.rndGot = this.o.rndGot || null;
         // ---- trái: bục + hero + thú + ô kho báu + CHANGE
-        this.stage = new SDHeroes.Stage(this, this.body, { x: L.X(M.feet[0]), y: L.Y(M.feet[1]), h: SDHeroes.stageH(L, M.heroH), petH: SDHeroes.petBaseH(L, M.heroH),
-            ped: 'k2.pedestal', pedX: L.X(M.ped[0]), pedY: L.Y(M.ped[1]), pedW: L.s(M.ped[2]), z: 2, petAt: M.petAt });
+        // hero đứng TÂM CHÂN giữa mặt trên bục (anh 02/12); thú giữ gốc cũ M.feet (đã soát không lấn khung)
+        var pf = SDHeroes.k2Face(L.XR(M.ped[0]), L.Y(M.ped[1]), L.s(M.ped[2]));
+        this.stage = new SDHeroes.Stage(this, this.body, { x: pf.x, y: pf.y, stand: true, petX: L.XR(M.feet[0]), petY: L.Y(M.feet[1]),
+            h: SDHeroes.stageH(L, M.heroH), petH: SDHeroes.petBaseH(L, M.heroH),
+            ped: 'k2.pedestal', pedX: L.XR(M.ped[0]), pedY: L.Y(M.ped[1]), pedW: L.s(M.ped[2]), z: 2, petAt: M.petAt });
         this.stage.set(P.hero, P.pet);
+        // màn hẹp (4:3): hero to theo nguồn nên thú bên vai phải có thể lố mép phải màn -> lùi CẢ khối phải (bục, hero, thú, ô, CHANGE)
+        this.stageX = -this._rightOver();
+        this.stage.node.setPositionX(this.stageX);
         this._slots();
-        this.change = SDUi.kbtn(this, this.body, 'green', L.X(M.change[0]), L.Y(M.change[1]), { w: L.w(M.change[2]), h: L.h(M.change[3]),
+        this.change = SDUi.kbtn(this, this.body, 'green', L.XR(M.change[0]) + this.stageX, L.Y(M.change[1]), { w: L.w(M.change[2]), h: L.h(M.change[3]),
             text: T.change, size: L.t(M.changeSz), z: 6 }, function () { SDHeroes.open(self, 'heroes'); });
         // ---- phải: khung + tấm READY kit4 (chữ + lấp lánh + chùm tia vẽ liền, mockup g6) + viên BOOSTS
         var pn = this.panel(L.X(M.panel[0]), L.Y(M.panel[1]), L.w(M.panel[2]), L.h(M.panel[3]), null);
@@ -43,7 +52,10 @@ var SDReady = SDScreen.extend({
         var th = this.total.sdH;
         this.totIc = U.spr(this.total, 'ui.coin', 0, 0, { h: th * 0.78 }, 4);
         this.totLb = U.lab(this.total, '', L.t(M.totalSz), 0, th * 0.04, {}, 4);
-        this.life = SDUi.hslice(this.body, 'pillCream', L.w(M.life[2]), { h: L.h(M.life[3]), z: 4 });
+        // màn hẹp: chữ giữ cỡ tối thiểu -> viên giãn cho vừa (icon + khe + chữ + lề 0,45 cao mỗi bên); mép phải cách START >= 6 đv
+        var lh0 = L.h(M.life[3]), hc = SDUi.contentPx('k2.ic.heart');
+        var lneed = hc.w * lh0 * 0.82 / hc.h + L.s(10) + U.textW(T.life, L.t(M.lifeSz)) + lh0 * 0.9;
+        this.life = SDUi.hslice(this.body, 'pillCream', Math.max(L.w(M.life[2]), lneed), { h: lh0, z: 4 });
         this.life.setPosition(L.X(M.life[0]), L.Y(M.life[1]));
         var lh = this.life.sdH, lic = U.spr(this.life, 'k2.ic.heart', 0, 0, { h: lh * 0.82 }, 4);
         var llb = U.lab(this.life, T.life, L.t(M.lifeSz), 0, lh * 0.04, {}, 4);
@@ -51,8 +63,37 @@ var SDReady = SDScreen.extend({
         lic.setPositionX(lx0 + lw * 0.5);
         llb.setPositionX(lx0 + lw + gap + llb.textW() * 0.5);
         this.lifeLb = llb;
-        this.start = SDUi.kbtn(this, this.body, 'yellowBig', L.X(M.start[0]), L.Y(M.start[1]), { w: L.w(M.start[2]), h: L.h(M.start[3]),
-            text: T.start, size: L.t(M.startSz), z: 6, sound: 'start' }, function () { self._start(); });
+        // START (G3 08/12, anh: "nút start chưa giống"): art Codex vẽ lại ĐÚNG nút mockup mock_ready2 (viền sọc kẹo mảnh, mặt vàng chanh bóng,
+        // chữ START nâu đỏ nổi vẽ liền) + quầng vàng ôm nút + 6 vạch tia hai bên (g3.startFx, cùng tỉ lệ px, lỗ giữa trùng tâm nút) thở nhẹ
+        SDUi.need('g3k');
+        var stW = L.w(M.start[2]);
+        this.start = SDUi.btn(this, this.body, 'g3.start', L.X(M.start[0]), L.Y(M.start[1]), { w: stW, z: 6, sound: 'start' }, function () { self._start(); });
+        var ssp = this.start.sp, sfd = (SDKit.piece('g3_start_fx') || {}).d || [0, 0];
+        ssp.sdW = stW; ssp.sdH = SDUi.contentPx('g3.start').h * ssp.sdK;
+        this.start.bg = ssp;
+        var sfx = SDArt.sprite('g3.startFx');
+        sfx.setScale(ssp.sdK);
+        sfx.setPosition(sfd[0] * ssp.sdK, sfd[1] * ssp.sdK);
+        this.start.n.addChild(sfx, -1);
+        this.start.fx = sfx;
+        sfx.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.55, 190), cc.fadeTo(0.55, 255))));
+        // G4 08/12 (phiên chính: "so kĩ START với mockup"): mockup có QUẦNG vàng trắng RỘNG ôm cả viên (~35 px mockup) — art lượt F, lỗ
+        // giữa trùng viên (GEN d), dưới lớp tia; thở cùng nhịp. Tia + viền sáng mảnh: g3.startFx (lượt E, khớp mockup)
+        // quầng mềm lưu NỬA cỡ px trang (pack_g3) -> phóng x2
+        var gfd = (SDKit.piece('g4_start_glow') || {}).d || [0, 0], sgl = SDArt.sprite('g4.startGlow');
+        sgl.setScale(ssp.sdK * 2);
+        sgl.setPosition(gfd[0] * ssp.sdK * 2, gfd[1] * ssp.sdK * 2);
+        this.start.n.addChild(sgl, -2);
+        this.start.glow = sgl;
+        sgl.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.55, 215), cc.fadeTo(0.55, 255))));
+        // START nhún 1,05 x mãi (dưới) -> chừa thêm nửa phần nở 5 %; G3: vạch tia trái của quầng START (mockup: nằm giữa viên x1 life và
+        // nút) không bị viên che -> mép phải viên cách mép trái cụm tia >= 2 đv
+        var fxHalf = (SDUi.contentPx('g3.startFx').w * 0.5 - sfd[0]) * ssp.sdK;
+        var sL = this.start.n.getPositionX() - Math.max(this.start.bg.sdW * 0.5, fxHalf) * 1.05, lx = Math.min(L.X(M.life[0]), sL - 2 - this.life.sdW * 0.5);
+        // màn hẹp + lề an toàn: viên chạm mép trái vùng an toàn (+ 8) -> đẩy cả viên + START sang phải phần thiếu
+        var lack = this.S + 8 - (lx - this.life.sdW * 0.5);
+        if (lack > 0) { lx += lack; this.start.n.setPositionX(this.start.n.getPositionX() + lack); }
+        this.life.setPosition(lx, L.Y(M.life[1]));
         this._refresh();
         this.reopen = function (ctl) { return new SDReady(ctl, { sel: self.sel, rndGot: self.rndGot }); };
         var seq = [pn, this.boostsP];
@@ -60,13 +101,39 @@ var SDReady = SDScreen.extend({
         seq.push(this.total, this.life, this.start.n, this.change.n);
         for (i = 0; i < this.slots.length; i++) seq.push(this.slots[i].n);
         this.reveal(seq, 0.06);
-        this.stage.intro(0.25);
+        if (!this._fromLobby(this.o.from)) this.stage.intro(0.25);
         // START nhún nhẹ mãi (repeatForever ngoài cùng) sau khi bung
         var sn = this.start.n;
         sn.runAction(cc.sequence(cc.delayTime(1.4), cc.callFunc(function () {
             var k = sn.getScale();
             sn.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.55, k * 1.05), cc.scaleTo(0.55, k))));
         })));
+    },
+
+    /**
+     * Mở từ sảnh (o.from = { x, y: tâm chân hero TOẠ ĐỘ MÀN, h: cao hero màn } lúc bấm PLAY): cụm bục + hero + thú (stage.node) bắt đầu
+     * sao cho chân hero trùng chỗ sảnh + cao hero bằng sảnh, rồi lướt (easeSineInOut, SDReady.MOVE giây) về chỗ READY — không ẩn / bung
+     * lại hero. Trả true nếu có lướt.
+     */
+    _fromLobby: function (fr) {
+        if (!fr || !(fr.h > 0)) return false;
+        var st = this.stage, n = st.node, o = st.o, s = fr.h / o.h;
+        if (!(s > 0.2 && s < 5)) return false;
+        var lf = this.body.convertToNodeSpace(cc.p(fr.x, fr.y));
+        n.setScale(s);
+        n.setPosition(lf.x - s * o.x, lf.y - s * o.y);
+        this.moveFrom = { x: n.getPositionX(), y: n.getPositionY(), s: s };
+        n.runAction(cc.spawn(cc.moveTo(SDReady.MOVE, cc.p(this.stageX, 0)), cc.scaleTo(SDReady.MOVE, 1)).easing(cc.easeSineInOut()));
+        return true;
+    },
+
+    /** Phần mép phải thú (khung đứng, hộp nội dung) lố quá mép phải vùng an toàn - 6 đv (đv, >= 0). */
+    _rightOver: function () {
+        var st = this.stage, p = st.pet;
+        if (!st.petSkin || !p.getContentSize) return 0;
+        var cs = p.getContentSize(), b = st.petF ? SDSkins.box(st.petF) : null, k = Math.abs(p.getScaleX ? p.getScaleX() : p.getScale());
+        var right = st.petX + ((b ? b[2] : cs.width) - 0.5 * cs.width) * k;
+        return Math.max(0, right - (this.W - this.S - 6));
     },
 
     /**
@@ -100,7 +167,7 @@ var SDReady = SDScreen.extend({
         var w = L.s(k === 3 ? M.slot3W : M.slotW);
         this.slots = [];
         for (i = 0; i < k; i++) {
-            var b = SDUi.btn(this, this.body, 'k2.slot', L.X(xs[i]), L.Y(M.slotY), { w: w, z: 5, hitH: Math.max(w, 54), hitW: Math.max(w, 54) }, function () {
+            var b = SDUi.btn(this, this.body, 'k2.slot', L.XR(xs[i]) + this.stageX, L.Y(M.slotY), { w: w, z: 5, hitH: Math.max(w, 54), hitW: Math.max(w, 54) }, function () {
                 self._treasures();
             });
             b.ic = U.spr(b.n, 'k2.tre.' + ids[i], 0, 0, { h: w * 0.66 }, 2);
@@ -214,7 +281,8 @@ var SDReady = SDScreen.extend({
         var id = c.id, B = SDData.BOOSTS[i];
         if (P.ready[id]) { U.toast(this, T.haveTip, c.n); return; }
         if (this.sel[id]) { delete this.sel[id]; SDSound.play('button'); this._refresh(); return; }
-        if (this.totalCost() + B.price > P.coins) { this.lastTap = 'money'; SDHeroes.toShop(this, 'coins'); return; }
+        // 07/12 (anh: "không đủ gold nên hiện popup, chọn đến shop hoặc thôi"): popup THIẾU XU (GO TO SHOP / NO THANKS), số còn thiếu
+        if (this.totalCost() + B.price > P.coins) { this.lastTap = 'money'; SDTreasure.U.moneyPop(this, 'coin', this.totalCost() + B.price - (P.coins | 0)); return; }
         this.sel[id] = 1;
         this.lastTap = 'ok';
         SDSound.play('candy');
@@ -254,11 +322,16 @@ var SDReady = SDScreen.extend({
     }
 });
 
-/** Mở READY từ `owner` (sảnh PLAY). */
+/** Mở READY từ `owner` (sảnh PLAY): ghi chỗ + cỡ hero sảnh (toạ độ màn) để READY lướt hero từ đó sang chỗ mới. */
 SDReady.open = function (owner) {
-    var ctl = owner.ctl;
-    ctl._swap(function () { return new SDReady(ctl, {}); }, 'ready');
+    var ctl = owner.ctl, fr = null;
+    if (owner.stage && owner.skin && owner.g) {
+        var w = owner.stage.convertToWorldSpace(cc.p(0, 0)), k = owner.stage.getScale ? owner.stage.getScale() : 1;
+        fr = { x: w.x, y: w.y, h: owner.skin.lh * owner.g * k };
+    }
+    ctl._swap(function () { return new SDReady(ctl, { from: fr }); }, 'ready');
 };
+SDReady.MOVE = 0.5;       // giây lướt cụm hero từ chỗ sảnh sang chỗ READY
 /** Còn boost ngẫu nhiên nhận được (SDData.RND_BOOSTS chưa có trong hồ sơ). */
 SDReady.rndLeft = function (P) {
     for (var i = 0; i < SDData.RND_BOOSTS.length; i++) if (!P.ready[SDData.RND_BOOSTS[i]]) return true;
@@ -274,19 +347,28 @@ SDReady.T = {
     rndName: { head: 'HEAD START', energy: 'BIG ENERGY', magnet: 'MAGNET', lucky: 'LUCKY +25%' }
 };
 
-// px mockup g6_ready (1536 x 1024; màn [6, 64, 1530, 960]): [tâm x, tâm y, rộng, cao]; cỡ chữ = đv ở g = 1 (measure_s1.py)
+// px mockup Codex mock_ready2 (1536 x 1024 = cả màn, 500 đv cao; đo 07/12 bằng script runner-work/rl-g/g1/trans.py + mặt nạ màu): [tâm x,
+// tâm y, rộng, cao]; cỡ chữ = đv ở g = 1. Lay2: top / bot = mép trên tấm READY .. đáy START (khối dọc); khối trái X, khối phải XR.
 SDReady.M = {
-    sc: [6, 64, 1530, 960], box: [25, 1480], top: 190, bot: 941,
-    feet: [222, 703], heroH: 510, ped: [265.5, 752, 471], petAt: [0.64, 0.92],     // thú cao ngang đầu hero (mockup g6: cạnh mũ)
-    slotX: [194, 344], slot3X: [150, 265.5, 381], slotY: 770, slotW: 128, slot3W: 104,
-    change: [263, 880, 240, 78], changeSz: 23.0,
-    panel: [977, 552.5, 906, 565], plateRed: [928.5, 239, 449, 114],      // viên đỏ tấm READY (mặt nạ đỏ mockup — chỉ để so)
-    plateBox: [928.5, 247, 124],                                           // tấm kit4: tâm x viên đỏ, tâm y + cao cả mảnh (185..309)
-    boostsP: [940.5, 340, 333, 58], boostsSz: 28.2,
-    cardX: [660.5, 869.5, 1078.5, 1288.5], cardY: 545.5, card: [195, 305], onPad: 12,
+    sc: [0, 0, 1536, 1024], top: 110, bot: 988,
+    // bục k2.pedestal: viền sọc 1024..1458 x 604..793 (tâm hình, rộng); thú neo gốc feet (= tâm mặt bục); heroH = trần cao hero (đv
+    // 285 như bản g6: cỡ hero do nguồn + cỡ sảnh quyết, như cũ)
+    feet: [1240, 678], heroH: 584, ped: [1241, 698.5, 434], petAt: [0.5, 0.9],
+    // ô kho báu trên dải sọc trước bục (mockup: tâm 1165 / 1320, y 730, rộng 115); 3 ô giãn theo tỉ lệ cũ
+    slotX: [1165, 1320], slot3X: [1122, 1241, 1360], slotY: 730, slotW: 115, slot3W: 106,
+    change: [1244, 837.5, 274, 73], changeSz: 23.0,
+    // khung = mép ngoài viền sọc 66..978 x 217,5..797; tấm READY: thân đỏ 321..742 x 118..234 -> cả mảnh kit4 (thân đỏ 17,4..136,6 trong
+    // hộp 10,3..144,7 px art) cao 130,8, tâm 176,4
+    panel: [522, 507.25, 912, 579.5], plateRed: [531.5, 176, 421, 116],
+    plateBox: [531.5, 176.4, 130.8],
+    // viên BOOSTS to hơn (anh: "tiêu đề BOOSTS bé"): viền 303..759 x 254..334, chữ ~1,38 x cũ
+    boostsP: [531, 294, 456, 80], boostsSz: 38.5,
+    cardX: [210, 420, 630, 839], cardY: 512, card: [195, 302], onPad: 12,
     icY: 65, icH: 100, nameY: [140, 172], nameSz: 20.5, sub: [150, 32], subY: 212, subSz: 14.2,
-    price: [176, 46], priceY: 265, priceSz: 20.5, ck: [14, 10, 44],
-    total: [958.5, 750.5, 373, 61], totalSz: 21.9,
-    life: [980, 901, 210, 66], lifeSz: 20.5,
-    start: [1295, 893, 356, 96], startSz: 43.2
+    price: [176, 46], priceY: 262, priceSz: 20.5, ck: [14, 10, 44],
+    total: [524.5, 724.5, 465, 69], totalSz: 26,
+    life: [220.5, 908.5, 249, 89], lifeSz: 26,
+    // START to ~1,6 x (anh: "START to hơn"); G3 08/12 đo lại mép NGOÀI viền sọc 380..948 x 814..1004 (tâm 664, 909; chữ 483..856 x 862..948):
+    // art g3.start rộng 568 (chữ / rộng nút = mockup 0,657)
+    start: [664, 909, 568, 190], startSz: 62
 };

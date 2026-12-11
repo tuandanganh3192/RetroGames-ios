@@ -16,8 +16,9 @@ var PFHud = cc.Node.extend({
         this.mode = opts.mode || 'arcade';
         var u = H / 500;
         this.u = u;
+        this._safeX = PFUi.safeX();                       // iOS ngang: cụm máu / chân dung / combo dời khỏi tai thỏ (Android 0)
         this.side = [];
-        var bw = W / 2 - 46 * u - 78 * u, by = H - 40 * u, bh = 20 * u;
+        var bw = W / 2 - 46 * u - 78 * u - this._safeX, by = H - 40 * u, bh = 20 * u;
         for (var i = 0; i < 2; i++) this.side.push(this._buildSide(i, m.f[i], bw, by, bh));
         this.timer = PFArt.label('99', 34 * u, { color: [255, 236, 170] });
         this.timer.setPosition(W / 2, H - 34 * u);
@@ -51,18 +52,18 @@ var PFHud = cc.Node.extend({
         this.addChild(this.sub, 10);
         if (this.mode === 'training') {
             this.tr = PFArt.label('DAMAGE 0000   HITS 00', 14 * u, { color: [200, 240, 255], lite: true, ax: 0 });
-            this.tr.setPosition(24 * u, H - 104 * u);
+            this.tr.setPosition(24 * u + this._safeX, H - 104 * u);
             this.addChild(this.tr, 3);
             this._trD = -1; this._trN = -1;
         }
     },
 
     _buildSide: function (i, f, bw, by, bh) {
-        var W = this.W, H = this.H, u = this.u, s = {}, rgb = PFArt.temp(f.ch.id);
+        var W = this.W, H = this.H, u = this.u, sx = this._safeX, s = {}, rgb = PFArt.temp(f.ch.id);
         var g = new cc.Node();                            // cả cụm một bên: rung ngang khi mất máu
         this.addChild(g, 2);
         s.g = g; s.shk = 0; s.blk = 0;
-        var left = i === 0, x0 = left ? 78 * u : W - 78 * u;
+        var left = i === 0, x0 = left ? 78 * u + sx : W - 78 * u - sx;
         // chân dung (hình tạm: ô màu + chữ đầu tên)
         var pt = PFArt.sprite('pt_' + f.ch.id);
         if (pt) pt.setScale(52 * u / pt.getContentSize().width);
@@ -77,7 +78,7 @@ var PFHud = cc.Node.extend({
             var ini = PFArt.label(f.ch.name.charAt(0), 26 * u, { color: rgb[2] });
             pt.addChild(ini, 2);
         }
-        pt.setPosition(left ? 38 * u : W - 38 * u, H - 42 * u);
+        pt.setPosition(left ? 38 * u + sx : W - 38 * u - sx, H - 42 * u);
         if (!left) pt.setScaleX(-Math.abs(pt.getScaleX()));
         g.addChild(pt, 2);
         // thanh máu
@@ -141,11 +142,11 @@ var PFHud = cc.Node.extend({
         s.mv = -1; s.full = false;
         // combo
         s.combo = PFArt.label('88 HITS', 30 * u, { color: [255, 230, 120], ax: left ? 0 : 1 });
-        s.combo.setPosition(left ? 22 * u : W - 22 * u, H * 0.66);
+        s.combo.setPosition(left ? 22 * u + sx : W - 22 * u - sx, H * 0.66);
         s.combo.setVisible(false);
         this.addChild(s.combo, 8);
         s.tag = PFArt.label('COUNTER', 16 * u, { color: [255, 120, 90], ax: left ? 0 : 1 });
-        s.tag.setPosition(left ? 22 * u : W - 22 * u, H * 0.66 - 32 * u);
+        s.tag.setPosition(left ? 22 * u + sx : W - 22 * u - sx, H * 0.66 - 32 * u);
         s.tag.setVisible(false);
         this.addChild(s.tag, 8);
         return s;

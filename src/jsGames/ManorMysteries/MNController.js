@@ -190,7 +190,7 @@ var MNLoading = (function () {
             node: root, st: st, logo: logo, bg: bg, dead: false, ending: false, stepN: 0, stepMx: 0,
             set: function (p) {
                 p = Math.max(0, Math.min(1, p));
-                if (p === shown) return;
+                if (p <= shown) return;            // không lùi: bước dựng sảnh có thể đẻ thêm bước (thẻ) -> tỉ lệ dựng tụt tạm thời
                 shown = p;
                 bar.setPercentage(p * 100);
                 var n = Math.floor(p * 100);
@@ -211,19 +211,21 @@ var MNLoading = (function () {
                 o._tk.scheduleUpdate();
             },
             /**
-             * Đầy (anh 01/12 bản 3): sảnh L đã dựng xong (rải trong lúc thanh chạy) ở trạng thái đầu hiệu ứng, đầu sảnh ẩn.
-             * 0 s     Hale / thanh / chữ / dải mẹo rút xuống + mờ 0,3 s; kính lúp (con của logo) lướt chữ, logo loé trong hình.
-             * 0,1 s   CẢNH DINH THỰ (ld_bg) trượt lên + co (+ xoay 0,55 độ) về đúng khung dinh thự của đầu sảnh t_head (SIFT
-             *         ld_bg -> t_head: tỉ lệ 1,2254, lệch ~1 px), cắt dần phần trời / lối đi thừa (setTextureRect mỗi khung);
-             *         logo bay + co về logo sảnh cùng nhịp; MNUi.Fx.release -> tab bung, hồ sơ bay lên lần lượt trên nền nỉ lộ ra.
-             * 0,65 s  tới nơi: đầu sảnh hiện 0,25 s, tranh loading mờ 0,25 s (cùng khung, cùng chỗ) -> logo loading mờ -> gone().
+             * Đầy -> sảnh (làm lại 03/12, anh: "loading bị kéo về góc, khựng và biến mất"). Bản cũ co + cắt tranh loading về khung
+             * đầu sảnh (lệch tâm, xoay) rồi tắt bụp 0,25 s. Bản mới: sảnh đã dựng XONG dưới màn loading (dựng rải, ảnh đã nạp), không
+             * đổi gì của sảnh trước khi chuyển; mọi chuyển động neo TÂM, liền một mạch, đan nhau:
+             * 0 s     Hale / chữ / thanh / dải mẹo rút xuống + mờ 0,3 s; kính lúp lướt chữ logo, logo loé.
+             * 0,1 s   logo bay + co về đúng logo sảnh (0,6 s, easeSineInOut).
+             * 0,15 s  tranh loading mờ dần 0,55 s và nhích to 4 % quanh TÂM màn (đi vào dinh thự) -> sảnh (đầu sảnh đặc) lộ dần qua.
+             * 0,25 s  MNUi.Fx.release: tab / thẻ / Hale sảnh bung lần lượt trong lúc tranh loading còn mờ dần.
+             * 0,7 s   logo tới nơi: logo sảnh hiện + logo loading ẩn CÙNG khung (không 2 logo, không nháy) -> gỡ màn loading.
              */
             finish: function (L, gone) {
                 o.ending = true;
                 if (o._tk) o._tk.unscheduleUpdate();
                 hn.stopAllActions(); tipNode.stopAllActions();
                 pf.pre = [pf.n, pf.jank, pf.mx]; pf.n = 0; pf.jank = 0; pf.mx = 0;
-                var G = MNLobby.logoGeo(), FLY = 0.55, D0 = 0.1, q;
+                var G = MNLobby.logoGeo(), FLY = 0.6, D0 = 0.1, BG0 = 0.15, BGT = 0.55, REL = 0.25, q;
                 o.target = G;
                 var tS = logo.getScale() * G.w / MNArt.w(logo), gl = new cc.Sprite(MNArt.path('ld_glass')), gcs = gl.getContentSize();
                 gl.setScale(lcs.height * 0.95 / gcs.height);
@@ -240,63 +242,43 @@ var MNLoading = (function () {
                 // thanh ProgressTimer: opacity không chắc ăn qua action (sprite trong không nằm trên cây) -> tự mờ trong update
                 for (q = 0; q < hale.length; q++) down(hale[q]);
                 if (tipLb) down(tipLb);
-                // cảnh dinh thự: biến đổi đồng dạng nội suy giữa "phủ màn" và "khớp t_head" (điểm mốc = tâm ld_bg 512, 768)
-                var hd = L.head, kh = hd.getScale(), hx = hd.getPositionX(), hy = hd.getPositionY(), HW = hd.getContentSize().width;
-                var MA = 1.22538, MB = 0.011753, MTX = 228.07, MTY = -406.71;               // SIFT ld_bg -> t_head (px ảnh, y xuống)
-                var toHead = function (u, v) { return { x: hx + (MA * u + MB * v + MTX - HW / 2) * kh, y: hy - (-MB * u + MA * v + MTY) * kh }; };
-                var P0 = { x: W / 2, y: H / 2 }, P1 = toHead(512, 768), S0 = sb, S1 = Math.sqrt(MA * MA + MB * MB) * kh;
-                var PHI1 = Math.atan2(-MB, MA);            // y xuống: góc ảnh = góc quay theo chiều kim đồng hồ của cocos
-                var TOP1 = -MTY / MA, BOT1 = (hd.getContentSize().height - MTY) / MA;     // vùng ld_bg nằm trong khung t_head
-                var bcs = bg.getContentSize(), BW = bcs.width, BH = bcs.height;
-                hd.setOpacity(0);
-                if (L.logoS) L.logoS.setOpacity(0);        // logo sảnh hiện đúng lúc logo loading nằm khít trên nó (không 2 logo)
-                var tStart = -1;
-                var place = function (e) {
-                    var Pc = { x: P0.x + (P1.x - P0.x) * e, y: P0.y + (P1.y - P0.y) * e }, Sc = S0 + (S1 - S0) * e, ph = PHI1 * e;
-                    var top = TOP1 * e, bot = BH + (BOT1 - BH) * e, dy = (top + bot) / 2 - BH / 2;
-                    bg.setTextureRect(cc.rect(0, top, BW, bot - top));
-                    bg.setScale(Sc);
-                    bg.setRotation(ph * 180 / Math.PI);
-                    bg.setPosition(Pc.x - Sc * Math.sin(ph) * dy, Pc.y - Sc * Math.cos(ph) * dy);
-                };
+                // logo sảnh ẩn tới lúc logo loading nằm khít trên nó; đầu sảnh + sảnh để nguyên (đặc) dưới tranh loading
+                if (L.logoS) L.logoS.setOpacity(0);
+                bg.setAnchorPoint(0.5, 0.5); bg.setPosition(W / 2, H / 2);
+                bg.runAction(cc.sequence(cc.delayTime(BG0), cc.spawn(cc.fadeOut(BGT), cc.scaleTo(BGT, sb * 1.04)).easing(cc.easeSineInOut())));
+                root.runAction(cc.sequence(cc.delayTime(REL), cc.callFunc(function () {
+                    pf.fly = [pf.n, pf.jank, pf.mx]; pf.n = 0; pf.jank = 0; pf.mx = 0;
+                    o.revealN = MNUi.Fx.release();
+                })));
                 var bar0 = bar.getPositionY(), tFin = Date.now();
                 var MV = cc.Node.extend({ update: function () {
-                    var now = Date.now();
-                    if (tStart < 0) tStart = now + D0 * 1000;
-                    var fb = Math.min(1, (now - tFin) / 300), ab = Math.round(255 * (1 - fb));
+                    var fb = Math.min(1, (Date.now() - tFin) / 300), ab = Math.round(255 * (1 - fb));
                     if (bar.isVisible()) {
                         bar.setOpacity(ab);
                         if (bar.getSprite && bar.getSprite()) bar.getSprite().setOpacity(ab);
                         bar.setPositionY(bar0 - 140 * fb * fb);
                         if (fb >= 1) bar.setVisible(false);
                     }
-                    var t = Math.max(0, Math.min(1, (now - tStart) / 1000 / FLY));
-                    place(t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);      // ease in-out
-                    if (t < 1) return;
-                    this.unscheduleUpdate();
-                    o.arrived = true;
-                    logo.stopAllActions(); logo.setPosition(G.x, G.y); logo.setScale(tS);
-                    gl.setVisible(false); flash.setVisible(false);
-                    o.cross();
+                    if (fb >= 1) this.unscheduleUpdate();
                 } });
                 var mv = new MV();
                 root.addChild(mv);
                 mv.scheduleUpdate();
                 o.cross = function () {
-                    pf.fly = [pf.n, pf.jank, pf.mx]; pf.n = 0; pf.jank = 0; pf.mx = 0;
-                    // dinh thự tới nơi -> Hale trồi lên sau logo, rồi tab / tấm / hồ sơ bung (anh 01/12)
-                    o.revealN = MNUi.Fx.release();
+                    if (o.arrived) return;
+                    o.arrived = true;
+                    logo.stopAllActions(); logo.setPosition(G.x, G.y); logo.setScale(tS);
+                    gl.setVisible(false); flash.setVisible(false);
                     if (L.logoS) L.logoS.setOpacity(255);
-                    hd.runAction(cc.fadeIn(0.25));
-                    bg.runAction(cc.fadeOut(0.25));
-                    root.runAction(cc.sequence(cc.delayTime(0.25), cc.callFunc(function () { logo.runAction(cc.fadeOut(0.15)); }),
-                        cc.delayTime(0.17), cc.callFunc(function () {
-                            MNDiag.send('mn_perf', 'loading ' + (Date.now() - pf.t0) + 'ms | dung sanh rai ' + (o.stepN || 0) + ' buoc, buoc dai nhat ' + (o.stepMx || 0) + 'ms, cham' + (o.slow || ' 0') + ' (ctor ' + (o.ctorMs || 0) + ')' +
-                                'ms | truoc day: khung ' + pf.pre[0] + ' jank50 ' + pf.pre[1] + ' [' + (pf.jl || '') + ' ] max ' + pf.pre[2] + 'ms | dinh thu bay: khung ' + pf.fly[0] + ' jank50 ' + pf.fly[1] +
-                                ' max ' + pf.fly[2] + 'ms | hoa vao sanh: khung ' + pf.n + ' jank50 ' + pf.jank + ' max ' + pf.mx + 'ms');
-                            if (!o.dead) gone();
-                        })));
+                    logo.setVisible(false);
+                    root.runAction(cc.sequence(cc.delayTime(Math.max(0.02, BG0 + BGT - D0 - FLY)), cc.callFunc(function () {
+                        MNDiag.send('mn_perf', 'loading ' + (Date.now() - pf.t0) + 'ms | dung sanh rai ' + (o.stepN || 0) + ' buoc, buoc dai nhat ' + (o.stepMx || 0) + 'ms, cham' + (o.slow || ' 0') + ' (ctor ' + (o.ctorMs || 0) + ')' +
+                            'ms | truoc day: khung ' + pf.pre[0] + ' jank50 ' + pf.pre[1] + ' [' + (pf.jl || '') + ' ] max ' + pf.pre[2] + 'ms | chuyen dau: khung ' + (pf.fly ? pf.fly[0] : 0) + ' jank50 ' + (pf.fly ? pf.fly[1] : 0) +
+                            ' max ' + (pf.fly ? pf.fly[2] : 0) + 'ms | sanh bung: khung ' + pf.n + ' jank50 ' + pf.jank + ' max ' + pf.mx + 'ms');
+                        if (!o.dead) gone();
+                    })));
                 };
+                root.runAction(cc.sequence(cc.delayTime(D0 + FLY), cc.callFunc(function () { o.cross(); })));
             },
             /** fn sau n khung vẽ thật (đếm update, không theo đồng hồ). */
             afterFrames: function (n, fn) {
@@ -518,7 +500,7 @@ var ManorMysteriesGameScene = cc.Scene.extend({
         var self = this;
         MNDiag.reportPrev();
         MNDiag.stage('enter');
-        MNDiag.send('mn_boot', 'enter');
+        MNDiag.send('mn_boot', 'enter mn build v115');      // chuỗi build: thay đổi vô hại để test bộ tải CDN (02/12)
         this._t0 = Date.now();
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.KEYBOARD,
@@ -852,6 +834,9 @@ var ManorMysteriesGameScene = cc.Scene.extend({
     /** Vụ hướng dẫn tương tác (levels/tutorial.json). */
     startTutorial: function () {
         var self = this;
+        // sảnh giữ sống (_lobby) bị _swap gỡ khi nó là màn hiện tại: bỏ tham chiếu trước, không thì về sảnh gọi getParent
+        // trên node đã nhả -> SKIP / BACK của tutorial chạy lại bằng cheat kẹt bàn (Rvc64 03/12)
+        this._dropLobby();
         this._swap(function () { return new MNBoard(self, 'tutorial', 1); }, 'tutorial');
         try { MNSound.music(true, 'game'); } catch (e) { MNDiag.error('music', e); }
     },

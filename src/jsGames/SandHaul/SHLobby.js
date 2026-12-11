@@ -125,7 +125,12 @@ var SHLobby = cc.Layer.extend({
             SHFx.bob(self.logo, SHLobby.BOB_PX * s, 1.7);
         })));
         var TY = this.TY, back = SHArt.put(st, 'home_back', 40, TY);
-        this._btn(back, 'home_back', function () { self.scene.exitGame(); });
+        var bb = this._btn(back, 'home_back', function () { self.scene.exitGame(); });
+        // App "một game" trên iOS: không được rời game -> ẩn back (về danh sách game), on = false để hitList bỏ qua (anh 11/12)
+        if (typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame()) {
+            back.setVisible(false);
+            bb.on = false;
+        }
         this.coin = SHArt.put(st, 'home_coin', 40, TY);
         this.coinLabel = SHArt.text(st, 'home_coin', SHText.num(S.coins), 41, TY);
         var set = SHArt.put(st, 'home_gear', 40, TY);

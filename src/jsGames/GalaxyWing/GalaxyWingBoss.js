@@ -360,7 +360,8 @@ var GWBoss = cc.Class.extend({
             // mép dưới khung thanh máu (GW_HUD_BOTTOM), không còn là hàng STAGE.
             var hudBottom = (typeof GW_HUD_BOTTOM !== 'undefined') ? GW_HUD_BOTTOM
                 : (typeof GW_HUD_ROW2 !== 'undefined' ? GW_HUD_ROW2 : 63) + 16;
-            var target = L._H - this._vh * 0.5 - hudBottom;
+            // iOS dọc: HUD trên hạ theo tai thỏ (L._st, Android = 0) -> chỗ đậu hạ theo.
+            var target = L._H - (L._st || 0) - this._vh * 0.5 - hudBottom;
             // Tốc độ vào sân tính theo QUÃNG ĐƯỜNG chứ không phải 90 px/giây cứng.
             // Boss thường cao ~130 nên 90 px/giây là vừa hai giây; boss khổng lồ
             // cao tới 343 thì phải đi gần 600 px, cùng tốc độ đó là SÁU GIÂY RƯỠI

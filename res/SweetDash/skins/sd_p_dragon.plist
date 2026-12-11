@@ -7,106 +7,106 @@
 		<key>dragon_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{530,2},{184,169}}</string>
+			<string>{{1191,2},{183,168}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{184,169}}</string>
+			<string>{{0,0},{183,168}}</string>
 			<key>sourceSize</key>
-			<string>{184,169}</string>
+			<string>{183,168}</string>
 		</dict>
 		<key>dragon_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{895,2},{188,168}}</string>
+			<string>{{993,2},{194,168}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{188,168}}</string>
+			<string>{{0,0},{194,168}}</string>
 			<key>sourceSize</key>
-			<string>{188,168}</string>
+			<string>{194,168}</string>
 		</dict>
 		<key>dragon_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{347,2},{179,170}}</string>
+			<string>{{1378,2},{185,165}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{179,170}}</string>
+			<string>{{0,0},{185,165}}</string>
 			<key>sourceSize</key>
-			<string>{179,170}</string>
+			<string>{185,165}</string>
 		</dict>
 		<key>dragon_fly4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1087,2},{186,167}}</string>
+			<string>{{794,2},{195,168}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{186,167}}</string>
+			<string>{{0,0},{195,168}}</string>
 			<key>sourceSize</key>
-			<string>{186,167}</string>
+			<string>{195,168}</string>
 		</dict>
 		<key>dragon_happy</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{165,186}}</string>
+			<string>{{2,2},{179,191}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{165,186}}</string>
+			<string>{{0,0},{179,191}}</string>
 			<key>sourceSize</key>
-			<string>{165,186}</string>
+			<string>{179,191}</string>
 		</dict>
 		<key>dragon_show1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{171,2},{172,172}}</string>
+			<string>{{185,2},{171,178}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{172,172}}</string>
+			<string>{{0,0},{171,178}}</string>
 			<key>sourceSize</key>
-			<string>{172,172}</string>
+			<string>{171,178}</string>
 		</dict>
 		<key>dragon_show2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{718,2},{173,169}}</string>
+			<string>{{360,2},{176,170}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{173,169}}</string>
+			<string>{{0,0},{176,170}}</string>
 			<key>sourceSize</key>
-			<string>{173,169}</string>
+			<string>{176,170}</string>
 		</dict>
 		<key>dragon_skill</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1277,2},{231,152}}</string>
+			<string>{{540,2},{250,169}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{231,152}}</string>
+			<string>{{0,0},{250,169}}</string>
 			<key>sourceSize</key>
-			<string>{231,152}</string>
+			<string>{250,169}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -116,7 +116,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_p_dragon.webp</string>
 		<key>size</key>
-		<string>{1512,192}</string>
+		<string>{1568,196}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

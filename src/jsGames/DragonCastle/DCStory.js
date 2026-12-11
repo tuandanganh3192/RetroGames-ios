@@ -47,7 +47,9 @@ var DCStory = cc.Node.extend({
         var self = this;
         var ov = new DCUi.Overlay(W, H, 0);
         this.addChild(ov, 9);
-        ov.add(DCUi.roundButton('ui_btn_play', 38, 'SKIP', function () { self.finish(); }, { size: 16, side: 'left' }), W - 30, H - 28);
+        // iOS ngang: SKIP lui vao trong le tai tho + goc bo (DCUi.safeX; Android 0 = y nhu cu)
+        this._safeX = DCUi.safeX();
+        ov.add(DCUi.roundButton('ui_btn_play', 38, 'SKIP', function () { self.finish(); }, { size: 16, side: 'left' }), W - 30 - this._safeX, H - 28);
         ov.onTap = function () { if (self._t > 0.6) self._nextScene(); };
         this.scheduleUpdate();
         this._nextScene();
@@ -126,7 +128,7 @@ var DCStory = cc.Node.extend({
         }
         total += gap * Math.max(0, this._words.length - 1);
         // dong dai qua man thi thu ca dong lai
-        var k = Math.min(1, (this.W - 40) / Math.max(1, total));
+        var k = Math.min(1, (this.W - 40 - 2 * this._safeX) / Math.max(1, total));
         this.caption.setScale(k);
         this.caption.setPosition(this.W / 2 - total * k / 2, DCStory.BAR / 2);
         var x = 0;

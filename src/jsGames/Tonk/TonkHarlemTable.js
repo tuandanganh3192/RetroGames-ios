@@ -103,6 +103,30 @@
     };
 
     /*
+     * 09/12 iOS ngang (TonkHarlem.safeX = S > 0): cot TRAI (menu, bang STAKE / HAND, ghe bot trai + la up, ghe minh, vong
+     * diem minh) cong S, cot PHAI (vi, PEEK, hop PTS, SORT, ghe bot phai + la up) tru S - doi thang trong G (TH.G dung chung
+     * voi TonkHarlemShow: dai quay tim nguoi, vong diem lat bai di theo). Giua ban (khay, dai ha bo, nut, tay bai) giu
+     * nguyen. S = 0 (Android): khong dung toi G -> y nguyen tung diem. G0 = so goc, ap lai tu G0 nen goi nhieu lan khong cong don.
+     */
+    var SAFE_L = ['menu', 'info', 'ringL', 'ringMe', 'ptsMe'], SAFE_LX = ['infoKX', 'infoVX', 'oppCardL'];
+    var SAFE_R = ['wallet', 'peek', 'pts', 'sort', 'ringR'], SAFE_RX = ['walletCapX', 'walletCoinX', 'walletNumX', 'oppCardR'];
+    var G0 = null;
+    function thSafeG() {
+        var S = TH.safeX ? TH.safeX() : 0, i, k;
+        if (!S && !G0) return 0;
+        if (!G0) {
+            G0 = {};
+            var all = SAFE_L.concat(SAFE_R, SAFE_LX, SAFE_RX);
+            for (i = 0; i < all.length; i++) { k = all[i]; G0[k] = (typeof G[k] === 'number') ? G[k] : G[k].slice(); }
+        }
+        for (i = 0; i < SAFE_L.length; i++) { k = SAFE_L[i]; G[k][0] = G0[k][0] + S; }
+        for (i = 0; i < SAFE_R.length; i++) { k = SAFE_R[i]; G[k][0] = G0[k][0] - S; }
+        for (i = 0; i < SAFE_LX.length; i++) { k = SAFE_LX[i]; G[k] = G0[k] + S; }
+        for (i = 0; i < SAFE_RX.length; i++) { k = SAFE_RX[i]; G[k] = G0[k] - S; }
+        return S;
+    }
+
+    /*
      * So giay giua avatar (05/11 lan 3): co chu ghe minh / bot (du, Montserrat ExtraBold - font so cua theme), lech doc
      * cho chu so dung giua long avatar (do tren harness), lop toi thuong / giay cuoi, co "bat" moi giay cuoi.
      * 06/11 (anh, LUAT CHUNG game bai: "vong quay dem nguoc o avatar: luon xanh la cay, chuyen dan ve do, so dem nguoc giua
@@ -420,6 +444,7 @@
     /* == dung khung ======================================================= */
 
     M._build = function () {
+        this._safeX = thSafeG();             // 09/12 iOS ngang: truoc moi thu dat theo G
         this._uiFont = TH.FONT;
         TonkTable.S_HAND = G.sHand;
         TonkTable.HAND_STEP = G.handStep;

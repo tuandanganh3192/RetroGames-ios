@@ -93,6 +93,32 @@ var MNAds = (function () {
         return Math.max(now, exp);
     }
 
+    /** Cao banner ĐANG hiện (đơn vị cc.winSize, 0 = không có): chỉ đọc số JS đang nhớ (hỏi lại Java qua syncBannerHeight sẵn có). */
+    function bannerNow() {
+        var a = ads();
+        if (!a || typeof CasualAds === 'undefined' || !CasualAds.attachBanner) return 0;
+        try { if (a.syncBannerHeight) a.syncBannerHeight(); return a.getBannerHeight() || 0; } catch (e) { return 0; }
+    }
+
+    /**
+     * Soi banner mỗi giây khi đang ở bàn chơi (anh 03/12, máy thật: banner đè cả thanh đáy, không bấm được NỘP).
+     * Gốc: Java chỉ ghi chiều cao banner khi onAdLoaded đo được view > 0; lượt nạp xong đúng lúc banner đang ẩn (về sảnh, HOW TO
+     * PLAY) -> Java nhớ 0, banner hiện lại vẫn báo 0 (getBannerHeightPx = 0) tới lượt nạp kế -> JS không nâng thanh. Nhịp 1 s của
+     * CasualAds chỉ HỎI lại con số 0 đó. Cách chữa (như TriPeaks / Klondike 09/11): đang xin banner thì nhờ Java ĐO LẠI view
+     * (MyGameAds.relayoutBanner - cùng đợt Java với getBannerHeightPx, cầu đã dò sống thì chắc chắn có; _callBannerJava tự chặn
+     * khi cầu chưa dò / đứt): view đang hiện thật -> đo ra > 0 -> báo lên listener.
+     *   kick: true = gọi đo lại lượt này. Trả { h (đv cc.winSize), wanted (màn đang xin banner), can (được phép hiện) }.
+     */
+    function bannerWatch(kick) {
+        var a = ads(), r = { h: 0, wanted: false, can: false };
+        if (!a || typeof CasualAds === 'undefined' || !CasualAds.attachBanner) return r;
+        r.wanted = !!a._bannerWanted;
+        try { r.can = !!(a.canShowBanner && a.canShowBanner()); } catch (e0) { r.can = false; }
+        try { if (a.syncBannerHeight) a.syncBannerHeight(); r.h = a.getBannerHeight() || 0; } catch (e1) { r.h = 0; }
+        if (kick && r.wanted && a._callBannerJava) { try { a._callBannerJava('relayoutBanner', '()V'); } catch (e2) { /* bỏ qua */ } }
+        return r;
+    }
+
     /** Gắn banner đáy cho layer; onHeight(h đơn vị cc.winSize) gọi ngay + mỗi lần đổi. false = không có hạ tầng. */
     function attachBanner(layer, onHeight) {
         if (typeof CasualAds === 'undefined' || !CasualAds.attachBanner || typeof MyGameAds === 'undefined' || !MyGameAds.BannerAnchor) return false;
@@ -115,6 +141,6 @@ var MNAds = (function () {
     }
 
     return { CFG: CFG, gate: gate, interAfter: interAfter, rewardReady: rewardReady, rewarded: rewarded,
-             bannerReserve: bannerReserve, attachBanner: attachBanner, detachBanner: detachBanner, hideBanner: hideBanner,
+             bannerReserve: bannerReserve, bannerNow: bannerNow, bannerWatch: bannerWatch, attachBanner: attachBanner, detachBanner: detachBanner, hideBanner: hideBanner,
              runStarted: runStarted, log: log, _reset: function () { _last = 0; } };
 })();

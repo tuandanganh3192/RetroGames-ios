@@ -58,9 +58,11 @@ var DCCheat = (function () {
         var t = DCArt.label('CHEAT', 32, { color: [255, 226, 90] });
         t.setPosition(W / 2, H - 26);
         ov.addChild(t, 1);
-        ov.add(DCUi.iconButton('ui_btn_back', 46, close), W - 34, H - 30);
+        // iOS ngang: nut BACK + luoi man + cot phai lui vao trong le tai tho + goc bo (DCUi.safeX; Android 0 = y nhu cu)
+        var SX = DCUi.safeX();
+        ov.add(DCUi.iconButton('ui_btn_back', 46, close), W - 34 - SX, H - 30);
         // --- bang man: 8 hang (Round) x 8 cot (man); x-8 la man boss (do), man dang choi vang
-        var cw = Math.min(52, W * 0.56 / 8), rh = Math.min(42, (H - 120) / 8), gx = Math.max(16, W * 0.03) + cw / 2;
+        var cw = Math.min(52, W * 0.56 / 8), rh = Math.min(42, (H - 120) / 8), gx = SX + Math.max(16, W * 0.03) + cw / 2;
         var gl = DCArt.label('GO TO STAGE', 16, { color: [200, 210, 235], ax: 0 });
         gl.setPosition(gx - cw / 2 + 4, H - 64);
         ov.addChild(gl, 1);
@@ -77,7 +79,7 @@ var DCCheat = (function () {
             }
         }
         // --- cot phai: bat tu + vat pham
-        var right = gx - cw / 2 + 8 * cw, xr = (right + W) / 2;
+        var right = gx - cw / 2 + 8 * cw, xr = (right + W - SX) / 2;
         var gd = !!DCSave.get().cheatGod;
         var godBtn = DCUi.roundButton('ui_ico_heart', 54, gd ? 'INVINCIBLE: ON' : 'INVINCIBLE: OFF', function () {
             var q = DCSave.get();
@@ -90,7 +92,7 @@ var DCCheat = (function () {
         ov.add(godBtn, xr, H - 92);
         if (o.world) {
             var status = DCArt.label('TAP TO ADD', 14, { color: [200, 210, 235] });
-            var iw = Math.min(62, (W - right - 16) / 4), iy = H * 0.5;
+            var iw = Math.min(62, (W - SX - right - 16) / 4), iy = H * 0.5;
             for (var i = 0; i < ITEMS.length; i++) {
                 var k = ITEMS[i][0], name = ITEMS[i][1];
                 var ib = DCUi.roundButton('it_' + k, Math.min(40, iw - 14), name, (function (kind, nm) {
@@ -113,7 +115,7 @@ var DCCheat = (function () {
         } else {
             var hint = DCArt.label('ITEMS: IN GAME > PAUSE > SETTINGS > CHEAT', 12, { color: [200, 210, 235] });
             hint.setPosition(xr, H * 0.46);
-            DCUi.fit(hint, W - right - 20);
+            DCUi.fit(hint, W - SX - right - 20);
             ov.addChild(hint, 2);
         }
         return ov;

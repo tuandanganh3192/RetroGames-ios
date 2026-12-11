@@ -387,7 +387,9 @@
         sv.bubble = null;
 
         var W0 = function () { return layer.W || cc.winSize.width; };
-        var X = function (x) { return sv.me ? x + (W0() - 889) * 0.5 : SX(x, W0()); };
+        // 09/12 iOS ngang: ghe bot dich vao trong le an toan hai ben (PF.safeX, Android = 0 -> y nguyen): LEO / REX sang
+        // phai, NAOMI sang trai (sv.dir) - ca cum ghe (la up, nut D, the, vi tien, bong bong) theo tam vong avatar.
+        var X = function (x) { return sv.me ? x + (W0() - 889) * 0.5 : SX(x, W0()) + PF.safeX() * sv.dir; };
         sv.relayout = function () {
             var rx = X(g.ring[0]), ry = g.ring[1], fo = sv.me ? G.spFO.me : G.spFO.bot;
             sv.ax = rx; sv.ay = ry;
@@ -580,7 +582,11 @@
     var M = PF.table = PF.table || {};
 
     /** x tren man 889 -> x that theo neo ngang `ax` (HUD). */
-    M._pkX = function (x, ax) { return x + (this.W - 889) * (ax === undefined ? 0.5 : ax); };
+    // 09/12 iOS ngang: HUD neo TRAI (ax 0) / PHAI (ax 1) dich vao trong le an toan PF.safeX(); neo giua (0,5) khong doi.
+    M._pkX = function (x, ax) {
+        var a = (ax === undefined ? 0.5 : ax), sx = (a === 0) ? PF.safeX() : (a === 1 ? -PF.safeX() : 0);
+        return x + (this.W - 889) * a + sx;
+    };
     /** x tren man 889 -> x that theo nen ban gian (ghe, cuoc tren ban). */
     M._pkSX = function (x) { return SX(x, this.W); };
 
@@ -1871,7 +1877,8 @@
     M._pkPeekPos = function (s) {
         var sv = this._seat[s], o = G.peekF.pos[sv.side] || [-84.5 * sv.dir, 3.2];
         var x = sv.ax + o[0], y = sv.ay + o[1];
-        x = Math.max(70, Math.min(this.W - 70, x));
+        var sx = PF.safeX();
+        x = Math.max(70 + sx, Math.min(this.W - 70 - sx, x));
         y = Math.min(500 - 52, y);
         return { x: x, y: y };
     };

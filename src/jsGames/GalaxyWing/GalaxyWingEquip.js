@@ -77,6 +77,9 @@ var GalaxyWingEquip = cc.Layer.extend({
         this._rows = [];      // {key, bx, by, bw, bh, buyable}
         this._backRect = null;
         this._su = Math.min(1, this._H / 750);
+        // Tai thỏ / Dynamic Island (iOS dọc, điểm thiết kế; Android = 0): cụm trên (back / tiêu đề / ví) hạ _st; nền gu_bg
+        // + lót vẫn phủ kín từ mép màn.
+        this._st = gwSafeTop();
 
         // Lót đặc nuốt hẳn sảnh phía dưới. ĐỤC HẲN (alpha 255): để lọt 4% là trên
         // máy đọc được lờ mờ bảng nhiệm vụ của sảnh xuyên qua màn nâng cấp. Nền
@@ -109,7 +112,7 @@ var GalaxyWingEquip = cc.Layer.extend({
 
     // ── quy đổi mockup -> màn ───────────────────────────────────────────
     _ux: function (xm) { return this._W * 0.5 + (xm - 512) * GU_K * this._su; },
-    _uyTop: function (ym) { return this._H - ym * GU_K * this._su; },
+    _uyTop: function (ym) { return this._H - this._st - ym * GU_K * this._su; },
     _uyBot: function (ym) { return (1536 - ym) * GU_K * this._su; },
 
     /** Mảnh gu_<name> bề ngang w px mockup, tâm (xm, ym); bottom = cụm neo mép dưới. */

@@ -39,7 +39,7 @@ var MHShopTab = function (lobby, node) {
     // nút trong vùng cuộn chỉ nhận chạm giữa thanh gem và thanh tab
     var within = function (pt) {
         var lp = lobby.stage.convertToNodeSpace(pt);
-        return lp.y > -hy + 200 && lp.y < hy - 130;
+        return lp.y > -hy + 200 && lp.y < hy - MHLayout.safeTop() - 130;
     };
     this.within = within;
     // shop quái (SetupMonsterShop): shopItem cũ tắt sẵn; newShopItem là mẫu — nhân 3 bản cách nhau |x thế giới của mẫu|
@@ -106,7 +106,7 @@ MHShopTab.prototype = {
      */
     _clip: function (lobby) {
         var area = this.area, cont = this.cont, st = lobby.stage;
-        var top = area.convertToNodeSpace(st.convertToWorldSpace(cc.p(0, lobby.hy - this.CLIP_TOP))).y;
+        var top = area.convertToNodeSpace(st.convertToWorldSpace(cc.p(0, lobby.hy - MHLayout.safeTop() - this.CLIP_TOP))).y;   // iOS: HUD hạ tai thỏ
         var bot = area.convertToNodeSpace(st.convertToWorldSpace(cc.p(0, -lobby.hy - 400))).y;
         var cn = MHLayout.clip(area, -4000, bot, 8000, top - bot, cont.getLocalZOrder());
         cont.retain();

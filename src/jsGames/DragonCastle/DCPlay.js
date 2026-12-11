@@ -29,11 +29,14 @@ var DCPlay = cc.Node.extend({
         var T = (H - hud) / 13;
         var x0 = (W - 15 * T) / 2;
         var band = Math.max(x0, 70);
+        // iOS ngang: joystick / bom / kich no dat giua phan dai CON LAI sau le tai tho + goc bo SX (DCUi.safeX, ca hai ben).
+        // Android SX = 0 -> bi = band, toa do y nhu cu.
+        var SX = DCUi.safeX(), bi = Math.max(band - SX, band * 0.5);
         this.L = {
-            W: W, H: H, hud: hud, T: T, x0: x0, top: H - hud,
-            pad: { x: band / 2 + (x0 < 70 ? 6 : 0), y: H * 0.21, r: Math.min(69, band * 0.42) },
-            bomb: { x: W - band / 2 - (x0 < 70 ? 6 : 0), y: H * 0.222, r: Math.min(55, band * 0.34) },
-            det: { x: W - band / 2 - Math.min(39, band * 0.22), y: H * 0.42, r: Math.min(27, band * 0.17) }
+            W: W, H: H, hud: hud, T: T, x0: x0, top: H - hud, safeX: SX,
+            pad: { x: SX + bi / 2 + (x0 < 70 ? 6 : 0), y: H * 0.21, r: Math.min(69, bi * 0.42) },
+            bomb: { x: W - SX - bi / 2 - (x0 < 70 ? 6 : 0), y: H * 0.222, r: Math.min(55, bi * 0.34) },
+            det: { x: W - SX - bi / 2 - Math.min(39, bi * 0.22), y: H * 0.42, r: Math.min(27, bi * 0.17) }
         };
         this.view = new DCView(T);
         this.addChild(this.view, 0);
@@ -211,7 +214,7 @@ var DCPlay = cc.Node.extend({
         }
         // hai nut canh nhau cach OFFER_GAP, man hep khong du thi thu ca hang
         tot += (bs.length - 1) * DCPlay.OFFER_GAP;
-        var s = Math.min(1, L.W * 0.94 / tot), x = L.W / 2 - tot * s / 2;
+        var s = Math.min(1, (L.W - 2 * L.safeX) * 0.94 / tot), x = L.W / 2 - tot * s / 2;
         for (i = 0; i < bs.length; i++) {
             bs[i].setScale(s);
             bs[i]._w *= s; bs[i]._h *= s;

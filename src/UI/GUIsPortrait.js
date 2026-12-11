@@ -804,9 +804,16 @@ UIUtils.flyText = function (text, accent) {
 };
 
 /**
- * Nhóm tab mở gần nhất; chưa có file (cài mới) / hỏng thì casual — cùng mặc định với C++ (anh 10/11: máy mới cài, kể cả
- * máy người duyệt, splash không ra phòng retro).
+ * Nhóm tab mặc định khi chưa lưu nhóm nào (cài mới): nhóm của tab chứa game chủ (GameUtils.MAIN_GAME_SCENE), không có
+ * game chủ thì retro (anh 11/12/2026, Retro Console iOS: splash + nền menu lúc mới cài ra lá bài / casual là sai).
  */
+RP.defaultGroup = function () {
+    var proto = (typeof GuiRetroGames !== "undefined") ? GuiRetroGames.prototype : null;
+    var tab = (proto && proto.mainGameTab) ? proto.mainGameTab() : "";
+    return tab ? RP.groupOf(tab) : "retro";
+};
+
+/** Nhóm tab mở gần nhất; chưa có file (cài mới) / hỏng thì RP.defaultGroup. */
 RP.savedGroup = function () {
     var g = null;
     try {
@@ -815,7 +822,7 @@ RP.savedGroup = function () {
     } catch (e) {
         g = null;
     }
-    return (g === "retro" || g === "casual" || g === "cards") ? g : "casual";
+    return (g === "retro" || g === "casual" || g === "cards") ? g : RP.defaultGroup();
 };
 
 RP._groupShown = null;     // nhóm tranh menu đang hiện (rpPaintBg); review / lưới pixel hiện casual mà không lưu
@@ -1731,6 +1738,8 @@ RP.initSplash = function (gui) {
     gui.H = H;
     RP.applyDayTheme();
     var D = RP.D, grp = RP.savedGroup(), b = D.BASE;
+    // Cài mới chưa có file nhóm: ghi luôn nhóm mặc định để splash C++ lần mở sau cùng nhóm (C++ không biết game chủ).
+    if (!jsb.fileUtils.isFileExist(RP.groupPath())) RP.saveGroup(grp);
     // burstRing (vòng nổ lúc icon chạm đất) đọc theme.accent: vòng trắng trên nền kẹo.
     gui.theme = {
         accent: RP.WHITE,
@@ -2272,7 +2281,8 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         var D = RP.D, b = D.BASE, set = new cc.Node();
         set.setCascadeOpacityEnabled(true);
         set.addChild(new cc.LayerColor(b, W, H), 0);
-        var art = new cc.Sprite(D.BG + "casual" + D.BG_SUF + ".webp");
+        var g0 = RP.defaultGroup();
+        var art = new cc.Sprite(D.BG + g0 + D.BG_SUF + ".webp");
         art.setAnchorPoint(0.5, 1);
         art.setScale(W / D.BG_W);
         art.setPosition(W / 2, H);
@@ -2297,7 +2307,7 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         set.rpSolid = solid;
         set.rpShade = shade;
         set.rpFull = false;
-        set.rpGroup = "casual";
+        set.rpGroup = g0;
         return set;
     },
 
@@ -2435,13 +2445,14 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
     },
 
     /**
-     * Nhóm tranh nền của tab `id` + có lưu cho splash không. Màn review, lưới pixel / SEARCH (không tab nào hiện; cả lúc
-     * ctor chưa dựng tab) giấu phần retro: tranh casual thay phòng retro và không lưu nhóm (anh 10/11).
+     * Nhóm tranh nền của tab `id` + có lưu cho splash không. Màn review giấu phần retro: tranh casual thay phòng retro
+     * (anh 10/11). Lưới pixel / SEARCH (không tab nào hiện; cả lúc ctor chưa dựng tab): nhóm mặc định RP.defaultGroup
+     * (anh 11/12). Cả hai không lưu nhóm.
      */
     rpArtGroupOf: function (id) {
         var g = RP.groupOf(id), tab = this.findSystemTab(id);
-        if (!tab || !tab.visibleNow) return { g: "casual", keep: false };
-        if (this.reviewMode) return { g: g === "retro" ? "casual" : g, keep: false };
+        if (this.reviewMode) return { g: (tab && tab.visibleNow && g !== "retro") ? g : "casual", keep: false };
+        if (!tab || !tab.visibleNow) return { g: RP.defaultGroup(), keep: false };
         return { g: g, keep: true };
     },
 
@@ -6268,7 +6279,9 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         var cover = new cc.LayerColor(cc.color(0, 0, 0));
         cover.setContentSize(cc.size(4000, 4000));
         cover.setPosition(-1500, -1500);
-        this.addChild(cover, 10000);
+        // Gắn vào scene đang chạy chứ không vào menu: phiên một game (GameUtils.SINGLE_MAIN_GAME) splash đè lên
+        // menu cũng phải được che; iOS mở lại game chủ thì scene đang chạy là chính game đó.
+        (cc.director.getRunningScene() || this).addChild(cover, 100000);
         GameUtils.setOrientation(false, function () {
             var fs = cc.view.getFrameSize();
             if (fs.width >= fs.height) {

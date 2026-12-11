@@ -1096,6 +1096,17 @@ var PokerFinal = (function () {
         sfx: sfx,
         duck: duck,
         hasFile: _hasFile,
+        /**
+         * 09/12/2026 (anh: "10 game bai ngang van chua co safezone"): le an toan HAI BEN (tai tho / Dynamic Island + goc bo)
+         * theo diem thiet ke cc.winSize - GameUtils.safeSideDesign() cua portal, chi iOS ngang > 0. Android / portal cu
+         * chua co ham -> 0: bo cuc y nguyen tung diem. HUD / ghe bam mep trai / phai dich vao trong dung chung so nay.
+         */
+        safeX: function () {
+            if (typeof GameUtils === 'undefined' || !GameUtils.safeSideDesign) return 0;
+            var v = 0;
+            try { v = +GameUtils.safeSideDesign(); } catch (e) { v = 0; }
+            return (v > 0) ? v : 0;
+        },
         /** Dang dung ao FINAL TABLE (giua install va uninstall). */
         on: function () { return !!_saved; },
         /** Them key IMG dung chung can doi anh khi o Poker (xem REMAP). Goi luc nap file. */

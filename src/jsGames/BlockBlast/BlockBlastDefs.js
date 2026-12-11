@@ -895,6 +895,16 @@ var BB_BOARD_EDGE = { pixel: 0.5, paper: 0.4, felt: 0.4, glass: 0.4 };
 var BB_TRAY_CELL_R = 40 / 56.8;
 
 /**
+ * Vùng an toàn mép trên (tai thỏ / Dynamic Island), đv cc.winSize: chỉ iOS dọc > 0 (GameUtils.safeTopDesign của portal);
+ * Android / portal cũ chưa có hàm / node test = 0. Banner neo trên iOS đã tính cả phần này (AdsIOS cộng safeAreaInsets
+ * vào chiều cao báo lên), nên chỗ trừ đỉnh lấy max(banner, bbSafeTop()).
+ */
+function bbSafeTop() {
+    var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+    return st > 0 ? st : 0;
+}
+
+/**
  * Bố cục bàn chơi theo chiều cao CÒN LẠI (đã trừ banner). Trả toạ độ cocos (gốc dưới-trái), đv.
  * `f` = hệ số thu phần tử ngoài bàn (1 ở khổ mockup).
  */
@@ -1111,7 +1121,7 @@ if (typeof module !== 'undefined' && module.exports) {
         bbFits: bbFits, bbAnyFits: bbAnyFits, bbFindClears: bbFindClears,
         bbApplyClears: bbApplyClears, bbFilled: bbFilled, bbMakeWave: bbMakeWave,
         bbPreviewClears: bbPreviewClears, bbBandOutline: bbBandOutline,
-        bbClearScore: bbClearScore, bbRunCoins: bbRunCoins, bbLayout: bbLayout, bbTrayCell: bbTrayCell,
+        bbClearScore: bbClearScore, bbRunCoins: bbRunCoins, bbLayout: bbLayout, bbTrayCell: bbTrayCell, bbSafeTop: bbSafeTop,
         BB_PALETTE: BB_PALETTE, BB_BLOCK_TONE: BB_BLOCK_TONE,
         BB_RAINBOW_TONE: BB_RAINBOW_TONE, BB_FX_SHARD_CAP: BB_FX_SHARD_CAP,
         BB_CLEAR_BOARD_PT: BB_CLEAR_BOARD_PT, BB_PT_PER_CELL: BB_PT_PER_CELL,

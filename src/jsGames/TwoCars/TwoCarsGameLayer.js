@@ -46,6 +46,10 @@ var TwoCarsGameLayer = cc.Layer.extend({
         // Chiều cao dải banner ở mép trên, đơn vị thiết kế. Phải có sẵn trước
         // _initHUD vì HUD đặt vị trí theo nó ngay từ khung hình đầu.
         this._bannerH = 0;
+        // Tai thỏ / Dynamic Island (iOS dọc, đơn vị thiết kế; Android / portal cũ = 0): cụm HUD trên (BACK, điểm,
+        // BEST / SPEED) neo dưới max(banner trên, st) — banner neo trên iOS báo chiều cao ĐÃ gồm vùng an toàn (AdsIOS). Đường + vật rơi + bảng giữa màn giữ cả màn.
+        this._st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        if (!(this._st > 0)) this._st = 0;
 
         this._theme = tcThemeUse(TCProfile.theme());
         this._fx = TC_THEME_FX[this._theme];
@@ -1007,7 +1011,7 @@ var TwoCarsGameLayer = cc.Layer.extend({
      * và bù lại không mất một cú chạm nào.
      * ------------------------------------------------------------------- */
     _layoutTopHud: function () {
-        var W = this._W, H = this._H, b = this._bannerH || 0;
+        var W = this._W, H = this._H, b = Math.max(this._bannerH || 0, this._st || 0);   // banner neo trên iOS đã gồm vùng an toàn
         // Toạ độ đo trên mockup bàn chơi (500 x 889): BACK tâm (80, H-33), dòng BEST/SPEED mép trái 52 ở H-65, điểm
         // mép phải W-37 ở H-39. Banner neo TRÊN đẩy cả cụm xuống — ô chạm BACK đi theo (_backRect), không thì hình
         // nút nằm dưới banner mà ô chạm vẫn ở chỗ cũ: người chơi không thoát được, app ăn một lượt click rác.

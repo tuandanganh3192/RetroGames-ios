@@ -29,6 +29,9 @@ var ASBoard = cc.Layer.extend({
         var vo = cc.director && cc.director.getVisibleOrigin ? cc.director.getVisibleOrigin() : cc.p(0, 0);
         this.K = vs.width / 1080;
         this.HH = vs.height / this.K;
+        // tai thỏ / Dynamic Island (px stage): chỉ iOS dọc > 0 -> HUD hạ xuống. Tên ST, KHÔNG phải T: this.T là số hộp mục tiêu
+        // (_setup gán lại) — bản 0147c97a dùng chung this.T nên tai thỏ bị ghi đè, HUD không hạ (anh 08/12 "attic chưa chỉnh").
+        this.ST = ASLayout.safeTop(this.K);
         this.SX = 0;
         // dp mỗi px stage (sàn thu HUD theo cỡ thật của nút); không biết DPI thì 0
         var dpi = 0, vsx = cc.view && cc.view.getScaleX ? cc.view.getScaleX() : 1;
@@ -102,7 +105,7 @@ var ASBoard = cc.Layer.extend({
     _geom: function () {
         var m = 1e9, its = this.lv.items;
         for (var i = 0; i < its.length; i++) m = Math.min(m, Math.max(its[i].w, its[i].h));
-        this.Lo = ASLayout.compute(this.HH, this.R, m < 1e9 ? m : 122, this.ext || (this.ext = ASLayout.extent(its)), this.dpu);
+        this.Lo = ASLayout.compute(this.HH, this.R, m < 1e9 ? m : 122, this.ext || (this.ext = ASLayout.extent(its)), this.dpu, this.ST);
         this.u = this.Lo.u;
         this.sig = this.Lo.sigma;
     },
@@ -364,8 +367,8 @@ var ASBoard = cc.Layer.extend({
         this.sceneNode.setPosition(Lo.ox, Lo.oy);
         this._bgFill();
         // HUD: back neo trái, ví neo phải, LEVEL giữa (thu u)
-        this._span(this.bandTop, 1084, 150 * u);
-        this.bandTop.setPosition(540, HH - 75 * u);
+        this._span(this.bandTop, 1084, 150 * u + this.ST);         // dải HUD kéo lên phủ cả vùng tai thỏ (ST = 0: như cũ)
+        this.bandTop.setPosition(540, HH - (150 * u + this.ST) * 0.5);
         var yH = this._yTop(L.top_y);
         this._wid(this.btnBack, 124 * u);
         this.btnBack.setPosition(84 * u, yH);

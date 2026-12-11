@@ -49,6 +49,13 @@ GameUtils.DEFAULT_RETRO_GAMES_TIME_DELAY = 60;
 // 0 = không chờ.
 GameUtils.DEFAULT_CARDS_TAB_DELAY_DAYS = 2;
 
+// 11/12/2026 (anh): tab nào cũng có delay riêng như tab CARDS - số NGÀY từ lúc cài mới hiện tab CASUAL
+// (`casualTabDelayDays`) và các tab hệ máy retro NES/SNES/GBA/GENESIS/PS1 (`retroTabDelayDays`). Khác hẳn
+// `showRetroGamesTimeDelay` (PHÚT, mốc mở đủ dải tab). Mặc định 0 = không chờ (như cũ); tab chứa game chủ
+// không bao giờ bị giấu - xem GuiRetroGames.tabLocked.
+GameUtils.DEFAULT_CASUAL_TAB_DELAY_DAYS = 0;
+GameUtils.DEFAULT_RETRO_TAB_DELAY_DAYS = 0;
+
 // DEFAULT_ADS_NETWORK / DEFAULT_ADS_TYPE từng nằm ở đây, đọc thẳng
 // MyGameAds.AdsNetwork lúc nạp file. Không giữ được nữa: GameUtils thuộc tầng
 // bootstrap (trong APK) còn MyGameAds đã dời sang tầng CDN, nên lúc GameUtils
@@ -143,6 +150,8 @@ GameUtils.isUserPlayedOldVersion = function () {
  * trắng suất chiếu của cả tiếng đó. Việc ghi mốc dời sang markNewGameShown().
  */
 GameUtils.canShowNewGame = function (gameData) {
+    // Phiên một game không bao giờ về menu: popup này chỉ bật lên đè splash rồi nằm chết trong scene menu.
+    if (GameUtils.SINGLE_MAIN_GAME) return false;
     var lastTimeShowNewGame = CacheUtils.getNumberFromKey(CacheKey.LAST_TIME_SHOW_NEW_GAME_KEY, 0);
     var now = Date.now() / 1000;
     var timeCondition = now - lastTimeShowNewGame >= 60 * 60; // only show maximum 1 TIMES per HOUR
@@ -180,6 +189,56 @@ GameUtils.PORTRAIT_PORTAL = true;
 // vào thẳng game này, thoát game ra là menu vừa dựng (review hay không vẫn như cũ); các lần
 // sau mở như app thường. "" = bản app không có game chủ. Bản app khác đổi đúng dòng này.
 GameUtils.MAIN_GAME_SCENE = "";
+
+// 11/12/2026 (anh): phiên này chạy kiểu "app chỉ có một game" - sau splash vào thẳng game chủ, không qua menu;
+// thoát game chủ (backToMainScene) là thoát app chứ không về menu. GuiSplash.enterApp bật cờ khi
+// shouldOpenMainGameOnly() đúng; hạ lại nếu không mở nổi game chủ (rơi về menu như app thường).
+GameUtils.SINGLE_MAIN_GAME = false;
+
+/**
+ * Bản app có game chủ, KHÔNG phải người dùng cũ (oldUser: isUserPlayedOldVersion - người dùng cũ luôn vào menu,
+ * cả Android lẫn iOS, không xét gì thêm; anh 11/12), và một trong hai điều kiện (anh 11/12/2026):
+ *  - bản iOS đang trong cửa sổ review offline (isReviewOffline: chưa quá DATE_REVIEW ngày kể từ DATE_PUBLISH).
+ *    Lúc review bản Android vẫn mở màn review (lưới pixel / tab review, game chủ ô đầu - mainGameFirst);
+ *    riêng iOS trong cửa sổ này bỏ luôn màn đó, vào thẳng game chủ;
+ *  - remote `alwaysOpenMainGame` bật trên KV - CHỈ xét khi đang đi nhánh review (`inReview`: GuiSplash.enterApp
+ *    dựng màn review = không phải người dùng cũ và isReview(), tức reviewVersion trên KV khớp versionCode, hoặc
+ *    KV chưa đặt reviewVersion mà còn trong cửa sổ review offline). Hết review thì cờ không có tác dụng (anh 11/12).
+ */
+GameUtils.shouldOpenMainGameOnly = function (inReview, oldUser) {
+    if (!GameUtils.MAIN_GAME_SCENE || oldUser) return false;
+    if (cc.sys.os === cc.sys.OS_IOS && GameUtils.isReviewOffline()) return true;
+    if (!inReview) return false;
+    var cfg = JsonRemoteConfig.getInstance();
+    return !!(cfg.getAlwaysOpenMainGame && cfg.getAlwaysOpenMainGame());
+};
+
+/**
+ * Game có được hiện nút rời game (nút BACK / HOME ở sảnh dẫn tới backToMainScene) không. false = phiên một game
+ * trên iOS: Apple không cho app tự thoát nên rời game chỉ mở lại chính game đó - ẩn hẳn nút cho khỏi vô nghĩa
+ * (anh 11/12/2026). Android giữ nút: rời game = thoát app. Mỗi game hỏi hàm này lúc dựng nút; cả phiên không đổi.
+ */
+GameUtils.canLeaveGame = function () {
+    return !(GameUtils.SINGLE_MAIN_GAME && cc.sys.os === cc.sys.OS_IOS);
+};
+
+/**
+ * Thoát game chủ khi phiên chạy kiểu một game (SINGLE_MAIN_GAME). Android: thoát app (cc.director.end ->
+ * Cocos2dxHelper.terminateProcess). iOS: Apple không cho app tự thoát (bị từ chối lúc duyệt) nên mở lại game
+ * chủ từ đầu - vẫn không bao giờ thấy menu. Trả false khi không làm được gì (để backToMainScene về menu như cũ).
+ */
+GameUtils.leaveSingleMainGame = function () {
+    if (cc.sys.os !== cc.sys.OS_IOS) {
+        cc.log("GameUtils: thoat game chu (ban mot game) -> thoat app");
+        cc.director.end();
+        return true;
+    }
+    var menu = gv.jsGameReturnMenu;
+    if (!menu || !menu.runJSGameScene) return false;
+    cc.log("GameUtils: thoat game chu (ban mot game, iOS) -> mo lai game chu");
+    menu.runJSGameScene(GameUtils.MAIN_GAME_SCENE);
+    return true;
+};
 
 GameUtils.setupDesignResolution = function () {
     var frameSize = cc.view.getFrameSize();
@@ -344,6 +403,7 @@ GameUtils.backToMainScene = function () {
         try { if (typeof jsb !== 'undefined' && jsb.AudioEngine) jsb.AudioEngine.stopAll(); } catch (e) { /* bỏ qua */ }
         try { cc.audioEngine.stopMusic(); cc.audioEngine.stopAllEffects(); } catch (e) { /* bỏ qua */ }
     }
+    if (GameUtils.SINGLE_MAIN_GAME && GameUtils.leaveSingleMainGame()) return;
     // Quay về chiều của MENU (ngang, hoặc dọc nếu PORTRAIT_PORTAL) TRƯỚC khi tính
     // lại design resolution: setupDesignResolution chọn chính sách theo tỉ lệ khung
     // hiện tại, gọi lúc khung còn theo chiều của game thì menu dựng theo chính sách sai.

@@ -4,7 +4,7 @@
  * đổi toạ độ chạm sang toạ độ stage rồi chuyển cho popup trên cùng trước (popup giữ chạm, cảnh dưới không nhận) - tránh bẫy
  * "gỡ listener 2 lần = popup kẹt". Popup luôn nằm TRÊN cùng (z MNUi.Z).
  *
- *   var b = MNUi.btn(owner, parent, 'btn_back', 95, 0, x, y, function () {...});  // b = {node, x, y, w, h, cb, on}; x, y stage
+ *   var b = MNUi.btn(owner, parent, 'b_back', 95, 0, x, y, function () {...});  // b = {node, x, y, w, h, cb, on}; x, y stage
  *   var p = new MNUi.Pop(owner, 860, 900);  p.button('btn_green', 600, 0, -300, 'NEXT', cb);  p.open();  p.closeFx(after)
  *   MNUi.route(owner, phase, x, y) -> true nếu popup đã nhận;  MNUi.hitList(owner.btns, x, y)
  *   MNUi.Fx.popIn / breathe / squash / bob / countUp / sparkle / shake
@@ -127,7 +127,12 @@ var MNUi = (function () {
                 var steps = 16, acts = [cc.delayTime(delay || 0)];
                 for (var i = 1; i <= steps; i++) {
                     (function (v) {
-                        acts.push(cc.callFunc(function () { if (lb._lb) lb._lb.setString(fmt(v)); }));
+                        // nhãn viền (MNArt.label outline/shadow) = nhiều bản LabelTTF con: đổi CHỮ MỌI bản (chỉ _lb thì viền giữ số cũ)
+                        acts.push(cc.callFunc(function () {
+                            var str = fmt(v), ks = lb.getChildren ? lb.getChildren() : [];
+                            if (!ks.length && lb._lb) ks = [lb._lb];
+                            for (var j = 0; j < ks.length; j++) if (ks[j].setString) ks[j].setString(str);
+                        }));
                         acts.push(cc.delayTime(dur / steps));
                     })(Math.round(a + (b - a) * i / steps));
                 }
@@ -169,7 +174,8 @@ var MNUi = (function () {
      */
     function btn(owner, parent, img, w, h, x, y, cb, o) {
         o = o || {};
-        var n = MNArt.sprite(img, w, h || 0);
+        // w x h khác tỉ lệ ảnh viên / nút: slice3 giữ 2 đầu (MNPopups.pill), không kéo méo cả ảnh (anh 07/12)
+        var n = h && typeof MNPopups !== 'undefined' && MNPopups.pill ? MNPopups.pill(img, w, h) : MNArt.sprite(img, w, h || 0);
         n.setPosition(x, y);
         parent.addChild(n, o.z === undefined ? 20 : o.z);
         var bw = MNArt.w(n), bh = MNArt.h(n);
@@ -275,18 +281,76 @@ var MNUi = (function () {
     }
 
     /**
-     * Căn khối popup (mép trên top, mép dưới bot - đv hộp, chưa co) vào GIỮA vùng an toàn (owner.TY .. owner.B); co đều
-     * nếu thiếu chỗ, mép trên không lấn HUD (owner.hudY - 70, có thì tính). Trả fit.
+     * Căn khối popup (mép trên top, mép dưới bot - đv hộp, chưa co). Anh 03/12 (soát v134 "CASE SOLVED to ra, tụt xuống"): VÙNG ĐẶT =
+     * từ đáy hàng HUD - 12 đv (owner.hudBot; không có HUD / popup phủ kín dim 255 thì tai thỏ TY - 12) xuống đáy vùng an toàn + 12
+     * (owner.B: trên banner); tâm khối = TÂM VÙNG ĐẶT; khối cao hơn vùng thì CO ĐỀU cho vừa - không bao giờ phóng quá cỡ gốc 1,0, không
+     * hạ lệch tâm. fmax (<= 1): co tối đa riêng (CASE SOLVED giữ <= cỡ v133). zTop / zBot: vùng riêng (cũ). Trả fit.
      */
-    Pop.prototype.place = function (top, bot) {
-        var o = this.owner, TY = o.TY || o.H, Bo = o.B || 0, ctr = (TY + Bo) / 2, hh = (top - bot) / 2, mid = (top + bot) / 2;
-        var hi = o.hudY !== undefined ? o.hudY - 70 - 8 : TY - 16, lo = Bo + 12;
-        var f = Math.min(1, (hi - ctr) / hh, (ctr - lo) / hh, (o.W - 20) / (this.w + 20));
+    var HUD_GAP = 12;
+    Pop.prototype.lims = function () {
+        var o = this.owner, TY = o.TY || o.H, Bo = o.B || 0;
+        var hi = (o.hudBot !== undefined && this.dimTo < 255) ? Math.min(TY - HUD_GAP, o.hudBot - HUD_GAP) : TY - HUD_GAP;
+        return { hi: hi, lo: Bo + HUD_GAP, ctr: (hi + Bo + HUD_GAP) / 2 };
+    };
+    Pop.prototype.place = function (top, bot, zTop, zBot, fmax) {
+        var o = this.owner, L = this.lims(), hh = (top - bot) / 2, mid = (top + bot) / 2, hi = L.hi, lo = L.lo;
+        if (zTop !== undefined) hi = Math.min(hi, zTop);
+        if (zBot !== undefined) lo = Math.max(lo, zBot);
+        var f = Math.min(1, fmax || 1, (hi - lo) / (2 * hh), (o.W - 20) / (this.w + 20));
+        // anh 09/12 "popup rời game và 1 số popup hơi thấp, chưa ở giữa màn hình": tâm khối = GIỮA MÀN (dưới tai thỏ .. trên banner);
+        // khối cao chạm hàng HUD thì chỉ hạ vừa đủ (đỉnh = vùng đặt trên), không bao giờ lọt dưới đáy vùng. Vùng riêng zTop: giữa vùng.
+        var ctr = zTop !== undefined ? (hi + lo) / 2 : Math.max(lo + hh * f, Math.min(((o.TY || o.H) + (o.B || 0)) / 2, hi - hh * f));
         this.fit = f;
         this.box.setScale(f);
         this.box.setPosition(o.W / 2, ctr - mid * f);
         this.blk = { top: top, bot: bot };
+        this.zone = zTop !== undefined ? [lo, hi] : null;
         return f;
+    };
+
+    /**
+     * Hộp bao THẬT của khối popup (đv hộp, chưa nhân fit): mọi con đang hiện của box trừ hiệu ứng toả (quầng, tia, pháo hoa, lấp
+     * lánh, pháo giấy, lớp tối) và node rỗng. Anh 03/12 "cho giữa màn hình": khối khai báo cho place() hay lệch hình thật (khung
+     * g_frame2 + 40 đv, Hale ló trên tấm, tiêu đề trồi trên khung...) -> đo hình rồi canh.
+     */
+    var FXN = /c_confetti|c_rays|c_sv_glow|c_sv_halo|^fx_|sparkle|g_spark|b_xdim|g_dl_glow|g_dl_rays|g_dl_halo|g_dl_star/;
+    Pop.prototype.visBounds = function () {
+        var ks = this.box.getChildren(), top = -1e9, bot = 1e9, i, j;
+        for (i = 0; i < ks.length; i++) {
+            var n = ks[i];
+            if (!n.isVisible() || n.getOpacity() <= 10 || n._ghost) continue;
+            if (n._mn) { if (FXN.test(n._mn)) continue; }
+            else {
+                var kk = n.getChildren(), fx = kk.length > 0;
+                for (j = 0; j < kk.length && fx; j++) if (!(kk[j]._mn && FXN.test(kk[j]._mn))) fx = false;
+                if (fx) continue;
+            }
+            var cs = n.getContentSize(), h = cs.height * Math.abs(n.getScaleY()), y0;
+            if (!(h > 0)) {         // node gộp không cỡ (viên ghép từ mảnh...): lấy hộp các mảnh con
+                var kc = n.getChildren(), sy = Math.abs(n.getScaleY()), t2 = -1e9, b2 = 1e9;
+                for (j = 0; j < kc.length; j++) {
+                    var q = kc[j];
+                    if (!q.isVisible() || (q._mn && FXN.test(q._mn))) continue;
+                    var qh = q.getContentSize().height * Math.abs(q.getScaleY());
+                    if (!(qh > 0)) continue;
+                    var qy = q.getPositionY() - qh * q.getAnchorPoint().y;
+                    t2 = Math.max(t2, qy + qh); b2 = Math.min(b2, qy);
+                }
+                if (t2 <= b2) continue;
+                top = Math.max(top, n.getPositionY() + t2 * sy); bot = Math.min(bot, n.getPositionY() + b2 * sy);
+                continue;
+            }
+            if (h > 4000) continue;
+            y0 = n.getPositionY() - h * n.getAnchorPoint().y;
+            top = Math.max(top, y0 + h); bot = Math.min(bot, y0);
+        }
+        return top > bot ? { top: top, bot: bot } : null;
+    };
+    /** Đặt popup theo hộp bao thật: tâm khối = tâm vùng an toàn (dưới tai thỏ, trên banner), co đều nếu thiếu chỗ. */
+    Pop.prototype.centerVis = function () {
+        var b = this.visBounds();
+        if (b) this.place(b.top, b.bot);
+        return this.fit;
     };
 
     Pop.prototype.add = function (n, x, y, z) { n.setPosition(x, y); this.box.addChild(n, z === undefined ? 5 : z); return n; };

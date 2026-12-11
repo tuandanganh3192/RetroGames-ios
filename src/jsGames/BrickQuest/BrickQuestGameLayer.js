@@ -178,8 +178,10 @@ var BrickQuestGameLayer = cc.Layer.extend({
         //             nền khoang bệ đều tính từ mốc này lên, không từ 0.
         // Phần TÔ NỀN vẫn phủ từ 0 tới _H0: banner về chậm hoặc không lấp được
         // chỗ thì dải đó phải là nền game chứ không phải màu xoá của director.
+        // Tai thỏ / Dynamic Island (iOS dọc): _H = mép trên DÙNG ĐƯỢC = H0 - safeTop -> HUD, nút LOBBY, trần sân hạ
+        // theo; nền / tấm che mờ vẫn phủ 0.._H0. Android / portal cũ: safeTop = 0 -> _H == _H0 như cũ.
         this._H0 = size.height;
-        this._H  = size.height;
+        this._H  = size.height - bqSafeTop();
         this._bannerH = 0;
         try { this._bannerH = CasualAds.bannerHeight() || 0; } catch (ex) {}
         this._botY = this._bannerH;

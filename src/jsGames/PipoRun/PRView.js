@@ -48,9 +48,20 @@ var PRView = cc.Node.extend({
         this._fsize = {};
         // Pipo nằm trong khung cắt nửa mặt phẳng: chui / trồi ống thì cắt đúng mặt miệng ống (hình rộng hơn hộp 16 px).
         // Stencil vẽ một lần, mỗi khung chỉ dời / xoay; ngoài lúc chui ống mặt phẳng đẩy ra thật xa = không cắt.
-        var B = PRView.CLIP_FAR * 2, white = cc.color(255, 255, 255, 255);
-        this._stencil = new cc.DrawNode();
-        this._stencil.drawPoly([cc.p(-B, -B), cc.p(0, -B), cc.p(0, B), cc.p(-B, B)], white, 0, white);
+        // Khuôn = 1 texel của atlas Pipo phóng thành nửa mặt phẳng [-B, 0] x [-B, B] (KHÔNG DrawNode): shader DrawNode khai
+        // a_position mediump, GPU iPhone thật tính mediump = 16 bit (tối đa ~65504) nên đa giác +-200000 tràn -> khuôn rỗng,
+        // Pipo vô hình mà vẫn va chạm (anh 09/12, iPhone 17 Pro Max: "vào bàn chơi là mất", Simulator / Android không bị).
+        // Sprite đi shader noMVP, đỉnh tính sẵn trên CPU, độ chính xác cao. ClippingNode alphaThreshold 1 = mọi điểm vẽ đều
+        // ghi stencil, màu texel không quan trọng.
+        var B = PRView.CLIP_FAR * 2, f0 = PRArt.frame('ps_stand');
+        this._stencil = new cc.Node();
+        var half = f0 ? new cc.Sprite(f0.getTexture(), cc.rect(Math.floor(f0.getRect().x + f0.getRect().width / 2),
+                                                               Math.floor(f0.getRect().y + f0.getRect().height / 2), 1, 1))
+                      : new cc.Sprite();
+        half.setAnchorPoint(1, 0.5);
+        half.setScaleX(B);
+        half.setScaleY(2 * B);
+        this._stencil.addChild(half);
         this._stencil.setPosition(PRView.CLIP_FAR, 0);
         this._clipK = 0; this._clipP = PRView.CLIP_FAR;
         this.playerClip = new cc.ClippingNode(this._stencil);

@@ -39,6 +39,10 @@ var TwoCarsLobby = cc.Layer.extend({
         // Chiều cao banner ở ĐÁY, đơn vị thiết kế. 0 cho tới khi quảng cáo về — xem onEnter. Mọi thứ trong sảnh
         // dựng trong khoảng [banner, mép trên].
         this._bannerH = 0;
+        // Tai thỏ / Dynamic Island (iOS dọc, đơn vị thiết kế; Android / portal cũ = 0): thanh trên (back / CHEAT / ví) và
+        // khối nội dung neo mép trên đo từ H - _st. Nền sảnh vẫn phủ kín màn.
+        this._st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        if (!(this._st > 0)) this._st = 0;
 
         this._theme = tcThemeUse(TCProfile.theme());
 
@@ -80,7 +84,7 @@ var TwoCarsLobby = cc.Layer.extend({
      * rồi đưa về — xem _fxIntro / _fxSwap / _fxLoops.
      */
     _buildUI: function (fx) {
-        var W = this._W, H = this._H, F = TC_FX;
+        var W = this._W, H = this._H, F = TC_FX, HT = this._H - this._st;   // HT: mép trên dùng được (dưới tai thỏ)
         this._ui.removeAllChildren();
         this._hit = [];
         this._toast = null;
@@ -113,17 +117,20 @@ var TwoCarsLobby = cc.Layer.extend({
         // Cụm trái (back + CHEAT) và cụm phải (ví) là hai node riêng để trượt vào từ hai mép.
         var barL = new cc.Node();
         this._ui.addChild(barL, 3);
-        var back = tcSpH('back', 50);
-        back.setPosition(45, H - 40);
-        barL.addChild(back, 0);
-        this._hit.push({ x: 0, y: H - 70, w: 92, h: 70, act: 'back', node: back });
+        // App "một game" trên iOS: không được rời game -> không dựng nút back (về danh sách game), không có ô chạm (anh 11/12)
+        if (!(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame())) {
+            var back = tcSpH('back', 50);
+            back.setPosition(45, HT - 40);
+            barL.addChild(back, 0);
+            this._hit.push({ x: 0, y: HT - 70, w: 92, h: 70, act: 'back', node: back });
+        }
         R.barL = barL;
         R.barLW = 80;
 
         var chip = tcSpH('coinchip', 47);
         var chipW = chip.getContentSize().width * chip.getScale();
         var barR = new cc.Node();                             // tâm = tâm ví: ví nảy (xu điểm danh bay tới) quanh tâm nó
-        barR.setPosition(W - 5 - chipW / 2, H - 38);
+        barR.setPosition(W - 5 - chipW / 2, HT - 38);
         this._ui.addChild(barR, 3);
         barR.addChild(chip, 0);
         var coins = TCProfile.coins();
@@ -134,18 +141,18 @@ var TwoCarsLobby = cc.Layer.extend({
         R.barRW = chipW + 10;
         this._chipHold = barR;
         this._coinX = W - 5 - chipW + 24;                     // đồng coin đầu trái của ví — đích xu bay
-        this._coinY = H - 38;
+        this._coinY = HT - 38;
 
         // Nút CHEAT +1000 coin cạnh nút back — chỉ gói test (tcCheatOn). Mảnh chip giá (gỗ + đồng coin đầu trái).
         if (tcCheatOn()) {
             var qw = 132, qh = 32, qx = 100 + qw / 2;
             var qb = tcNineCap('chip_price', qw, qh, [38, 12, 14, 12], qh / 41 * TC_ART_S);
-            qb.setPosition(qx, H - 40);
+            qb.setPosition(qx, HT - 40);
             barL.addChild(qb, 1);
             var ql = tcTxt('CHEAT +' + TC_CHEAT_COINS, 15, TC_INK, 2, TC_OUT);
-            ql.setPosition(qx + 13, H - 39);
+            ql.setPosition(qx + 13, HT - 39);
             barL.addChild(ql, 2);
-            this._hit.push({ x: qx - qw / 2, y: H - 62, w: qw, h: 44, act: 'cheat', node: qb });
+            this._hit.push({ x: qx - qw / 2, y: HT - 62, w: qw, h: 44, act: 'cheat', node: qb });
             R.barLW = qx + qw / 2 + 12;
         }
 
@@ -157,10 +164,10 @@ var TwoCarsLobby = cc.Layer.extend({
                   function (v) { return '' + v; });
 
         // ── khối nội dung ─────────────────────────────────────────────────
-        var k = Math.min(1, (H - bot - 6) / (1078 - 118), W / 500);
+        var k = Math.min(1, (HT - bot - 6) / (1078 - 118), W / 500);
         this._k = k;
         var X = function (x) { return W / 2 + (x - 250) * k; };
-        var Y = function (y) { return H - (1078 - y) * k; };
+        var Y = function (y) { return HT - (1078 - y) * k; };
         this._Y = Y;
 
         // biển tên + vương miện / BEST trên tấm ván dưới (tấm ván để trống sẵn trong ảnh) — một cụm, tâm = tâm biển

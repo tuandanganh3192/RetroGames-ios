@@ -45,7 +45,9 @@ var BlockBlastGameLayer = cc.Layer.extend({
         // Chiều cao banner, đơn vị thiết kế. 0 cho tới khi quảng cáo về thật —
         // xem _onBannerHeight.
         this._bannerH = 0;
-        this._L   = bbLayout(this._W, this._H);
+        // Tai thỏ / Dynamic Island (đv winSize, chỉ iOS dọc > 0): mép trên dùng được = H - max(banner, _st). 0 -> như cũ.
+        this._st  = bbSafeTop();
+        this._L   = bbLayout(this._W, this._H - this._st);
 
         // Cỡ ô chỉ biết sau khi bbLayout chạy. Khai báo cho bộ ảnh TRƯỚC mọi
         // makeBlock, nếu không cả bàn cờ vẽ theo cỡ mặc định 48 và lệch lưới.
@@ -119,7 +121,7 @@ var BlockBlastGameLayer = cc.Layer.extend({
         this._bannerH = h;
 
         if (!this._ready) {
-            this._L = bbLayout(this._W, this._H - h);
+            this._L = bbLayout(this._W, this._H - Math.max(h, this._st));
             BBAssets.setCell(this._L.cell);
             return;
         }
@@ -184,7 +186,7 @@ var BlockBlastGameLayer = cc.Layer.extend({
         // Nền đặt như mockup màn 2 (dãy nhà ngay sau HUD), navy trơn từ giữa bàn xuống (khe dưới bàn, nút trợ giúp,
         // khay). Mép trên vùng nội dung = H - banner: HUD tụt theo banner thì nền tụt theo.
         if (this._bg) this._bg.removeFromParent();
-        this._bg = bbBgPlate(W, H, H - this._bannerH, BBAssets.skin(), 'game', L.plateY + L.plate * 0.55, 60,
+        this._bg = bbBgPlate(W, H, H - Math.max(this._bannerH, this._st), BBAssets.skin(), 'game', L.plateY + L.plate * 0.55, 60,
                              L.plateY + L.plate);
         this.addChild(this._bg, -20);
         if (this._plate) this._plate.removeFromParent();
@@ -215,7 +217,7 @@ var BlockBlastGameLayer = cc.Layer.extend({
      * lần mỗi ván: lúc banner về, và lúc nhà quảng cáo đổi cỡ.
      */
     _relayout: function () {
-        this._L = bbLayout(this._W, this._H - this._bannerH);
+        this._L = bbLayout(this._W, this._H - Math.max(this._bannerH, this._st));
         // Cỡ ô đổi thì mọi ảnh tạo SAU đây phải theo cỡ mới. Đặt trước mọi lần
         // dựng lại, y như trong ctor.
         BBAssets.setCell(this._L.cell);

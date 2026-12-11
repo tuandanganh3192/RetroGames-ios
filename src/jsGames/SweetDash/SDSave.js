@@ -6,7 +6,9 @@
  * Bản 3 (02/12): hero / thú đã mở + cấp (hl / pl: { id: cấp }), đang dùng hero / pet ('' = không thú), kho báu (tre: own { id: sao },
  * dup { id: bản trùng }, eq [3 ô], free = lần bốc miễn phí cuối (ms), tickets = vé bốc), thống kê trọn đời (st), bộ đếm cửa hàng
  * trong ngày (day), nhiệm vụ ngày (miss), thành tích đã nhận (ach: { k: bậc }), quà ngày (login: { last: ngày, idx }), boost đã
- * mua cho ván sau (ready). migrate(p): bản 2 (own / pets / up) -> bản 3; bản cũ hơn (Mallo) -> hero / thú khởi đầu.
+ * mua cho ván sau (ready), tut = đã xong ván hướng dẫn (0 / 1; hồ sơ cũ thiếu trường = 1, SDTut). migrate(p): bản 2 (own / pets / up) -> bản 3; bản cũ hơn (Mallo) -> hero / thú khởi đầu; hero đã bỏ
+ * khỏi dàn (SDData.RETIRED: TOFFEE -> LEMON ZAP, MINTY -> SOUR APPLE IMP cùng cấp; COTTON -> hoàn ngọc + xu nâng) — hàm
+ * retire.
  *
  *   SDSave.load(); var p = SDSave.get(); p.coins += 5; SDSave.flush();
  *   SDSave.endRun(score, meters, coins, candies) -> { best, first, prev, bonus } (ghi kỷ lục + cộng xu + thưởng kẹo:
@@ -23,11 +25,36 @@ var SDSave = (function () {
                  hero: 'gummy', hl: { gummy: 1 }, pet: 'bee', pl: { bee: 1 },
                  tre: { own: {}, dup: {}, eq: [null, null, null], free: 0, tickets: 0 },
                  st: { meters: 0, candies: 0, coins: 0, runs: 0, fevers: 0, smash: 0, jumps: 0 },
-                 day: null, miss: null, ach: {}, login: { last: 0, idx: 0 }, ready: {}, wkPay: null,
-                 set: { music: true, sound: true } };
+                 day: null, miss: null, ach: {}, login: { last: 0, idx: 0 }, ready: {}, wkPay: null, tut: 0,
+                 cmb: {}, cmbNew: null,         // combo ẩn đã tìm ra (id hero -> 1) + combo vừa tìm ra chờ popup SECRET COMBO! ở sảnh
+                 set: { music: true, sound: true, swap: false } };      // swap: đảo nút (JUMP phải / SLIDE trái), mặc định JUMP trái
     }
 
     function obj(v) { return v && typeof v === 'object' && !(v instanceof Array) ? v : null; }
+
+    /**
+     * Hero đã bỏ khỏi dàn (SDData.RETIRED, 02/12: TOFFEE PIRATE, COTTON FAIRY, MINTY) còn trong hồ sơ: có hero thay ('to', cùng hạng + giá
+     * + đường giá nâng) mà chưa có -> nhận hero đó CÙNG cấp (đang dùng thì dùng luôn hero thay); không thì hoàn đúng giá mở (xu /
+     * ngọc) + tổng xu đã nâng tới cấp đó, đang dùng -> Gummy. Chạy trước bước làm sạch (bước đó bỏ id lạ), lặp lại không đổi gì.
+     */
+    function retire(p, LV) {
+        if (typeof SDData === 'undefined' || !SDData.RETIRED) return;
+        var R = SDData.RETIRED, hl = obj(p.hl);
+        if (!hl) return;
+        for (var id in R) {
+            if (!R.hasOwnProperty(id) || !hl.hasOwnProperty(id)) continue;
+            var r = R[id], lv = Math.max(1, Math.min(LV, hl[id] | 0)), to = r.to;
+            delete hl[id];
+            if (to && SDData.hero(to) && !hl[to]) {
+                hl[to] = lv;
+                if (p.hero === id) p.hero = to;
+            } else {
+                p.coins = Math.max(0, p.coins | 0) + (r.price.c || 0) + SDData.upSpent(r.rar, lv);
+                p.gems = Math.max(0, p.gems | 0) + (r.price.g || 0);
+                if (p.hero === id) p.hero = 'gummy';
+            }
+        }
+    }
 
     /** Chuyển hồ sơ cũ lên bản V + làm sạch các nhánh bản 3 (sửa tại chỗ, trả p). */
     function migrate(p) {
@@ -43,6 +70,7 @@ var SDSave = (function () {
             delete p.own; delete p.pets; delete p.up;
         }
         p.v = V;
+        retire(p, LV);
         var known = function (id, kind) {
             if (typeof SDData === 'undefined') return id === (kind === 'h' ? 'gummy' : 'bee');
             return !!(kind === 'h' ? SDData.hero(id) : SDData.pet(id));
@@ -68,6 +96,8 @@ var SDSave = (function () {
         p.ach = obj(p.ach) || {};
         p.login = obj(p.login) || f.login;
         p.ready = obj(p.ready) || {};
+        p.cmb = obj(p.cmb) || {};
+        if (typeof p.cmbNew !== 'string') p.cmbNew = null;
         if (p.day !== null && !obj(p.day)) p.day = null;
         if (p.miss !== null && !obj(p.miss)) p.miss = null;
         if (!obj(p.wkPay) || !(p.wkPay.gems > 0)) p.wkPay = null;
@@ -83,6 +113,8 @@ var SDSave = (function () {
         try { p = raw ? JSON.parse(raw) : null; } catch (e2) { p = null; }
         var f = fresh();
         if (!p || typeof p !== 'object') p = f;
+        // hồ sơ CŨ (có trước khi có ván hướng dẫn) coi như đã xong hướng dẫn: người chơi cũ không bị ép vào ván hướng dẫn
+        else if (p.tut === undefined) p.tut = 1;
         for (k in f) if (f.hasOwnProperty(k) && p[k] === undefined) p[k] = f[k];
         if (!p.set || typeof p.set !== 'object') p.set = f.set;
         for (k in f.set) if (f.set.hasOwnProperty(k) && typeof p.set[k] !== 'boolean') p.set[k] = f.set[k];
@@ -121,7 +153,14 @@ var SDSave = (function () {
     }
 
     function reset() { _p = fresh(); flush(); return _p; }
+    /** Đảo vị trí 2 nút bàn chơi (Cài đặt > SWITCH, chờ anh duyệt mockup hàng này): true = JUMP góc phải / SLIDE góc trái (vùng
+     *  chạm nửa màn đảo theo). Không tham số = đọc. Đổi giữa ván: SDPlay.placeCtl() dựng lại vị trí. */
+    function swap(v) {
+        var p = get();
+        if (v !== undefined) { p.set.swap = !!v; flush(); }
+        return !!p.set.swap;
+    }
     function _set(p) { _p = p; }
 
-    return { KEY: KEY, V: V, load: load, get: get, flush: flush, endRun: endRun, reset: reset, fresh: fresh, migrate: migrate, _set: _set };
+    return { KEY: KEY, V: V, load: load, get: get, flush: flush, endRun: endRun, reset: reset, swap: swap, fresh: fresh, migrate: migrate, _set: _set };
 })();

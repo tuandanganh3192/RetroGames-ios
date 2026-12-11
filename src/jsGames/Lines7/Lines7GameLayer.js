@@ -71,7 +71,8 @@ var Lines7GameLayer = cc.Layer.extend({
         // ý — quảng cáo về sau 1-3 giây, khung hình đầu phải dựng được ngay; cú gọi lại muộn
         // do CasualAds bắn sang _applyBannerHeight.
         this._bannerH = 0;
-        this._L = l7Layout(this._W, this._H, 0);
+        this._st = l7SafeTop();   // tai thỏ / Dynamic Island (đv winSize, chỉ iOS dọc > 0): HUD neo dưới max(banner, _st)
+        this._L = l7Layout(this._W, this._H, 0, this._st);
 
         this._ready = false;
         this._state = 'idle';
@@ -157,7 +158,7 @@ var Lines7GameLayer = cc.Layer.extend({
         this._bannerH = h;
 
         var oldCell = this._L.cell;
-        this._L = l7Layout(this._W, this._H, h);
+        this._L = l7Layout(this._W, this._H, h, this._st);
 
         if (Math.abs(oldCell - this._L.cell) > 0.01) {
             this._buildBoard();
@@ -1941,7 +1942,7 @@ var Lines7GameLayer = cc.Layer.extend({
      * (máy 4:3). `lo` / `hi` = mép dưới / trên của cả cụm so với tâm thẻ.
      */
     _placePopup: function (body, drop, lo, hi) {
-        var L = this._L, top = this._H - L.bannerH - 8, bot = 8;
+        var L = this._L, top = this._H - Math.max(L.bannerH, L.st || 0) - 8, bot = 8;
         var s = Math.min(1, (top - bot) / (hi - lo));
         var y = L.gridY + L.grid / 2 - drop;
         if (y + hi * s > top) y = top - hi * s;

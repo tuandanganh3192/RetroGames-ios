@@ -196,6 +196,9 @@ var RoyalMatchLobby = cc.Layer.extend({
         this._H = size.height;
         this._uiFont = RM_FONT;      // Popups.js (_showExitPopup) đọc cờ này
         this._bannerH = 0;
+        // iOS dọc: vùng tai thỏ / Dynamic Island (đv thiết kế) -> thanh trên (MENU + ví) + biển tên hạ xuống, vùng st phía
+        // trên thanh phủ bằng mái rơm + dây hoa (RMAssets.notchDecor). Android / portal cũ = 0 -> y như cũ.
+        this._st = rmSafeTop();
 
         this._TOPBAR = 58;
 
@@ -472,6 +475,13 @@ var RoyalMatchLobby = cc.Layer.extend({
         // 16 điểm co còn 3, mất hẳn.
         this._topStrip = RMAssets.bar(this._W, this._TOPBAR, false);
         this._topBar.addChild(this._topStrip, 0);
+        // iOS tai thỏ (st > 0): mái rơm + dây hoa phủ kín vùng st, mép tua đè nhẹ đỉnh thanh; thêm SAU dải nền (cùng z 0
+        // -> vẽ trên dải), MENU / ví z 1 vẫn nằm trên. Android không tạo.
+        this._notchDeco = null;
+        if (this._st > 0) {
+            this._notchDeco = RMAssets.notchDecor(this._W);
+            this._topBar.addChild(this._notchDeco, 0);
+        }
 
         // Nút MENU: cùng đường ra với phím back cứng, chỉ là nhìn thấy được. Máy
         // Android đời mới đi bằng cử chỉ vuốt, nhiều người không biết vuốt từ mép
@@ -481,6 +491,9 @@ var RoyalMatchLobby = cc.Layer.extend({
         var ml = rmOutlineText('MENU', 15, cc.color(255, 255, 255), cc.color(96, 18, 18));
         this._menuBtn.addChild(ml, 1);
         this._topBar.addChild(this._menuBtn, 1);
+        // App "một game" trên iOS: không được rời game -> ẩn MENU (về danh sách game), _onUp bỏ ô chạm của nó (anh 11/12)
+        this._canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (!this._canLeave) this._menuBtn.setVisible(false);
 
         // Ví xu, mép phải. Mọi mảnh nằm trong _coinIn (đứng ở (0, 0) của ví) để cú
         // trượt vào của _enterFx chạy trên node mà _layout không đặt chỗ.
@@ -602,7 +615,7 @@ var RoyalMatchLobby = cc.Layer.extend({
             badge.setPosition(T.badge[0] * TW, T.badge[1] * TW);
             var bd = RMAssets.loose('rm_btn_red', T.badgeD * TW);
             if (bd) badge.addChild(bd, 0);
-            var cnt = new cc.LabelTTF('0', RM_FONT, 15);
+            var cnt = rmTTF('0', 15);
             cnt.setColor(cc.color(255, 255, 255));
             cnt.setPosition(0, 1);
             badge.addChild(cnt, 1);
@@ -613,7 +626,7 @@ var RoyalMatchLobby = cc.Layer.extend({
 
             // Tên RM_BOOSTERS[].name, bỏ chấm than, viết hoa; đo rồi thu cho khỏi
             // thò sang ô bên cạnh (font khác máy đo ra khác).
-            var nm = new cc.LabelTTF(def.name.replace('!', '').toUpperCase(), RM_FONT, 15);
+            var nm = rmTTF(def.name.replace('!', '').toUpperCase(), 15);
             nm.setColor(cc.color(86, 42, 8));
             nm.setPosition(x, (T.name - 0.5) * TH);
             var ns = nm.getContentSize();
@@ -625,7 +638,7 @@ var RoyalMatchLobby = cc.Layer.extend({
             price.setPosition(x, (T.price - 0.5) * TH);
             var pc = RMAssets.coin(T.coinD * TW);
             if (pc) { pc.setPosition(T.coinX * TW, 0); price.addChild(pc, 0); }
-            var pl = new cc.LabelTTF(String(def.cost), RM_FONT, 19);
+            var pl = rmTTF(String(def.cost), 19);
             pl.setPosition(T.numX * TW + 4, 0);
             price.addChild(pl, 1);
             this._trayIn.addChild(price, 2);
@@ -660,7 +673,7 @@ var RoyalMatchLobby = cc.Layer.extend({
 
         var tw = (B.txt[2] - B.txt[0]) * bw;
         this._talkBox = { w: tw, h: (B.txt[3] - B.txt[1]) * bh };
-        this._talkLbl = new cc.LabelTTF('', RM_FONT, 17, cc.size(tw, 0),
+        this._talkLbl = rmTTF('',  17, cc.size(tw, 0),
                                         cc.TEXT_ALIGNMENT_CENTER);
         this._talkLbl.setColor(cc.color(92, 52, 12));
         this._talkLbl.setPosition(((B.txt[0] + B.txt[2]) / 2 - B.tip[0]) * bw,
@@ -750,7 +763,7 @@ var RoyalMatchLobby = cc.Layer.extend({
             // mép phải, số xu đếm từ 0.
             var bar = this._topBar;
             bar.stopAllActions();
-            bar.setPosition(0, this._TOPBAR + 16);
+            bar.setPosition(0, this._TOPBAR + this._st + 16);
             bar.runAction(cc.sequence(cc.delayTime(F.barAt), out(cc.moveTo(F.barT, cc.p(0, 0)))));
             rmPopIn(this._menuBtn, F.menuAt, 1);
             var ci = this._coinIn, pw = Math.min(148, this._W * 0.34);
@@ -936,11 +949,12 @@ var RoyalMatchLobby = cc.Layer.extend({
      */
     _layout: function () {
         var L = RM_LOBBY, W = this._W, H = this._H, k = this._k;
-        var top = H - this._bannerH;
+        var top = H - this._bannerH - this._st;     // iOS: trừ tai thỏ (st = 0 -> y như cũ)
 
         // ── thanh trên ──
         // Gốc toạ độ của bar() là MÉP DƯỚI thanh (nẹp vàng nằm ngay dưới đó).
         this._topStrip.setPosition(W / 2, top - this._TOPBAR);
+        if (this._notchDeco) this._notchDeco.setPosition(W / 2, top);     // gốc dải = mép trên thanh
         var barMid = top - this._TOPBAR / 2, barBot = top - this._TOPBAR;
         this._menuBtn.setPosition(55, barMid);
 
@@ -1036,7 +1050,7 @@ var RoyalMatchLobby = cc.Layer.extend({
         if (this._popupTap(loc)) return;
 
         var mp = this._menuBtn.getPosition();
-        if (this._hitRect(loc, mp.x, mp.y, 90, 44)) {
+        if (this._canLeave && this._hitRect(loc, mp.x, mp.y, 90, 44)) {
             RMSound.playClick();
             rmLeavePopup(this);
             return;

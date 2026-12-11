@@ -337,6 +337,11 @@ var JsonRemoteConfig = cc.Class.extend({
         return this.showSearchGames !== false;
     },
 
+    /** Remote `alwaysOpenMainGame` (cache, mặc định false) - xem GameUtils.shouldOpenMainGameOnly. */
+    getAlwaysOpenMainGame: function () {
+        return this.alwaysOpenMainGame === true;
+    },
+
     /** Số ngày sau khi cài mới hiện tab CARDS (remote `cardsTabDelayDays`, cache, mặc định 2). */
     getCardsTabDelayDays: function () {
         var d = this.cardsTabDelayDays;
@@ -344,6 +349,18 @@ var JsonRemoteConfig = cc.Class.extend({
             d = (typeof GameUtils.DEFAULT_CARDS_TAB_DELAY_DAYS === "number") ? GameUtils.DEFAULT_CARDS_TAB_DELAY_DAYS : 2;
         }
         return Math.max(0, d);
+    },
+
+    /** Số ngày sau khi cài mới hiện tab CASUAL (remote `casualTabDelayDays`, cache, mặc định 0). */
+    getCasualTabDelayDays: function () {
+        var d = this.casualTabDelayDays;
+        return (typeof d === "number" && !isNaN(d)) ? Math.max(0, d) : (GameUtils.DEFAULT_CASUAL_TAB_DELAY_DAYS || 0);
+    },
+
+    /** Số ngày sau khi cài mới hiện các tab hệ máy retro (remote `retroTabDelayDays`, cache, mặc định 0). */
+    getRetroTabDelayDays: function () {
+        var d = this.retroTabDelayDays;
+        return (typeof d === "number" && !isNaN(d)) ? Math.max(0, d) : (GameUtils.DEFAULT_RETRO_TAB_DELAY_DAYS || 0);
     },
 
     getAdsNetwork: function () {
@@ -557,10 +574,19 @@ JsonRemoteConfig.buildFields = function () {
         // dùng giá trị remote lấy được gần nhất, chưa từng lấy được thì mặc định trong code.
         { prop: "cardsTabDelayDays", type: "number", cacheKey: CacheKey.CARDS_TAB_DELAY_DAYS_KEY,
           def: (typeof GameUtils.DEFAULT_CARDS_TAB_DELAY_DAYS === "number") ? GameUtils.DEFAULT_CARDS_TAB_DELAY_DAYS : 2 },
+        // 11/12 (anh): như cardsTabDelayDays cho tab CASUAL và các tab hệ máy retro (NES/SNES/...). Số NGÀY, mặc định 0.
+        { prop: "casualTabDelayDays", type: "number", cacheKey: CacheKey.CASUAL_TAB_DELAY_DAYS_KEY,
+          def: GameUtils.DEFAULT_CASUAL_TAB_DELAY_DAYS || 0 },
+        { prop: "retroTabDelayDays", type: "number", cacheKey: CacheKey.RETRO_TAB_DELAY_DAYS_KEY,
+          def: GameUtils.DEFAULT_RETRO_TAB_DELAY_DAYS || 0 },
         // 07/12 (anh): có hiện bước nút SEARCH GAME FILES không (bản app không có list mở sẵn, như app retro).
         // Mặc định true = như cũ. false = bỏ nút, hết delay là hiện thẳng danh sách đủ tab. Cache vì menu dựng
         // ngay lúc mở app, trước khi config về; mất mạng thì dùng giá trị remote gần nhất.
         { prop: "showSearchGames", type: "bool", cacheKey: CacheKey.SHOW_SEARCH_GAMES_KEY, def: true },
+        // 11/12 (anh): bản app có game chủ (GameUtils.MAIN_GAME_SCENE) ĐANG REVIEW (nhánh review của GuiSplash) vào thẳng
+        // game chủ sau splash, không qua màn review; Back trong game chủ là thoát app. Hết review: cờ không có tác dụng. Mặc định false = như cũ. Cache vì GuiSplash chốt ngay lúc hết splash,
+        // có khi trước khi config về; mất mạng thì dùng giá trị remote gần nhất. Bản app không có game chủ: bỏ qua.
+        { prop: "alwaysOpenMainGame", type: "bool", cacheKey: CacheKey.ALWAYS_OPEN_MAIN_GAME_KEY, def: false },
 
         // Hai mặc định này trước ở GameUtils.DEFAULT_ADS_NETWORK/_TYPE. Dời về đây khi
         // MyGameAds xuống tầng CDN: GameUtils nằm trong APK nên không được đọc MyGameAds

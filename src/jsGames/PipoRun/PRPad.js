@@ -17,13 +17,16 @@ var PRPad = cc.Node.extend({
         this.W = winW; this.H = winH; this.BAND = band;
         this.bits = 0;
         this._touches = {};
+        this._pauseIds = {};
         this._onPause = onPause;
         var u = winH / 500, cy = 76 * u;            // tâm nút cách đáy 76 (mockup)
         var R = 74 * u;                             // bán kính đế cần (D-pad cũ 58)
         this.u = u;
-        this.stick = { x: 100 * u, y: 82 * u, r: R, id: null, bits: 0 };
-        this.btnB = { x: winW - 157 * u, y: cy, r: 37 * u };
-        this.btnA = { x: winW - 59 * u, y: cy, r: 37 * u };
+        // iOS màn ngang: tai thỏ + góc bo che mép trái / phải -> dời cần, B / A, HUD vào trong _sideX (Android = 0, y nguyên)
+        var SX = this._sideX = (typeof GameUtils !== 'undefined' && GameUtils.safeSideDesign) ? GameUtils.safeSideDesign() : 0;
+        this.stick = { x: 100 * u + SX, y: 82 * u, r: R, id: null, bits: 0 };
+        this.btnB = { x: winW - 157 * u - SX, y: cy, r: 37 * u };
+        this.btnA = { x: winW - 59 * u - SX, y: cy, r: 37 * u };
         this.autoB = false;
         this.bGap = 0;
 
@@ -50,7 +53,7 @@ var PRPad = cc.Node.extend({
             onTouchesBegan: function (ts) { self._touch(ts, true); },
             onTouchesMoved: function (ts) { self._touch(ts, true); },
             onTouchesEnded: function (ts) { self._touch(ts, false); },
-            onTouchesCancelled: function (ts) { self._touch(ts, false); }
+            onTouchesCancelled: function (ts) { self._touch(ts, false, true); }
         });
         cc.eventManager.addListener(this._listener, this);
     },
@@ -66,7 +69,7 @@ var PRPad = cc.Node.extend({
     },
 
     _buildHud: function () {
-        var u = this.H / 500, y = this.H - 21 * u, W = this.W, sz = 12.7 * u;
+        var u = this.H / 500, y = this.H - 21 * u, W = this.W, sz = 12.7 * u, SX = this._sideX;
         var mk = function (self, ax, x, str) {
             var t = new PRArt.Text(sz, ax);
             t.setString(str);
@@ -74,7 +77,7 @@ var PRPad = cc.Node.extend({
             self.addChild(t, 5);
             return t;
         };
-        this.hScore = mk(this, 0, 24 * u, 'SCORE 000000');
+        this.hScore = mk(this, 0, 24 * u + SX, 'SCORE 000000');
         var coin = PRArt.sprite('hud_coin');
         coin.setScale(19.5 * u / 42);
         coin.setPosition(W * 0.325, y);
@@ -83,12 +86,12 @@ var PRPad = cc.Node.extend({
         this._coinS = 19.5 * u / 42;
         this.hCoins = mk(this, 0, W * 0.348, 'COINS x00');
         this.hWorld = mk(this, 0, W * 0.58, 'WORLD 1-1');
-        this.hTime = mk(this, 1, W - 74 * u, 'TIME 400');
+        this.hTime = mk(this, 1, W - 74 * u - SX, 'TIME 400');
         var pz = PRArt.sprite('ui_pause');
         pz.setScale(36 * u / 96);                       // mockup: nút 36 x 36, tâm cách phải 28, cách trên 25
-        pz.setPosition(W - 28 * u, this.H - 25 * u);
+        pz.setPosition(W - 28 * u - SX, this.H - 25 * u);
         this.addChild(pz, 5);
-        this.pauseBtn = { x: W - 28 * u, y: this.H - 25 * u, r: 28 * u };
+        this.pauseBtn = { x: W - 28 * u - SX, y: this.H - 25 * u, r: 28 * u };
         this._hud = {};
     },
 
@@ -141,18 +144,29 @@ var PRPad = cc.Node.extend({
         return 0;
     },
 
-    _touch: function (ts, down) {
+    /**
+     * Nút tạm dừng ăn lúc NHẤC ngón (như nút cheat ở sảnh), ngón đặt xuống ở nút được ghi vào _pauseIds tới lúc nhấc.
+     * Trước đây (anh 09/12 iPhone: "phải click đúng vào 1 điểm nhỏ mới thấy popup") bật ngay lúc chạm xuống: togglePause
+     * gọi reset() xoá _touches, ngón rung 1 px sinh touchesMoved -> PRPad tưởng ngón MỚI chạm nút -> bật lần 2 = đóng
+     * popup tức thì; chỉ cú chạm không rung chút nào mới giữ được bảng.
+     */
+    _touch: function (ts, down, cancel) {
         var s = this.stick, prevBtn = 0, k;
         for (k in this._touches) prevBtn |= this._touches[k];
         for (var i = 0; i < ts.length; i++) {
             var t = ts[i], id = t.getID(), p = t.getLocation();
             PRTouchPin.hold(t, id);
+            if (this._pauseIds[id]) {                       // ngón của nút tạm dừng: chỉ chờ nhấc
+                if (down) continue;
+                delete this._pauseIds[id];
+                if (!cancel && this._hit(this.pauseBtn, p.x, p.y, 24) && this._onPause) this._onPause();
+                continue;
+            }
             if (down) {
                 if (s.id === id) { this._stickAt(p.x, p.y); continue; }
                 var fresh = this._touches[id] === undefined;
                 if (fresh && this._hit(this.pauseBtn, p.x, p.y, 10)) {
-                    this._touches[id] = 0;
-                    if (this._onPause) this._onPause();
+                    this._pauseIds[id] = true;
                     continue;
                 }
                 if (fresh && s.id === null && this._inStick(p.x, p.y)) {

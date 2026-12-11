@@ -9,8 +9,11 @@ var ALMenus = (function () {
      * Nền: ảnh phủ kín chiều cao, nối hai mép cho máy rộng hơn 3:2, phủ tối alpha. Mặc định nối gương 480 px (ảnh đảo: mép là
      * trời / mây). plain = ảnh có bảng sát mép (chuồng thú): kéo giãn dải 6 px ngoài cùng + phủ tối — nối gương thì lộ hai
      * mảnh bảng ngược chữ (anh 30/10: "thừa 2 mảnh 2 bên trái / phải").
+     * edge = [px trái, px phải]: thay vì gương cả 480 px, chỉ lật xen kẽ dải mép ngoài cùng đó (chỉ trời / mây) ra tới 480 px
+     * như nền bàn (ALBoard) — ảnh có đảo gần mép (bản đồ, bàn) gương 480 px thì lộ đảo / ô màn / chuồng lật thừa hai bên (anh
+     * 08/12 "map UI 2 bên bị thừa đảo"). Không truyền = như cũ.
      */
-    function backdrop(parent, file, alpha, plain) {
+    function backdrop(parent, file, alpha, plain, edge) {
         var W = cc.winSize.width, H = cc.winSize.height;
         var n = new cc.Node(), k = H / 1024;
         n.setScale(k);
@@ -33,6 +36,20 @@ var ALMenus = (function () {
             var dr = ALArt.block([6, 5, 16], 480, 1024, 120);
             dr.setPosition(1536, 0);
             n.addChild(dr);
+        } else if (tex && edge) {
+            for (var e = 0; e < 2; e++) {
+                var EG = edge[e], q = 0;
+                for (; q * EG < 480; q++) {
+                    var w = Math.min(EG, 480 - q * EG), fl = q % 2 === 0;
+                    var sx = e ? (fl ? 1536 - w : 1536 - EG) : (fl ? 0 : EG - w);
+                    var es = new cc.Sprite(tex, cc.rect(sx, 0, w, 1024));
+                    // chồng 1 px lên dải bên trong cho khỏi lộ khe khi nền co lẻ điểm ảnh
+                    es.setFlippedX(fl);
+                    es.setAnchorPoint(e ? 0 : 1, 0);
+                    es.setPosition(e ? 1536 + q * EG - 1 : -q * EG + 1, 0);
+                    n.addChild(es);
+                }
+            }
         } else if (tex) {
             var l = new cc.Sprite(tex, cc.rect(0, 0, 480, 1024));
             l.setFlippedX(true); l.setAnchorPoint(1, 0);
@@ -83,12 +100,12 @@ var ALMenus = (function () {
      * onClose(changed) sau khi bảng đã gỡ.
      */
     function dicePanel(W, H, onClose) {
-        var ov = new ALUi.Overlay(W, H, 222), D = ALData.DICE, changed = false, rows = [], i;
+        var ov = new ALUi.Overlay(W, H, 222), D = ALData.DICE, changed = false, rows = [], i, SX = ALUi.safeSide();
         var t = ALArt.label('DICE UPGRADES', 34, { color: [255, 214, 70] });
         t.setPosition(W / 2, H - 40);
         ov.addChild(t, 2);
-        var money = coinsRow(ov, W - 260, H - 36);
-        var cx = Math.max(110, W / 2 - 250), cy = H * 0.56;
+        var money = coinsRow(ov, W - 260 - SX, H - 36);
+        var cx = Math.max(110 + SX, W / 2 - 250), cy = H * 0.56;
         var big = ALArt.diceSprite(ALSave.get().dice, 120, 120);
         big.setPosition(cx, cy);
         ov.addChild(big, 2);
@@ -102,7 +119,7 @@ var ALMenus = (function () {
         note.setPosition(cx, cy - 114);
         note.fitWidth(200);
         ov.addChild(note, 2);
-        var x0 = cx + 100, rw = W - x0 - 24;
+        var x0 = cx + 100, rw = W - x0 - 24 - SX;
         var sel = ALUi.slice3('ui_panel', rw, 56);
         sel.setPosition(x0 + rw / 2, 0);
         ov.addChild(sel, 1);
@@ -159,7 +176,7 @@ var ALMenus = (function () {
         ov._onBack = close;
         var x = ALUi.spriteButton('btn_back', close);
         x.setScale(0.6); x._sw = 0.6; x._back = true;
-        ov.add(x, 44, H - 36);
+        ov.add(x, 44 + SX, H - 36);
         return ov;
     }
 
@@ -177,7 +194,7 @@ var ALMenus = (function () {
      */
     function help(W, H, onClose) {
         var ov = new ALUi.Overlay(W, H, 225), page = 0, pg = null, dots = [], i;
-        var pw = Math.min(W - 24, 860), ph = H - 16, cy = H / 2, top = cy + ph / 2, bot = cy - ph / 2;
+        var pw = Math.min(W - 24 - 2 * ALUi.safeSide(), 860), ph = H - 16, cy = H / 2, top = cy + ph / 2, bot = cy - ph / 2;
         var pn = ALUi.panel(pw, ph);
         pn.setPosition(W / 2, cy);
         ov.addChild(pn, 1);
@@ -651,8 +668,8 @@ var ALTitle = cc.Layer.extend({
             this.addChild(c, 3);
             cs.push(c);
         }
-        var r2 = cs[2].getPositionX() + cs[2].getContentSize().width * cs[2].getScale() / 2;
-        if (r2 > W - 8) dx = W - 8 - r2;
+        var r2 = cs[2].getPositionX() + cs[2].getContentSize().width * cs[2].getScale() / 2, SX = ALUi.safeSide();
+        if (r2 > W - 8 - SX) dx = W - 8 - SX - r2;
         for (i = 0; i < 3; i++) cs[i].setPositionX(cs[i].getPositionX() + dx);
         var rp = at(T.rivals), rpl = ALUi.slice3('lb_plate', 196 * u, 40 * u);
         rp.x += dx;
@@ -666,10 +683,14 @@ var ALTitle = cc.Layer.extend({
             at(T.play).x, at(T.play).y);
         var hp = at(T.help);
         ov.add(ALUi.button('HOW TO PLAY', 170 * u, 46 * u, function () { self._help(); }, { art: 'blue', size: 15 * u, badge: 'lb_help' }), hp.x, hp.y);
-        var back = ALUi.spriteButton('btn_back', function () { ctl.exitGame(); });
-        back.setScale(0.6); back._sw = 0.6; back._back = true;
-        ov.add(back, 44, H - 36);
-        ALMenus.coinsRow(this, W - 120, H - 36);
+        // 11/12 (anh): app một game iOS (GameUtils.canLeaveGame false) -> không tạo nút quay lại (rời game vô nghĩa)
+        var canLeave = !(typeof GameUtils !== 'undefined' && typeof GameUtils.canLeaveGame === 'function' && !GameUtils.canLeaveGame());
+        if (canLeave) {
+            var back = ALUi.spriteButton('btn_back', function () { ctl.exitGame(); });
+            back.setScale(0.6); back._sw = 0.6; back._back = true;
+            ov.add(back, 44 + SX, H - 36);
+        }
+        ALMenus.coinsRow(this, W - 120 - SX, H - 36);
         var son = p.sfx && p.music, snd = ALUi.button(son ? 'SOUND ON' : 'SOUND OFF', 170 * u, 46 * u, function () {
             var on = !(p.sfx && p.music);
             p.sfx = on; p.music = on; ALSave.flush();
@@ -681,7 +702,7 @@ var ALTitle = cc.Layer.extend({
         var sq = at(T.snd);
         ov.add(snd, sq.x, sq.y);
         if (ALTitle.cheatOn()) {
-            ov.add(ALUi.button('CHEAT', 112, 38, function () { self._cheat(); }, { art: 'plate', size: 15, color: [255, 130, 120] }), 146, H - 36);
+            ov.add(ALUi.button('CHEAT', 112, 38, function () { self._cheat(); }, { art: 'plate', size: 15, color: [255, 130, 120] }), 146 + SX, H - 36);
         }
         ALSound.music('title');
     },
@@ -778,7 +799,10 @@ var ALResult = cc.Layer.extend({
         this._super();
         var W = cc.winSize.width, H = cc.winSize.height, self = this, p = ALSave.get(), i;
         var isl = ALData.ISLANDS[ALData.island(res.stage)];
-        ALMenus.backdrop(this, isl.bg, 175);
+        // iOS ngang (khe tai thỏ safeX > 0): hai mép nền chỉ lật dải trời ngoài cùng như bàn, không gương lộ chuồng / ô bàn thừa
+        // (tên SX đã là mảng lệch sao bên dưới)
+        var safeX = ALUi.safeSide();
+        ALMenus.backdrop(this, isl.bg, 175, false, ALResult.BG_EDGE);   // cả Android (anh 09/12)
         var ov = this.ov = new ALUi.Overlay(W, H, 0);
         this.addChild(ov, 5);
         this.act = act;
@@ -821,7 +845,7 @@ var ALResult = cc.Layer.extend({
         sl.setPosition(W / 2, ty - ALResult.SUB_DY - 23);
         this.addChild(sl, 4);
         // trái: người thắng
-        var lx = Math.max(150, W / 2 - ALResult.SIDE), ly = H * ALResult.HERO_Y;
+        var lx = Math.max(150 + safeX, W / 2 - ALResult.SIDE), ly = H * ALResult.HERO_Y;
         if (won) {
             // tia sáng vàng xoay chậm + quầng sau thú
             var ray = this._fxSprite('fx_rays', lx, ly + 8, [255, 214, 120], 2, 340, 170);
@@ -908,7 +932,7 @@ var ALResult = cc.Layer.extend({
         // khoảng giữa phụ đề và hàng nút
         var n = rows.length, by = H * 0.14, ptop = H - ALResult.PANEL_TOP, d0 = ALResult.ROW0_H, pad = 10;
         var dy = n > 1 ? Math.min(ALResult.ROW_DY, (ptop - by - 44 - d0 - pad * 2) / (n - 1)) : 0, ph = d0 + (n - 1) * dy + pad * 2;
-        var pw = Math.min(ALResult.PANEL_W, W - lx - 130), rx = Math.min(W - pw / 2 - 24, W / 2 + ALResult.PANEL_DX);
+        var pw = Math.min(ALResult.PANEL_W, W - lx - 130 - safeX), rx = Math.min(W - pw / 2 - 24 - safeX, W / 2 + ALResult.PANEL_DX);
         var pn = new cc.Node();
         pn.setCascadeOpacityEnabled(true);
         pn.setPosition(70, 0);
@@ -1092,7 +1116,7 @@ var ALResult = cc.Layer.extend({
             if (list.length) { head = list.length > 1 ? 'NEW RIVALS AHEAD!' : 'NEW RIVAL AHEAD!'; color = [255, 214, 70]; }
             else { list = [bs[1], bs[2], bs[3]]; head = 'NEXT: STAGE ' + ALData.stageName(next); color = [230, 235, 255]; }
         }
-        var n = new cc.Node(), cx = W - 86, one = list.length === 1;
+        var n = new cc.Node(), cx = W - 86 - ALUi.safeSide(), one = list.length === 1;
         n.setPosition(240, 0);
         this.addChild(n, 4);
         var hl = ALArt.label(head, 15, { color: color });
@@ -1125,6 +1149,8 @@ var ALResult = cc.Layer.extend({
 // tâm màn, cao thú (x H), sao trên thú, bảng thưởng (rộng tối đa, tâm lệch phải tâm màn, đỉnh cách đỉnh màn, viền px khung
 // rs_panel, cao dòng xu / dòng thường tối đa), nút quảng cáo (rộng)
 ALResult.TITLE_Y = 62;
+// iOS ngang: px mép ảnh nền bàn (bg_<đảo>) lật xen kẽ ra hai bên — như ALBoard (B36 EDGE 64)
+ALResult.BG_EDGE = [64, 64];
 ALResult.TITLE_W = 470;
 ALResult.TITLE_H = 116;
 ALResult.SUB_DY = 70;

@@ -107,6 +107,8 @@ var RMAssets = (function () {
         // bảng chọn màn kiểu 2 (tools/km_levels.py)
         'rm_map_bg', 'rm_map_crate', 'rm_map_crate_on', 'rm_map_lock', 'rm_map_tick',
         'rm_map_bar_top', 'rm_map_bar_bot', 'rm_map_close',
+        // iOS tai thỏ: mái rơm + dây hoa trên thanh sảnh / bảng chọn màn (notchDecor)
+        'rm_notch_decor',
         // Sảnh mẫu C (RoyalMatchLobby.js): nền hiên nhà + mảnh rời để làm chuyển động.
         'rm_lobby_bg', 'rm_lobby_chair', 'rm_lobby_dog', 'rm_lobby_tail',
         'rm_lobby_title', 'rm_lobby_play', 'rm_lobby_tray', 'rm_lobby_shadow_chair',
@@ -851,7 +853,7 @@ var RMAssets = (function () {
             for (i = 0; i < text.length; i++) {
                 ch = text.charAt(i);
                 if (ch === ' ') { parts.push(null); widths.push(space); total += space; continue; }
-                lbl = new cc.LabelTTF(ch, a.font, a.size);
+                lbl = rmTTF(ch, a.size, null, undefined, undefined, a.font);
                 lbl.setColor(a.color);
                 w = lbl.getContentSize().width;
                 // Ký tự đo ra 0 (phông thiếu glyph) mà cho bề ngang 0 là cả câu
@@ -995,7 +997,7 @@ var RMAssets = (function () {
             var bd = this.loose('rm_b2_badge', r * 2.3);
             if (bd) { bd.setPosition(cx, cy); n.addChild(bd, 0); }
 
-            var lb = new cc.LabelTTF(String(h), RM_FONT, Math.round(tw * 0.24));
+            var lb = rmTTF(String(h), Math.round(tw * 0.24));
             lb.setColor(cc.color(255, 255, 255));
             lb.setPosition(cx, cy + 1);
             n.addChild(lb, 1);
@@ -1108,7 +1110,7 @@ var RMAssets = (function () {
                 tag.setScale(104 * kk / tag.getContentSize().width);
                 tag.setPosition(0, ty);
                 n.addChild(tag, 90);
-                var nb = new cc.LabelTTF(String(left), RM_FONT, Math.round(tw * 0.13));
+                var nb = rmTTF(String(left), Math.round(tw * 0.13));
                 nb.setColor(cc.color(70, 34, 10));
                 nb.setPosition(-1.2 * kk, ty + 0.8 * kk);
                 n.addChild(nb, 91);
@@ -1332,7 +1334,7 @@ var RMAssets = (function () {
              */
             var lv = (left == null) ? 0 : (left | 0);
             if (lv > 0) {
-                var lb = new cc.LabelTTF(String(lv), RM_FONT, Math.round(tw * 0.26));
+                var lb = rmTTF(String(lv), Math.round(tw * 0.26));
                 lb.setColor(cc.color(96, 56, 24));
                 n.addChild(lb, 2);
             } else {
@@ -1606,6 +1608,22 @@ var RMAssets = (function () {
             return n;
         },
 
+        /**
+         * Dải MÁI RƠM + DÂY HOA phủ vùng tai thỏ / Dynamic Island phía trên thanh xanh (sảnh + bảng chọn màn, chỉ iOS dọc
+         * st > 0; anh 09/12 "làm gì đó trang trí như hoa, cỏ... để không có cảm giác ghép thêm 1 tấm gỗ", chốt phương án B).
+         * rm_notch_decor 1024x268 (Codex nền trong suốt, scratch-mh/fm-notch): mái rơm đặc kín từ đỉnh ảnh xuống hàng 203,
+         * dưới đó là mép tua rơm + dây lá / hướng dương / cúc rủ. Gốc toạ độ = HÀNG 203 (RM_NOTCH_AY) — đặt trùng MÉP TRÊN
+         * thanh: mái phủ kín vùng st (ảnh rộng w thì cao 268 * w / 1024, đủ st tới ~99 dv ở w = 500), mép tua đè nhẹ đỉnh
+         * thanh. Chữ / nút của thanh phải nằm z CAO hơn dải.
+         */
+        notchDecor: function (w) {
+            var sp = new cc.Sprite(_loosePath('rm_notch_decor'));
+            sp.setAnchorPoint(cc.p(0.5, RM_NOTCH_AY));
+            var cw = sp.getContentSize().width;
+            if (cw > 0) sp.setScale(w / cw);
+            return sp;
+        },
+
         // ── icon ────────────────────────────────────────────────────────
 
         /**
@@ -1838,6 +1856,9 @@ var RM_POP_SIGN_PAD = 40;    // biển rộng hơn hộp: chùm lá thò ra hai 
  *  shelf: rm_b2_shelf rộng W+8, cao/rộng hw; lòng ván band [đáy, đỉnh] (từ đáy); ngăn
  *         booster left [x0, x1], ngăn EXIT exit [x0, x1] (theo bề ngang kệ)
  */
+/** Hàng gốc của rm_notch_decor (mép mái rơm, 203,3 / 268 tính từ đỉnh) đổi ra neo tính từ ĐÁY ảnh — xem notchDecor. */
+var RM_NOTCH_AY = (268 - 203.3) / 268;
+
 var RM_B2 = {
     frame: { pad: 11, src: 28, r: 40 },
     panel: { w: 134, hw: 0.834, head: 0.846, cream: [0.059, 0.745], creamW: 0.81, x: 90 },
@@ -1846,10 +1867,11 @@ var RM_B2 = {
     // mockup gen/hud_pa1.png (1024 px = 500 dv), cả cụm THU 0,937 lần cho lọt dải trên (cọc vòng -> đáy viên LEVEL).
     //   sign_*: w rộng ảnh (dv), hw cao/rộng ảnh, x tâm, y tâm TẤM GỖ (dv tính từ ĐỈNH màn), ay neo = tâm
     //           tấm gỗ, head tâm dải chữ, cream / creamX ô kem (phân số, y tính từ đáy ảnh)
+    //           iw = rộng ảnh gốc (px) — dây nối lên trần iOS cắt 18 hàng đầu theo đó
     //   ring:   d rộng ảnh chân dung ghép sẵn, x / y tâm vòng, ay neo tâm vòng;  pill: y tâm viên LEVEL
-    hud: {"sign_t": {"w": 138.1, "hw": 1.0208, "x": 104.9, "y": 84.2, "ay": 0.3808, "head": 0.6134,
+    hud: {"sign_t": {"w": 138.1, "hw": 1.0208, "iw": 249, "x": 104.9, "y": 84.2, "ay": 0.3808, "head": 0.6134,
                      "cream": [0.0683, 0.4709], "creamX": [0.1261, 0.8947]},
-          "sign_m": {"w": 139.6, "hw": 1.016, "x": 395.9, "y": 84.8, "ay": 0.3798, "head": 0.6152,
+          "sign_m": {"w": 139.6, "hw": 1.016, "iw": 251, "x": 395.9, "y": 84.8, "ay": 0.3798, "head": 0.6152,
                      "cream": [0.0644, 0.4735], "creamX": [0.1265, 0.8735]},
           "ring": {"d": 153.4, "x": 249.1, "y": 70.2, "ay": 0.456}, "pill": {"y": 133.7, "h": 26.5}},
     pill: { h: 30, src: 64, r: 32, padX: 18 },
@@ -1914,13 +1936,13 @@ function rmPopText(text, size, fill, edge, th) {
     var subs = [], i, l;
     th = th || 2;
     for (i = 0; i < offs.length; i++) {
-        l = new cc.LabelTTF(text, RM_FONT, size);
+        l = rmTTF(text, size);
         l.setColor(edge);
         l.setPosition(offs[i][0] * th, offs[i][1] * th);
         host.addChild(l, 0);
         subs.push(l);
     }
-    l = new cc.LabelTTF(text, RM_FONT, size);
+    l = rmTTF(text, size);
     l.setColor(fill);
     host.addChild(l, 1);
     subs.push(l);
@@ -2107,7 +2129,7 @@ function RMPop(W, H, o) {
     this.fx.setCascadeOpacityEnabled(true);
     n.addChild(this.fx, 7);
 
-    this.sub = new cc.LabelTTF('', RM_FONT, 20, cc.size(this.w - 56, 0),
+    this.sub = rmTTF('',  20, cc.size(this.w - 56, 0),
                                cc.TEXT_ALIGNMENT_CENTER);
     this.sub.setColor(RM_POP_INK);
     n.addChild(this.sub, 5);
@@ -2481,7 +2503,7 @@ RMPop.prototype.set = function (sp) {
         if (coinRow) {
             // Nhãn rộng cố định (w - 56): đo bề chữ thật bằng nhãn trần.
             // Cụm [xu][chữ] canh giữa hộp, như mockup "+50 COINS".
-            var tw = new cc.LabelTTF(s, RM_FONT, fs).getContentSize().width;
+            var tw = rmTTF(s, fs).getContentSize().width;
             var left = cx - (32 + 10 + tw) / 2;
             this.subCoin.setPosition(left + 16, subY);
             // Chữ canh TRÁI trong khung nhãn (05/11): enter() đếm "+0" -> "+N COINS",

@@ -7,7 +7,7 @@
 		<key>m_apex</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1260,449},{168,187}}</string>
+			<string>{{1260,443},{168,187}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -20,7 +20,7 @@
 		<key>m_dash1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{831,449},{220,188}}</string>
+			<string>{{831,443},{220,188}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -33,7 +33,7 @@
 		<key>m_dash2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,647},{236,179}}</string>
+			<string>{{2,641},{236,179}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -46,7 +46,7 @@
 		<key>m_dash3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1089,647},{258,166}}</string>
+			<string>{{1089,641},{258,166}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -59,7 +59,7 @@
 		<key>m_dive1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{670,647},{236,168}}</string>
+			<string>{{670,641},{236,168}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -72,7 +72,7 @@
 		<key>m_dive2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,449},{237,194}}</string>
+			<string>{{2,443},{237,194}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -85,7 +85,7 @@
 		<key>m_down1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1847,240},{176,196}}</string>
+			<string>{{1847,234},{176,196}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -98,7 +98,7 @@
 		<key>m_down2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1790,449},{176,180}}</string>
+			<string>{{1790,443},{176,180}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -111,7 +111,7 @@
 		<key>m_down3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{910,647},{175,168}}</string>
+			<string>{{910,641},{175,168}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -124,7 +124,7 @@
 		<key>m_down4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1024,830},{202,124}}</string>
+			<string>{{1024,824},{202,124}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -137,7 +137,7 @@
 		<key>m_fall</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1473,2},{166,209}}</string>
+			<string>{{1491,2},{166,209}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -150,7 +150,7 @@
 		<key>m_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{261,830},{250,149}}</string>
+			<string>{{261,824},{250,149}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -163,7 +163,7 @@
 		<key>m_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,830},{255,149}}</string>
+			<string>{{2,824},{255,149}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -176,7 +176,7 @@
 		<key>m_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{515,830},{253,145}}</string>
+			<string>{{515,824},{253,145}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -189,7 +189,7 @@
 		<key>m_fly4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{772,830},{248,145}}</string>
+			<string>{{772,824},{248,145}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -202,7 +202,7 @@
 		<key>m_getup</key>
 		<dict>
 			<key>frame</key>
-			<string>{{204,240},{173,204}}</string>
+			<string>{{204,234},{173,204}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -215,46 +215,46 @@
 		<key>m_giant</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{228,234}}</string>
+			<string>{{942,2},{209,215}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{228,234}}</string>
+			<string>{{0,0},{209,215}}</string>
 			<key>sourceSize</key>
-			<string>{228,234}</string>
+			<string>{209,215}</string>
 		</dict>
 		<key>m_happy1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1261,2},{208,209}}</string>
+			<string>{{238,2},{226,228}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{208,209}}</string>
+			<string>{{0,0},{226,228}}</string>
 			<key>sourceSize</key>
-			<string>{208,209}</string>
+			<string>{226,228}</string>
 		</dict>
 		<key>m_happy2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1044,2},{213,209}}</string>
+			<string>{{2,2},{232,228}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{213,209}}</string>
+			<string>{{0,0},{232,228}}</string>
 			<key>sourceSize</key>
-			<string>{213,209}</string>
+			<string>{232,228}</string>
 		</dict>
 		<key>m_hit1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1697,240},{146,197}}</string>
+			<string>{{1697,234},{146,197}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -267,7 +267,7 @@
 		<key>m_hit2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{456,449},{175,193}}</string>
+			<string>{{456,443},{175,193}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -280,7 +280,7 @@
 		<key>m_hit3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{635,449},{192,190}}</string>
+			<string>{{635,443},{192,190}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -293,7 +293,7 @@
 		<key>m_land</key>
 		<dict>
 			<key>frame</key>
-			<string>{{242,647},{195,179}}</string>
+			<string>{{242,641},{195,179}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -306,7 +306,7 @@
 		<key>m_recover</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1321,240},{164,200}}</string>
+			<string>{{1321,234},{164,200}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -319,7 +319,7 @@
 		<key>m_revive1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{441,647},{225,175}}</string>
+			<string>{{441,641},{225,175}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -332,7 +332,7 @@
 		<key>m_revive2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1116,240},{201,200}}</string>
+			<string>{{1116,234},{201,200}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -345,7 +345,7 @@
 		<key>m_rise</key>
 		<dict>
 			<key>frame</key>
-			<string>{{708,2},{168,215}}</string>
+			<string>{{1155,2},{168,215}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -358,7 +358,7 @@
 		<key>m_run1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{234,2},{155,219}}</string>
+			<string>{{468,2},{155,219}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -371,7 +371,7 @@
 		<key>m_run2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{547,240},{158,202}}</string>
+			<string>{{547,234},{158,202}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -384,7 +384,7 @@
 		<key>m_run3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{393,2},{154,219}}</string>
+			<string>{{627,2},{154,219}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -397,7 +397,7 @@
 		<key>m_run4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1808,2},{168,206}}</string>
+			<string>{{1826,2},{168,206}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -410,7 +410,7 @@
 		<key>m_run5</key>
 		<dict>
 			<key>frame</key>
-			<string>{{880,2},{160,215}}</string>
+			<string>{{1327,2},{160,215}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -423,7 +423,7 @@
 		<key>m_run6</key>
 		<dict>
 			<key>frame</key>
-			<string>{{381,240},{162,203}}</string>
+			<string>{{381,234},{162,203}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -436,7 +436,7 @@
 		<key>m_run7</key>
 		<dict>
 			<key>frame</key>
-			<string>{{551,2},{153,219}}</string>
+			<string>{{785,2},{153,219}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -449,7 +449,7 @@
 		<key>m_run8</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1643,2},{161,207}}</string>
+			<string>{{1661,2},{161,207}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -462,7 +462,7 @@
 		<key>m_slide1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1351,647},{225,162}}</string>
+			<string>{{1351,641},{225,162}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -475,7 +475,7 @@
 		<key>m_slide2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1580,647},{231,155}}</string>
+			<string>{{1580,641},{231,155}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -488,7 +488,7 @@
 		<key>m_slidein</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1608,449},{178,180}}</string>
+			<string>{{1608,443},{178,180}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -501,7 +501,7 @@
 		<key>m_spin1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1055,449},{201,187}}</string>
+			<string>{{1055,443},{201,187}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -514,7 +514,7 @@
 		<key>m_spin2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{243,449},{209,194}}</string>
+			<string>{{243,443},{209,194}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -527,7 +527,7 @@
 		<key>m_spin3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1489,240},{204,197}}</string>
+			<string>{{1489,234},{204,197}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -540,7 +540,7 @@
 		<key>m_spin4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{908,240},{204,200}}</string>
+			<string>{{908,234},{204,200}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -553,7 +553,7 @@
 		<key>m_spin5</key>
 		<dict>
 			<key>frame</key>
-			<string>{{709,240},{195,201}}</string>
+			<string>{{709,234},{195,201}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -566,7 +566,7 @@
 		<key>m_spin6</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,240},{198,205}}</string>
+			<string>{{2,234},{198,205}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -579,7 +579,7 @@
 		<key>m_takeoff</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1432,449},{172,182}}</string>
+			<string>{{1432,443},{172,182}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -597,7 +597,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_hero.webp</string>
 		<key>size</key>
-		<string>{2028,984}</string>
+		<string>{2028,976}</string>
 		<key>smartupdate</key>
 		<string>gummyrush</string>
 		<key>textureFileName</key>

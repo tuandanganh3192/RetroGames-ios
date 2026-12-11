@@ -187,17 +187,24 @@
         /* ---- thanh tren + logo ----------------------------------------------------------------------------------- */
 
         _buildTopBar: function () {
-            var self = this, W = this.W, H = this.H;
+            // 08/12 iOS: thanh tren + vi + logo + CHEAT do tu day vung an toan tren (ST, chi iOS doc > 0); nen phong giu nguyen.
+            var self = this, W = this.W, H = this.H - (this.ST || 0);
             var top = new cc.Node();
             this.addChild(top, Z.top);
             this._kgTop = top;
             var bar = KG.stretch('kg_lb_top', W + 4, G.topH);
             bar.setPosition(W / 2, H - G.topH / 2);
             top.addChild(bar, 0);
-            var back = KG.text('< BACK', G.backSize, { ax: 0, color: COL.cream });
-            back.setPosition(G.backX, H - G.backT);
-            top.addChild(back, 2);
-            this._kgBack = back;
+            // 09/12 iOS (anh "bo HAN slot nen o topbar"): ST > 0 thi BO dai nen thanh tren, < BACK / vi nam thang tren nen
+            // phong, van duoi ST. ST = 0: y nhu cu.
+            if (this.ST > 0) bar.setVisible(false);
+            // 11/12 (anh): app mot game iOS -> khong ve "< BACK" (o cham cua CardLobby._initInput cung bo theo _canLeave)
+            if (this._canLeave()) {
+                var back = KG.text('< BACK', G.backSize, { ax: 0, color: COL.cream });
+                back.setPosition(G.backX, H - G.backT);
+                top.addChild(back, 2);
+                this._kgBack = back;
+            }
             var wl = KG.wallet(top, G.walletX, H - G.walletT,
                                { w: G.walletW, h: G.walletH, coin: G.walletCoin, size: G.walletSize, z: 3 });
             // vi toa do the gioi = toa do sanh (top o goc 0,0)
@@ -234,7 +241,8 @@
             if (!KG.has('kg_npc') || !KG.has('kg_npcfx')) return;
             var self = this, N = NPC, i, W = this.W, H = this.H, k = this.L.k;
             var root = new cc.Node();
-            root.setPosition(W / 2 + (N.at[0] - 250) * k, H / 2 + (N.at[1] - 444.5) * k);
+            // 08/12 iOS: hostess ha theo logo (ST) cho logo khong de len toc; chan van khuat sau PLAY / thanh duoi.
+            root.setPosition(W / 2 + (N.at[0] - 250) * k, H / 2 + (N.at[1] - 444.5) * k - (this.ST || 0));
             root.setScale(k);
             root.setCascadeOpacityEnabled(true);
             this.addChild(root, Z.npc);
@@ -931,7 +939,7 @@
          */
         _kgGreet: function () {
             if (KG.gone(this) || this._kgGreetNode || !KG.has('kg_lb_bubble') || !this._npc) return;
-            var self = this, k = this.L.k, np = this._npc.getPosition(), H = this.H;
+            var self = this, k = this.L.k, np = this._npc.getPosition(), H = this.H - (this.ST || 0);   // 08/12 iOS: duoi logo
             var d = CardProfile.data();
             var first = !d.kgSeen;
             if (first) { d.kgSeen = 1; CardProfile.touch(); CardProfile.flush(); }
@@ -1007,7 +1015,7 @@
          * va chao. Khoa cham ~0,9 s. Chi doi vi tri / scale / hien (khong dung opacity cho Scale9 / chu).
          */
         _intro: function () {
-            var self = this, H = this.H, i;
+            var self = this, H = this.H - (this.ST || 0), i;     // 08/12 iOS: sao quanh logo (logo da ha ST)
             KG.music('lobby');
             var slide = function (node, dy, delay, dur) {
                 if (!node) return;

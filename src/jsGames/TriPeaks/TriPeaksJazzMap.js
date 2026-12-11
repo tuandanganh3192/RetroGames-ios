@@ -88,7 +88,8 @@
 
         _colX: function (c) { return M.margin + c * (this._tw + M.gapX) + this._tw / 2; },
 
-        _viewH: function () { return this.H - M.top - M.bot; },
+        // 08/12 iOS: cua so cuon ngan lai ST (dai tren ha xuong vung an toan tren)
+        _viewH: function () { return this.H - (this.ST || 0) - M.top - M.bot; },
         _viewY0: function () { return M.bot; },
 
         _contentH: function () {
@@ -197,7 +198,8 @@
         /* ---- hai dai che (DAC, z tren luoi) ------------------------------------------------------------------- */
 
         _buildBars: function () {
-            var self = this, W = this.W, H = this.H;
+            // 08/12 iOS: dai tren (nen onyx + anh + hoa van + SELECT LEVEL + < BACK) do tu day vung an toan tren ST.
+            var self = this, W = this.W, st = this.ST || 0, H = this.H - st;
 
             var top = new cc.Node();
             this.addChild(top, Z.bars);
@@ -205,9 +207,13 @@
             // DAC: nen phang toi lot duoi anh (o cuon chui duoi, khong lo qua le trong suot cua anh Codex)
             var ONYX = cc.color(12, 10, 16, 255);
             var d0 = new cc.DrawNode();
-            d0.drawRect(cc.p(0, H - M.top + 3), cc.p(W, H), ONYX, 0, ONYX);
+            // 08/12 iOS (anh "bo slot nen topbar, de kich sat tran" - TriPeaks cung the): lot onyx + anh dai keo kin len tran
+            // (khe ST lap than onyx cua chinh anh, dai bong sang tren dat sat tran - TJ.capUp); ST = 0: y nhu cu.
+            d0.drawRect(cc.p(0, H - M.top + 3), cc.p(W, H + st), ONYX, 0, ONYX);
             top.addChild(d0, 0);
-            top.addChild(solid('tj_lb_top', W + 4, M.top + 6, W / 2, H - (M.top + 6) / 2 + 6), 1);
+            var band = solid('tj_lb_top', W + 4, M.top + 6, W / 2, H - (M.top + 6) / 2 + 6);
+            top.addChild(band, 1);
+            if (st > 0) TJ.capUp(band, 5, 48, 93, H + st);
             var orn = TJ.img('tj_map_orn');
             if (TJ.has('tj_map_orn')) orn.setScale(M.ornW / TJ.IMG.tj_map_orn.w);
             orn.setPosition(W / 2, H - M.ornT);
@@ -265,7 +271,7 @@
         /* ---- cham (thay hang so TP_MAP_TOPBAR / BOTBAR) ---------------------------------------------------------- */
 
         _tapAt: function (loc) {
-            if (loc.y >= this.H - M.top) {
+            if (loc.y >= this.H - (this.ST || 0) - M.top) {      // 08/12 iOS: dai tren ha ST (ca khe tren = vung BACK)
                 // ca dai tren ben trai la vung cham BACK (ngon cai o goc tren trai)
                 if (loc.x <= 120) { if (TJ.snd) TJ.snd('click'); this._close(); }
                 return;

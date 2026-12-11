@@ -56,58 +56,6 @@
 			<key>sourceSize</key>
 			<string>{236,249}</string>
 		</dict>
-		<key>hk_hook</key>
-		<dict>
-			<key>frame</key>
-			<string>{{1370,2},{146,242}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{146,242}}</string>
-			<key>sourceSize</key>
-			<string>{146,242}</string>
-		</dict>
-		<key>ob_beans</key>
-		<dict>
-			<key>frame</key>
-			<string>{{204,311},{169,90}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{169,90}}</string>
-			<key>sourceSize</key>
-			<string>{169,90}</string>
-		</dict>
-		<key>ob_crate</key>
-		<dict>
-			<key>frame</key>
-			<string>{{90,311},{110,100}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{110,100}}</string>
-			<key>sourceSize</key>
-			<string>{110,100}</string>
-		</dict>
-		<key>ob_donut</key>
-		<dict>
-			<key>frame</key>
-			<string>{{475,2},{253,280}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{253,280}}</string>
-			<key>sourceSize</key>
-			<string>{253,280}</string>
-		</dict>
 		<key>pf_L</key>
 		<dict>
 			<key>frame</key>
@@ -146,19 +94,6 @@
 			<string>{{0,0},{99,123}}</string>
 			<key>sourceSize</key>
 			<string>{99,123}</string>
-		</dict>
-		<key>pole_t</key>
-		<dict>
-			<key>frame</key>
-			<string>{{377,311},{66,61}}</string>
-			<key>offset</key>
-			<string>{0,0}</string>
-			<key>rotated</key>
-			<false/>
-			<key>sourceColorRect</key>
-			<string>{{0,0},{66,61}}</string>
-			<key>sourceSize</key>
-			<string>{66,61}</string>
 		</dict>
 		<key>river_t</key>
 		<dict>
