@@ -7115,8 +7115,10 @@ if (typeof RP !== "undefined" && RP.toastKind && !RP.toastKind.rpMg) {
      * tab hệ chưa có game (14/12, Retro Console 1.2 lần mở thứ 2: chips + ADD GAMES + robot "No games yet" lộ sau nút tìm).
      */
     P.rpMgOn = function () {
-        if (this.currentSystem !== MG || !MyGames.available()) return false;
-        return !((this.btnSearch && this.btnSearch.isVisible()) || (this.panelSearching && this.panelSearching.isVisible()));
+        return this.currentSystem === MG && MyGames.available() && !this.rpMgGateUp();
+    };
+    P.rpMgGateUp = function () {
+        return !!((this.btnSearch && this.btnSearch.isVisible()) || (this.panelSearching && this.panelSearching.isVisible()));
     };
 
     /** Mô hình hàng của lưới MY GAMES: chips / add / hdr (nhãn nhóm) / tiles (tối đa 3 chỉ số gameList). */
@@ -7153,6 +7155,9 @@ if (typeof RP !== "undefined" && RP.toastKind && !RP.toastKind.rpMg) {
         var tv = this.tableGames;
         if (!this.rpMgOn()) {
             if (tv && this.rpMgNoBounce) { tv.setBounceable(true); this.rpMgNoBounce = false; }
+            // Nhập game (Mở bằng / Wi-Fi) lúc màn TAP TO SEARCH còn hiện: nhập xong tự sang MY GAMES (gameList = game đã
+            // nhập) -> ô game lấp ló sau nút tìm. Chưa bấm tìm thì lưới trống như mọi tab; bấm tìm xong mới hiện (14/12).
+            if (this.currentSystem === MG && this.rpMgGateUp()) return 0;
             return base.rpGameRows.call(this);
         }
         this.rpMg = this.rpMgRows();
