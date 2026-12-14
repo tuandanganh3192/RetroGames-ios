@@ -943,6 +943,19 @@ var MDWinPage = (function () {
         },
 
         // ------------------------------------------------------------------ Next (:948-1099)
+        /**
+         * PANDOKU (anh 08/12 "sửa phím back"): Back cứng ở trang thắng = về sảnh Pandoku (gốc: không làm gì). Màn đã chốt thắng
+         * trước khi trang này hiện (_md_level_won), nên về sảnh không mất tiến độ. Chỉ chạy khi nút Next đã hiện rõ (hết
+         * hoạt cảnh / rate us), như chạm nút Next.
+         */
+        _on_back_request: function () {
+            if (!this.is_showing()) return;
+            var nb = real(this._next_btn);
+            if (!nb || nb._gdead || !nb.gvis || num(nb.getProp('modulate:a'), 1) < 0.99) return;
+            var lv = int(dget(this._level_config, 'level', 0));
+            MDUI.hideAllExcept(['home']);
+            MDUI.show('home', this._is_replay() ? { from_replay: lv } : {});
+        },
         /** :948-953 */
         _on_next_btn_pressed: function () {
             // Tracker.track_btn_click (GOLDEN_FISH_PLAY / LEVEL_PLAY): bỏ

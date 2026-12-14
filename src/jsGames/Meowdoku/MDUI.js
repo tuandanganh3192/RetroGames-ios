@@ -21,7 +21,9 @@
  *    giữ mà cửa sổ mới hiện thì cú nhả bị nuốt (UI_TAP_BLOCKED).
  *  - is_fullscreen: cửa sổ dưới cửa sổ toàn màn bị ẩn (on_stack_bottom), lộ lại thì hiện (on_stack_top).
  *  - block_input_briefly(target, giây): Control chặn chạm z 4095 phủ target.
- * Bỏ: theo dõi (Tracker / EventBus), safe area (cocos không báo inset), nạp nền bất đồng bộ (dựng đồng bộ).
+ * Bỏ: theo dõi (Tracker / EventBus), safe area mép DƯỚI, nạp nền bất đồng bộ (dựng đồng bộ).
+ * Safe area mép TRÊN (iOS 08/12, applySafeTop): như _apply_safe_area gốc cho nhóm _safe_top / _collapse_when_top_safe, inset
+ * lấy từ GameUtils.safeTopDesign của portal (chỉ iOS dọc > 0); Android / portal cũ = 0 -> không đụng gì.
  */
 var MDUI = (function () {
     var LAYER = { DEFAULT: 0, POPUP: 100, NOTICE: 200, MODAL: 300, TUTORIAL: 400, LOADING: 500 };
@@ -471,6 +473,7 @@ var MDUI = (function () {
         if (wasClosing) abortCloseAnim(w);
         var layer = w.ui_layer;
         assignZ(w, layer);
+        applySafeTop(name, w);                                  // _apply_safe_area(ui_name, win) (iOS; Android không đụng)
         if (w.show_mask && !wasClosing) showMask(w.mask_opacity);
         else if (w.show_mask && wasClosing && _mask) {
             abortCrossfade();
@@ -579,6 +582,63 @@ var MDUI = (function () {
             if (should && w.is_fullscreen) occluded = true;
         }
     }
+    // ------------------------------------------------------------------ safe area mép trên (ui_manager.gd :944-1229)
+    var SAFE_AREA_PAGES = { home: 1, game: 1, daily_game: 1, win: 1, fail: 1, setting: 1, bank: 1, rank_activity_change: 1,
+                            rank_activity_change_v2: 1, rank_activity_page: 1, subscription: 1, rank_activity_offline: 1 };
+    // PORT (không có trong gốc): nút bám đỉnh ngoài nhóm _safe_top — tutorial_page SkipBtn (offset_top 75)
+    var SAFE_TOP_EXTRA = { tutorial: ['Root/SkipBtn'] };
+    var _safePaths = {};
+    /** Inset mép trên theo px Godot (canvas): GameUtils.safeTopDesign (đơn vị cc.winSize) / tỉ lệ stage; 0 nếu không có. */
+    function safeTopInset() {
+        var st = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        var s = MDLayout.stageScale ? MDLayout.stageScale() : 1;
+        return st > 0 && s > 0 ? st / s : 0;
+    }
+    /** Đường dẫn (so với gốc trang) các node thuộc nhóm _safe_top / _collapse_when_top_safe theo cây def (kể cả nhánh lười). */
+    function safePaths(name, root) {
+        if (_safePaths[name]) return _safePaths[name];
+        var out = { top: (SAFE_TOP_EXTRA[name] || []).slice(), collapse: [] };
+        (function walk(d, path) {
+            var c = d.c || [];
+            for (var i = 0; i < c.length; i++) {
+                if (!c[i] || typeof c[i] !== 'object') continue;
+                var p = path ? path + '/' + c[i].n : String(c[i].n), g = c[i].g || [];
+                if (g.indexOf('_safe_top') >= 0) out.top.push(p);
+                if (g.indexOf('_collapse_when_top_safe') >= 0) out.collapse.push(p);
+                walk(c[i], p);
+            }
+        })(root.def || {}, '');
+        return (_safePaths[name] = out);
+    }
+    /**
+     * _apply_safe_area (chỉ mép trên): _safe_top -> offset_top = gốc + inset (neo trên = dưới thì cả offset_bottom);
+     * _collapse_when_top_safe -> ẩn, cao tối thiểu 0, size_flags_vertical 0. Gốc lưu lần đầu (idempotent). inset = 0 -> bỏ.
+     */
+    function applySafeTop(name, w) {
+        var inset = safeTopInset(), i, n;
+        if (!(inset > 0)) return;
+        if (!SAFE_AREA_PAGES[name] && !SAFE_TOP_EXTRA[name]) return;
+        var ps = safePaths(name, w.node), base = w._mdSafeBase || (w._mdSafeBase = {});
+        for (i = 0; i < ps.top.length; i++) {
+            n = w.node.find(ps.top[i]);
+            if (!n) continue;
+            // gốc lưu theo cửa sổ + đường dẫn (không trên node: chỗ giữ lười dựng thật sau thì node đổi)
+            if (!base[ps.top[i]]) base[ps.top[i]] = [num0(n.getProp('offset_top')), num0(n.getProp('offset_bottom'))];
+            var b = base[ps.top[i]];
+            n.setProp('offset_top', b[0] + inset);
+            if (num0(n.getProp('anchor_top')) === num0(n.getProp('anchor_bottom'))) n.setProp('offset_bottom', b[1] + inset);
+        }
+        for (i = 0; i < ps.collapse.length; i++) {
+            n = w.node.find(ps.collapse[i]);
+            if (!n) continue;
+            var cms = n.getProp('custom_minimum_size');
+            n.setProp('visible', false);
+            n.setProp('custom_minimum_size', [cms && cms.length === 2 ? cms[0] : 0, 0]);
+            n.setProp('size_flags_vertical', 0);
+        }
+    }
+    function num0(v) { return typeof v === 'number' ? v : 0; }
+
     function assignZ(w, layer) {
         if (_nextZ[layer] === undefined) _nextZ[layer] = layer;
         if (_nextZ[layer] >= layer + Z_MAX) compactZ(layer);
@@ -834,7 +894,7 @@ var MDUI = (function () {
     }
 
     return {
-        LAYER: LAYER, ST: ST, REG: REG,
+        LAYER: LAYER, ST: ST, REG: REG, safeTopInset: safeTopInset,
         Page: Page, page: page, Emitter: Emitter, events: events,
         init: init, update: update, root: root,
         show: show, hide: hide, awaitHidden: awaitHidden, getUi: getUi,

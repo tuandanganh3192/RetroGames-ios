@@ -60,7 +60,9 @@ var SDScreen = cc.Layer.extend({
             onTouchBegan: function (t) {
                 var pt = t.getLocation();
                 if (!me.pops.length && !me._dg && me.dragHit && me.dragHit(pt)) { me._dg = { id: t.getID(), moved: false }; me.dragDown(pt); }
-                SDUi.route(me, 'b', pt);
+                var hitB = SDUi.route(me, 'b', pt);
+                // chạm KHÔNG trúng nút / vùng kéo (màn khai onTap, vd chạm hero / thú trên bục HEROES / PETS): nhả tay gần chỗ chạm thì gọi
+                me._tapAt = !hitB && !me._dg && !me.pops.length && me.onTap ? { x: pt.x, y: pt.y, id: t.getID() } : null;
                 return true;
             },
             onTouchMoved: function (t) {
@@ -71,6 +73,9 @@ var SDScreen = cc.Layer.extend({
                 var d = me._dg;
                 if (d && d.id === t.getID()) { me._dg = null; me.dragUp(); if (d.moved) return; }
                 SDUi.route(me, 'e', t.getLocation());
+                var ta = me._tapAt, pe = t.getLocation();
+                me._tapAt = null;
+                if (ta && ta.id === t.getID() && Math.abs(pe.x - ta.x) < 24 && Math.abs(pe.y - ta.y) < 24 && !me.pops.length) me.onTap(pe);
             },
             onTouchCancelled: function (t) {
                 var d = me._dg;

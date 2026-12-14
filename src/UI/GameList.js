@@ -549,6 +549,11 @@ var EmulatorSystems = [
     { id: "gba",     label: "GBA",     list: function () { return GBAGameList; } },
     { id: "genesis", label: "GENESIS", list: function () { return GenesisGameList; } },
     { id: "ps1",     label: "PS1",     list: function () { return PS1GameList; } },
+    // MY GAMES (13/12/2026): game nguoi choi tu nhap (Files / Wi-Fi / Paste). native:false = khong hoi core, khong chep
+    // object game; when() = chi hien khi co cau thu vien native (iOS: IOSLibrary). Xem MyGames cuoi GUIsPortrait.js.
+    { id: "mygames", label: "MY GAMES", title: "MY GAMES", native: false,
+      when: function () { return typeof MyGames !== "undefined" && MyGames.available(); },
+      list: function () { return (typeof MyGames !== "undefined" && MyGames.available()) ? MyGames.list() : []; } },
     // Casual KHÔNG phải một hệ máy giả lập: không core, không ROM, không tải gì.
     // Vẫn cắm vào đúng mảng này vì cả bộ máy dải tab đã sẵn: dựng tab, lọc lưới,
     // trượt pageview, đổi màu chữ. Làm một màn riêng chỉ để hiện đúng cái lưới ấy

@@ -5067,6 +5067,7 @@ var GuiRetroGamesPortrait = GuiRetroGames.extend({
         for (var a = 0; a < EmulatorSystems.length; a++) {
             var sys = EmulatorSystems[a];
             var ok = (sys.native === false) || NativeUtils.isSystemAvailable(sys.id);
+            if (ok && sys.when && !sys.when()) ok = false;   // MY GAMES: chi khi co cau thu vien (MyGames.available)
             if (ok) available.push(sys);
         }
 
@@ -6872,3 +6873,1253 @@ if (GameUtils.PORTRAIT_PORTAL) {
         }
     });
 }
+
+/* == MY GAMES / ADD GAMES trên menu dọc (anh 12-13/12/2026, mockup menu_add_v3 đã duyệt) =================================
+ * "Bản base android và base ios tôi muốn làm thêm tính năng add files như bản lite, gắn trực tiếp trên menu game" -> 1A:
+ * ô MY GAMES trong bảng chọn hệ máy của nút RETRO (EmulatorSystems id "mygames", nhóm retro). Lưới MY GAMES:
+ *  - hàng thanh lọc: chip ALL + từng hệ máy ĐANG CÓ game, chọn 1 hoặc nhiều (CacheKey MG_FILTER, rỗng = ALL);
+ *  - thanh ADD GAMES rộng hết lưới (không nằm trong nhóm nào - anh: "ô add game ... đứng ở khu nes như là add nes");
+ *  - game xếp theo nhóm hệ máy (MyGames.SYS_ORDER), mỗi nhóm một nhãn + hàng mới, ô dồn trái; nhãn hệ máy góc phải ô;
+ *  - game vừa nhập: nhãn NEW góc trái tới khi chơi lần đầu hoặc quá NEW_DAYS ngày; nhập xong tự mở MY GAMES, mở lọc cho
+ *    hệ máy của game mới, cuộn tới và nháy ô (anh: "các file đó làm sao có dấu hiệu vừa add").
+ * Giao diện dùng chung Android (anh dặn): mọi thứ chỉ đi qua MyGames.bridge(); iOS = IOSLibrary (RGLibrary.mm, có sẵn
+ * từ bản lite); Android = MyGamesAndroid (library/RGLibrary.java). APK chưa có lớp Java đó -> dò hỏng -> ô MY GAMES ẩn.
+ * Thẻ bảng ADD GAMES theo bridge().features: iOS files / wifi / paste, Android files.
+ * ===================================================================================================================== */
+var MyGames = {
+    SYS_ORDER: ["nes", "snes", "gb", "gbc", "gba", "genesis", "sms", "gg", "ps1"],
+    LABEL: { nes: "NES", snes: "SNES", gb: "GB", gbc: "GBC", gba: "GBA", genesis: "GENESIS", sms: "SMS", gg: "GG", ps1: "PS1" },
+    NEW_DAYS: 3,                 // nhãn NEW: tới lần chơi đầu, tối đa 3 ngày kể từ lúc nhập
+    PULSE_MS: 120000,            // ô nhập trong 2 phút gần nhất: nháy lúc hiện ra
+    FILTER_KEY: "MG_FILTER",
+    F: "res/portrait/",
+    _cache: null,
+
+    /** Cầu native: iOS = IOSLibrary, Android = MyGamesAndroid (khi APK có RGLibrary.java). */
+    bridge: function () {
+        if (cc.sys.os === cc.sys.OS_IOS && typeof IOSLibrary !== "undefined" && IOSLibrary.active()) return IOSLibrary;
+        if (cc.sys.os === cc.sys.OS_ANDROID && MyGamesAndroid.state === 1) return MyGamesAndroid;
+        return null;
+    },
+    features: function () {
+        var b = this.bridge();
+        if (!b) return [];
+        return b.features || ["files", "wifi", "paste"];
+    },
+    available: function () {
+        return !!(GameUtils.PORTRAIT_PORTAL && this.bridge());
+    },
+    sysRank: function (s) {
+        var i = this.SYS_ORDER.indexOf(s);
+        return i < 0 ? this.SYS_ORDER.length : i;
+    },
+    label: function (s) { return this.LABEL[s] || String(s || "").toUpperCase(); },
+
+    /** Mọi game đã nhập (không lọc), xếp theo hệ máy rồi tên. Nhớ tới lần invalidate() (sự kiện native / về từ game). */
+    all: function () {
+        if (this._cache) return this._cache;
+        var b = this.bridge(), games = b ? (b.games().games || []) : [];
+        games = games.filter(function (g) { return g && !g.free; });
+        var self = this;
+        games.sort(function (a, c) {
+            var d = self.sysRank(a.system) - self.sysRank(c.system);
+            if (d) return d;
+            return String(a.name || "").toLowerCase() < String(c.name || "").toLowerCase() ? -1 : 1;
+        });
+        this._cache = games;
+        return games;
+    },
+    invalidate: function () { this._cache = null; },
+
+    /** Hệ máy đang có game (theo SYS_ORDER) - chip của thanh lọc. */
+    systems: function () {
+        var seen = {}, out = [], g = this.all();
+        for (var i = 0; i < g.length; i++) if (!seen[g[i].system]) { seen[g[i].system] = 1; out.push(g[i].system); }
+        return out;
+    },
+    filter: function () {
+        var s = CacheUtils.getStringFromKey(this.FILTER_KEY, "");
+        return s ? s.split(",") : [];
+    },
+    setFilter: function (arr) { CacheUtils.setStringFromKey(this.FILTER_KEY, (arr || []).join(",")); },
+    /** Chạm chip: "all" = bỏ lọc; hệ máy = bật / tắt (tắt hết = ALL). */
+    toggle: function (sys) {
+        if (sys === "all") return this.setFilter([]);
+        var f = this.filter(), i = f.indexOf(sys);
+        if (i >= 0) f.splice(i, 1);
+        else f.push(sys);
+        this.setFilter(f);
+    },
+    /** Thêm hệ máy vào lọc đang bật (game vừa nhập phải thấy được); đang ALL thì thôi. */
+    reveal: function (systems) {
+        var f = this.filter();
+        if (!f.length) return;
+        for (var i = 0; i < systems.length; i++) if (f.indexOf(systems[i]) < 0) f.push(systems[i]);
+        this.setFilter(f);
+    },
+    /** Bìa mặc định theo hệ máy = bìa của thư viện bản lite (anh 13/12: "icon loại máy và tag máy dùng như bản lite"). */
+    cover: function (sys) {
+        var s = sys === "gg" ? "sms" : (this.LABEL[sys] ? sys : "nes");
+        return this.F + "mg_cover_" + s + ".jpg";
+    },
+    isNew: function (g) {
+        return !(g.playedMs > 0) && g.addedMs > 0 && Date.now() - g.addedMs < this.NEW_DAYS * 86400000;
+    },
+    isFresh: function (g) { return g.addedMs > 0 && Date.now() - g.addedMs < this.PULSE_MS; },
+
+    /** Danh sách cho lưới (EmulatorSystems.list): game đã lọc, object game kiểu "mygame". */
+    list: function () {
+        var f = this.filter(), g = this.all(), out = [];
+        // Hệ máy trong lọc mà không còn game nào (vừa xoá game cuối của nó): bỏ khỏi lọc, hết thì về ALL. Không bỏ thì lưới
+        // trống trơn dù còn game hệ khác, mà chip của hệ đó đã biến mất nên không bấm tắt được.
+        if (f.length) {
+            var has = {}, keep = [];
+            for (var h = 0; h < g.length; h++) has[g[h].system] = true;
+            for (h = 0; h < f.length; h++) if (has[f[h]]) keep.push(f[h]);
+            if (keep.length !== f.length) { this.setFilter(keep); f = keep; }
+        }
+        for (var i = 0; i < g.length; i++) {
+            if (f.length && f.indexOf(g[i].system) < 0) continue;
+            // tên hiển thị: "_" thành dấu cách cho tên tệp ROM bẻ dòng được như tên game portal
+            out.push({ type: "mygame", name: String(g[i].name || g[i].file || "Game").replace(/_+/g, " "), system: g[i].system, lib: g[i],
+                       scene: "mygame:" + g[i].id, res: (g[i].cover && jsb.fileUtils.isFileExist(g[i].cover)) ? g[i].cover : this.cover(g[i].system) });
+        }
+        return out;
+    },
+    play: function (game) {
+        var b = this.bridge();
+        return !!(b && game && game.lib && b.play(game.lib.id));
+    },
+    rename: function (game, name) {
+        var b = this.bridge();
+        if (b && b.rename) b.rename(game.lib.id, name);
+        this.invalidate();
+    },
+    remove: function (game) {
+        var b = this.bridge(), ok = !!(b && b.remove(game.lib.id));
+        this.invalidate();
+        return ok;
+    },
+    /** Gỡ một bảng: anim = trượt xuống + mờ lớp tối (0,22 s) rồi gỡ; không anim thì gỡ ngay. */
+    dropSheet: function (root, anim) {
+        if (!root || !cc.sys.isObjectValid(root)) return;
+        if (this._openSheet === root) this._openSheet = null;
+        var pn = root.rpPanel, dm = root.rpDim;
+        if (!anim || !pn) { root.removeFromParent(); return; }
+        cc.eventManager.removeListeners(root);
+        var box = pn.getBoundingBoxToWorld ? pn.getBoundingBoxToWorld() : null;
+        var down = (box && box.height > 0) ? box.y + box.height + 20 : cc.winSize.height;
+        pn.stopAllActions();
+        pn.runAction(cc.moveBy(0.26, cc.p(0, -down)).easing(cc.easeCubicActionIn()));
+        if (dm) dm.runAction(cc.fadeOut(0.26));
+        root.runAction(cc.sequence(cc.delayTime(0.28), cc.removeSelf()));
+    },
+    /** Thông báo bay giữa màn của menu dọc (RP.flyText); accent = tên game tô màu. */
+    toast: function (text, accent) {
+        if (typeof RP !== "undefined" && RP.flyText) RP.flyText(text, accent);
+        else if (typeof UIUtils !== "undefined" && UIUtils.flyText) { UIUtils.flyText(text); return; }
+        // Đang mở bảng (ADD GAMES cao): thông báo bay ngay trên mép bảng thay vì giữa màn bị bảng đè (anh 13/12).
+        var sh = this._openSheet;
+        if (!sh || !cc.sys.isObjectValid(sh) || !sh.rpPanel) return;
+        try {
+            var h = gv.layerMgr.getLayerByIndex(LayerId.LAYER_LOADING).getChildByTag(UIUtils.FLY_TAG);
+            var top = sh.rpPanel.getPositionY() + sh.rpPH / 2;
+            if (h) h.setPositionY(Math.min(cc.winSize.height - 160, top + 90));
+        } catch (e) { cc.log("MyGames toast: " + e); }
+    },
+    /** Câu báo kết quả một lượt nhập (sự kiện "import"): thêm / trùng / hỏng; rỗng khi người chơi huỷ. */
+    importText: function (d) {
+        if (!d || d.cancelled) return "";
+        var parts = [], add = (d.added || []).length, dup = d.duplicates | 0, fail = d.failed || [];
+        if (add) parts.push("Added " + add + (add === 1 ? " game" : " games"));
+        if (dup) parts.push(dup + " already in My Games");
+        if (fail.length) parts.push(fail.length + " failed" + (fail[0] && fail[0].reason ? ": " + fail[0].reason : ""));
+        if (!parts.length)
+            parts.push(d.source === "clipboard" ? "Nothing to paste. Copy a game file first." : "No game files found.");
+        return parts.join(" · ");
+    }
+};
+
+
+/* Cầu Android của MyGames: org/cocos2dx/javascript/library/RGLibrary - CHÉP TỪ BẢN android-lite-no-games (cùng tên hàm với
+ * RGLibrary.mm iOS, có Wi-Fi Transfer RGWifiServer.java, "Mở bằng" / Chia sẻ, chế độ chơi ROM thư viện). Dò hai nhịp như cầu banner
+ * (MyGameAds._probeBannerBridge): APK cũ thiếu lớp thì lời gọi jsb.reflection làm chết mạch setTimeout ngay dòng gọi, cờ
+ * không lên 1 -> nhịp sau hạ -1, MyGames.available() false, ô MY GAMES không dựng. Dò lúc nạp file (trước khi menu dựng tab). */
+var MyGamesAndroid = {
+    CLS: "org/cocos2dx/javascript/library/RGLibrary",
+    state: 0,
+    features: ["files", "wifi"],
+    _ls: [],
+    _probe: function () {
+        if (cc.sys.os !== cc.sys.OS_ANDROID || !cc.sys.isNative) { this.state = -1; return; }
+        var self = this;
+        setTimeout(function () {
+            jsb.reflection.callStaticMethod(self.CLS, "libWifiState", "()Ljava/lang/String;");   // không tác dụng phụ
+            self.state = 1;
+        }, 0);
+        setTimeout(function () { if (self.state !== 1) self.state = -1; }, 60);
+    },
+    games: function () {
+        var r = null;
+        try { r = JSON.parse(jsb.reflection.callStaticMethod(this.CLS, "libGetGames", "()Ljava/lang/String;") || "{}"); }
+        catch (e) { r = {}; }
+        if (!(r.games instanceof Array)) r.games = [];
+        return r;
+    },
+    play: function (id) { return jsb.reflection.callStaticMethod(this.CLS, "libPlay", "(Ljava/lang/String;)Z", "" + id) === true; },
+    remove: function (id) { return jsb.reflection.callStaticMethod(this.CLS, "libDelete", "(Ljava/lang/String;)Z", "" + id) === true; },
+    rename: function (id, name) {
+        jsb.reflection.callStaticMethod(this.CLS, "libRename", "(Ljava/lang/String;Ljava/lang/String;)V", "" + id, "" + name);
+    },
+    importFiles: function () { jsb.reflection.callStaticMethod(this.CLS, "libImportFromFiles", "()V"); },
+    importClipboard: function () {},
+    wifiStart: function () { jsb.reflection.callStaticMethod(this.CLS, "libWifiStart", "()V"); },
+    wifiStop: function () { jsb.reflection.callStaticMethod(this.CLS, "libWifiStop", "()V"); },
+    wifiState: function () {
+        try { return JSON.parse(jsb.reflection.callStaticMethod(this.CLS, "libWifiState", "()Ljava/lang/String;") || "{}"); }
+        catch (e) { return { on: false, url: "", error: "" }; }
+    },
+    addListener: function (fn) { if (fn && this._ls.indexOf(fn) < 0) this._ls.push(fn); },
+    removeListener: function (fn) { var i = this._ls.indexOf(fn); if (i >= 0) this._ls.splice(i, 1); },
+    _emit: function (event, data) {
+        var ls = this._ls.slice();
+        for (var i = 0; i < ls.length; i++) { try { ls[i](event, data || {}); } catch (e) { cc.log("MyGamesAndroid listener: " + e); } }
+    }
+};
+// RGLibrary.java (bản lite) báo sự kiện qua IOSLibrary._onNative(event, data): bản dọc Android không nạp IOSLibraryUI.js,
+// nên dựng cầu tối giản cùng tên chuyển sang MyGamesAndroid. iOS: IOSLibraryUI.js tự gán IOSLibrary thật (if không chạy).
+if (typeof IOSLibrary === "undefined" && cc.sys.os === cc.sys.OS_ANDROID)
+    var IOSLibrary = { _onNative: function (event, data) { MyGamesAndroid._emit(event, data); } };
+MyGamesAndroid._probe();
+if (typeof RP !== "undefined" && RP.toastKind && !RP.toastKind.rpMg) {
+    RP.toastKind = (function (base) {
+        var f = function (text) {
+            var t = String(text).toUpperCase();
+            if (/COULDN'T|CAN'T|FAILED|NO GAME FILES|NOTHING TO PASTE/.test(t)) return "warn";
+            if (/^ADDED|^DELETED|^RENAMED|ALREADY IN MY GAMES/.test(t)) return "ok";
+            return base(text);
+        };
+        f.rpMg = true;
+        return f;
+    })(RP.toastKind);
+}
+
+(function () {
+    var P = GuiRetroGamesPortrait.prototype, base = {};
+    ["rpGameRows", "tableCellSizeForIndex", "loadElementsInCell", "rpPaintTile", "openGameAt", "applySuggestRow",
+     "onEnter", "onExit", "backToGameMenu", "paintCloudBadge", "rpPadRowH"].forEach(function (k) { base[k] = P[k]; });
+    var MG = "mygames";
+
+    /**
+     * Màn TAP TO SEARCH / đang tìm (người chơi chưa bấm tìm, remote showSearchGames) đang hiện thì MY GAMES không vẽ gì - như
+     * tab hệ chưa có game (14/12, Retro Console 1.2 lần mở thứ 2: chips + ADD GAMES + robot "No games yet" lộ sau nút tìm).
+     */
+    P.rpMgOn = function () {
+        if (this.currentSystem !== MG || !MyGames.available()) return false;
+        return !((this.btnSearch && this.btnSearch.isVisible()) || (this.panelSearching && this.panelSearching.isVisible()));
+    };
+
+    /** Mô hình hàng của lưới MY GAMES: chips / add / hdr (nhãn nhóm) / tiles (tối đa 3 chỉ số gameList). */
+    P.rpMgRows = function () {
+        var rows = [{ k: "chips" }, { k: "add" }], list = this.gameList || [], cur = null, row = null;
+        if (list.length) rows.push({ k: "tip" });      // gợi ý giữ ô: luôn hiện khi có game (anh 13/12)
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].system !== cur) {
+                cur = list[i].system;
+                rows.push({ k: "hdr", sys: cur });
+                row = null;
+            }
+            if (!row || row.items.length >= this.MAX_COL) { row = { k: "tiles", items: [] }; rows.push(row); }
+            row.items.push(i);
+        }
+        if (!list.length) rows.push({ k: "empty" });
+        return rows;
+    };
+    P.rpMgRowH = function (r) {
+        if (r.k === "chips") return this.rpMgChipsH || 96;
+        if (r.k === "add") return 150;
+        if (r.k === "hdr") return 70;
+        if (r.k === "tip") return 58;
+        if (r.k === "empty") {
+            // Lòng bảng = đúng khung (anh 14/12: trống mà vẫn cuộn được, kéo lên khuất nút ADD GAMES). Trước đây tối thiểu 800
+            // nên máy khung thấp có lòng bảng dài hơn khung. Cụm robot + chữ tự co cho vừa (rpMgBuildRow, nhánh "empty").
+            var V = this.tableGames ? this.tableGames.getViewSize().height : 1200;
+            return Math.max(1, Math.floor(V - (this.rpMgChipsH || 96) - 150));
+        }
+        return this.RP_CELL_H;
+    };
+
+    P.rpGameRows = function () {
+        var tv = this.tableGames;
+        if (!this.rpMgOn()) {
+            if (tv && this.rpMgNoBounce) { tv.setBounceable(true); this.rpMgNoBounce = false; }
+            return base.rpGameRows.call(this);
+        }
+        this.rpMg = this.rpMgRows();
+        // Trống: tắt nảy -> lòng bảng bằng khung thì không kéo được, nút ADD GAMES đứng yên (anh 14/12).
+        var empty = this.rpMg.length && this.rpMg[this.rpMg.length - 1].k === "empty";
+        if (tv && empty !== !!this.rpMgNoBounce) { tv.setBounceable(!empty); this.rpMgNoBounce = empty; }
+        return this.rpMg.length;
+    };
+    /** Trống: bỏ hàng đệm cuối bảng (chỗ thanh tab) - hàng "empty" đã phủ tới đáy khung, thêm đệm là lòng bảng dài hơn
+     *  khung 236+ px nên vẫn cuộn được, kéo lên khuất nút ADD GAMES (anh 14/12). */
+    P.rpPadRowH = function () {
+        if (this.rpMgOn() && this.rpGameRows() && this.rpMg[this.rpMg.length - 1].k === "empty") return 0;
+        return base.rpPadRowH.call(this);
+    };
+    P.tableCellSizeForIndex = function (table, idx) {
+        if (this.rpMgOn() && !this.rpMgForce && this.rpMg && idx < this.rpMg.length)
+            return cc.size(this.TABLE_GAMES_CELL_SIZE.width, this.rpMgRowH(this.rpMg[idx]));
+        return base.tableCellSizeForIndex.call(this, table, idx);
+    };
+    P.applySuggestRow = function () {
+        if (!this.rpMgOn()) return base.applySuggestRow.call(this);
+        this.suggestCount = 0;
+        this.rpCarFromFilter = true;
+        this.rpSetFeatured([]);           // MY GAMES không có băng chuyền YOU MIGHT LIKE (mockup)
+    };
+
+    P.loadElementsInCell = function (cell, idx) {
+        var on = this.rpMgOn(), rows = this.rpMg, row = (on && rows) ? rows[idx] : null;
+        if (cell.rpMgNode) cell.rpMgNode.removeAllChildren();
+        if (!row) return base.loadElementsInCell.call(this, cell, idx);
+        var real = this.gameList, i, el;
+        var games = (row.k === "tiles") ? row.items.map(function (j) { return real[j]; }) : [];
+        this.gameList = games;
+        this.rpMgForce = true;
+        try { base.loadElementsInCell.call(this, cell, 0); }
+        finally { this.gameList = real; this.rpMgForce = false; }
+        var cellH = this.rpMgRowH(row);
+        for (i = 0; i < cell.listElement.length; i++) {
+            el = cell.listElement[i];
+            var has = i < games.length;
+            el.rpIndex = has ? row.items[i] : -1;
+            el.icon.setVisible(has);
+            if (el.name) el.name.setVisible(has);
+            if (has) el.icon.setPositionY(cellH - this.RP_CELL_TOP - this.RP_TILE_H / 2);
+        }
+        if (row.k === "tiles") return;
+        if (!cell.rpMgNode) {
+            cell.rpMgNode = new cc.Node();
+            cell.addChild(cell.rpMgNode, 20);
+        }
+        var nd = cell.rpMgNode, W = cc.winSize.width, gx0 = this.rpColumnX(0) - this.RP_TILE_W / 2;
+        var gw = 3 * this.RP_TILE_W + 2 * this.RP_TILE_GAP;
+        if (row.k === "chips") this.rpMgBuildChips(nd, gx0, gw, cellH);
+        else if (row.k === "add") this.rpMgBuildAdd(nd, W / 2, cellH / 2, gw);
+        else if (row.k === "hdr") this.rpMgBuildHdr(nd, W / 2, cellH / 2 - 6, gw, MyGames.label(row.sys));
+        else if (row.k === "tip") this.rpMgBuildTip(nd, W / 2, cellH / 2 + 2, gw);
+        else if (row.k === "empty") {
+            // Màn trống (anh 13/12 "có hình ảnh cho sống động, tương tự bên lite"): robot của thư viện lite vẽ lại kiểu menu D.
+            var bot = new cc.Sprite(MyGames.F + "rp_mg_empty.webp");
+            bot.setScale(540 / bot.getContentSize().width);    // anh 13/12: "hơi to, bé lại xíu" rồi "cho to ra thêm" -> 540
+            // cụm robot + 2 dòng chữ căn giữa phần THẤY ĐƯỢC của hàng (trừ thanh dock che đáy khung). Hàng giờ cao đúng phần
+            // khung còn lại (rpMgRowH): khung thấp thì co robot cho vừa, chữ giữ cỡ (anh 14/12).
+            var dock = this.tabBarInset ? this.RP_MENU_PAD : 0, room = cellH - dock - 24;
+            var bh = bot.getContentSize().height * bot.getScale();
+            if (bh + 190 > room) { bot.setScale(bot.getScale() * Math.max(0.35, (room - 190) / bh)); bh = bot.getContentSize().height * bot.getScale(); }
+            var gh = bh + 190, gy = dock + (cellH - dock) / 2 + gh / 2;
+            bot.setPosition(W / 2, gy - bh / 2);
+            bot.runAction(cc.sequence(cc.moveBy(1.4, 0, 10).easing(cc.easeSineInOut()),
+                                      cc.moveBy(1.4, 0, -10).easing(cc.easeSineInOut())).repeatForever());
+            nd.addChild(bot);
+            var t1 = new ccui.Text("No games yet", res.FONT_MENU_NAME, 58);
+            t1.setColor(RP.D.TILE_NAME);
+            t1.setPosition(W / 2, gy - bh - 62);
+            nd.addChild(t1);
+            var t2 = new ccui.Text("Import your own game files to play them here.", res.FONT_MENU_NAME, 36);
+            t2.setColor(RP.D.TILE_NAME);
+            t2.setOpacity(165);
+            t2.setPosition(W / 2, gy - bh - 134);
+            nd.addChild(t2);
+        }
+    };
+
+    /** Gợi ý giữ ô - bản nhẹ (anh 13/12 "hướng dẫn hold nên nhẹ nhàng hơn"): không nền viên, một dòng chữ mờ cỡ nhỏ
+     *  màu chữ tên ô + tay nhỏ. Luôn hiện khi lưới có ít nhất 1 game (rpMgRows), không có nút tắt. */
+    P.rpMgBuildTip = function (nd, cx, cy, gw) {
+        var F = MyGames.F, col = RP.D.TILE_NAME;
+        var t = new ccui.Text("Hold a game to rename or delete", "res/fonts/font_rubik.ttf", 26);
+        t.setColor(col);
+        t.setOpacity(150);
+        var hand = new cc.Sprite(F + "rp_mg_ic_hold.webp");
+        hand.setScale(30 / hand.getContentSize().height);
+        hand.setColor(col);
+        hand.setOpacity(150);
+        var tw = t.getContentSize().width, hw = hand.getContentSize().width * hand.getScale(), gap = 10;
+        var x0 = cx - (hw + gap + tw) / 2;
+        hand.setPosition(x0 + hw / 2, cy);
+        t.setPosition(x0 + hw + gap + tw / 2, cy + 1);
+        nd.addChild(hand);
+        nd.addChild(t);
+    };
+    /** Ô chạm trong bảng (như rpCardHitArea): không nuốt chạm để bảng vẫn cuộn; bảng đã kéo thì bỏ cú bấm. */
+    P.rpMgHit = function (parent, node, w, h, fn) {
+        var self = this, hit = new ccui.Widget();
+        hit.setAnchorPoint(0.5, 0.5);
+        hit.setContentSize(w, h);
+        hit.setPosition(node.getPosition());
+        hit.setTouchEnabled(true);
+        hit.setSwallowTouches(false);
+        hit.setPropagateTouchEvents(false);
+        hit.addTouchEventListener(function (s, type) {
+            var down = (type === ccui.Widget.TOUCH_BEGAN) ||
+                       (type === ccui.Widget.TOUCH_MOVED && s.isHighlighted() && !self.tableGames.isTouchMoved());
+            node.setScale(down ? 0.95 : 1);
+        });
+        hit.addClickEventListener(function () {
+            if (self.tableGames.isTouchMoved() || Math.abs(self.rpFlingSpeed()) >= self.RP_FLING_CATCH_V) return;
+            fn();
+        });
+        parent.addChild(hit, 5);
+        return hit;
+    };
+
+    /** Hàng chip lọc: ALL + hệ máy đang có game; xuống dòng khi tràn. Cao hàng ghi vào rpMgChipsH (dựng lần đầu thì nạp lại). */
+    P.rpMgBuildChips = function (nd, x0, gw, cellH) {
+        var self = this, f = MyGames.filter(), ids = ["all"].concat(MyGames.systems());
+        var CH = 60, GAP = 14, LINE = CH + 16, x = 0, line = 0, items = [];
+        for (var i = 0; i < ids.length; i++) {
+            var id = ids[i], lit = (id === "all") ? !f.length : f.indexOf(id) >= 0;
+            var txt = new ccui.Text(id === "all" ? "ALL" : MyGames.label(id), res.FONT_MENU_NAME, 28);
+            var tw = txt.getContentSize().width, w = tw + (lit ? 74 : 52);
+            if (x > 0 && x + w > gw) { x = 0; line++; }
+            items.push({ id: id, lit: lit, txt: txt, w: w, x: x, line: line });
+            x += w + GAP;
+        }
+        var need = (line + 1) * LINE + 20;
+        if (need !== (this.rpMgChipsH || 96)) {
+            this.rpMgChipsH = need;
+            setTimeout(function () { if (self.tableGames) self.tableGames.reloadData(); }, 0);
+        }
+        items.forEach(function (it) {
+            var cx = x0 + it.x + it.w / 2, cy = cellH - 10 - CH / 2 - it.line * LINE;
+            var chip = new cc.Node();
+            chip.setPosition(cx, cy);
+            var bg = RP.s9({ file: MyGames.F + (it.lit ? "rp_mg_chip_on.webp" : "rp_mg_chip_off.webp"),
+                             cap: [34, 10, 110, 52], k: 72 / CH }, it.w, CH);
+            chip.addChild(bg);
+            it.txt.setColor(it.lit ? cc.color(20, 24, 40) : cc.color(235, 236, 240));
+            var tx = 0;
+            if (it.lit) {
+                var ck = new cc.Sprite(MyGames.F + "rp_mg_check.webp");
+                ck.setScale(22 / ck.getContentSize().height);
+                ck.setPosition(-it.w / 2 + 30, 0);
+                chip.addChild(ck);
+                tx = 11;
+            }
+            it.txt.setPosition(tx, 1);
+            chip.addChild(it.txt);
+            nd.addChild(chip);
+            self.rpMgHit(nd, chip, it.w + 8, CH + 12, function () {
+                MyGames.toggle(it.id);
+                self.rpMgRefresh(false);
+            });
+        });
+    };
+
+    P.rpMgBuildAdd = function (nd, cx, cy, gw) {
+        var self = this, bar = new cc.Sprite(MyGames.F + "rp_mg_add_bar.webp");
+        bar.setScale(gw / bar.getContentSize().width);
+        bar.setPosition(cx, cy);
+        nd.addChild(bar);
+        this.rpMgHit(nd, bar, gw, bar.getContentSize().height * bar.getScale() + 10, function () { self.rpMgOpenAdd(); });
+    };
+
+    P.rpMgBuildHdr = function (nd, cx, cy, gw, text) {
+        var t = new ccui.Text(text.split("").join(" "), res.FONT_MENU_NAME, 26);
+        t.setColor(RP.D.TILE_NAME);
+        t.setPosition(cx, cy);
+        nd.addChild(t);
+        var half = t.getContentSize().width / 2 + 22, len = gw / 2 - half;
+        [-1, 1].forEach(function (s) {
+            var ln = new cc.LayerColor(cc.color(RP.D.TILE_NAME.r, RP.D.TILE_NAME.g, RP.D.TILE_NAME.b, 90), len, 2);
+            ln.setPosition(s < 0 ? cx - half - len : cx + half, cy - 1);
+            nd.addChild(ln);
+        });
+    };
+
+    /** Ô game đã nhập: nhãn hệ máy góc phải, NEW góc trái, nháy nếu vừa nhập. Ô thường: giấu các thứ đó. */
+    P.rpPaintTile = function (el, game) {
+        base.rpPaintTile.call(this, el, game);
+        var mine = game && game.type === "mygame";
+        if (el.rpMgSys) el.rpMgSys.setVisible(mine);
+        if (el.rpMgNew) el.rpMgNew.setVisible(false);
+        if (!mine) return;
+        var s = this.RP_ICON_SCALE, z = el.icon.getContentSize();
+        var tw = this.RP_TILE_W / s, th = this.RP_TILE_H / s, top = z.height / 2 + th / 2, right = z.width / 2 + tw / 2;
+        var left = z.width / 2 - tw / 2, FONT = "res/fonts/font_rubik.ttf";
+        // Nhãn hệ máy kiểu lite: viên vàng tag_pill (9-slice 40) chữ Rubik đậm màu mực, góc phải trên ô (mockup v3).
+        if (!el.rpMgSys) {
+            el.rpMgSys = new cc.Node();
+            el.icon.addChild(el.rpMgSys, 12);
+        }
+        var b = el.rpMgSys;
+        b.removeAllChildren();
+        var lt = new ccui.Text(MyGames.label(game.system), FONT, 24);
+        lt.setColor(cc.color(46, 12, 64));
+        var bw = Math.max(64, lt.getContentSize().width + 26), bh = 40;
+        var pill = RP.s9({ file: MyGames.F + "rp_mg_tag.webp", cap: [40, 40, 135, 10], k: 90 / bh }, bw, bh);
+        b.addChild(pill);
+        lt.setPosition(0, 1);
+        b.addChild(lt);
+        b.setScale(1 / s);
+        b.setPosition(right - (bw / 2 + 10) / s, top - (bh / 2 + 10) / s);
+        // NEW (anh 13/12 "tag new chìm quá, thay tag khác nhìn rõ ràng"): viên đỏ-cam viền trắng chữ trắng (Codex rp_mg_newtag),
+        // góc trái trên, nghiêng sẵn trong ảnh. Cao 46 đv trên ô 280.
+        if (MyGames.isNew(game.lib)) {
+            if (!el.rpMgNew) {
+                el.rpMgNew = new cc.Sprite(MyGames.F + "rp_mg_newtag.webp");
+                el.icon.addChild(el.rpMgNew, 13);
+            }
+            var n = el.rpMgNew, k = 46 / n.getContentSize().height / s;
+            n.stopAllActions();
+            n.setVisible(true);
+            n.setScale(k);
+            n.setPosition(left + (n.getContentSize().width * k / 2) + 6 / s, top - (n.getContentSize().height * k / 2) - 6 / s);
+            if (MyGames.isFresh(game.lib))
+                n.runAction(cc.sequence(cc.scaleTo(0.25, k * 1.2), cc.scaleTo(0.25, k)).repeat(4));
+        }
+        // bỏ nháy vàng cả ô (anh 13/12: mở lại app thấy ô nhấp nháy màu không hiểu vì sao); game mới chỉ nảy nhãn NEW
+    };
+
+    /** Game tự nhập đã nằm trên máy: không có huy hiệu "chưa tải" của game CDN. */
+    P.paintCloudBadge = function (element, game) {
+        if (game && game.type === "mygame") { if (element.cloud) element.cloud.setVisible(false); return; }
+        return base.paintCloudBadge.call(this, element, game);
+    };
+
+    /** Ô chạm của thẻ (bản cha rpCardHitArea) + bấm giữ 0,5 s trên game tự nhập -> menu Play / Rename / Delete. */
+    P.rpCardHitArea = function (el, w, h, x, y) {
+        var self = this, timer = null;
+        var hit = new ccui.Widget();
+        hit.setAnchorPoint(0, 0);
+        hit.setContentSize(w, h);
+        hit.setPosition(x, y);
+        hit.setTouchEnabled(true);
+        hit.setSwallowTouches(false);
+        hit.setPropagateTouchEvents(false);
+        var stop = function () { if (timer) { clearTimeout(timer); timer = null; } };
+        hit.addTouchEventListener(function (sender, type) {
+            var pressed = false;
+            if (type === ccui.Widget.TOUCH_BEGAN) {
+                el.rpCatch = Math.abs(self.rpFlingSpeed()) >= self.RP_FLING_CATCH_V;
+                el.rpLong = false;
+                pressed = !el.rpCatch;
+                stop();
+                var g = el.rpIndex >= 0 && self.gameList ? self.gameList[el.rpIndex] : null;
+                if (pressed && g && g.type === "mygame") {
+                    timer = setTimeout(function () {
+                        timer = null;
+                        if (!cc.sys.isObjectValid(sender) || !sender.isHighlighted() || self.tableGames.isTouchMoved()) return;
+                        el.rpLong = true;
+                        (el.rpImg || el.icon).setColor(cc.WHITE);
+                        self.rpMgOpenGameMenu(g);
+                    }, 500);
+                }
+            } else if (type === ccui.Widget.TOUCH_MOVED) {
+                pressed = !el.rpCatch && !el.rpLong && sender.isHighlighted() && !self.tableGames.isTouchMoved();
+                if (!pressed) stop();
+            } else {
+                stop();
+            }
+            (el.rpImg || el.icon).setColor(pressed ? self.RP_PRESS_TINT : cc.WHITE);
+        });
+        hit.addClickEventListener(function () {
+            if (el.rpLong) { el.rpLong = false; return; }
+            if (el.rpIndex >= 0) self.onGameClick(self.tableGames, el.rpIndex);
+        });
+        el.icon.addChild(hit, -4);
+        return hit;
+    };
+
+    P.openGameAt = function (index) {
+        var g = this.gameList && this.gameList[index];
+        if (g && g.type === "mygame") {
+            // Như lite (RGL.openAdThen) và game portal: qua quảng cáo mở game (van lượt miễn phí / giãn cách / Premium iOS).
+            this.showOpenAdThen(function () { if (!MyGames.play(g)) MyGames.toast("Couldn't open " + g.name + ".", g.name); });
+            return;
+        }
+        return base.openGameAt.call(this, index);
+    };
+
+    /** Dựng lại lưới MY GAMES (lọc / nhập / về từ game). scrollToNew: cuộn tới game nhập gần nhất. */
+    P.rpMgRefresh = function (scrollToNew) {
+        MyGames.invalidate();
+        if (!this.rpMgOn()) return;
+        // reloadData đưa bảng về đầu: nhớ quãng đã cuộn tính từ đỉnh rồi đặt lại (anh 13/12: "xoá / rename thấy view load
+        // lại và lên đầu"). Lòng bảng ngắn đi (xoá hết một nhóm, về trống) thì kẹp vào khoảng hợp lệ — không lơ lửng.
+        var tv0 = this.tableGames, d = -1;
+        if (tv0) d = tv0.getContentOffset().y - (tv0.getViewSize().height - tv0.getContainer().getContentSize().height);
+        this.applySystemFilter();
+        var tv1 = this.tableGames;
+        if (tv1 && tv1 === tv0 && d > 0) {
+            // KHÔNG gọi stopAnimatedContentOffset: engine gọi _animatedScrollAction->release() không kiểm null (CCScrollView.cpp:260)
+            // -> không có cuộn động nào đang chạy là SIGSEGV (dính 13/12 khi Back đóng bảng / SAVE đổi tên).
+            var lo = tv1.getViewSize().height - tv1.getContainer().getContentSize().height;
+            tv1.setContentOffset(cc.p(0, Math.max(lo, Math.min(Math.max(0, lo), lo + d))), false);
+        }
+        if (!scrollToNew || !this.tableGames) return;
+        var rows = this.rpMgRows(), target = -1, best = 0;
+        for (var r = 0; r < rows.length; r++) {
+            if (rows[r].k !== "tiles") continue;
+            for (var j = 0; j < rows[r].items.length; j++) {
+                var g = this.gameList[rows[r].items[j]];
+                if (g && g.lib && g.lib.addedMs > best) { best = g.lib.addedMs; target = r; }
+            }
+        }
+        if (target < 0) return;
+        var tv = this.tableGames, y = 0, yt = 0;
+        for (r = 0; r < target - 1; r++) y += this.rpMgRowH(rows[r]);      // giữ nhãn nhóm trong khung
+        for (r = 0; r < target; r++) yt += this.rpMgRowH(rows[r]);
+        var C = tv.getContainer().getContentSize().height, V = tv.getViewSize().height;
+        // Hàng game mới đã nằm trọn trong phần thấy được (trừ phần thanh dock che dưới) -> đứng yên.
+        var o = tv.getContentOffset().y, dock = this.tabBarInset ? this.RP_MENU_PAD : 0;
+        var rowTop = C - yt, rowBot = rowTop - this.rpMgRowH(rows[target]);
+        if (rowBot >= -o + dock && rowTop <= -o + V) return;
+        // offset hợp lệ: [V - C, 0] khi lòng bảng dài hơn khung; ngắn hơn thì chỉ V - C (đỉnh lòng bảng sát đỉnh khung).
+        tv.setContentOffset(cc.p(0, Math.max(V - C, Math.min(Math.max(0, V - C), V - C + y))), true);
+    };
+
+    /** Sự kiện native (IOSLibrary): "import" = vừa nhập xong -> mở MY GAMES, mở lọc cho hệ máy mới, cuộn tới, đóng bảng. */
+    P.rpMgOnNative = function (event, data) {
+        if (event === "wifi") return this.rpMgPaintWifi();
+        if (event === "play") { if (data && data.ok === false) MyGames.toast("Couldn't open this game."); return; }
+        if (event !== "import" && event !== "changed") return;
+        MyGames.invalidate();
+        if (event === "import") {
+            var msg = MyGames.importText(data), added = !!(data && (data.added || []).length);
+            // Files / Paste / Mở bằng: một lượt là xong -> đóng bảng TRƯỚC rồi mới báo, tin bay giữa màn (anh 13/12);
+            // Wi-Fi: người chơi gửi nhiều tệp liền -> GIỮ bảng (đóng bảng = tắt máy chủ), tin bay trên mép bảng.
+            if (added && this.rpMgSheet && data.source !== "wifi") this.rpMgCloseAdd(true);
+            if (msg) MyGames.toast(msg);
+            if (!added) { this.rpMgRefresh(false); return; }
+            var g = MyGames.all(), sys = [];
+            for (var i = 0; i < g.length; i++) if (MyGames.isFresh(g[i]) && sys.indexOf(g[i].system) < 0) sys.push(g[i].system);
+            MyGames.reveal(sys);
+            if (this.currentSystem !== MG && this.findSystemTab(MG)) this.selectSystem(MG);
+            this.rpMgRefresh(true);
+        } else {
+            this.rpMgRefresh(false);
+        }
+    };
+
+    P.onEnter = function () {
+        base.onEnter.call(this);
+        if (!MyGames.available()) return;
+        var self = this;
+        this.rpMgListener = function (e, d) { self.rpMgOnNative(e, d); };
+        MyGames.bridge().addListener(this.rpMgListener);
+    };
+    P.onExit = function () {
+        var b = MyGames.bridge();
+        if (b && this.rpMgListener) b.removeListener(this.rpMgListener);
+        this.rpMgListener = null;
+        base.onExit.call(this);
+    };
+    P.backToGameMenu = function () {
+        MyGames.invalidate();                 // vừa chơi: playedMs đổi -> nhãn NEW tắt
+        return base.backToGameMenu.call(this);
+    };
+
+    /* -- Bảng ADD GAMES (mockup màn 3, anh 13/12 "bảng popup option add game ko giống demo"): tấm kim loại tối viền bạc +
+     * tay nắm (rp_mg_sheet, 9-slice dựng đúng bề ngang ảnh để tay nắm không giãn), đầu bảng: mũi tên back / chữ chrome
+     * ADD GAMES / nút "?"; thẻ (rp_mg_card): hai thẻ vuông Files + Wi-Fi (công tắc) một hàng, thẻ rộng Paste - Open In;
+     * dòng hệ máy hỗ trợ. Thẻ theo MyGames.features() (Android chỉ Files -> một thẻ rộng). Bảng nằm trên thanh dock. ---- */
+    P.rpMgOpenAdd = function () {
+        if (this.rpMgSheet || !MyGames.bridge()) return;
+        var self = this, b = MyGames.bridge(), W = cc.winSize.width, H = cc.winSize.height, F = MyGames.F;
+        var FONT = "res/fonts/font_rubik.ttf", WHITE = cc.color(255, 255, 255), SOFT = cc.color(205, 208, 216);
+        var feats = MyGames.features(), all = [
+            { id: "files", ic: "files", t: "Import From Files",
+              d: cc.sys.os === cc.sys.OS_ANDROID ? "Pick game files\non your device" : "Pick game files from\nthe Files app",
+              fn: function () { b.importFiles(); } },
+            { id: "wifi", ic: "wifi", t: "Wi-Fi Transfer", d: "Send games from\nyour computer", fn: function () { self.rpMgWifiToggle(); } },
+            { id: "paste", ic: "paste", t: "Paste / Open In", d: "Use files copied or\nshared to the app", fn: function () { b.importClipboard(); } }
+        ];
+        var cards = all.filter(function (c) { return feats.indexOf(c.id) >= 0; });
+        // tỉ lệ đo trên mockup màn 3 (theo bề ngang máy W): lề tấm 0,03W, lề trong 0,043W, khe 0,034W, thẻ vuông 0,43W,
+        // thẻ rộng 0,29W, icon thẻ vuông 0,21W / thẻ rộng 0,19W, chữ tiêu đề thẻ ~0,041W, chữ phụ ~0,034W.
+        var PW = W - 0.06 * W, PAD = 0.043 * W, GAP = 0.034 * W, CW2 = (PW - 2 * PAD - GAP) / 2, SQ = 0.37 * W, WIDE = 0.28 * W;
+        // hàng thẻ: Files + Wi-Fi cùng hàng (vuông) nếu có cả hai; còn lại thẻ rộng
+        var rows = [], pair = cards.filter(function (c) { return c.id === "files" || c.id === "wifi"; });
+        if (pair.length === 2) rows.push({ sq: pair });
+        cards.forEach(function (c) { if (pair.length !== 2 || (c.id !== "files" && c.id !== "wifi")) rows.push({ wide: c }); });
+        var HEAD = 0.2 * W, HINT = 0.14 * W, bodyH = 0;
+        rows.forEach(function (r) { bodyH += (r.sq ? SQ : WIDE) + GAP; });
+        var PH = HEAD + bodyH + HINT;
+        var dockTop = (this.bannerInsetY || 0) + this.RP_CAT_Y + this.RP_CAT_H / 2;
+        var y0 = (this.rpCatBar ? dockTop : 0) + 14 + PH / 2;
+
+        // phủ tối chỉ phần trên thanh dock: dock vẫn sáng như mockup
+        var dimY = this.rpCatBar ? dockTop + 6 : 0;
+        var root = new cc.Node(), dim = new cc.LayerColor(cc.color(0, 0, 0, 160), W, H - dimY);
+        dim.setPositionY(dimY);
+        root.addChild(dim);
+        var panel = new cc.Node();
+        root.addChild(panel);
+        panel.addChild(P.rpMgPlate(PW, PH));
+        var hits = [];
+        var head = PH / 2 - 0.125 * W;            // mockup: tâm chữ cách mép trên tấm ~0,13W, tay nắm ở giữa
+        var ttl = new cc.Sprite(F + "rp_mg_title_add.webp");
+        ttl.setScale(0.44 * PW / ttl.getContentSize().width);
+        ttl.setPosition(0, head);
+        panel.addChild(ttl);
+        var back = new cc.Sprite(F + "rp_mg_back.webp");
+        back.setScale(0.065 * W / back.getContentSize().height);
+        back.setPosition(-PW / 2 + 0.1 * W, head);
+        panel.addChild(back);
+        hits.push({ n: back, w: 110, h: 110, fn: function () { self.rpMgCloseAdd(true); } });
+        var help = new cc.Sprite(F + "rp_mg_help.webp");
+        help.setScale(0.075 * W / help.getContentSize().height);
+        help.setPosition(PW / 2 - 0.1 * W, head);
+        panel.addChild(help);
+        hits.push({ n: help, w: 110, h: 110, fn: function () {
+            var t = "Import game files you own: .nes .sfc .smc .gb .gbc .gba .md .gen .sms .gg" + (feats.indexOf("files") >= 0 ? " (or .zip)" : "");
+            MyGames.toast(t);     // qua MyGames.toast: bảng đang mở thì bay trên mép bảng (anh 13/12)
+        } });
+
+        var card = function (c, w, h, wide) {
+            var n = new cc.Node();
+            n.addChild(RP.s9({ file: F + "rp_mg_card.webp", cap: [60, 60, 342, 284], k: 1.2 }, w, h));
+            var ic = new cc.Sprite(F + "rp_mg_ic_" + c.ic + ".webp");
+            var t = new ccui.Text(c.t, FONT, 0.044 * W);
+            t.setColor(WHITE);
+            var d = new ccui.Text(c.d, FONT, 0.036 * W);
+            d.setTextHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+            d.setColor(SOFT);
+            if (wide) {
+                // mockup: icon bên trái (tâm ~0,23 bề ngang thẻ), cụm chữ canh giữa phần còn lại
+                ic.setScale(0.17 * W / Math.max(ic.getContentSize().width, ic.getContentSize().height));
+                ic.setPosition(-w / 2 + 0.23 * w, 0);
+                var cx = -w / 2 + 0.62 * w;
+                t.setPosition(cx, 0.06 * W);
+                d.setPosition(cx, -0.05 * W);
+            } else {
+                // mockup: icon nửa trên (0,19W), tên ngay dưới icon, 2 dòng phụ dưới cùng
+                ic.setScale(0.19 * W / Math.max(ic.getContentSize().width, ic.getContentSize().height));
+                ic.setPosition(0, h / 2 - 0.1 * W);
+                t.setPosition(0, -0.025 * W);
+                d.setPosition(0, -h / 2 + 0.065 * W);
+            }
+            n.addChild(ic);
+            n.addChild(t);
+            n.addChild(d);
+            n.rpSub = d;
+            n.rpSubMaxW = (wide ? 0.7 : 1) * w - 36;      // chữ phụ dài (địa chỉ Wi-Fi) co lại cho vừa thẻ
+            n.rpDesc = d.getString();
+            if (c.id === "wifi") {
+                var tog = new cc.Sprite(F + "rp_mg_tog_off.webp");
+                tog.setScale(0.048 * W / tog.getContentSize().height);     // ảnh 260x128 (Codex 13/12), giữ bề ngang ~0,097 W như ảnh cũ
+                tog.setPosition(w / 2 - 0.06 * W, h / 2 - 0.042 * W);
+                n.addChild(tog);
+                n.rpTog = tog;
+                self.rpMgWifiCard = n;
+            }
+            return n;
+        };
+        var y = head - 0.085 * W;
+        rows.forEach(function (r) {
+            var h = r.sq ? SQ : WIDE;
+            y -= h / 2;
+            if (r.sq) {
+                r.sq.forEach(function (c, i) {
+                    var n = card(c, CW2, SQ, false);
+                    n.setPosition((i ? 1 : -1) * (CW2 / 2 + GAP / 2), y);
+                    panel.addChild(n);
+                    hits.push({ n: n, w: CW2, h: SQ, fn: c.fn, press: true });
+                });
+            } else {
+                var n = card(r.wide, PW - 2 * PAD, WIDE, true);
+                n.setPosition(0, y);
+                panel.addChild(n);
+                hits.push({ n: n, w: PW - 2 * PAD, h: WIDE, fn: r.wide.fn, press: true });
+            }
+            y -= h / 2 + GAP;
+        });
+        var hint = new ccui.Text(cc.sys.os === cc.sys.OS_ANDROID
+            ? "Supported: NES, SNES, GB, GBC, GBA,\nGenesis, SMS, Game Gear, PS1 (.pbp / .chd), .zip"
+            : "Supported: NES, SNES, GB, GBC, GBA,\nGenesis, SMS, Game Gear, PS1.", FONT, 0.036 * W);
+        hint.setTextHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+        hint.setColor(SOFT);
+        hint.setPosition(0, -PH / 2 + HINT / 2 + 4);
+        panel.addChild(hint);
+
+        this.rpMgSheetTouch(root, panel, PW, PH, hits, function () { self.rpMgCloseAdd(true); }, null);
+        this.addChild(root, 300);
+        panel.setPosition(W / 2, -PH / 2);
+        panel.runAction(cc.moveTo(0.36, cc.p(W / 2, y0)).easing(cc.easeExponentialOut()));
+        dim.setOpacity(0);
+        dim.runAction(cc.fadeTo(0.28, 160));
+        root.rpPanel = panel;
+        root.rpDim = dim;
+        root.rpPH = PH;
+        MyGames._openSheet = root;
+        this.rpMgSheet = root;
+        this.rpMgPaintWifi();
+    };
+    P.rpMgCloseAdd = function (anim) {
+        var b = MyGames.bridge();
+        if (b) b.wifiStop();
+        if (this.rpMgSheet) MyGames.dropSheet(this.rpMgSheet, anim);
+        this.rpMgSheet = null;
+        this.rpMgWifiCard = null;
+    };
+    P.rpMgWifiToggle = function () {
+        var b = MyGames.bridge();
+        if (!b) return;
+        if (b.wifiState().on) b.wifiStop();
+        else b.wifiStart();
+        var self = this;
+        setTimeout(function () { self.rpMgPaintWifi(); }, 400);
+    };
+    /** Dòng phụ của thẻ Wi-Fi: đang bật -> địa chỉ để mở trên máy tính. */
+    P.rpMgPaintWifi = function () {
+        var n = this.rpMgWifiCard, b = MyGames.bridge();
+        if (!n || !b) return;
+        var st = b.wifiState();
+        var got = (st.received && st.received.length) || 0;
+        var head = got ? "Received " + got + (got > 1 ? " games" : " game") + " - open:" : "Open on computer:";
+        n.rpSub.setString(st.on && st.url ? head + "\n" + st.url : (st.error || n.rpDesc));
+        var sw = n.rpSub.getContentSize().width;
+        n.rpSub.setScale(sw > n.rpSubMaxW ? n.rpSubMaxW / sw : 1);
+        if (n.rpTog) n.rpTog.setTexture(MyGames.F + (st.on ? "rp_mg_tog_on.webp" : "rp_mg_tog_off.webp"));
+    };
+    /** Phím Back Android / nút back: bảng đang mở thì đóng bảng trước. */
+    P.rpMgBack = function () {
+        if (this.rpMgMenu) { this.rpMgCloseMenu(); return true; }
+        if (!this.rpMgSheet) return false;
+        this.rpMgCloseAdd();
+        return true;
+    };
+
+    /* -- Bảng của một game (bấm giữ ô) - dựng theo demo Codex menu_demo.png (anh 13/12: "gui delete trông kì kì ... rename
+     * cũng vậy, button giống nhau ko có điểm nhấn, nhờ codex vẽ và làm theo"). Tỉ lệ đo trên demo theo bề ngang máy W.
+     * 1 menu: bìa lớn khung bạc + nhãn hệ máy, tên 2 dòng + dòng phụ; PLAY xanh / RENAME kính / DELETE viền đỏ (icon trái).
+     * 2 đổi tên: bìa + "Rename Game", ô gõ lõm có nút xoá chữ, CANCEL kính | SAVE xanh.
+     * 3 xoá: huy hiệu thùng rác đỏ phát sáng, tiêu đề 2 dòng, dòng phụ, CANCEL kính | DELETE đỏ. ---------------------- */
+    var MGF = "res/fonts/font_rubik.ttf";
+    /** Chữ một hoặc hai dòng (bẻ ở dấu cách cho hai dòng cân nhất), vẫn dài thì thu. */
+    var mgText = function (str, size, maxW, color, lines) {
+        var t = new ccui.Text(str, MGF, size);
+        if (lines > 1 && t.getContentSize().width > maxW && str.indexOf(" ") > 0) {
+            var ws = str.split(" "), best = null;
+            for (var i = 1; i < ws.length; i++) {
+                var a = ws.slice(0, i).join(" "), b = ws.slice(i).join(" ");
+                var w = Math.max(new ccui.Text(a, MGF, size).getContentSize().width, new ccui.Text(b, MGF, size).getContentSize().width);
+                if (!best || w < best.w) best = { w: w, s: a + "\n" + b };
+            }
+            t = new ccui.Text(best.s, MGF, size);
+        }
+        t.setTextHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+        t.setColor(color || cc.color(255, 255, 255));
+        if (t.getContentSize().width > maxW) t.setScale(maxW / t.getContentSize().width);
+        return t;
+    };
+    /** Khung 9-slice theo cỡ ảnh thật: lề ngang ex, lề dọc ey (px ảnh), kéo về đúng cao h. */
+    var mgS9 = function (file, w, h, ex, ey) {
+        var z = new cc.Sprite(file).getContentSize();
+        return RP.s9({ file: file, cap: [ex, ey, z.width - 2 * ex, z.height - 2 * ey], k: z.height / h }, w, h);
+    };
+    /** Nút: nền (green|dark|danger|red) + icon trái + nhãn; cụm icon + nhãn canh giữa nút. */
+    P.rpMgBtn = function (panel, hits, kind, w, h, x, y, icon, label, color, fn) {
+        var W = cc.winSize.width, n = new cc.Node();
+        n.addChild(mgS9(MyGames.F + "rp_mg_btn_" + kind + ".webp", w, h, 40, 34));
+        var t = mgText(label, 0.054 * W, w - (icon ? 0.16 : 0.06) * W, color, 1);      // demo v2: cỡ chữ gần chữ thanh tab
+        var tw = t.getContentSize().width * t.getScale(), iw = 0, gap = 0.025 * W, ic = null;
+        if (icon) {
+            ic = new cc.Sprite(MyGames.F + "rp_mg_ic_" + icon + ".webp");
+            ic.setScale(0.06 * W / ic.getContentSize().height);
+            iw = ic.getContentSize().width * ic.getScale();
+        }
+        var x0 = -(iw + (ic ? gap : 0) + tw) / 2;
+        if (ic) {
+            ic.setPosition(x0 + iw / 2, 0);
+            n.addChild(ic);
+        }
+        t.setPosition(x0 + (ic ? iw + gap : 0) + tw / 2, 2);
+        n.addChild(t);
+        n.setPosition(x, y);
+        panel.addChild(n);
+        hits.push({ n: n, w: w, h: h, fn: fn, press: true });
+        return n;
+    };
+    /** Bìa game giống ô trong lưới MY GAMES: tỉ lệ ô 313:280, viền ô (RP.D.TILE), nhãn hệ máy góc phải trên.
+     *  size = bề ngang bìa; trả về node (rpH = cao bìa). */
+    P.rpMgCoverBox = function (panel, g, size, x, y) {
+        var nd = new cc.Node(), w = size, h = size * this.RP_TILE_H / this.RP_TILE_W;
+        var file = (g.res && jsb.fileUtils.isFileExist(g.res)) ? g.res : MyGames.cover(g.system);
+        var cv = new cc.Sprite(file), cz = cv.getContentSize();
+        // cắt giữa theo tỉ lệ ô (như rpPaintTile)
+        var k = Math.max(w / cz.width, h / cz.height), sw = w / k, sh = h / k;
+        cv.setTextureRect(cc.rect((cz.width - sw) / 2, (cz.height - sh) / 2, sw, sh));
+        cv.setScale(k);
+        // bo góc thật: viền ô lưới tô góc bằng màu nền trang, đặt lên bảng tối lộ góc vuông trắng (anh 13/12)
+        var R = 0.075 * w, st = new cc.DrawNode(), pts = [], cs = [[w / 2 - R, h / 2 - R, 0], [-w / 2 + R, h / 2 - R, 90],
+            [-w / 2 + R, -h / 2 + R, 180], [w / 2 - R, -h / 2 + R, 270]];
+        cs.forEach(function (c) {
+            for (var i = 0; i <= 8; i++) {
+                var a = (c[2] + i * 90 / 8) * Math.PI / 180;
+                pts.push(cc.p(c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)));
+            }
+        });
+        st.drawPoly(pts, cc.color(255, 255, 255, 255), 0, cc.color(255, 255, 255, 0));
+        var clip = new cc.ClippingNode(st);
+        clip.addChild(cv);
+        nd.addChild(clip);
+        var rim = RP.s9({ file: MyGames.F + "rp_mg_frame.webp", cap: [40, 40, 123, 120], k: 40 / (R + 0.012 * w) }, w + 0.024 * w, h + 0.024 * w);
+        nd.addChild(rim);
+        // nhãn hệ máy cùng tỉ lệ với ô lưới (ô 313 đv: viên cao 40, chữ 24, cách mép 10)
+        var q = w / this.RP_TILE_W;
+        var lt = new ccui.Text(MyGames.label(g.system), MGF, 24 * q);
+        lt.setColor(cc.color(46, 12, 64));
+        var bw = Math.max(64 * q, lt.getContentSize().width + 26 * q), bh = 40 * q;
+        var pill = RP.s9({ file: MyGames.F + "rp_mg_tag.webp", cap: [40, 40, 135, 10], k: 90 / bh }, bw, bh);
+        pill.setPosition(w / 2 - bw / 2 - 10 * q, h / 2 - bh / 2 - 10 * q);
+        nd.addChild(pill);
+        lt.setPosition(pill.getPosition().x, pill.getPosition().y + 1);
+        nd.addChild(lt);
+        nd.setPosition(x, y);
+        nd.rpH = h;
+        panel.addChild(nd);
+        return nd;
+    };
+    /** Khung bảng chung (tấm rp_mg_sheet + nút back + phủ tối trên dock); build(panel, hits, PW, PH) dựng nội dung. */
+    /** back: hàm về bảng trước (có thì hiện mũi tên; bảng đầu không cần - chạm ngoài là đóng, anh 13/12).
+     *  dir: 1 = sang bảng sau (bảng cũ trượt trái, bảng mới vào từ phải), -1 = về bảng trước; 0 = trượt từ dưới lên. */
+    P.rpMgSheetOf = function (PH, build, back, dir) {
+        var old = (dir && this.rpMgMenu && cc.sys.isObjectValid(this.rpMgMenu)) ? this.rpMgMenu : null;
+        if (!old) this.rpMgCloseMenu();
+        var self = this, W = cc.winSize.width, H = cc.winSize.height, F = MyGames.F;
+        var PW = W - 0.06 * W;
+        var dockTop = (this.bannerInsetY || 0) + this.RP_CAT_Y + this.RP_CAT_H / 2;
+        var y0 = (this.rpCatBar ? dockTop : 0) + 14 + PH / 2, dimY = this.rpCatBar ? dockTop + 6 : 0;
+        var root = new cc.Node(), dim = new cc.LayerColor(cc.color(0, 0, 0, 160), W, H - dimY);
+        dim.setPositionY(dimY);
+        root.addChild(dim);
+        var panel = new cc.Node();
+        root.addChild(panel);
+        panel.addChild(P.rpMgPlate(PW, PH));
+        var hits = [];
+        if (back) {
+            var bk = new cc.Sprite(F + "rp_mg_back.webp");
+            bk.setScale(0.05 * W / bk.getContentSize().height);
+            bk.setPosition(-PW / 2 + 0.085 * W, PH / 2 - 0.083 * W);
+            panel.addChild(bk);
+            hits.push({ n: bk, w: 110, h: 110, fn: back });
+        }
+        build(panel, hits, PW, PH);
+        this.rpMgSheetTouch(root, panel, PW, PH, hits, function () { self.rpMgCloseMenu(true); }, back);
+        this.addChild(root, 300);
+        this.rpMgPanel = panel;
+        this.rpMgPanelY = y0;
+        root.rpPanel = panel;
+        root.rpDim = dim;
+        if (old) {
+            // chuyển bảng: bảng cũ trượt ra một phía, bảng mới trượt vào từ phía kia; lớp tối giữ nguyên
+            old.rpDim.setOpacity(0);
+            old.rpPanel.stopAllActions();
+            old.rpPanel.setCascadeOpacityEnabled(true);
+            old.rpPanel.runAction(cc.spawn(cc.fadeOut(0.26), cc.moveBy(0.3, cc.p(-dir * W * 0.6, 0)).easing(cc.easeCubicActionInOut())));
+            old.runAction(cc.sequence(cc.delayTime(0.31),
+                cc.callFunc(function () { if (cc.sys.isObjectValid(old)) old.removeFromParent(); })));
+            cc.eventManager.removeListeners(old);
+            panel.setPosition(W / 2 + dir * W * 0.6, y0);
+            panel.setCascadeOpacityEnabled(true);
+            panel.setOpacity(0);
+            panel.runAction(cc.spawn(cc.fadeIn(0.26), cc.moveTo(0.3, cc.p(W / 2, y0)).easing(cc.easeCubicActionInOut())));
+        } else {
+            panel.setPosition(W / 2, -PH / 2);
+            panel.runAction(cc.moveTo(0.36, cc.p(W / 2, y0)).easing(cc.easeExponentialOut()));
+            dim.setOpacity(0);
+            dim.runAction(cc.fadeTo(0.28, 160));
+        }
+        root.rpPH = PH;
+        MyGames._openSheet = root;
+        this.rpMgMenu = root;
+    };
+    P.rpMgCloseMenu = function (anim) {
+        if (this.rpMgMenu && cc.sys.isObjectValid(this.rpMgMenu)) MyGames.dropSheet(this.rpMgMenu, anim);
+        this.rpMgMenu = null;
+        this.rpMgEditing = false;
+    };
+
+    /** Tấm bảng: rp_mg_sheet cỡ gốc (k 1, góc bo sắc nét) + tay nắm rp_mg_handle vẽ riêng ở cỡ gốc giữa mép trên. */
+    P.rpMgPlate = function (PW, PH) {
+        var nd = new cc.Node(), F = MyGames.F;
+        nd.addChild(RP.s9({ file: F + "rp_mg_sheet.webp", cap: [85, 85, 780, 414], k: 1 }, PW, PH));   // một viền bạc, ảnh đúng cỡ hiển thị (góc ~65 đv)
+        var hd = new cc.Sprite(F + "rp_mg_handle.webp");
+        hd.setPosition(0, PH / 2 - 38);
+        nd.addChild(hd);
+        return nd;
+    };
+
+    /**
+     * Chạm của bảng (anh 13/12: "bàn phím mở thì không bấm được cancel / save, back là tắt gui"; "thêm kéo xuống để tắt"):
+     * - món được chọn NGAY LÚC CHẠM theo vị trí bảng lúc đó (chạm khi bàn phím mở thì bàn phím đóng, bảng trượt về chỗ -
+     *   xét lúc nhấc tay là lệch món hoặc tưởng chạm ngoài);
+     * - đang gõ mà chạm ngoài bảng: chỉ đóng bàn phím, không tắt bảng;
+     * - kéo bảng xuống > 25% cao (hoặc vuốt nhanh) thì tắt, chưa đủ thì bật về;
+     * - phím Back: về bảng trước (back) hoặc tắt; đang gõ thì để hệ thống đóng bàn phím.
+     */
+    P.rpMgSheetTouch = function (root, panel, PW, PH, hits, close, back) {
+        var self = this, st = null;
+        var pick = function (p) {
+            for (var i = hits.length - 1; i >= 0; i--) {
+                var q = hits[i].n.getPosition();
+                if (Math.abs(p.x - q.x) < hits[i].w / 2 && Math.abs(p.y - q.y) < hits[i].h / 2) return hits[i];
+            }
+            return null;
+        };
+        cc.eventManager.addListener(cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: true,
+            onTouchBegan: function (touch) {
+                if (st) return false;
+                var p = panel.convertToNodeSpace(touch.getLocation());
+                var inside = Math.abs(p.x) <= PW / 2 && Math.abs(p.y) <= PH / 2;
+                st = { y0: touch.getLocation().y, py: panel.getPositionY(), t: Date.now(), inside: inside,
+                       // iOS đóng phím (resignFirstResponder) TRƯỚC khi chuyển cú chạm cho cocos -> DidEnd đã chạy; chạm tới
+                       // trong 0,4 s sau khi phím đóng vẫn coi là "đang gõ": chỉ đóng phím, chạm lần sau mới tắt bảng.
+                       editing: !!self.rpMgEditing || Date.now() - (self.rpMgEditEndAt || 0) < 400,
+                       hit: inside ? pick(p) : null, drag: false };
+                if (st.editing) st.hit = null;
+                if (st.hit && st.hit.press) st.hit.n.setScale(0.96);
+                return true;
+            },
+            onTouchMoved: function (touch) {
+                if (!st || !st.inside || st.editing) return;
+                var dy = touch.getLocation().y - st.y0;
+                if (!st.drag && dy < -16) {
+                    st.drag = true;
+                    if (st.hit && st.hit.press) st.hit.n.setScale(1);
+                    st.hit = null;
+                    panel.stopAllActions();
+                    st.py = panel.getPositionY();
+                    st.y0 = touch.getLocation().y;
+                    dy = 0;
+                }
+                if (st.drag) panel.setPositionY(st.py + Math.min(0, dy));
+            },
+            onTouchEnded: function (touch) {
+                var c = st;
+                st = null;
+                if (!c) return;
+                if (c.hit && c.hit.press) c.hit.n.setScale(1);
+                if (c.drag) {
+                    var dy = touch.getLocation().y - c.y0, v = dy / Math.max(1, Date.now() - c.t);
+                    if (dy < -PH * 0.25 || v < -1.2) close();
+                    else panel.runAction(cc.moveTo(0.3, cc.p(panel.getPositionX(), c.py)).easing(cc.easeBackOut()));
+                    return;
+                }
+                // bàn phím đang mở: chạm này chỉ để hệ thống đóng phím (anh 13/12: "bấm save lúc phím mở nhầm cái là loạn")
+                if (c.editing) return;
+                if (!c.inside) { close(); return; }
+                if (c.hit && cc.pDistance(touch.getLocation(), touch.getStartLocation()) < 60) c.hit.fn();
+            },
+            onTouchCancelled: function () {
+                if (st && st.hit && st.hit.press) st.hit.n.setScale(1);
+                st = null;
+            }
+        }), root);
+        cc.eventManager.addListener({
+            event: cc.EventListener.KEYBOARD,
+            onKeyReleased: function (key, event) {
+                if (key === cc.KEY.back || key === cc.KEY.escape || key === cc.KEY.backspace) {
+                    event.stopPropagation();
+                    if (self.rpMgEditing) return;
+                    (back || close)();
+                }
+            }
+        }, root);
+    };
+    var mgSize = function (b) {
+        if (!(b > 0)) return "";
+        return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+    };
+
+    /** 1. Menu game: bìa + tên + PLAY / RENAME / DELETE. */
+    P.rpMgOpenGameMenu = function (g, dir) {
+        var self = this, W = cc.winSize.width, name = g.name || "Game";
+        // demo v2: nút 0,834W x 0,105W cách 0,029W, nút đầu cách mép trên 0,363W, đáy 0,064W
+        var BW = 0.834 * W, BH = 0.105 * W, GAP = 0.029 * W, top = 0.363 * W;
+        var PH = top + 3 * BH + 2 * GAP + 0.064 * W;
+        this.rpMgSheetOf(PH, function (panel, hits, PW) {
+            var T = PH / 2, cs = self.RP_TILE_W, gap = 0.05 * W, hy = T - 0.2 * W;      // bìa = đúng cỡ ô lưới (anh 13/12)
+            // cụm bìa + chữ canh giữa bảng (bảng đầu không còn nút back, anh 13/12)
+            var tmax = 0.46 * W;
+            var t = mgText(name, 0.058 * W, tmax, null, 2);
+            t.setTextHorizontalAlignment(cc.TEXT_ALIGNMENT_LEFT);
+            var sz = mgSize(g.lib && g.lib.sizeBytes);
+            var st = mgText("Imported" + (sz ? " · " + sz : ""), 0.042 * W, tmax, cc.color(196, 200, 210), 1);
+            var tw = Math.max(t.getContentSize().width * t.getScale(), st.getContentSize().width * st.getScale());
+            var th = t.getContentSize().height * t.getScale(), sh = st.getContentSize().height * st.getScale(), sp = 0.012 * W;
+            var gx = -(cs + gap + tw) / 2;
+            self.rpMgCoverBox(panel, g, cs, gx + cs / 2, hy);
+            var tx = gx + cs + gap, blockTop = hy + (th + sp + sh) / 2;
+            t.setAnchorPoint(0, 1);
+            t.setPosition(tx, blockTop);
+            panel.addChild(t);
+            st.setAnchorPoint(0, 1);
+            st.setPosition(tx, blockTop - th - sp);
+            panel.addChild(st);
+            var y = T - top - BH / 2;
+            self.rpMgBtn(panel, hits, "green", BW, BH, 0, y, "play", "PLAY", null, function () {
+                self.rpMgCloseMenu();
+                self.showOpenAdThen(function () { if (!MyGames.play(g)) MyGames.toast("Couldn't open " + name + ".", name); });
+            });
+            y -= BH + GAP;
+            self.rpMgBtn(panel, hits, "dark", BW, BH, 0, y, "pencil", "RENAME", null, function () { self.rpMgOpenRename(g); });
+            y -= BH + GAP;
+            // icon + chữ đỏ dịu như demo (anh 13/12: "icon delete hơi đỏ, ko tinh tế"): thùng rác trắng nhuộm hồng đỏ
+            var del = self.rpMgBtn(panel, hits, "danger", BW, BH, 0, y, "trash", "DELETE", cc.color(255, 110, 110), function () { self.rpMgOpenDelete(g); });
+            del.getChildren()[1].setColor(cc.color(255, 120, 120));
+        }, null, dir || 0);
+    };
+
+    /** 2. Đổi tên: bìa + "Rename Game", ô gõ (nút xoá chữ), CANCEL | SAVE. */
+    P.rpMgOpenRename = function (g) {
+        var self = this, W = cc.winSize.width, name = g.name || "Game";
+        var BW = 0.85 * W, BH = 0.115 * W, FH = 0.1 * W, PH = 0.8 * W;      // demo v2
+        this.rpMgEditVal = name;
+        this.rpMgSheetOf(PH, function (panel, hits, PW) {
+            // đầu bảng như bảng menu (demo màn 2): bìa trái, "Rename Game" bên phải
+            var T = PH / 2, cs = self.RP_TILE_W, hy = T - 0.215 * W;
+            var tt = mgText("Rename Game", 0.058 * W, 0.45 * W, null, 1), tw = tt.getContentSize().width * tt.getScale();
+            var gx = Math.max(-(cs + 0.055 * W + tw) / 2, -PW / 2 + 0.14 * W);      // canh giữa, né nút back
+            self.rpMgCoverBox(panel, g, cs, gx + cs / 2, hy);
+            tt.setAnchorPoint(0, 0.5);
+            tt.setPosition(gx + cs + 0.055 * W, hy);
+            panel.addChild(tt);
+            var fy = T - 0.443 * W;
+            var fb = mgS9(MyGames.F + "rp_mg_field.webp", BW, FH, 40, 30);
+            fb.setPosition(0, fy);
+            panel.addChild(fb);
+            var clr = new cc.Sprite(MyGames.F + "rp_mg_ic_clear.webp");
+            clr.setScale(0.05 * W / clr.getContentSize().height);
+            clr.setPosition(BW / 2 - 0.055 * W, fy);
+            panel.addChild(clr, 4);
+            var eb = null, FS = 0.052 * W, tx0 = -BW / 2 + 0.045 * W;
+            // Nhãn lúc KHÔNG gõ (anh 13/12: "text khi unfocus bị thấp so với nền"): nhãn của EditBox lệch thấp, nên lúc thôi
+            // gõ EditBox để trống, chữ do nhãn này vẽ, canh giữa hàng; lúc gõ ẩn nhãn, trả chữ cho EditBox (ô native giữa hàng).
+            var lbl = new ccui.Text(name, MGF, FS);
+            lbl.setAnchorPoint(0, 0.5);
+            lbl.setPosition(tx0, fy);
+            panel.addChild(lbl, 4);
+            var paint = function () {
+                var v = String(self.rpMgEditVal || "");
+                lbl.setString(v || "Type a new name");
+                lbl.setColor(v ? cc.color(255, 255, 255) : cc.color(150, 154, 166));
+                var mw = BW - 0.17 * W, w0 = lbl.getContentSize().width;
+                lbl.setScale(w0 > mw ? mw / w0 : 1);
+            };
+            paint();
+            try {
+                var S9 = (typeof ccui !== "undefined" && ccui.Scale9Sprite) ? ccui.Scale9Sprite : cc.Scale9Sprite;
+                var ebg = new S9(MyGames.F + "rp_mg_field.webp");
+                ebg.setOpacity(0);
+                var ew = BW - 0.045 * W - 0.11 * W;
+                eb = new cc.EditBox(cc.size(ew, FH * 0.8), ebg);
+                eb.setPosition(tx0 + ew / 2, fy);
+                if (cc.sys.os === cc.sys.OS_IOS) {
+                    eb.setFontName && eb.setFontName("HelveticaNeue-Medium");
+                    eb.setPlaceholderFontName && eb.setPlaceholderFontName("HelveticaNeue-Medium");
+                }
+                eb.setFontColor && eb.setFontColor(cc.color(255, 255, 255));
+                eb.setFontSize && eb.setFontSize(Math.round(FS));
+                eb.setPlaceHolder && eb.setPlaceHolder("");     // chữ gợi ý do nhãn riêng vẽ
+                eb.setPlaceholderFontColor && eb.setPlaceholderFontColor(cc.color(150, 154, 166));
+                eb.setMaxLength && eb.setMaxLength(60);
+                // một dòng + phím Done: Enter không xuống dòng (Android 13/12: Enter chèn dòng mới, chữ bị đẩy lên khỏi ô)
+                eb.setInputMode && eb.setInputMode(cc.EDITBOX_INPUT_MODE_SINGLELINE !== undefined ? cc.EDITBOX_INPUT_MODE_SINGLELINE : 6);
+                eb.setReturnType && eb.setReturnType(cc.KEYBOARD_RETURNTYPE_DONE !== undefined ? cc.KEYBOARD_RETURNTYPE_DONE : 1);
+                eb.setString("");
+                // Bàn phím KHÔNG được che ô (anh 13/12): lúc gõ đẩy cả bảng lên cho ô nằm ~68% cao màn, gõ xong trả về.
+                var quiet = false;
+                // KHÔNG tự nâng bảng: iOS (CCEAGLView doAnimationWhenKeyboardMove) và Android (cửa sổ tự đẩy) đã đẩy màn
+                // theo bàn phím, đồng bộ hoạt cảnh bàn phím; nâng thêm là chồng hai chuyển động (anh 13/12: giật, cao quá).
+                // Nâng CẢ bảng lên ngay trên mép bàn phím (anh 13/12: "luôn phải hiện đủ cả popup trên bàn phím"); JS không
+                // đọc được cao bàn phím nên ước lượng: iOS ~41% cao màn (gồm thanh gợi ý + vùng home), Android ~45%. Ô gõ đã
+                // nằm trên phím thì iOS / Android không tự đẩy màn nữa -> chỉ còn một chuyển động.
+                var KB = cc.sys.os === cc.sys.OS_IOS ? 0.41 : 0.45;
+                var lift = function (up) {
+                    var pn = self.rpMgPanel;
+                    if (!pn || !cc.sys.isObjectValid(pn)) return;
+                    var y = self.rpMgPanelY;
+                    if (up) y = Math.max(y, cc.winSize.height * KB + 12 + PH / 2);
+                    pn.stopAllActions();
+                    pn.runAction(cc.moveTo(0.28, cc.p(W / 2, y)).easing(cc.easeCubicActionOut()));
+                };
+                eb.setDelegate({
+                    editBoxEditingDidBegin: function (sender) {
+                        self.rpMgEditing = true;
+                        lbl.setVisible(false);
+                        quiet = true;
+                        sender.setString(String(self.rpMgEditVal || ""));
+                        quiet = false;
+                        lift(true);
+                    },
+                    editBoxTextChanged: function (sender, text) {
+                        if (!quiet) self.rpMgEditVal = String(text).replace(/[\r\n]+/g, " ");
+                    },
+                    editBoxEditingDidEnd: function (sender) {
+                        self.rpMgEditVal = String(sender.getString()).replace(/[\r\n]+/g, " ");
+                        // xoá chữ của EditBox (nhãn riêng vẽ lúc không gõ) mà KHÔNG để TextChanged ghi "" vào tên
+                        quiet = true;
+                        sender.setString("");
+                        quiet = false;
+                        self.rpMgEditing = false;
+                        self.rpMgEditEndAt = Date.now();
+                        paint();
+                        lbl.setVisible(true);
+                        lift(false);
+                    },
+                    editBoxReturn: function (sender) { if (sender.getString()) self.rpMgEditVal = String(sender.getString()).replace(/[\r\n]+/g, " "); }
+                });
+                panel.addChild(eb, 3);
+                self.rpMgEdit = eb;
+            } catch (e) {
+                cc.log("MyGames EditBox: " + e);
+            }
+            hits.push({ n: clr, w: 0.12 * W, h: FH, fn: function () { if (eb) eb.setString(""); self.rpMgEditVal = ""; paint(); } });
+            var by = T - 0.65 * W, hw = (BW - 0.03 * W) / 2;
+            self.rpMgBtn(panel, hits, "dark", hw, BH, -hw / 2 - 0.015 * W, by, null, "CANCEL", null, function () { self.rpMgCloseMenu(true); });
+            self.rpMgBtn(panel, hits, "green", hw, BH, hw / 2 + 0.015 * W, by, null, "SAVE", null, function () {
+                var v = String(self.rpMgEditVal || "").replace(/^\s+|\s+$/g, "");
+                if (!v) { MyGames.toast("Name can't be empty."); return; }
+                self.rpMgCloseMenu();
+                if (v === name) return;
+                MyGames.rename(g, v);
+                MyGames.toast("Renamed to " + v + ".", v);
+                self.rpMgRefresh(false);
+            });
+        }, function () { self.rpMgOpenGameMenu(g, -1); }, 1);
+    };
+
+    /** 3. Xoá: huy hiệu thùng rác đỏ, "Delete <tên>?", dòng phụ, CANCEL | DELETE đỏ. */
+    P.rpMgOpenDelete = function (g) {
+        var self = this, W = cc.winSize.width, name = g.name || "Game";
+        var BW = 0.85 * W, BH = 0.115 * W, PH = 0.8 * W;      // demo v2
+        this.rpMgSheetOf(PH, function (panel, hits, PW) {
+            var T = PH / 2;
+            var bd = new cc.Sprite(MyGames.F + "rp_mg_badge_trash.webp");
+            bd.setScale(0.2 * W / bd.getContentSize().height);
+            bd.setPosition(0, T - 0.166 * W);
+            panel.addChild(bd);
+            var t = mgText("Delete " + name + "?", 0.06 * W, BW - 0.1 * W, null, 2);
+            t.setPosition(0, T - 0.347 * W);
+            panel.addChild(t);
+            var s = mgText("The game file will be removed\nfrom this device. Saves are kept.", 0.044 * W, BW - 0.1 * W,
+                cc.color(196, 200, 210), 1);
+            s.setPosition(0, T - 0.48 * W);
+            panel.addChild(s);
+            var by = T - 0.65 * W, hw = (BW - 0.03 * W) / 2;
+            self.rpMgBtn(panel, hits, "dark", hw, BH, -hw / 2 - 0.015 * W, by, null, "CANCEL", null, function () { self.rpMgCloseMenu(true); });
+            self.rpMgBtn(panel, hits, "red", hw, BH, hw / 2 + 0.015 * W, by, "trash", "DELETE", null, function () {
+                self.rpMgCloseMenu();
+                var ok = MyGames.remove(g);
+                MyGames.toast(ok ? "Deleted " + name + "." : "Couldn't delete " + name + ".", name);
+                self.rpMgRefresh(false);
+            });
+        }, function () { self.rpMgOpenGameMenu(g, -1); }, 1);
+    };
+})();

@@ -547,15 +547,19 @@ var SDLobby = cc.Layer.extend({
         this.eyes.setPosition(H.eyes.x, H.eyes.y);
         this.eyes.setVisible(false);
         this.hero.setPosition(0, 0);
-        var idle = H.idle.f[0], wave = H.wave.f[H.wave.f.length - 1];
+        var idle = H.idle.f[0], wave = H.wave.f[H.wave.f.length - 1], wave2 = H.wave.f.length > 1 ? H.wave.f[0] : undefined;
         // trần nhún: đỉnh hình (khung đứng / vẫy, đo hộp nội dung) không lên quá đáy logo - 3 đv (anh: hero và logo đè nhau)
-        var base = H.lk * g, topH = Math.max(SDIdle.topOf(idle, base), SDIdle.topOf(wave, base));
+        // 09/12 (anh: "nhân vật trên bục cho to ra hơn, nhìn đang bé lọt thỏm"): phóng HERO_K (vẫn chịu trần đáy logo bên dưới)
+        var base = H.lk * g * SDLobby.HERO_K, topH = Math.max(SDIdle.topOf(idle, base), SDIdle.topOf(wave, base), wave2 ? SDIdle.topOf(wave2, base) : 0);
         var logoB = this.logo.getPositionY() - SDUi.contentPx('ui.logo').h * this.logo.getScale() * 0.5;
         // hero cao (07/12: dàn 15 cao 0,97-1,20 x Gummy, queen / star 1,20) đứng yên đã chạm đáy logo -> thu RIÊNG hero đó vừa trần;
         // màn HEROES / READY / thẻ vẫn đúng tỉ lệ (SDHeroes.topMax thu chung cả dàn)
-        var lim = logoB - 3 - this.stage.getPositionY();
+        // lắc vẫy (SDIdle, tối đa 2,6 độ quanh chân) nâng góc hình thêm ~ nửa bề ngang x sin -> trừ vào trần
+        var wb = SDSkins.box(wave), rotUp = wb ? (wb[2] - wb[0]) * 0.5 * base * Math.sin(2.6 * Math.PI / 180) : 0;
+        var lim = logoB - 3 - rotUp - this.stage.getPositionY();
         if (topH > lim && lim > 0) { base *= lim / topH; topH = lim; }
-        this.idleH = SDIdle.hero(this.hero, { base: base, h: H.lh * g, idle: idle, wave: wave, top: topH,
+        this.heroK = base / (H.lk * g);             // hệ số cỡ thật so cỡ chuẩn (HERO_K, có thể thu theo trần logo) — READY lướt từ cỡ này
+        this.idleH = SDIdle.hero(this.hero, { base: base, h: H.lh * g, idle: idle, wave: wave, wave2: wave2, top: topH,
                                               room: logoB - 3 - (this.stage.getPositionY() + topH),
                                               eyes: this.eyes, set: SDSkins.setFrame, first: this._introDone ? undefined : 2.2,
                                               fx: SDHeroes.feetDx });
@@ -636,6 +640,7 @@ var SDLobby = cc.Layer.extend({
             this.menu.push(SDUi.btn(this, this, keys[i], mx, this._yB(M.menuY), { w: u(mm[1]), z: 6 }, act[i]));
         }
         this.missDot = SDMissions.badge(this.menu[4], 0);      // chấm đỏ: rương / thành tích nhận được (cập nhật ở _refresh)
+        this.playW = u(M.play[2]);                  // READY đặt START đúng chỗ + cỡ này (SDReady.open)
         this.play = SDUi.btn(this, this, 'ui.play', this._xR(M.play[0]), this._yB(M.play[1]), { w: u(M.play[2]), z: 7, sound: 'start' }, function () {
             self.onPlay();
         });
@@ -737,17 +742,25 @@ var SDLobby = cc.Layer.extend({
         })));
     },
 
+    /** Chạm hero / thú trên bục (anh 09/12: "chạm vào nhân vật / pet ở sảnh cũng cho vào GUI tương ứng"): hero nhún / thú lộn cho
+     *  thấy đã chạm, 0,22 s sau mở màn HEROES / PETS (như nút dưới). Không mở khi đang có popup hoặc đang mở màn khác. */
     _pokeHero: function (pt) {
-        var q = this.stage.convertToNodeSpace(pt), hh = this.skin.lh * this.g;
+        var q = this.stage.convertToNodeSpace(pt), hh = this.skin.lh * this.g * SDLobby.HERO_K, self = this, go = null;
         if (Math.abs(q.x) < hh * 0.36 && q.y > -10 && q.y < hh) {
             if (this.idleH) this.idleH.poke();
-            SDSound.play('candy');
-            return;
-        }
-        if (this.idleP && this.petIn && Math.abs(pt.x - this.pet.getPositionX()) < hh * 0.3 && Math.abs(pt.y - this.pet.getPositionY()) < hh * 0.3) {
+            go = 'heroes';
+        } else if (this.idleP && this.petIn && Math.abs(pt.x - this.pet.getPositionX()) < hh * 0.3 && Math.abs(pt.y - this.pet.getPositionY()) < hh * 0.3) {
             this.idleP.happy();
-            SDSound.play('candy');
+            go = 'pets';
         }
+        if (!go) return;
+        SDSound.play('candy');
+        if (this.pops.length || this._goTap) return;
+        this._goTap = true;
+        this.runAction(cc.sequence(cc.delayTime(0.22), cc.callFunc(function () {
+            self._goTap = false;
+            if (!self.pops.length) SDHeroes.open(self, go);
+        })));
     },
 
     update: function (dt) {
@@ -761,7 +774,7 @@ var SDLobby = cc.Layer.extend({
             if (e.h !== this.effH || e.p !== this.effP) this._skinSet();
         }
         if (this.idleH) this.idleH.step(dt);
-        if (this.shadow && this.skin) this.shadow.lift(this.hero.getPositionY() / Math.max(1, 0.055 * this.skin.lh * this.g));
+        if (this.shadow && this.skin) this.shadow.lift(this.hero.getPositionY() / Math.max(1, 0.055 * this.skin.lh * this.g), this.hero);
         // danh sách bảng tuần: đang giữ tay thì đếm giờ giữa hai lần kéo (tính đà), nhả tay thì trôi / nảy về
         if (this.ls.drag) this.ls.drag.dt += dt;
         else if (this.ls.v || this.ls.s < 0 || this.ls.s > this.ls.max) this._lsStep(dt);
@@ -873,6 +886,7 @@ SDLobby.DRAG = 6;
 SDLobby.OVER = 40;
 SDLobby.MG = 0.3;       // phần dư bề ngang (màn dài hơn mockup) làm lề mỗi bên; còn lại thành khe giữa bảng / khối giữa / PLAY
 SDLobby.SHIFT = 1;       // khối giữa dời phải: 1 = khe trái / phải cân hẳn, 0 = vị trí mockup
+SDLobby.HERO_K = 1.22;  // hero trên bục sảnh to hơn cỡ chuẩn LOBBY_H (anh 09/12)
 SDLobby.FLOOR = 0.39;   // chân tường nền sảnh (tỉ lệ chiều cao màn từ đáy): mockup 3:2 = 0,371; nâng nhẹ cho bục đứng hẳn trên sàn
 SDLobby.M = {
     badge: [50.5, 37.6, 72.6], xp: [164, 35.7, 186], xpLb: [155, 35],

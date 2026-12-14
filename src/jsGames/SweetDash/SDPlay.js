@@ -365,11 +365,15 @@ var SDPlay = cc.Layer.extend({
         this.enPctSign = pc;
         // thanh "còn bao xa tới bình máu to" ngay dưới ENERGY (mockup rl-play/codex/mock_hud_potion.png, anh duyệt 03/12; SDGen.heartBar):
         // rãnh < ruột cc.ProgressTimer < viền (bar3), đầu Gummy chạy dọc thanh, bình tim cuối thanh, số mét còn lại
-        this.hb = SDUi.bar3(this.gL, 'hb.track', 'hb.fill', 'hb.frame', 0, 0, M.hb[2] * K, 2);
+        // 09/12 (anh: "thanh khoảng cách máu là phụ, cho nhỏ và thẳng sát dưới như gốc"): thanh + bình + số trong khối con gP thu
+        // M.hbK, đặt sát dưới ENERGY, mép trái thẳng mép trái rãnh ENERGY (như play_howfar dưới gauge của Cookie Run)
+        this.gP = new cc.Node();
+        this.gL.addChild(this.gP, 2);
+        this.hb = SDUi.bar3(this.gP, 'hb.track', 'hb.fill', 'hb.frame', 0, 0, M.hb[2] * K, 2);
         this.hbMark = SDPlay.ringSprite('hb.mark');
         this.hb.node.addChild(this.hbMark, 5);
         this.hbPot = SDPlay.ringSprite('hb.pot');
-        this.gL.addChild(this.hbPot, 4);
+        this.gP.addChild(this.hbPot, 4);
         this.hbNum = SDUi.num(this.gL, T.hb, 3, 'l', { adv: T.hbAdv, z: 6 });
         this.hbM = SDArt.label(SDText.T.m, T.hb, { ax: 0 });
         this.gL.addChild(this.hbM, 6);
@@ -379,12 +383,16 @@ var SDPlay = cc.Layer.extend({
         for (i = 0; i < 5; i++) {
             var off = SDArt.sprite('hud.fvOff' + i), on = SDArt.sprite('hud.fvOn' + i);
             on.setVisible(false);
+            off.setScale(off.getScale() * SDPlay.M.fvK); on.setScale(on.getScale() * SDPlay.M.fvK);
+            off.sdK = off.getScale(); on.sdK = on.getScale();               // _litBump phóng quanh sdK
             this.gL.addChild(off, 3); this.gL.addChild(on, 3);
             this.fv.push({ off: off, on: on });
         }
-        // ---- nhóm giữa: SCORE + kẹo
+        // ---- SCORE + kẹo: khối con gS trong nhóm PHẢI (trái ô xu), thu SDPlay.M.SC (09/12: không còn khung to giữa màn)
+        this.gR = new cc.Node();
+        this.hud.addChild(this.gR, 1);
         this.gC = new cc.Node();
-        this.hud.addChild(this.gC, 1);
+        this.gR.addChild(this.gC, 1);
         this.scFrame = SDArt.sprite('hud.score');
         this.gC.addChild(this.scFrame, 1);
         // 6 chữ số như mockup; 7-8 chữ số thì thu dãy số cho vừa lòng khung (80 % bề ngang khung)
@@ -394,11 +402,11 @@ var SDPlay = cc.Layer.extend({
         this.gC.addChild(this.jPill, 1);
         this.jIcon = SDArt.sprite('hud.jelly');
         this.gC.addChild(this.jIcon, 2);
-        this.jNum = SDUi.num(this.gC, T.jelly, 6, 'l', { color: [104, 14, 7], plain: true, adv: T.jellyAdv });
+        // số kẹo không tràn mép phải ô kẹo (mép trong ô - số bắt đầu ở jNum, chừa 9 px mockup)
+        this.jNum = SDUi.num(this.gC, T.jelly, 6, 'l', { color: [104, 14, 7], plain: true, adv: T.jellyAdv,
+                                                         maxW: (SDPlay.M.jelly[0] + SDPlay.M.jelly[2] / 2 - 9 - SDPlay.M.jNum[0]) * this.K });
         this.jNum.set(0);
         // ---- nhóm phải: xu + tạm dừng
-        this.gR = new cc.Node();
-        this.hud.addChild(this.gR, 1);
         this.coPill = SDUi.pill3(this.gR, 'hud.cp', SDPlay.M.coin[2] * K, 1);
         this.coIcon = SDArt.sprite('hud.coin');
         this.gR.addChild(this.coIcon, 2);
@@ -434,19 +442,25 @@ var SDPlay = cc.Layer.extend({
         var bw = this.bannerH > 0 ? SDAds.bannerWidth() : 0, bh = this.bannerH;
         var bx0 = (W - bw) * 0.5, bx1 = (W + bw) * 0.5;
         // màn hẹp (4:3 + tai thỏ): thu đều cả 3 nhóm cho vừa (tổng bề ngang 3 nhóm + lề + 2 khe 10 đv theo mockup)
-        var need = (999.7 - 777.5 + M.lEnd + 12.3 + 260.3) * K + 20;
+        var SC = M.SC, CI = SDPlay.COIN_IC, icL = M.coin[0] - M.coin[2] / 2 - CI.out / K;          // mép trái icon xu (px mockup): lấn trái viên CI.out đv
+        var scW = M.score[2] * SC, scCx = icL - M.scGap - scW * 0.5, scL = scCx - scW * 0.5;       // khối điểm (px mockup, nhóm phải)
+        // dàn ngang (FEVER cạnh thanh bình máu) cần fvEnd px; màn hẹp (4:3, tai thỏ) không đủ thì FEVER về hàng 3 dưới thanh như cũ
+        // (FV_COL) thay vì thu cả HUD (chữ < 11 dp)
+        var potEnd = M.hbAt[0] + (M.hbNum[0] - (M.hb[0] - M.hb[2] / 2)) * M.hbK + (M.lEnd - M.hbNum[0]);                        // mép phải dải bình máu (px mockup)
+        var enEnd = M.en[0] + M.en[2] / 2;
+        var row = (Math.max(M.fvEnd, potEnd, enEnd) + (999.7 - scL)) * K + 24 <= W - 2 * S, lE = row ? Math.max(M.fvEnd, potEnd, enEnd) : Math.max(potEnd, enEnd);
+        var F = row ? { x: M.fv0[0], y: M.fv0[1], st: M.fvStep, k: M.fvK } : SDPlay.FV_COL;
+        this.fvRow = row;
+        var need = (lE + (999.7 - scL)) * K + 24;
         var hk = Math.min(1, (W - 2 * S) / need);
         this.hudK = hk;
         var u = function (px) { return px * K * hk; };
-        // nhóm giữa: tâm màn, nhưng không lấn nhóm trái / phải
-        var CI = SDPlay.COIN_IC, icL = M.coin[0] - M.coin[2] / 2 - CI.out / K;          // mép trái icon xu (px mockup): lấn trái viên CI.out đv
-        var lEnd = S + u(M.lEnd), rStart = W - S - u(1012 - icL), half = u(M.score[2] * 0.5);
-        var cC = Math.max(lEnd + 8 + half, Math.min(rStart - 8 - half, W * 0.5));
+        var rStart = W - S - u(1012 - scL);
         var drop = function (x0, x1, top) {        // top = px mockup mép trên của nhóm
             return bh > 0 && x1 > bx0 && x0 < bx1 ? Math.max(0, bh + 4 - u(top)) : 0;
         };
         // nhóm trái: gốc = góc trên trái (sau lề tai thỏ)
-        var lx0 = S + u(M.heart[0] - M.heart[2] / 2), dl = drop(lx0, lEnd, 13.9);
+        var lx0 = S + u(M.heart[0] - M.heart[2] / 2), dl = drop(lx0, S + u(lE), 13.9);
         this.gL.setPosition(S, HH - dl); this.gL.setScale(hk);
         var L = function (n, mx, my) { n.setPosition(mx * K, -my * K); };
         L(this.heart, M.heart[0], M.heart[1]);
@@ -457,28 +471,35 @@ var SDPlay = cc.Layer.extend({
         this.enPct.n.setPosition(exr - this.enPctSign.textW(), this.en.hy + 1);
         // thanh bình máu: viền theo mockup, bình tim TO đè đầu phải thanh (che đầu rãnh + viền), số mét bên phải bình (chữ 'm' theo
         // bề ngang số, _drawHb); đầu Gummy chạy từ mép trái lòng thanh tới sát vòng bình (f = 1: mép phải đầu chạm mép trái vòng)
-        L(this.hb.node, M.hb[0], M.hb[1]);
-        L(this.hbPot, M.hbPot[0], M.hbPot[1]);
-        L(this.hbNum.n, M.hbNum[0], M.hbNum[1]);
+        var hb0 = M.hb[0] - M.hb[2] / 2, P = function (n, mx, my) { n.setPosition((mx - hb0) * K, -(my - M.hb[1]) * K); };
+        this.gP.setPosition(M.hbAt[0] * K, -M.hbAt[1] * K); this.gP.setScale(M.hbK);
+        P(this.hb.node, M.hb[0], M.hb[1]);
+        P(this.hbPot, M.hbPot[0], M.hbPot[1]);
+        this.hbNum.n.setPosition((M.hbAt[0] + (M.hbNum[0] - hb0) * M.hbK) * K + 2, -(M.hbAt[1] + (M.hbNum[1] - M.hb[1]) * M.hbK) * K);
         var gm = SDKit.piece(SDKit.A['hb.mark'].f), gp = SDKit.piece(SDKit.A['hb.pot'].f), pk = this.hbPot.getScaleX() / K;
         this.hbX0 = this.hb.hx - this.hb.hw * 0.5;
         this.hbX1 = (M.hbPot[0] - M.hb[0] - M.hbPot[2] * 0.5) * K - (gm.ring[2] - gm.ring[0]) * 0.5 * this.hbMark.getScaleX() + SDPlay.HB_TUCK;
         var rcy = (gp.ring[1] + gp.ring[3]) * 0.5, gf = SDKit.piece(SDKit.A['hb.frame'].f), fh = (gf.by1 - gf.by0) * 0.5 * this.hb.frame.getScaleY() / K;
         var potTop = M.hbPot[1] - (rcy - gp.by0) * pk, potBot = Math.max(M.hbPot[1] + (gp.by1 - rcy) * pk, M.hb[1] + fh);
         this.hbF = -1; this.hbW = -1;
-        for (i = 0; i < 5; i++) { L(this.fv[i].off, M.fv0[0] + M.fvStep * i, M.fv0[1]); L(this.fv[i].on, M.fv0[0] + M.fvStep * i, M.fv0[1]); }
-        L(this.pwBox, M.fv0[0] + M.fvStep * 5 + 8, M.fv0[1]);
-        // nhóm giữa: gốc = tâm trên
-        var dc = drop(cC - half, cC + half, 5.8);
-        this.gC.setPosition(cC, HH - dc); this.gC.setScale(hk);
-        var C = function (n, mx, my) { n.setPosition((mx - 506) * K, -my * K); };
+        for (i = 0; i < 5; i++) {
+            var fo = this.fv[i];
+            if (fo.k0 === undefined) { fo.k0 = fo.off.sdK / M.fvK; fo.k1 = fo.on.sdK / M.fvK; }   // cỡ gốc (trước thu fvK)
+            fo.off.sdK = fo.k0 * F.k; fo.on.sdK = fo.k1 * F.k;
+            fo.off.setScale(fo.off.sdK); fo.on.stopAllActions(); fo.on.setScale(fo.on.sdK);
+            L(fo.off, F.x + F.st * i, F.y); L(fo.on, F.x + F.st * i, F.y);
+        }
+        L(this.pwBox, row ? M.pw[0] : F.x + F.st * 5 + 8, row ? M.pw[1] : F.y);
+        // khối điểm (con của nhóm phải): tâm khung SCORE tại scCx (px mockup), thu SC quanh mép trên
+        this.gC.setPosition(-(1012 - scCx) * K, 0); this.gC.setScale(SC);
+        var C = function (n, mx, my) { n.setPosition((mx - M.score[0]) * K, -my * K); };
         C(this.scFrame, M.score[0], M.score[1]);
         C(this.scNum.n, M.scoreNum[0], M.scoreNum[1]);
         C(this.jPill, M.jelly[0], M.jelly[1]);
         C(this.jIcon, M.jIcon[0], M.jIcon[1]);
         C(this.jNum.n, M.jNum[0], M.jNum[1]);
         // nhóm phải: gốc = góc trên phải (trước lề tai thỏ)
-        var dr = drop(rStart, W - S, 8.5);
+        var dr = drop(rStart, W - S, 5.8 * SC);
         this.gR.setPosition(W - S, HH - dr); this.gR.setScale(hk);
         var R = function (n, mx, my) { n.setPosition(-(1012 - mx) * K, -my * K); };
         R(this.coPill, M.coin[0], M.coin[1]);
@@ -488,12 +509,13 @@ var SDPlay = cc.Layer.extend({
         if (this.cheatBtn) R(this.cheatBtn.n, M.pause[0], M.pause[1] + SDPlay.CHEAT_DY);
         // hộp thật (đv màn) để harness đo
         var y = function (my, d) { return HH - d - u(my); };
-        var cx = function (mx) { return cC + u(mx - 506); }, rx = function (mx) { return W - S - u(1012 - mx); }, lx = function (mx) { return S + u(mx); };
+        var rx = function (mx) { return W - S - u(1012 - mx); }, lx = function (mx) { return S + u(mx); };
         this.hudBoxes = {
             energy: { x0: lx0, x1: lx(M.en[0] + M.en[2] / 2), y0: y(75.8, dl), y1: y(13.9, dl) },
-            potion: { x0: lx(M.hb[0] - M.hb[2] / 2), x1: lEnd, y0: y(potBot + 0.3, dl), y1: y(potTop - 0.3, dl) },     // thanh + bình (cả nút chai) + số
-            fever: { x0: lx(M.fv0[0] - 23), x1: lx(M.fv0[0] + M.fvStep * 4 + 23), y0: y(M.fv0[1] + 21.8, dl), y1: y(M.fv0[1] - 21.8, dl) },
-            score: { x0: cC - half, x1: cC + half, y0: y(143.5, dc), y1: y(5.8, dc) },          // khung SCORE + ô kẹo (mockup: ô kẹo nhét dưới khung)
+            potion: { x0: lx(M.hbAt[0]), x1: lx(M.hbAt[0] + (M.hbNum[0] - hb0) * M.hbK + 2 / K + (M.lEnd - M.hbNum[0])), y0: y(M.hbAt[1] + (potBot + 0.3 - M.hb[1]) * M.hbK, dl),
+                      y1: y(M.hbAt[1] + (potTop - 0.3 - M.hb[1]) * M.hbK, dl) },     // thanh + bình (cả nút chai) + số (khối gP thu hbK)
+            fever: { x0: lx(F.x - 23 * F.k), x1: lx(F.x + F.st * 4 + 23 * F.k), y0: y(F.y + 21.8 * F.k, dl), y1: y(F.y - 21.8 * F.k, dl) },
+            score: { x0: rx(scL), x1: rx(scL + scW), y0: y(143.5 * SC, dr), y1: y(5.8 * SC, dr) },          // khung SCORE + ô kẹo (thu SC, nhóm phải)
             coin: { x0: rx(icL), x1: rx(M.coin[0] + M.coin[2] / 2), y0: y(Math.max(64, M.coIcon[1] + CI.d * 0.5 / K), dr), y1: y(Math.min(20, M.coIcon[1] - CI.d * 0.5 / K), dr) },
             pause: { x0: rx(M.pause[0] - M.pause[2] / 2), x1: rx(M.pause[0] + M.pause[2] / 2), y0: y(M.pause[1] + M.pause[2] / 2, dr), y1: y(M.pause[1] - M.pause[2] / 2, dr) }
         };
@@ -1159,6 +1181,20 @@ var SDPlay = cc.Layer.extend({
         sp.runAction(cc.sequence(cc.spawn(cc.scaleTo(dur, s), cc.fadeOut(dur)), cc.callFunc(function () { self._put(sp); })));
     },
 
+    /** Bụi trượt: quầng mềm fx.glow màu kem, mờ dần + nở + trôi ngược về sau (SDPlay.SLIDE_MO). */
+    _puff: function (x, y, k, dur) {
+        var SL = SDPlay.SLIDE_MO, self = this, d = SDKit.A['fx.glow'];
+        var sp = this._get(this._pool(this.fxL, 'f', d.f));
+        sp.setAnchorPoint(0.5, 0.5);
+        var s = SDArt.scaleOf('fx.glow') * k;
+        sp.setScale(s * 0.5, s * 0.32);
+        sp.setPosition(x, y);
+        sp.setOpacity(SL.dustOp);
+        sp.setColor(cc.color(SL.dustCol[0], SL.dustCol[1], SL.dustCol[2]));
+        sp.runAction(cc.sequence(cc.spawn(cc.scaleTo(dur, s * 1.1, s * 0.62), cc.fadeOut(dur), cc.moveBy(dur, cc.p(SL.dustDx, SL.dustDy))),
+                                 cc.callFunc(function () { self._put(sp); })));
+    },
+
     _say: function (text, col) {
         var b = this.banner;
         b.stopAllActions();
@@ -1317,7 +1353,21 @@ var SDPlay = cc.Layer.extend({
         var rdy = SDIdle.RUN_DY[a.cur];
         if (rdy) yOff += rdy * H.k * this.heroE * this.hk;
         if (a.getDy) yOff += a.getDy * H.k * this.heroE * this.hk;          // hồi sinh: bật lên (px khung, theo gốc)
-        this.hero.setScale(H.k * this.heroE * this.hk);
+        // TRƯỢT (anh 09/12: "dáng slide giờ là 1 hình, nhìn khá cứng, cho cử động nhẹ"): khung trượt vẽ lại là MỘT dáng -> nảy nhẹ trên
+        // sàn theo nhịp (nén / giãn quanh chân + nhấp nhô + lắc rất nhẹ) và bụi kem tung sau lưng; không đổi hộp va chạm
+        var bk = H.k * this.heroE * this.hk, SL = SDPlay.SLIDE_MO;
+        if (R.slide && R.ground && a.slideT >= 0.07 && !R.dead) {
+            // 09/12 lần 2 (anh: "nhìn khá giả, sửa nhẹ nhàng và thật hơn"): bỏ lắc, chỉ rung rất nhẹ như thân miết trên sàn (2 sin lệch
+            // nhịp -> không đều máy móc) + làn bụi kem mờ trôi ngược về sau (fx.glow), không còn tia lấp lánh
+            var ph = (a.slideT - 0.07) * Math.PI * 2, w = Math.sin(ph * SL.f) * 0.65 + Math.sin(ph * SL.f * 1.73 + 1.1) * 0.35;
+            yOff += SL.dy * (0.5 + 0.5 * w) * this.hk;
+            this.hero.setScale(bk * (1 + SL.sq * w), bk * (1 - SL.sq * w));
+            this.slDust = (this.slDust || 0) - dt;
+            if (this.slDust <= 0) {
+                this.slDust = SL.dust[0] * (0.7 + Math.random() * 0.6);
+                this._puff(R.x - SL.dust[1] * this.hk + Math.random() * 8, R.y + 4 + Math.random() * 5, SL.dust[2] * (0.8 + Math.random() * 0.5), SL.dust[3]);
+            }
+        } else this.hero.setScale(bk);
         this.hero.setPosition(R.x, Math.max(R.y, -400) + yOff);
         var blink = R.inv > 0 && R.giant <= 0 && R.dash <= 0 && !R.dead && R.fever <= 0 && this.state !== 'getup' && Math.floor(this.timeT * 12) % 2 === 1;
         var op = blink ? 90 : 255;
@@ -2160,12 +2210,24 @@ SDPlay.hsv = function (h, s, v) {
 SDPlay.MID = [];            // bỏ món cảnh giữa (anh 02/12: đồ treo lơ lửng, trượt khác nền) — nền xa đã có chai / ống / băng chuyền gấu
 // cỡ chữ HUD (đv ở hudK = 1): chiều cao chữ số Asap ExtraBold = mockup bàn chơi (runner-work/txt/measure_txt.py); *Adv = bước chữ số
 // đo trên mockup (em, giãn khoảng không giãn hình)
+// cử động lúc trượt: f nhịp nảy (lần / s), dy nảy lên (đv), sq nén giãn, rot lắc (độ), dust [mỗi (s), lùi sau chân (đv), cỡ, đời (s)]
+SDPlay.SLIDE_MO = { f: 7, dy: 0.9, sq: 0.007, dust: [0.075, 40, 0.42, 0.42], dustCol: [244, 228, 204], dustOp: 120, dustDx: -46, dustDy: 10 };
+SDPlay.FV_COL = { x: 62.7, y: 148, st: 42.2, k: 1 };    // F-E-V-E-R hàng 3 dưới thanh bình máu (màn hẹp không dàn ngang được)
 SDPlay.HB_TUCK = 1.2;       // đv: đầu Gummy (f = 1) lấn vào vòng bình tim — sát, không hở khe
 SDPlay.TXT = { score: 41.7, scoreAdv: 0.584, jelly: 23.6, jellyAdv: 0.557, coin: 24.0, coinAdv: 0.547, energy: 16.9, energyAdv: 0.543,
                hb: 17.2, hbAdv: 0.56 };
 // px mockup bàn chơi (1012 x 627): [tâm x, tâm y, rộng] — đo bằng runner-work/g/measure.py (khớp mẫu mảnh kit trên mockup)
 SDPlay.M = {
-    heart: [53.6, 46.2, 66.3], en: [213.8, 44.9, 243.8], fv0: [62.7, 160], fvStep: 42.2,
+    // 09/12 (anh: "thanh máu, độ dài đến bình máu, fever cùng 1 cột -> che bàn chơi; điểm + jelly không cần to giữa, tham khảo gốc"):
+    // DÀN NGANG như Cookie Run playing.ccbi (gauge năng lượng dài 75 % bề ngang, điểm nhỏ góc phải): hàng 1 tim + ENERGY dài 300,
+    // hàng 2 thanh bình máu + F-E-V-E-R ngay bên phải (fvK 0,88, bước 38); SCORE + kẹo thu SC 0,62 về nhóm phải, trái ô xu
+    // 09/12 lần 2: F-E-V-E-R lên hàng 1 ngay sau ENERGY (thu 0,8, bước 35); thanh bình máu thành dải phụ nhỏ dưới ENERGY (hbAt / hbK)
+    heart: [53.6, 46.2, 66.3], en: [241.9, 44.9, 300], fv0: [412, 46], fvStep: 35, fvK: 0.8, fvEnd: 572,
+    // ô quyền năng đang có: dưới dải bình máu
+    pw: [40, 132], SC: 0.62, scGap: 10,
+    // dải bình máu: mép trái thanh tại hbAt (px mockup, tâm dọc thanh), thu hbK (bar3 phóng đều theo bề ngang: dài hơn là dày hơn,
+    // nên giữ thanh 259 x 0,72); số mét ngoài khối thu (cỡ chữ giữ >= 11 dp)
+    hbAt: [95, 100], hbK: 0.72,
     // thanh bình máu (mockup HUD bình máu anh duyệt 03/12, đo tờ 1536 x 1024 -> px mockup bàn chơi x 0,7298 theo tim + ENERGY):
     // hb = viền [tâm x, tâm y, rộng], hbPot = vòng bình tim [tâm, tâm, đường kính], hbNum = mép trái + tâm y số mét; FEVER hạ xuống
     // dưới thanh như mockup; lEnd = mép phải nhóm trái (hết chữ "999m", thật tối đa "200m"). Anh 03/12: bình TO hơn (vòng 38 -> 54,

@@ -285,6 +285,13 @@ var MDDailyResultPages = (function () {
             if (st) st.set_time_scale(1.0);
         },
         /** :366-385 — Next: về màn chính hiện tại, ẩn trang thắng + trang chơi daily. */
+        /** PANDOKU (anh 08/12 "sửa phím back"): Back cứng ở trang thắng thử thách ngày = về sảnh Pandoku (gốc: không làm gì). */
+        _on_back_request: function () {
+            if (this._continue_busy || !this.is_showing()) return;
+            this._continue_busy = true;
+            MDUI.hideAllExcept(['home']);
+            MDUI.show('home', {});
+        },
         _on_continue_btn_pressed: function () {
             if (this._continue_busy) return;
             this._continue_busy = true;
@@ -706,6 +713,13 @@ var MDDailyResultPages = (function () {
             for (var i = 0; i < cbs.length; i++) A.off(cbs[i][0], cbs[i][1]);
         },
         /** :610-615 — trang chơi daily đang hiện: on_show lại ('restart') tự ẩn trang thua. */
+        /** PANDOKU (anh 08/12 "sửa phím back"): Back cứng ở trang thua thử thách ngày = về sảnh Pandoku (gốc: không làm gì). */
+        _on_back_request: function () {
+            if (!this.is_showing()) return;
+            on_restart_click();
+            MDUI.hideAllExcept(['home']);
+            MDUI.show('home', {});
+        },
         _on_try_again_btn_pressed: function () {
             // Tracker.track_btn_click(RESTART): bỏ
             on_restart_click();

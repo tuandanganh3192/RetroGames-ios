@@ -7,7 +7,7 @@
 		<key>choco_fly1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{989,384},{220,131}}</string>
+			<string>{{989,403},{220,131}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -20,7 +20,7 @@
 		<key>choco_fly2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{765,384},{220,133}}</string>
+			<string>{{765,403},{220,133}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -33,7 +33,7 @@
 		<key>choco_fly3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1213,384},{221,129}}</string>
+			<string>{{1213,403},{221,129}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -46,7 +46,7 @@
 		<key>choco_fly4</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1438,384},{226,128}}</string>
+			<string>{{1438,403},{226,128}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -59,7 +59,7 @@
 		<key>choco_giant</key>
 		<dict>
 			<key>frame</key>
-			<string>{{186,384},{173,173}}</string>
+			<string>{{186,403},{173,173}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -72,85 +72,85 @@
 		<key>choco_lb_eyes</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1668,384},{75,43}}</string>
+			<string>{{1668,403},{86,51}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{75,43}}</string>
+			<string>{{0,0},{86,51}}</string>
 			<key>sourceSize</key>
-			<string>{75,43}</string>
+			<string>{86,51}</string>
 		</dict>
 		<key>choco_lb_idle1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1123,2},{258,369}}</string>
+			<string>{{1178,2},{271,388}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{258,369}}</string>
+			<string>{{0,0},{271,388}}</string>
 			<key>sourceSize</key>
-			<string>{258,369}</string>
+			<string>{271,388}</string>
 		</dict>
 		<key>choco_lb_idle2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,2},{264,378}}</string>
+			<string>{{2,2},{277,397}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{264,378}}</string>
+			<string>{{0,0},{277,397}}</string>
 			<key>sourceSize</key>
-			<string>{264,378}</string>
+			<string>{277,397}</string>
 		</dict>
 		<key>choco_lb_idle3</key>
 		<dict>
 			<key>frame</key>
-			<string>{{855,2},{264,369}}</string>
+			<string>{{897,2},{277,388}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{264,369}}</string>
+			<string>{{0,0},{277,388}}</string>
 			<key>sourceSize</key>
-			<string>{264,369}</string>
+			<string>{277,388}</string>
 		</dict>
 		<key>choco_lb_wave1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{552,2},{299,370}}</string>
+			<string>{{283,2},{314,389}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{299,370}}</string>
+			<string>{{0,0},{314,389}}</string>
 			<key>sourceSize</key>
-			<string>{299,370}</string>
+			<string>{314,389}</string>
 		</dict>
 		<key>choco_lb_wave2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{270,2},{278,371}}</string>
+			<string>{{601,2},{292,389}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{278,371}}</string>
+			<string>{{0,0},{292,389}}</string>
 			<key>sourceSize</key>
-			<string>{278,371}</string>
+			<string>{292,389}</string>
 		</dict>
 		<key>choco_revive1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{2,384},{180,177}}</string>
+			<string>{{2,403},{180,177}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -163,7 +163,7 @@
 		<key>choco_revive2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{363,384},{190,172}}</string>
+			<string>{{363,403},{190,172}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -176,7 +176,7 @@
 		<key>choco_skill1</key>
 		<dict>
 			<key>frame</key>
-			<string>{{557,384},{204,169}}</string>
+			<string>{{557,403},{204,169}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -189,7 +189,7 @@
 		<key>choco_skill2</key>
 		<dict>
 			<key>frame</key>
-			<string>{{1385,2},{249,198}}</string>
+			<string>{{1453,2},{249,198}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -207,7 +207,7 @@
 		<key>realTextureFileName</key>
 		<string>sd_h_choco.webp</string>
 		<key>size</key>
-		<string>{1748,564}</string>
+		<string>{1756,584}</string>
 		<key>smartupdate</key>
 		<string>gummyrush-skins</string>
 		<key>textureFileName</key>

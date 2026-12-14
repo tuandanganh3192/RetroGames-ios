@@ -66,8 +66,11 @@ var SDReady = SDScreen.extend({
         // START (G3 08/12, anh: "nút start chưa giống"): art Codex vẽ lại ĐÚNG nút mockup mock_ready2 (viền sọc kẹo mảnh, mặt vàng chanh bóng,
         // chữ START nâu đỏ nổi vẽ liền) + quầng vàng ôm nút + 6 vạch tia hai bên (g3.startFx, cùng tỉ lệ px, lỗ giữa trùng tâm nút) thở nhẹ
         SDUi.need('g3k');
-        var stW = L.w(M.start[2]);
-        this.start = SDUi.btn(this, this.body, 'g3.start', L.X(M.start[0]), L.Y(M.start[1]), { w: stW, z: 6, sound: 'start' }, function () { self._start(); });
+        // 09/12 (anh: "như game của họ khi đổi GUI thì PLAY và START cùng chỗ nhau, user hay bấm liên tục vào bàn luôn"): START đặt ĐÚNG
+        // tâm nút PLAY ở sảnh (toạ độ màn lúc bấm, o.play), rộng = PLAY x START_K; không có (mở lại sau SHOP mà thiếu) thì theo mockup
+        var pl = this.o.play, stW = pl && pl.w > 0 ? pl.w * SDReady.START_K : L.w(M.start[2]);
+        var stP = pl ? this.body.convertToNodeSpace(cc.p(pl.x, pl.y)) : cc.p(L.X(M.start[0]), L.Y(M.start[1]));
+        this.start = SDUi.btn(this, this.body, 'g3.start', stP.x, stP.y, { w: stW, z: 6, sound: 'start' }, function () { self._start(); });
         var ssp = this.start.sp, sfd = (SDKit.piece('g3_start_fx') || {}).d || [0, 0];
         ssp.sdW = stW; ssp.sdH = SDUi.contentPx('g3.start').h * ssp.sdK;
         this.start.bg = ssp;
@@ -94,8 +97,13 @@ var SDReady = SDScreen.extend({
         var lack = this.S + 8 - (lx - this.life.sdW * 0.5);
         if (lack > 0) { lx += lack; this.start.n.setPositionX(this.start.n.getPositionX() + lack); }
         this.life.setPosition(lx, L.Y(M.life[1]));
+        // CHANGE (trước: dưới bục, chỗ START giờ chiếm): hàng dưới, giữa mép phải viên x1 life và mép trái cụm START, ngang tâm viên
+        if (pl) {
+            var cL = lx + this.life.sdW * 0.5, cR = this.start.n.getPositionX() - Math.max(this.start.bg.sdW * 0.5, fxHalf) * 1.05;
+            this.change.n.setPosition((cL + cR) * 0.5, L.Y(M.life[1]));
+        }
         this._refresh();
-        this.reopen = function (ctl) { return new SDReady(ctl, { sel: self.sel, rndGot: self.rndGot }); };
+        this.reopen = function (ctl) { return new SDReady(ctl, { sel: self.sel, rndGot: self.rndGot, play: self.o.play }); };
         var seq = [pn, this.boostsP];
         for (i = 0; i < 4; i++) seq.push(this.cards[i].n);
         seq.push(this.total, this.life, this.start.n, this.change.n);
@@ -327,11 +335,18 @@ SDReady.open = function (owner) {
     var ctl = owner.ctl, fr = null;
     if (owner.stage && owner.skin && owner.g) {
         var w = owner.stage.convertToWorldSpace(cc.p(0, 0)), k = owner.stage.getScale ? owner.stage.getScale() : 1;
-        fr = { x: w.x, y: w.y, h: owner.skin.lh * owner.g * k };
+        fr = { x: w.x, y: w.y, h: owner.skin.lh * owner.g * k * (owner.heroK || 1) };
     }
-    ctl._swap(function () { return new SDReady(ctl, { from: fr }); }, 'ready');
+    // chỗ + cỡ nút PLAY sảnh (toạ độ màn): START của READY nằm đúng đó
+    var pl = null;
+    if (owner.play && owner.play.n && owner.playW) {
+        var pw = owner.play.n.getParent().convertToWorldSpace(owner.play.n.getPosition());
+        pl = { x: pw.x, y: pw.y, w: owner.playW };
+    }
+    ctl._swap(function () { return new SDReady(ctl, { from: fr, play: pl }); }, 'ready');
 };
-SDReady.MOVE = 0.5;       // giây lướt cụm hero từ chỗ sảnh sang chỗ READY
+SDReady.MOVE = 0.5;
+SDReady.START_K = 1.06;   // START rộng hơn PLAY sảnh chút (cùng tâm) — vẫn trùng chỗ ngón tay       // giây lướt cụm hero từ chỗ sảnh sang chỗ READY
 /** Còn boost ngẫu nhiên nhận được (SDData.RND_BOOSTS chưa có trong hồ sơ). */
 SDReady.rndLeft = function (P) {
     for (var i = 0; i < SDData.RND_BOOSTS.length; i++) if (!P.ready[SDData.RND_BOOSTS[i]]) return true;

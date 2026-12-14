@@ -208,6 +208,7 @@ int g_liveVersion = 0;
 std::map<std::string, std::string> g_seedState;   // đường dẫn -> sha256 (blob CDN)
 int g_seedVersion = 0;
 bool g_useLive = false;
+bool g_livePaths = false;        // live/ đang nằm trong search path (installSearchPaths / removeSearchPaths)
 
 // Cây live/ THƯA: chỉ chứa file khác seed của APK ĐÃ DỰNG nó, phần còn lại rơi xuống
 // assets/ của APK ĐANG chạy. Đổi APK (lên bản store mới, cài đè bản khác giữ dữ liệu)
@@ -744,12 +745,38 @@ bool guard()
 void installSearchPaths()
 {
     FileUtils* fu = FileUtils::getInstance();
-    fu->addSearchPath(g_root + "live/res/", true);
-    fu->addSearchPath(g_root + "live/", true);
+    // Gọi hai lần trong một lượt (trước splash ở begin() rồi ở finish()): chỉ thêm đường dẫn lần đầu,
+    // lần sau chỉ dọn cache — chèn trùng thì vô hại nhưng làm dài danh sách mỗi lần tra file.
+    if (!g_livePaths)
+    {
+        fu->addSearchPath(g_root + "live/res/", true);
+        fu->addSearchPath(g_root + "live/", true);
+        g_livePaths = true;
+    }
     // Bản vừa kết chuyển nằm ở đúng đường dẫn mà bản cũ vừa chiếm. Cache đường
     // dẫn đầy đủ của FileUtils không biết chuyện đó nên phải dọn tay.
     fu->purgeCachedEntries();
     CCLOG("BootCdn: dung cay %slive/ (version %d)", g_root.c_str(), g_liveVersion);
+}
+
+/**
+ * Gỡ live/ khỏi search path: đã gắn sớm cho splash (begin) mà tới finish() lại không dùng cây nữa (guard()
+ * lần hai thấy BOOTFAIL quá ngưỡng, cây bị dời sang live.bad). Không gỡ thì JS vẫn tra vào đó.
+ */
+void removeSearchPaths()
+{
+    if (!g_livePaths)
+        return;
+    FileUtils* fu = FileUtils::getInstance();
+    const std::string a = g_root + "live/", b = g_root + "live/res/";
+    std::vector<std::string> keep;
+    for (const std::string& p : fu->getSearchPaths())
+        if (p != a && p != b)
+            keep.push_back(p);
+    fu->setSearchPaths(keep);
+    g_livePaths = false;
+    fu->purgeCachedEntries();
+    CCLOG("BootCdn: bo cay %slive/ khoi search path", g_root.c_str());
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -778,6 +805,8 @@ void finish()
 
     if (g_useLive)
         installSearchPaths();
+    else
+        removeSearchPaths();
 
     BootSplash::setProgress(-1.0f);
     BootSplash::setNote("");
@@ -1684,6 +1713,14 @@ void BootCdn::begin(const BootCdn::ReadyCallback& onReady)
         finish();
         return;
     }
+
+    // Cây live/ lên đầu search path TRƯỚC khi dựng splash (anh 13/12): splash C++ đọc tranh nền, ray / thân /
+    // đầu thanh nạp, font... bằng đường dẫn tương đối — gắn ở finish() như cũ thì splash luôn đọc bản trong
+    // APK, đổi ảnh splash trên CDN không bao giờ tới (thấy ảnh cũ rồi mới nhảy sang ảnh mới ở màn JS).
+    // g_useLive đã qua checkLiveSeed + guard() ở trên: cây hỏng / lệch seed thì không gắn. Mã hoá APK / CDN
+    // lệch nhau vẫn đọc đúng: RgFileUtils thử tên băm rồi tên thật trong TỪNG search path, tự giải "RGRS".
+    if (g_useLive)
+        installSearchPaths();
 
     BootSplash::show();
     BootSplash::setProgress(-1.0f);

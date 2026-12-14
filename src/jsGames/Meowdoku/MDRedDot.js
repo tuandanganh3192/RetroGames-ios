@@ -121,6 +121,8 @@ var MDRedDot = (function () {
         is_on: function (id) { return getCount(id) > 0; },
         get_count: getCount,
         on: on, off: off,
+        /** PANDOKU (08/12): rời game (MDController.teardown) -> bỏ handler của các node RedDot đã huỷ cùng scene. */
+        resetHandlers: function () { _handlers = {}; },
         /** Kiểm thử: số handler đang nối count_changed. */
         _handlerCount: function () { return (_handlers.count_changed || []).length; }
     };

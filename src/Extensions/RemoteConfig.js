@@ -337,7 +337,7 @@ var JsonRemoteConfig = cc.Class.extend({
         return this.showSearchGames !== false;
     },
 
-    /** Remote `alwaysOpenMainGame` (cache, mặc định false) - xem GameUtils.shouldOpenMainGameOnly. */
+    /** Remote `alwaysOpenMainGame` (cache, mặc định iOS true / Android false) - xem GameUtils.shouldOpenMainGameOnly. */
     getAlwaysOpenMainGame: function () {
         return this.alwaysOpenMainGame === true;
     },
@@ -586,7 +586,9 @@ JsonRemoteConfig.buildFields = function () {
         // 11/12 (anh): bản app có game chủ (GameUtils.MAIN_GAME_SCENE) ĐANG REVIEW (nhánh review của GuiSplash) vào thẳng
         // game chủ sau splash, không qua màn review; Back trong game chủ là thoát app. Hết review: cờ không có tác dụng. Mặc định false = như cũ. Cache vì GuiSplash chốt ngay lúc hết splash,
         // có khi trước khi config về; mất mạng thì dùng giá trị remote gần nhất. Bản app không có game chủ: bỏ qua.
-        { prop: "alwaysOpenMainGame", type: "bool", cacheKey: CacheKey.ALWAYS_OPEN_MAIN_GAME_KEY, def: false },
+        // Anh 11/12/2026: mặc định iOS true (app iOS có game chủ thì KV cũng đặt true), Android false.
+        { prop: "alwaysOpenMainGame", type: "bool", cacheKey: CacheKey.ALWAYS_OPEN_MAIN_GAME_KEY,
+          def: cc.sys.os === cc.sys.OS_IOS },
 
         // Hai mặc định này trước ở GameUtils.DEFAULT_ADS_NETWORK/_TYPE. Dời về đây khi
         // MyGameAds xuống tầng CDN: GameUtils nằm trong APK nên không được đọc MyGameAds

@@ -1607,7 +1607,17 @@ var MDBaseGamePage = (function () {
         },
         _on_application_focus_out: function () { this._sync_game_barrage_clock(); },
         _on_gear_btn_pressed: function () {},
-        _on_back_request: function () {},
+        /**
+         * PANDOKU (anh 08/12 "sửa phím back"): Back cứng = nút ← đầu trang (gốc để trống). Popup đang mở thì MDUI.backButton
+         * đã gửi Back cho popup trên cùng; tới đây là bàn chơi đang trên cùng. Nút ← đang khoá (intro bàn, toast) hay ván đã
+         * xong thì bỏ qua, như chạm vào nút đang khoá.
+         */
+        _on_back_request: function () {
+            if (this._is_complete) return;
+            var h = so(this._back_setting_header);
+            if (!h || typeof h.is_back_ready !== 'function' || !h.is_back_ready()) return;
+            this._on_gear_btn_pressed();
+        },
 
         // ------------------------------------------------------------------ _process + gợi ý chờ (:1997-2068)
         _process: function (delta) {

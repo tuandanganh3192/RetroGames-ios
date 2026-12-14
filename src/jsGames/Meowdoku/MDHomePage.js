@@ -960,8 +960,11 @@ var MDHomePage = (function () {
 
         // ============================================================== nút (:1691-1876)
         _on_back_request: function () {                                              // :1691-1694
-            if (this._is_exiting) return;
-            this._request_quit_confirm();
+            // PANDOKU (anh 08/12 "sửa phím back"): Back cứng = nút Back tròn góc trên trái (về danh sách game portal), bỏ
+            // hộp Quit của gốc. Settings / Levels / popup đang mở thì MDUI.backButton đã đóng nó trước, không tới đây.
+            var setting = MDUI.getUi('setting');                                     // giữ chặn của gốc (:1697-1698)
+            if (setting && setting.node && setting.node.gvis) return;
+            this._on_home_back_btn_pressed();
         },
         _request_quit_confirm: function () {                                          // :1696-1701
             var setting = MDUI.getUi('setting');
@@ -1056,10 +1059,19 @@ var MDHomePage = (function () {
             this.enter_main_level();
         },
         enter_main_level: function () {                                               // :1807-1809 (Tracker bỏ)
+            if (this._md_to_tutorial_if_needed()) return;
             if (level() > MD_MAX_LEVEL) { MDUI.show('levels'); return; }               // PANDOKU: hết 200 màn
             this._exit_to_page('game', { level_index: level() });
         },
+        /** PANDOKU (anh 08/12): Back cứng ở hướng dẫn về sảnh -> chơi tiếp thì vào lại hướng dẫn (cờ is_tutorial_done chưa bật). */
+        _md_to_tutorial_if_needed: function () {
+            if (typeof MDState === 'undefined' || MDState.is_tutorial_done()) return false;
+            MDUI.show('tutorial');
+            if (this.is_showing()) MDUI.hide('home');
+            return true;
+        },
         _enter_main_level_covering: function () {                                     // :1813-1817
+            if (this._md_to_tutorial_if_needed()) return;
             MDUI.show('game', { level_index: level() });
             if (this.is_showing()) MDUI.hide('home');
         },

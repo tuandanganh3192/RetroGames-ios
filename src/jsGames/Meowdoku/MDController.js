@@ -290,6 +290,9 @@ var MDController = (function () {
         if (typeof MDAds !== 'undefined') MDAds.reset();
         MDLayout.reset();
         MDInput.reset();
+        // 08/12: handler count_changed của RedDot (nút Settings sảnh...) chết cùng scene; để lại thì mở lại game, mở Settings
+        // ra lỗi "setVisible : Invalid Native Object" (máy, app test).
+        if (typeof MDRedDot !== 'undefined' && MDRedDot.resetHandlers) MDRedDot.resetHandlers();
     }
 
     return {

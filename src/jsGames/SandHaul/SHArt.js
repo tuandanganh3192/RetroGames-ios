@@ -326,9 +326,13 @@ var SHArt = (function () {
      * thỏ cho cả jamplane". App target SDK 36: từ Android 15 cửa sổ bị ép tràn viền -> lỗ camera đè lên HUD trên cùng; Android
      * <= 14 cửa sổ fullscreen bị chừa vùng tai thỏ -> 0. Android >= 15 + màn dài (SH >= 2100 ~ từ 19,5:9) -> ước 4,2 % cao - 18
      * (1080 x 2400: 83). CẤM gọi jsb.reflection tới hàm Java APK chưa có (treo màn đen). SHArt._safeTop (harness) ép giá trị.
+     * iOS dọc (08/12): Dynamic Island / tai thỏ lấy từ GameUtils.safeTopDesign() (đơn vị cc.winSize, portal cũ chưa có -> 0)
+     * đổi sang stage: x SH / winSize.height (SH = winSize.height / K ở mọi chỗ gọi). Android giữ nguyên công thức cũ.
      */
     function safeTop(SH) {
         if (typeof SHArt !== 'undefined' && SHArt._safeTop !== undefined) return SHArt._safeTop;
+        var ios = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        if (ios > 0) return Math.round(ios * SH / cc.winSize.height);
         if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_ANDROID) return 0;
         var av = parseInt(cc.sys.osVersion, 10) || 0;
         return av >= 15 && SH >= 2100 ? Math.round(SH * 0.042 - 18) : 0;

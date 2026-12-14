@@ -433,6 +433,15 @@ var MDWidgets = (function () {
             setMouseFilter(this._back_btn, 0);
             setMouseFilter(this._settings_btn, 0);
         },
+        /** PANDOKU (anh 08/12): phím Back cứng chỉ chạy khi nút Back đầu trang đang hiện + bấm được (không lock_buttons). */
+        is_back_ready: function () {
+            var b = this._back_btn;
+            if (!b || !this.show_back_btn) return false;
+            var r = b.lazy ? b.real : b;
+            if (b.lazy && !r) return b.P.visible !== false && b.P.mouse_filter !== 2 && !b.P.disabled;
+            if (!r || r._gdead || !r.gvis || r.getProp('disabled')) return false;
+            return r.P.mouse_filter !== 2;
+        },
         /** :60-64: điểm (canvas Godot, [x, y] hoặc {x, y}) nằm trên nút Back / Settings đang hiện, không disabled. */
         is_press_on_buttons: function (pos) {
             var x = pos && pos.x !== undefined ? pos.x : pos[0], y = pos && pos.y !== undefined ? pos.y : pos[1];

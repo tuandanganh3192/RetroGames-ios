@@ -50,7 +50,7 @@ rg_write_key_header() {
     # Cua so im lang cua BootCdn: trong RG_CDN_QUIET_DAYS ngay ke tu ngay duyet, app khong hoi
     # manifest ma vao thang JS trong goi (BootCdn.cpp inQuietWindow). Khong dat bien thi khong
     # ghi gi -> khong co cua so nao. Di cung header khoa vi cung duong -imacros (ci_patch_project.rb).
-    local quiet="${RG_CDN_QUIET_FROM:-2026-12-11}"   # Update 1 (anh 11/12): cua so im lang tu hom nay, 5 ngay
+    local quiet="${RG_CDN_QUIET_FROM:-2026-12-15}"   # ban 1.2 (anh 14/12): tu 15/12, 5 ngay (1.1: 11/12)
     if [ -n "$quiet" ]; then
         case "$quiet" in
             [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;

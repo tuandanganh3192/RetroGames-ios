@@ -31,9 +31,9 @@
  *   - AccountManager: chưa từng đăng nhập -> get_signed_in_channel() = '' (account_data.gd:17, :31-32). Bấm Save progress
  *     mở UI 'login' như gốc (:681-691); trang LOGIN (đăng nhập Google, scene account/*) không có trong bản clone -> chỉ log.
  *   - Ngôn ngữ: nút Language mở UI 'language' như gốc (:654-656); trang đó chưa có -> chỉ log.
- *   - Link Terms / Privacy: gốc OS.shell_open(UniKitManager.get_localized_privacy_url("https://oakevergames.com/...")).
- *     Theo lệ các game clone khác (BMSettingTab / MHSettingTab): Privacy mở chính sách của app (GameUtils.
- *     PRIVACY_POLICY_URL), Terms không có trang (không mở trang của Oakever) — xem open_policy_url.
+ *   - Link Terms / Privacy: GỠ HẲN (anh 08/12/2026) — không còn hằng URL hay hàm mở link nào. Hàng TermContainer vốn ẩn
+ *     từ 01/11 (show_terms false); hai hàm _on_terms_btn_pressed / _on_privacy_btn_pressed giữ tên vì signal trong
+ *     layout setting_page.json nối tới, nhưng không làm gì.
  *   - PurchaseManager: không IAP -> is_vip_active false, get_vip_tier -1; vip_status_changed không bao giờ phát (bỏ nối).
  * Sửa lỗi gốc (ghi ở chỗ sửa):
  *   - RateUsPageV2: bấm X / Rate Us / back lần hai trong lúc phần đóng đang chạy thì _close_with_anim trả về ngay và
@@ -51,8 +51,6 @@ var MDSettingPage = (function () {
     var UI_SETTING = 'setting', UI_LANGUAGE = 'language', UI_LOGIN = 'login', UI_SUBSCRIPTION = 'subscription';   // ui_name.gd
     var PREMIUM_CELL_SIZE = [804, 200];                                                // setting_page.gd:17
     var PREMIUM_SP_H = 30.0;                                                           // :19
-    var TOS_URL = 'https://oakevergames.com/tos.html';                                 // :620
-    var PP_URL = 'https://oakevergames.com/pp.html';                                   // :628
     var NOTIFICATION_TRANSLATION_CHANGED = 2010;                                       // Node (Godot 4)
     var DLG = { SETTINGS: 'settings_dlg', OPTIONS: 'options_dlg', RATE: 'rate_dlg' };  // tracker.gd:73-76
     var DOT = { MUSIC_ENTRY: 'music_entry', MUSIC_SWITCH: 'music_switch', PATTERN_SWITCH: 'pattern_switch' };   // dot_name.gd
@@ -165,17 +163,6 @@ var MDSettingPage = (function () {
         is_vip_active: function () { return false; },                                   // :119-120 (_data.vip_active)
         get_vip_tier: function () { return -1; }                                        // :165-166 (chưa có gói -> -1)
     };
-    /**
-     * OS.shell_open(UniKitManager.get_localized_privacy_url(url)) (setting_page.gd:620-621, :628-629). Bản clone là game
-     * trong app portal, không phải app Oakever: theo lệ BMSettingTab.openPrivacy / openTos và MHSettingTab — link Privacy mở
-     * chính sách của app (GameUtils.PRIVACY_POLICY_URL), Terms không có trang tương ứng (không mở trang của Oakever).
-     */
-    function open_policy_url(url) {
-        var target = '';
-        if (url === PP_URL && typeof GameUtils !== 'undefined' && GameUtils && GameUtils.PRIVACY_POLICY_URL) target = String(GameUtils.PRIVACY_POLICY_URL);
-        if (!target) { log('MDSettingPage: app khong co trang cho ' + url + ' (khong mo link goc)'); return; }
-        if (typeof cc !== 'undefined' && cc.sys && isFn(cc.sys.openURL)) cc.sys.openURL(target);
-    }
 
     // ================================================================== setting_page.gd
     var SettingPage = MDUI.page({
@@ -325,9 +312,9 @@ var MDSettingPage = (function () {
                 show_terms: false,                                                     // PANDOKU (anh 01/11): bỏ Privacy
                 show_version: false                                                    // PANDOKU (anh 01/11): bỏ Version
             });
-            // Terms gốc mở oakevergames.com/tos.html; app portal không có điều khoản riêng -> ẩn như BattleMatch / MonsterHunter.
-            // Privacy giữ (mở GameUtils.PRIVACY_POLICY_URL), một mình giữa TermContainer (HBox alignment center).
+            // Hàng Terms / Privacy ẩn cả hàng (show_terms false) và hai link đã gỡ hẳn (anh 08/12) -> ẩn luôn từng nút.
             setVis(this._terms_btn, false);
+            setVis(this._privacy_btn, false);
             this._set_miny(this._vb_sp3, this.is_game_mode ? 0.0 : this._sp3_static_miny);   // :222
             this._set_miny(this._vb_sp6, this.is_game_mode ? SP6_GAME : SP6_HOME);    // :225 (gốc 90 / 30, mockup D)
             this._show_toggle_container = show_toggle_container;
@@ -587,18 +574,10 @@ var MDSettingPage = (function () {
             MDUI.hide(UI_SETTING);
         },
 
-        /** :616-621 */
-        _on_terms_btn_pressed: function (event) {
-            if (event !== undefined && event !== null && !this._is_link_press(event)) return;
-            // Tracker: bỏ
-            open_policy_url(TOS_URL);
-        },
-        /** :624-629 */
-        _on_privacy_btn_pressed: function (event) {
-            if (event !== undefined && event !== null && !this._is_link_press(event)) return;
-            // Tracker: bỏ
-            open_policy_url(PP_URL);
-        },
+        /** :616-629 — gốc mở trang Terms / Privacy của nhà phát hành gốc. Gỡ hẳn (anh 08/12): giữ tên hàm cho signal của
+         *  layout, không mở link nào (hai nút đã ẩn). */
+        _on_terms_btn_pressed: function () {},
+        _on_privacy_btn_pressed: function () {},
         /** :632-636 */
         _on_privacy_preference_btn_pressed: function (event) {
             if (event !== undefined && event !== null && !this._is_link_press(event)) return;
@@ -976,9 +955,6 @@ var MDSettingPage = (function () {
         HelpshiftManager: HelpshiftManager,
         AccountManager: AccountManager,
         PurchaseManager: PurchaseManager,
-        open_policy_url: open_policy_url,
-        TOS_URL: TOS_URL,
-        PP_URL: PP_URL,
         RU_STAR_FILL_AT: RU_STAR_FILL_AT
     };
 })();

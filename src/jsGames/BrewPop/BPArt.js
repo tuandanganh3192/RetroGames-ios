@@ -220,9 +220,13 @@ var BPArt = (function () {
      * Android <= 14 cửa sổ fullscreen bị chừa vùng tai thỏ -> 0. Android >= 15 + màn dài (HH >= 2100 ~ từ 19,5:9) -> ước
      * 4,2 % cao - 18 (1080 x 2400: 83). CẤM gọi jsb.reflection tới hàm Java APK chưa có (treo màn đen). BPArt._safeTop (harness)
      * ép giá trị.
+     * iOS dọc (08/12): Dynamic Island / tai thỏ lấy từ GameUtils.safeTopDesign() (đơn vị cc.winSize, portal cũ chưa có -> 0)
+     * đổi sang stage: x HH / winSize.height (HH = winSize.height / K ở mọi chỗ gọi). Android giữ nguyên công thức cũ.
      */
     function safeTop(HH) {
         if (typeof BPArt !== 'undefined' && BPArt._safeTop !== undefined) return BPArt._safeTop;
+        var ios = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        if (ios > 0) return Math.round(ios * HH / cc.winSize.height);
         if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_ANDROID) return 0;
         var av = parseInt(cc.sys.osVersion, 10) || 0;
         return av >= 15 && HH >= 2100 ? Math.round(HH * 0.042 - 18) : 0;

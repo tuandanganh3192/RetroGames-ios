@@ -694,6 +694,16 @@ var MDFailPage = (function () {
             if (!A) return;
             for (var i = 0; i < cbs.length; i++) A.off(cbs[i][0], cbs[i][1]);
         },
+        /**
+         * PANDOKU (anh 08/12 "sửa phím back"): Back cứng ở trang thua = về sảnh Pandoku (gốc: không làm gì). Màn đã ghi thua
+         * lúc ván kết thúc (_on_game_fail); như Restart, xoá thống kê ván rồi về sảnh, Level ở sảnh vào lại đề retry.
+         */
+        _on_back_request: function () {
+            if (!this.is_showing()) return;
+            on_restart_click();
+            MDUI.hideAllExcept(['home']);
+            MDUI.show('home', {});
+        },
         /** :916-929 */
         _on_restart_btn_pressed: function () {
             // Tracker.track_btn_click(RESTART): bỏ

@@ -60,9 +60,17 @@ var HBArt = (function () {
      * 4,2 % cao - 18 (vd 1080 x 2400: 83; mép HUD trên ~ 108, dưới đáy lỗ camera ~ 3-4,5 % cao).
      * CẤM gọi jsb.reflection tới hàm Java APK chưa có (đo 25/11 trên Rvc64: "Failed to find method id" rồi treo màn đen cả app).
      * HBArt._safeTop (harness) ép giá trị.
+     * iOS dọc (08/12): Dynamic Island / tai thỏ lấy từ GameUtils.safeTopDesign() (đơn vị cc.winSize, đo từ mép trên vùng nhìn
+     * thấy; portal cũ chưa có -> 0) đổi sang sân khấu: x HH / visibleSize.height (HH = visibleSize.height / K ở mọi chỗ gọi).
+     * Android giữ nguyên công thức cũ.
      */
     function safeTop(HH) {
         if (typeof HBArt !== 'undefined' && HBArt._safeTop !== undefined) return HBArt._safeTop;
+        var ios = (typeof GameUtils !== 'undefined' && GameUtils.safeTopDesign) ? GameUtils.safeTopDesign() : 0;
+        if (ios > 0) {
+            var vz = cc.director && cc.director.getVisibleSize ? cc.director.getVisibleSize() : cc.winSize;
+            return Math.round(ios * HH / vz.height);
+        }
         if (typeof cc === 'undefined' || !cc.sys || cc.sys.os !== cc.sys.OS_ANDROID) return 0;
         var av = parseInt(cc.sys.osVersion, 10) || 0;
         return av >= 15 && HH >= 2100 ? Math.round(HH * 0.042 - 18) : 0;

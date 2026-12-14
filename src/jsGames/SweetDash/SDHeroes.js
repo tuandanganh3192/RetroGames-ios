@@ -30,7 +30,7 @@ var SDHeroes = SDScreen.extend({
         this.kind = kind;
         this.isPet = kind === 'pets';
         this.M = M;
-        SDUi.need('ui2'); SDUi.need('items'); SDHeroes.needCards(); SDUi.need('stage'); SDUi.need('cmb'); SDUi.need('g1k');
+        SDUi.need('ui2'); SDUi.need('items'); SDHeroes.needCards(); SDUi.need('stage'); SDUi.need('cmb'); SDUi.need('g1k'); SDUi.need('chk'); SDUi.need('thk');
         var L = this.L = new U.Lay2(this, M);
         this.rows = SDData.shown(this.isPet ? 'pet' : 'hero');      // lưới 4 x 2: 8 thẻ cũ tới khi anh duyệt lưới cuộn 15 thẻ (SDData.GRID15)
         var cur = this.isPet ? this.P.pet : this.P.hero;
@@ -163,7 +163,10 @@ var SDHeroes = SDScreen.extend({
         var f = L.s(T[3]) / ((SDKit.piece('cmb_trackM').bx1 - SDKit.piece('cmb_trackM').bx0) * k), z = 6;
         var bar = new cc.Node();
         if (bar.setCascadeOpacityEnabled) bar.setCascadeOpacityEnabled(true);
-        this.body.addChild(bar, z);
+        // con của khung trái (anh 09/12: "thanh kéo lúc mở GUI không zoom cùng bảng"): khung bung (reveal) thì thanh bung theo; node lệch
+        // ngược tâm khung -> toạ độ trong thanh vẫn là toạ độ body (con trượt / vùng chạm giữ nguyên phép tính)
+        if (this.pn) { bar.setPosition(-this.pn.getPositionX(), -this.pn.getPositionY()); this.pn.addChild(bar, 20); }
+        else this.body.addChild(bar, z);
         var pT = SDKit.piece('cmb_trackT'), pB = SDKit.piece('cmb_trackB'), pM = SDKit.piece('cmb_trackM');
         var tT = SDArt.sprite('cmb.trackT'), tB = SDArt.sprite('cmb.trackB'), tM = SDArt.sprite('cmb.trackM');
         var hT = (pT.by1 - pT.by0) * k * f, hB = (pB.by1 - pB.by0) * k * f;
@@ -210,21 +213,42 @@ var SDHeroes = SDScreen.extend({
         }
     },
 
+    /** Chạm trúng THANH CUỘN (anh 09/12: "thanh kéo ở bảng nhân vật thêm action user có thể kéo trên thanh này, như thanh Windows"):
+     *  dải dọc quanh rãnh, rộng >= 44 đv để dễ chạm. */
+    _barHit: function (q) {
+        var B = this.gvBar, G = this.gs;
+        if (!B || !G || !(G.max > 0)) return false;
+        return Math.abs(q.x - B.x) <= SDHeroes.BAR_HIT * 0.5 && q.y >= B.bot - 6 && q.y <= B.top + 6;
+    },
+    /** Con trượt tâm ở y (toạ độ body) -> độ cuộn s (0 .. max). */
+    _barS: function (y) {
+        var B = this.gvBar, G = this.gs, rng = Math.max(1, B.top - B.bot - B.th);
+        return Math.max(0, Math.min(1, (B.top - B.th * 0.5 - y) / rng)) * G.max;
+    },
     dragHit: function (pt) {
         var G = this.gs;
         if (!G || !(G.max > 0)) return false;
         var q = this.body.convertToNodeSpace(pt);
+        if (this._barHit(q)) return true;
         return q.x >= G.x0 && q.x <= G.x1 && q.y >= G.bot && q.y <= G.top;
     },
     dragDown: function (pt) {
-        var G = this.gs;
-        G.drag = { y: pt.y, y0: pt.y, moved: false, dt: 0 };
+        var G = this.gs, q = this.body.convertToNodeSpace(pt), B = this.gvBar;
         G.v = 0;
+        if (this._barHit(q)) {
+            // trên con trượt: giữ chỗ nắm; chạm rãnh ngoài con trượt: con trượt nhảy tới tâm ngón tay (như Windows bấm giữa rãnh)
+            var ty = B.thumb.getPositionY(), off = Math.abs(q.y - ty) <= B.th * 0.5 + 4 ? ty - q.y : 0;
+            G.drag = { bar: true, off: off, moved: true, dt: 0, y: pt.y, y0: pt.y };
+            if (!off) this._gvSet(this._barS(q.y));
+            return;
+        }
+        G.drag = { y: pt.y, y0: pt.y, moved: false, dt: 0 };
     },
     /** Kéo: chưa quá ngưỡng DRAG đv thì chưa cuộn (chạm thẻ vẫn chọn); quá mép thì nặng tay. Trả true khi đã thành kéo. */
     dragMove: function (pt) {
         var G = this.gs, d = G.drag;
         if (!d) return false;
+        if (d.bar) { this._gvSet(this._barS(this.body.convertToNodeSpace(pt).y + d.off)); return true; }
         var dy = pt.y - d.y;
         d.y = pt.y;
         if (!d.moved) {
@@ -242,7 +266,7 @@ var SDHeroes = SDScreen.extend({
     dragUp: function () {
         var G = this.gs, d = G.drag;
         G.drag = null;
-        if (!d || !d.moved || d.dt > 0.1) G.v = 0;
+        if (!d || !d.moved || d.bar || d.dt > 0.1) G.v = 0;
     },
     /** Mỗi khung khi không giữ tay: quá mép thì nảy về, không thì trôi quán tính (chậm dần) — như bảng tuần sảnh. */
     _gvStep: function (dt) {
@@ -363,11 +387,12 @@ var SDHeroes = SDScreen.extend({
         c.body = body;
         var rar = SDUi.rarOf(row), own = this._own(row.id), use = this._inUse(row.id), lvOk = SDMeta.canLv(P, row);
         c.glow = null;
-        var sel = row.id === this.sel, fd = sel ? this._focusDims(c) : null, rc = SDHeroes.CARD_R * L.g / SDKit.PXU;
+        var sel = row.id === this.sel, tier = row.tier || SDHeroes.TAG[rar] || 'C';
         if (sel) {
-            // viền focus (03/12: "mảnh + nhấp nháy mờ, khó thấy"): dải vàng viền cam = phần TRONG ô thẻ (khung thẻ thu vào fd.t) + phần
-            // ngoài fd.o (<= nửa khe tới thẻ kề), thở nhẹ 225 <-> 255; thẻ chọn nằm trên thẻ kề (nảy nhẹ khi vừa chạm chọn)
-            var glow = SDHeroes.focus(body, cw, ch, L.g, fd.o, fd.t);
+            // viền CHỌN (anh 09/12: "border vàng khi chọn thẻ chưa khớp thẻ, vẽ lại cho rõ và đẹp"): art Codex cùng dáng thẻ (th_ring) —
+            // vạch vàng sáng nằm ĐÚNG mép ngoài khung thẻ (cùng bán kính góc), quầng vàng toả ra ngoài (phủ nhẹ mép thẻ kề: thẻ chọn ở
+            // trên), thở nhẹ 225 <-> 255; thẻ nảy nhẹ khi vừa chạm chọn
+            var glow = SDHeroes.focus(body, cw, ch, L.g);
             var FO = SDHeroes.FOCUS.op;
             glow.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.8, FO[0]).easing(cc.easeSineInOut()), cc.fadeTo(0.8, FO[1]).easing(cc.easeSineInOut()))));
             c.glow = glow;
@@ -378,19 +403,19 @@ var SDHeroes = SDScreen.extend({
             }
         }
         c.b.n.setLocalZOrder(sel ? 5 : 4);
-        // khung kiểu mockup, màu theo độ hiếm (góc thu theo bố cục); thẻ đang chọn: khung thu đồng tâm fd.t mỗi phía (bo góc rc - t) để
-        // dải vàng hiện trong ô thẻ — khe giữa 2 cột chỉ ~3 đv, dải không lấn thẻ kề
-        var it = sel ? fd.t : 0;
-        c.card = U.plain9(body, SDHeroes.CARD[rar] || SDHeroes.CARD.common, cw - 2 * it, ch - 2 * it, { z: 1, cap: 68, k: L.g * (rc - it) / rc });
-        c.card.sdIn = it;
+        // THẺ THEO HẠNG (anh 09/12 chọn phương án 3): khung + nền theo HẠNG D..S (trước theo độ hiếm 4 bậc -> C / B trùng màu), A / S
+        // thêm vệt sáng lướt, S thêm quầng vàng + sao lấp lánh
+        c.card = SDHeroes.tierCard(body, tier, cw, ch, L.g);
+        c.card.sdIn = 0;
+        c.tier = tier;
         // huy hiệu hạng góc trên thẻ (anh 02/12: ngoài màu thẻ thêm S / A / B / C / D cho dễ phân biệt) — góc + lề M.tagAt (px mockup
         // từ mép thẻ; x âm = góc TRÁI), cao SDHeroes.tagH (chữ trong hình không nhỏ hơn chữ hoa cỡ MIN_TXT)
-        var tl = row.tier || SDHeroes.TAG[rar] || 'C', th = SDHeroes.tagH(L, M), tw = th * SDHeroes.tagAspect(tl), ta = M.tagAt;
+        var tl = tier, th = SDHeroes.tagH(L, M), tw = th * SDHeroes.tagAspect(tl), ta = M.tagAt;
         c.tag = SDHeroes.tagSprite(body, tl, (ta[0] < 0 ? -1 : 1) * (cw * 0.5 - L.s(Math.abs(ta[0])) - tw * 0.5), ch * 0.5 - L.s(ta[1]) - th * 0.5, th, 7);
         c.tagL = tl;
-        // tim combo góc phải trên (mockup lưới 15 anh duyệt 03/12): nửa tim xám nét đứt = combo ẩn chưa tìm ra, tim hồng = đã tìm ra
+        // tim combo góc thẻ: BỎ (anh 09/12: "trái tim nửa xám nửa trắng thừa, bỏ đi, chỉ hiện ở info phía trên nhân vật")
         c.heart = null;
-        var hk = M.heart ? SDHeroes.cmbOf(this.isPet, row.id) : null;
+        var hk = SDHeroes.CARD_HEART && M.heart ? SDHeroes.cmbOf(this.isPet, row.id) : null;
         if (hk) {
             var hw = L.s(M.heart[2]), hkey = SDMeta.comboKnown(P, hk.hid) ? 'cmb.heart' : 'cmb.half', hc = SDUi.contentPx(hkey);
             c.heart = U.spr(body, hkey, cw * 0.5 - L.w(M.heart[0]) - hw * 0.5, ch * 0.5 - L.h(M.heart[1]) - hw * hc.h / hc.w * 0.5, { w: hw }, 7);
@@ -564,7 +589,37 @@ var SDHeroes = SDScreen.extend({
         this._detail();
         if (this.isPet) { this._fitHero(P.hero, id); this.stage.set(P.hero, id); }
         else { this._fitHero(id, P.pet); this.stage.set(id, P.pet); }
-        if (!first) { this.stage.cheer(this.isPet ? 'pet' : 'hero'); SDHeroes.U.sparkle(this, this._star(), 5, 40); }
+        // 09/12: đổi món xem -> phồng nảy + hiệu ứng chọn (vòng phép, chớp sao, tia, kẹo bung; màu độ hiếm)
+        if (!first) { this.stage.cheer(this.isPet ? 'pet' : 'hero', true); SDHeroes.selFx(this.stage, 'pick', SDUi.rarOf(this._row(id)), this.isPet ? 'pet' : 'hero'); }
+    },
+
+    /** Chạm trên bục (anh 09/12: "ở GUI pet click vào nhân vật thì hiện GUI nhân vật, tương tự click pet trong GUI nhân vật thì hiện
+     *  pet"): HEROES chạm thú -> PETS (chọn thú đang đeo), PETS chạm hero -> HEROES (chọn hero đang dùng); BACK của màn mới giữ đích
+     *  BACK cũ. Chạm món chính của màn: nhún / lộn vui. */
+    onTap: function (pt) {
+        var st = this.stage, self = this;
+        if (!st || !st.skin || this._goKind) return;
+        var q = st.node.convertToNodeSpace(pt), pad = 6;
+        var inB = function (sp) {                       // hộp khung (cỡ khung x tỉ lệ, theo neo) trong toạ độ node bục
+            if (!sp || !sp.isVisible()) return false;
+            var cs = sp.getContentSize(), ap = sp.getAnchorPoint(), sx = Math.abs(sp.getScaleX()), sy = Math.abs(sp.getScaleY());
+            var x0 = sp.getPositionX() - ap.x * cs.width * sx, y0 = sp.getPositionY() - ap.y * cs.height * sy;
+            return q.x >= x0 - pad && q.x <= x0 + cs.width * sx + pad && q.y >= y0 - pad && q.y <= y0 + cs.height * sy + pad;
+        };
+        var onPet = st.petOn() && inB(st.pet), onHero = inB(st.hero), go = null;
+        if (this.isPet ? onHero && !onPet : onPet) go = this.isPet ? 'heroes' : 'pets';
+        if (!go) {
+            if (onHero || onPet) { st.cheer(onPet ? 'pet' : 'hero'); SDSound.play('candy'); }
+            return;
+        }
+        st.cheer(this.isPet ? 'hero' : 'pet');
+        SDSound.play('candy');
+        this._goKind = true;
+        var ctl = this.ctl, ob = this.o.onBack, sel = this.isPet ? this.P.hero : this.P.pet;
+        this.runAction(cc.sequence(cc.delayTime(0.22), cc.callFunc(function () {
+            if (self.pops.length) { self._goKind = false; return; }
+            ctl._swap(function () { return new SDHeroes(ctl, { kind: go, sel: sel, onBack: ob }); }, go);
+        })));
     },
 
     /** Món chính của màn trên bục: HEROES = hero, PETS = thú (không thú -> hero). */
@@ -874,7 +929,8 @@ var SDHeroes = SDScreen.extend({
         SDSave.flush();
         SDSound.play('candy');
         this._refreshAll();
-        this.stage.cheer(this.isPet ? 'pet' : 'hero');
+        this.stage.cheer(this.isPet ? 'pet' : 'hero', true);
+        SDHeroes.selFx(this.stage, 'use', SDUi.rarOf(row), this.isPet ? 'pet' : 'hero');      // USE: cột sáng + 3 vòng + nhiều kẹo
         if (cNew) {
             this.runAction(cc.sequence(cc.delayTime(0.35), cc.callFunc(function () {
                 if (self._gone || P.cmbNew !== ch) return;
@@ -937,7 +993,7 @@ SDHeroes.toShop = function (scr, tab) {
 };
 
 // ---------------------------------------------------------------------- trang ảnh thẻ (tools/sd/pack_cards.py)
-/*GEN-CARDS (tools/sd/pack_cards.py)*/ var GC = {"a":{"card_astro":[0.4972,0.032,145,193],"card_captain":[0.5015,0.0329,144,193],"card_choco":[0.4468,0.0331,130,193],"card_cloud":[0.4927,0.034,143,193],"card_frost":[0.4719,0.0326,138,194],"card_gummy":[0.4994,0.0318,122,192],"card_imp":[0.5256,0.0315,105,193],"card_lemon":[0.4756,0.0308,127,202],"card_lolli":[0.5019,0.0305,104,204],"card_mallow":[0.4989,0.0323,121,193],"card_peachy":[0.496,0.0312,133,193],"card_pudding":[0.4959,0.0325,128,204],"card_queen":[0.4918,0.0304,152,213],"card_soda":[0.5519,0.031,138,208],"card_star":[0.539,0.0317,156,212],"pcard_bee":[0.5562,0.5022,155,137],"pcard_bird":[0.5162,0.5026,208,152],"pcard_dragon":[0.5336,0.4979,139,145],"pcard_hamster":[0.5,0.5,118,141],"pcard_mammoth":[0.4972,0.5022,152,147],"pcard_owl":[0.4995,0.5,136,134],"pcard_parrot":[0.5143,0.5,133,153],"pcard_penguin":[0.4701,0.5,126,141],"pcard_phoenix":[0.4802,0.5,140,141],"pcard_pup":[0.5049,0.4979,128,147],"pcard_sheep":[0.4714,0.5,153,141],"pcard_snail":[0.4807,0.4971,129,145,1.0284],"pcard_turtle":[0.5019,0.5,158,140],"pcard_unicorn":[0.5189,0.5,137,148],"pcard_whale":[0.4949,0.4976,121,155]},"hk":0.56,"lm":{"lemon":1.05,"lolli":1.06,"pudding":1.06,"queen":1.1,"soda":1.08,"star":1.1},"pk":0.92,"pxu":1.8}; /*END-GEN-CARDS*/
+/*GEN-CARDS (tools/sd/pack_cards.py)*/ var GC = {"a":{"card_astro":[0.4972,0.032,145,193],"card_captain":[0.5015,0.0329,144,193],"card_choco":[0.4468,0.0331,137,202],"card_cloud":[0.4927,0.034,143,193],"card_frost":[0.4719,0.0326,138,194],"card_gummy":[0.4994,0.0318,122,192],"card_imp":[0.5256,0.0315,105,193],"card_lemon":[0.4756,0.0308,127,202],"card_lolli":[0.5019,0.0305,104,204],"card_mallow":[0.4989,0.0323,121,193],"card_peachy":[0.496,0.0312,133,193],"card_pudding":[0.4959,0.0325,128,204],"card_queen":[0.4918,0.0304,152,213],"card_soda":[0.5519,0.031,138,208],"card_star":[0.539,0.0317,156,212],"pcard_bee":[0.5562,0.5022,155,137],"pcard_bird":[0.5162,0.5026,208,152],"pcard_dragon":[0.5336,0.4979,139,145],"pcard_hamster":[0.5,0.5,118,141],"pcard_mammoth":[0.4972,0.5022,152,147],"pcard_owl":[0.4995,0.5,136,134],"pcard_parrot":[0.5143,0.5,133,153],"pcard_penguin":[0.4701,0.5,126,141],"pcard_phoenix":[0.4802,0.5,140,141],"pcard_pup":[0.5049,0.4979,128,147],"pcard_sheep":[0.4714,0.5,153,141],"pcard_snail":[0.4807,0.4971,129,145,1.0284],"pcard_turtle":[0.5019,0.5,158,140],"pcard_unicorn":[0.5189,0.5,137,148],"pcard_whale":[0.4949,0.4976,121,155]},"hk":0.56,"lm":{"choco":1.05,"lemon":1.05,"lolli":1.06,"pudding":1.06,"queen":1.1,"soda":1.08,"star":1.1},"pk":0.92,"pxu":1.8}; /*END-GEN-CARDS*/
 SDHeroes.GC = GC;
 SDHeroes.needCards = function () { if (!SDArt.loaded('cards')) SDArt.loadPage('cards'); };
 SDHeroes.dropCards = function () { if (SDArt.loaded('cards')) SDArt.unloadPage('cards'); };
@@ -1194,20 +1250,78 @@ SDHeroes.BTN_FACE = { yellowBig: [0.372, -0.349], yellow: [0.468, -0.4545] };
 // đổi sang k11.focus = góc trên-trái tấm đó lật gương 4 phía (tools/sd/pack_g1.py cut_focus): vạch cam đều 4 cạnh, oe / bề dày vạch đọc
 // từ số đo lúc đóng gói (G1K.g1_focus.oe / .ow, harness s1 kiểm đều); bo góc vạch cam = góc trên-trái đo cũ 30,7.
 SDHeroes.CARD_R = 45;
-SDHeroes.FOCUS = { key: 'k11.focus', cap: 58, oe: (SDKit.G1K && SDKit.G1K.g1_focus && SDKit.G1K.g1_focus.oe) || [25, 27, 25, 27], or: 30.7, halo: 2, op: [225, 255] };
-/** Viền focus quanh ô thẻ cw x ch (đv, tâm thẻ = gốc par), thẻ dựng ở hệ số g (plain9 k = g). out = mép NGOÀI cùng (đv, tính từ mép ô
- *  thẻ, gồm quầng h px); gIn = phần dải nằm trong ô (khung thẻ thu đồng tâm gIn — chỉ ghi lại để đo). Mép ngoài vạch cam cách mép ô
- *  gw = out - h x kg (có thể âm), bo góc = bo góc ô + gw. Node có .sdTile = [rộng, cao] theo mép ngoài vạch cam, .sdR, .sdCardR, .sdGw,
- *  .sdIn, .sdHalo (đv). */
-SDHeroes.focus = function (par, cw, ch, g, out, gIn) {
-    var F = SDHeroes.FOCUS, rc = SDHeroes.CARD_R * g / SDKit.PXU, E = F.oe, h = F.halo;
-    var kg = (rc + out) / (F.or + h), gw = out - h * kg;              // bo góc mép ngoài vạch cam = rc + gw
-    var cut = [E[0] - h, E[1] - h, E[2] - h, E[3] - h];
-    var w = cw + 2 * out, hh = ch + 2 * out;
-    if (SDUi.need) SDUi.need('g1k');
-    var n = SDHeroes.U.plain9(par, F.key, w, hh, { z: 0, cap: F.cap - Math.min(cut[0], cut[1], cut[2], cut[3]), k: kg * SDKit.PXU, cut: cut });
-    n.sdTile = [cw + 2 * gw, ch + 2 * gw]; n.sdR = F.or * kg; n.sdCardR = rc; n.sdGw = gw; n.sdIn = gIn || 0; n.sdHalo = h * kg; n.sdOut = out;
+SDHeroes.FOCUS = { key: 'th.ring', cap: 96, op: [225, 255] };
+/** Viền CHỌN quanh thẻ cw x ch (đv, tâm thẻ = gốc par), thẻ dựng ở hệ số g: art th_ring cùng tỉ lệ khung thẻ (bán kính đường vạch
+ *  = bán kính góc ngoài khung = CARD_R px) -> plain9 k = g; vạch (tâm) trùng mép ngoài thẻ, cả mảnh nở li px mỗi phía (quầng ngoài).
+ *  Node .sdR (bán kính đường vạch, đv), .sdCardR, .sdLi (đv: mép ngoài mảnh tới vạch), .sdIn = 0. */
+SDHeroes.focus = function (par, cw, ch, g) {
+    var F = SDHeroes.FOCUS, P = SDKit.piece('th_ring') || { li: 36, r: 45 }, kd = g / SDKit.PXU, li = P.li * kd;
+    var n = SDHeroes.U.plain9(par, F.key, cw + 2 * li, ch + 2 * li, { z: 3, cap: F.cap, k: g, full: true });
+    n.sdR = P.r * kd; n.sdCardR = SDHeroes.CARD_R * kd; n.sdLi = li; n.sdIn = 0;
     return n;
+};
+/** THẺ THEO HẠNG t ('D'..'S') cỡ w x h (đv, tâm = gốc par), hệ số g. 09/12 lần 2 (anh: "xấu quá, ô viền quá dày, giữ form như cũ"):
+ *  khung MỎNG k5 cũ (9 mảnh, cap 68, k = g) màu theo hạng — D xám, C xanh lá (th_k5_C xoay sắc từ k5 xanh dương), B xanh dương, A tím,
+ *  S vàng; B / A / S lòng thẻ phủ hoa văn Codex (th_p_<t>: B sọc chéo, A tia tím, S tia vàng + sao) trong khuôn bo góc lòng khung;
+ *  A / S vệt sáng th_shine lướt chéo trong cùng khuôn mỗi TIER_FX[t].shine giây; S quầng th_halo sau thẻ thở + 3 sao lấp lánh. */
+SDHeroes.TIER_CARD = { D: 'k5.card.grey', C: 'th.k5.C', B: 'k5.card.blue', A: 'k5.card.purple', S: 'k5.card.gold' };
+SDHeroes.K5_IN = 19;          // px khung k5: mép ngoài -> lòng (viền + gờ sáng)
+SDHeroes.TIER_FX = { B: { pat: true }, A: { pat: true, shine: 3.4 }, S: { pat: true, shine: 2.4, halo: true, stars: 3 } };
+SDHeroes.tierCard = function (par, t, w, h, g) {
+    if (!SDHeroes.TIER_CARD[t]) t = 'C';
+    var node = new cc.Node(), kd = g / SDKit.PXU;
+    if (node.setCascadeOpacityEnabled) node.setCascadeOpacityEnabled(true);
+    par.addChild(node, 1);
+    node.sdW = w; node.sdH = h;
+    node.frame = SDHeroes.U.plain9(node, SDHeroes.TIER_CARD[t], w, h, { z: 0, cap: 68, k: g });
+    var FX = SDHeroes.TIER_FX[t];
+    if (!FX) return node;
+    if (FX.halo) {
+        var gi = (SDKit.piece('th_halo') || { gi: 42 }).gi * kd;
+        var ha = SDHeroes.U.plain9(node, 'th.halo', w + 2 * gi, h + 2 * gi, { z: -1, cap: 96, k: g, full: true });
+        ha.setOpacity(150);
+        ha.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.1, 235).easing(cc.easeSineInOut()), cc.fadeTo(1.1, 130).easing(cc.easeSineInOut()))));
+        node.halo = ha;
+    }
+    // lòng khung: chữ nhật bo góc (bán kính góc lòng, 6 điểm mỗi góc)
+    var ins = SDHeroes.K5_IN * kd, iw = w - 2 * ins, ih = h - 2 * ins, rr = Math.max(3, (SDHeroes.CARD_R - SDHeroes.K5_IN) * kd), host = node;
+    if (typeof cc.ClippingNode === 'function' && typeof cc.DrawNode === 'function') {
+        var st = new cc.DrawNode(), pts = [], cx = [iw / 2 - rr, -iw / 2 + rr, -iw / 2 + rr, iw / 2 - rr], cy = [ih / 2 - rr, ih / 2 - rr, -ih / 2 + rr, -ih / 2 + rr], i, j;
+        for (i = 0; i < 4; i++) for (j = 0; j <= 5; j++) {
+            var a = (i * 90 + j * 18) * Math.PI / 180;
+            pts.push(cc.p(cx[i] + Math.cos(a) * rr, cy[i] + Math.sin(a) * rr));
+        }
+        var wc = cc.color(255, 255, 255, 255);
+        st.drawPoly(pts, wc, 0, wc);
+        host = new cc.ClippingNode(st);
+        node.addChild(host, 1);
+    }
+    if (FX.pat) {
+        var pt = SDArt.sprite('th.p.' + t), pc = SDUi.contentPx('th.p.' + t);
+        pt.setScale(iw / pc.w, ih / pc.h);
+        host.addChild(pt, 0);
+        node.pat = pt;
+    }
+    if (FX.shine && host !== node) {
+        var sh = SDArt.sprite('th.shine'), sc = SDUi.contentPx('th.shine'), sk = h * 1.25 / sc.h;
+        if (sh.setBlendFunc) sh.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        sh.setScale(sk); sh.setOpacity(210);
+        host.addChild(sh, 1);
+        var x0 = -w * 0.5 - sc.w * sk * 0.5, x1 = w * 0.5 + sc.w * sk * 0.5;
+        sh.setPosition(x0, 0);
+        sh.runAction(cc.repeatForever(cc.sequence(cc.delayTime(FX.shine * (0.5 + Math.random() * 0.5)), cc.moveTo(0.55, cc.p(x1, 0)).easing(cc.easeSineInOut()),
+                                                  cc.callFunc(function () { sh.setPosition(x0, 0); }))));
+        node.shine = sh;
+    }
+    for (var q = 0; q < (FX.stars || 0); q++) {
+        var tw = SDArt.sprite('fx.twinkle'), tk = tw.sdK || 1, side = q % 2 ? 1 : -1;
+        tw.setPosition(side * w * (0.3 + Math.random() * 0.2), h * (0.42 - q * 0.36));
+        tw.setScale(0); tw.setOpacity(255);
+        node.addChild(tw, 4);
+        tw.runAction(cc.repeatForever(cc.sequence(cc.delayTime(0.4 + q * 0.55 + Math.random() * 0.4), cc.spawn(cc.scaleTo(0.3, tk * 0.9), cc.rotateBy(0.6, 90)),
+                                                  cc.scaleTo(0.3, 0), cc.delayTime(0.6 + Math.random() * 0.6))));
+    }
+    return node;
 };
 // khung thẻ kit5 theo độ hiếm (anh chốt: teal khởi đầu, xám thường, lam hiếm, tím sử thi, vàng huyền thoại)
 SDHeroes.CARD = { starter: 'k5.card.teal', common: 'k5.card.grey', rare: 'k5.card.blue', epic: 'k5.card.purple', legendary: 'k5.card.gold' };
@@ -1737,6 +1851,8 @@ SDHeroes.pedSprite = function (par, key, t) {
     return sp;
 };
 // hạng góc thẻ theo độ hiếm (SDUi.rarOf): huyền thoại S, sử thi A, hiếm B, thường C, khởi đầu (miễn phí) D
+SDHeroes.CARD_HEART = false;   // tim combo góc thẻ lưới (tắt 09/12)
+SDHeroes.BAR_HIT = 44;      // đv: bề ngang vùng chạm thanh cuộn lưới HEROES / PETS (con trượt kéo được)
 SDHeroes.TAG = { legendary: 'S', epic: 'A', rare: 'B', common: 'C', starter: 'D' };
 SDHeroes.CAP = 0.7;          // chữ hoa font Asap = 0,7 cỡ chữ (đo tools/sd/pack_stage.py) -> chữ trong huy hiệu >= chữ hoa cỡ MIN_TXT
 /** Rộng / cao hộp nội dung huy hiệu `letter`. */
@@ -1783,13 +1899,28 @@ SDHeroes.tagSprite = function (par, letter, x, y, h, z) {
  * (x, y) = tâm chân trên mặt bục; w = rộng thân ở chân (SDHeroes.shadowW). n.lift(f): hero nhún bật lên f (0 = đứng .. 1 = cao nhất) ->
  * bóng co lại + nhạt đi (lõi nhạt nhanh hơn) như vật rời mặt đất. Trả node (.sdW).
  */
-SDHeroes.SHADOW = [['k11.sh.ao', 1.35, 255, 0.2, 0.3], ['k11.sh.soft', 1.0, 240, 0.3, 0.45], ['k11.sh.core', 0.52, 205, 0.45, 0.8]];
+SDHeroes.SHADOW = [['k11.sh.ao', 1.2, 150, 0.2, 0.3], ['k11.sh.core', 0.46, 175, 0.45, 0.8]];
+/**
+ * BÓNG HÌNH NGƯỜI (anh 09/12: "bóng dưới bục trông rất fake, sửa cho giống bóng người hơn, thay đổi kích thước theo nhân vật"): ngoài
+ * quầng AO nhạt + lõi tiếp đất dưới chân (art Codex), thêm bóng ĐỔ chính là khung hero đang hiện tô nâu sẫm, lật ngửa + ép dẹt nằm
+ * phía sau trên mặt bục (đèn trước - trái cao; dựng ép dẹt, không lật) và xiên sang phải: theo đúng dáng / đạo cụ / tay vẫy / thở của từng con. 2 lớp (lớp to
+ * nhạt hơn làm mép mềm). SIL = [ép dẹt (x cao), xiên (độ), [độ đậm, nở] mỗi lớp, màu].
+ */
+SDHeroes.SIL = { fy: 0.07, fx: 0.9, skew: 18, layers: [[88, 1.0], [40, 1.08]], color: [52, 22, 14] };   // gọn trong mặt bục (máy 09/12)
 SDHeroes.shadow = function (par, x, y, w, z) {
     SDUi.need('g1k');
-    var n = new cc.Node(), L = SDHeroes.SHADOW, i;
+    var n = new cc.Node(), L = SDHeroes.SHADOW, i, Q = SDHeroes.SIL;
     n.setPosition(x, y);
     par.addChild(n, z === undefined ? 1 : z);
     n.parts = [];
+    n.sil = [];
+    for (i = 0; i < Q.layers.length; i++) {
+        var b = new cc.Sprite();
+        b.setColor(cc.color(Q.color[0], Q.color[1], Q.color[2]));
+        b.setVisible(false);
+        n.addChild(b, -2 - i);
+        n.sil.push(b);
+    }
     for (i = 0; i < L.length; i++) {
         var s = SDArt.sprite(L[i][0]), k = w * L[i][1] / SDUi.contentPx(L[i][0]).w;
         s.setScale(k); s.setOpacity(L[i][2]);
@@ -1797,14 +1928,31 @@ SDHeroes.shadow = function (par, x, y, w, z) {
         n.parts.push({ s: s, k: k, op: L[i][2], sk: L[i][3], fo: L[i][4] });
     }
     n.sdW = w;
-    n.lift = function (f) {
+    /** f: hero nhún bật lên (0 .. 1); h (tuỳ chọn): sprite hero -> bóng hình người chép khung / neo / cỡ / độ mờ của nó mỗi khung. */
+    n.lift = function (f, h) {
         f = Math.max(0, Math.min(1, f || 0));
+        if (h) n.sync(h, f);
         if (f === n._f) return;
         n._f = f;
         for (var j = 0; j < n.parts.length; j++) {
             var p = n.parts[j];
             p.s.setScale(p.k * (1 - p.sk * f));
             p.s.setOpacity(Math.round(p.op * (1 - p.fo * f)));
+        }
+    };
+    n.sync = function (h, f) {
+        var fr = h.getSpriteFrame ? h.getSpriteFrame() : null;
+        if (!fr) return;
+        var ap = h.getAnchorPoint(), sx = h.getScaleX(), sy = h.getScaleY(), op = h.getOpacity() / 255 * (1 - 0.6 * (f || 0));
+        for (var j = 0; j < n.sil.length; j++) {
+            var b = n.sil[j], lay = Q.layers[j];
+            if (b._fr !== fr) { b.setSpriteFrame(fr); b._fr = fr; }
+            b.setAnchorPoint(ap);
+            b.setPosition(h.getPositionX() - n.getPositionX(), 0);           // nằm trên mặt bục (không theo nhún)
+            b.setScale(sx * Q.fx * lay[1], sy * Q.fy * lay[1]);                       // dựng ngược về phía sau (lên màn), đầu xa nhất
+            b.setSkewX(Q.skew);
+            b.setOpacity(Math.round(lay[0] * op));
+            b.setVisible(h.isVisible());
         }
     };
     return n;
@@ -1853,13 +2001,14 @@ SDHeroes.Stage.prototype.set = function (hid, pid) {
     this.eyes.setVisible(false);
     this.hero.setPosition(o.x, o.y);
     // trần nhún: đỉnh hình không lên quá đáy thanh trên - 3 đv (scr.area.y1 = đáy thanh - 8)
-    var idle = H.idle.f[0], wave = H.wave.f[H.wave.f.length - 1], k = H.lk * this.gk;
-    var topH = Math.max(SDIdle.topOf(idle, k), SDIdle.topOf(wave, k)), ceil = o.ceil !== undefined ? o.ceil : (this.scr.area ? this.scr.area.y1 + 5 : undefined);
-    this.idleH = SDIdle.hero(this.hero, { base: k, h: H.lh * this.gk, idle: idle, wave: wave, top: topH,
+    var idle = H.idle.f[0], wave = H.wave.f[H.wave.f.length - 1], wave2 = H.wave.f.length > 1 ? H.wave.f[0] : undefined, k = H.lk * this.gk;
+    var topH = Math.max(SDIdle.topOf(idle, k), SDIdle.topOf(wave, k), wave2 ? SDIdle.topOf(wave2, k) : 0), ceil = o.ceil !== undefined ? o.ceil : (this.scr.area ? this.scr.area.y1 + 5 : undefined);
+    this.idleH = SDIdle.hero(this.hero, { base: k, h: H.lh * this.gk, idle: idle, wave: wave, wave2: wave2, top: topH,
                                           room: ceil === undefined ? undefined : ceil - (o.y + topH),
                                           eyes: this.eyes, set: SDSkins.setFrame, first: first ? 2.5 : undefined,
                                           fx: o.stand ? SDHeroes.feetDx : undefined });
     this.idleH.step(0);
+    this.topH = SDIdle.topOf(idle, k);                // đỉnh hình đứng trên chân (đv node bục): hiệu ứng chọn canh theo
     // bóng tiếp đất dưới tâm chân (o.stand: o.x là tâm chân) — đổi hero thì đo lại bề ngang thân
     if (this.shadow) this.shadow.removeFromParent(true);
     this.shadow = SDHeroes.shadow(this.node, o.x, o.y, SDHeroes.shadowW(idle, k, H.lh * this.gk), 1);
@@ -1886,6 +2035,76 @@ SDHeroes.Stage.prototype.set = function (hid, pid) {
         this.idleP.step(0);
     }
     this.pet.setVisible(!!PT && !this.hidePet);
+};
+/**
+ * HIỆU ỨNG CHỌN NHÂN VẬT (anh 09/12: "khi chọn nhân vật có thêm effect gì đó cho ấn tượng hơn ... mục tiêu làm game đẹp và hấp dẫn"):
+ * art Codex trang chk (tools/sd/pack_chon.py: vòng phép mặt bục, cột sáng, chớp sao trắng — nhuộm màu ĐỘ HIẾM; 10 viên kẹo confetti).
+ *   kind 'pick' (chạm thẻ đổi món xem): 2 vòng phép loang trên mặt bục + chớp sao + chùm tia xoay sau món + kẹo bung hình quạt rơi
+ *     xuống + lấp lánh; độ hiếm EPIC / LEGENDARY thêm cột sáng rọi xuống.
+ *   kind 'use' (bấm USE / EQUIP): mọi độ hiếm có cột sáng + 3 vòng + nhiều kẹo hơn.
+ * Mọi mảnh gắn vào stage.node (đi cùng bục), tự gỡ khi xong. who = 'hero' | 'pet'.
+ */
+SDHeroes.RING_AY = 0.409;   // ch_ring: hàng rộng nhất elip cách đáy khung 40,9 % (đo pack_chon)
+// màu nhuộm vầng sáng theo độ hiếm (cộng sáng trên nền sảnh sáng: màu ĐẬM mới lên rõ, soát máy 09/12 màu nhạt gần như mất)
+SDHeroes.SEL_COL = { starter: [40, 230, 200], common: [90, 220, 120], rare: [60, 150, 255], epic: [200, 90, 255], legendary: [255, 190, 30] };
+SDHeroes.selFx = function (st, kind, rar, who) {
+    if (!st || !st.skin || !SDKit.A['ch.ring']) return;
+    var n = st.node, o = st.o, col = SDHeroes.SEL_COL[rar] || SDHeroes.SEL_COL.common, cc3 = cc.color(col[0], col[1], col[2]);
+    var big = kind === 'use', hi = rar === 'epic' || rar === 'legendary';
+    var isPet = who === 'pet' && st.petOn(), tg = isPet ? st.pet : st.hero;
+    var fx = tg.getPositionX(), fy = isPet ? tg.getPositionY() - (o.petH || o.h * 0.4) * 0.35 : o.y;
+    var H = isPet ? (o.petH || o.h * 0.4) : (st.topH || o.h), cy = isPet ? tg.getPositionY() : fy + H * 0.52;
+    var list = [];
+    function spr(key, x, y, z, h, add) {
+        var s = SDArt.sprite(key), c = SDUi.contentPx(key), k = h / c.h;
+        s.setPosition(x, y); s.setScale(k); s.sdK = k;
+        if (add && s.setBlendFunc) s.setBlendFunc(cc.SRC_ALPHA, cc.ONE);       // cộng sáng: vầng sáng nổi trên nền sảnh sáng
+        n.addChild(s, z); list.push(s);
+        return s;
+    }
+    // vòng phép mặt bục: nở từ 35 % ra 125 % bề ngang bục, mờ dần
+    var rw = (o.pedW || o.h * 1.2) * (isPet ? 0.6 : 1), nR = big ? 3 : 2, i;
+    for (i = 0; i < nR; i++) {
+        var r = spr('ch.ring', fx, fy, 1, 1, true), rc = SDUi.contentPx('ch.ring'), rk = rw / rc.w;
+        r.setAnchorPoint(0.5, SDHeroes.RING_AY);                  // tâm elip (hàng rộng nhất) ở mặt bục, vệt sáng bốc lên phía trên
+        r.setColor(cc3); r.setOpacity(0); r.setScale(rk * 0.35);
+        r.runAction(cc.sequence(cc.delayTime(i * 0.14), cc.spawn(cc.fadeTo(0.08, 255), cc.scaleTo(0.62, rk * 1.25).easing(cc.easeSineOut()),
+            cc.sequence(cc.delayTime(0.24), cc.fadeOut(0.38))), cc.removeSelf()));
+    }
+    // chùm tia xoay sau món (fx.rays) + chớp sao (ch.burst)
+    var ry = spr('fx.rays', fx, cy, 1, H * (big ? 1.9 : 1.6), true), rk2 = ry.sdK;
+    ry.setColor(cc3); ry.setOpacity(0); ry.setScale(rk2 * 0.6);
+    ry.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.3, rk2).easing(cc.easeBackOut()), cc.fadeTo(0.2, 220), cc.rotateBy(1.1, 70),
+        cc.sequence(cc.delayTime(0.55), cc.fadeOut(0.55))), cc.removeSelf()));
+    // chớp sao TRƯỚC món (lộ diện kiểu triệu hồi): loé nhanh 0,3 s rồi tắt
+    var bu = spr('ch.burst', fx, cy, 3, H * (big ? 1.45 : 1.2), true), bk = bu.sdK;
+    bu.setColor(cc3); bu.setScale(bk * 0.3); bu.setOpacity(255);
+    bu.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.16, bk).easing(cc.easeSineOut()), cc.rotateBy(0.32, 20),
+        cc.sequence(cc.delayTime(0.06), cc.fadeOut(0.26))), cc.removeSelf()));
+    // cột sáng rọi xuống (USE, hoặc EPIC / LEGENDARY khi xem): mọc từ chân lên, xoè ngang rồi tắt
+    if (big || hi) {
+        var pc = SDUi.contentPx('ch.pillar'), ph = H * 2.3, pk = ph / pc.h, pl = spr('ch.pillar', fx, fy, 1, ph, true);
+        pl.setAnchorPoint(0.5, 0.02); pl.setPosition(fx, fy);
+        pl.setColor(cc3); pl.setOpacity(0); pl.setScale(pk * 0.25, pk);
+        pl.runAction(cc.sequence(cc.spawn(cc.fadeTo(0.12, 235), cc.scaleTo(0.2, pk * 1.05, pk).easing(cc.easeSineOut())),
+            cc.delayTime(0.35), cc.spawn(cc.fadeOut(0.45), cc.scaleTo(0.45, pk * 0.3, pk)), cc.removeSelf()));
+    }
+    // kẹo confetti: bung SAU thân sang HAI BÊN (soát máy 09/12: bung giữa thì kẹo đè mặt nhân vật) — nửa trái / nửa phải xen kẽ, góc
+    // 28..78 độ so phương đứng, rơi xuống (trọng lực giả: lên easeOut, xuống easeIn), xoay, mờ cuối
+    var nc = big ? 16 : (hi ? 13 : 10), ch = H * 0.13;
+    for (i = 0; i < nc; i++) {
+        var sd = i % 2 ? 1 : -1, key = 'ch.c' + (1 + (i * 7 + (kind === 'use' ? 3 : 0)) % 10);
+        var c = spr(key, fx + sd * H * (0.12 + Math.random() * 0.1), fy + H * (0.3 + Math.random() * 0.25), 1, ch * (0.8 + Math.random() * 0.4));
+        var a = sd * (28 + 50 * (Math.floor(i / 2) + Math.random() * 0.8) / Math.ceil(nc / 2)) * Math.PI / 180, sp = H * (0.7 + Math.random() * 0.5);
+        var ux = Math.sin(a) * sp, uy = Math.cos(a) * sp * 0.9, dn = H * (0.7 + Math.random() * 0.4), t1 = 0.32 + Math.random() * 0.12, t2 = 0.6 + Math.random() * 0.2;
+        c.setRotation(Math.random() * 360); c.setOpacity(0);
+        c.runAction(cc.sequence(cc.delayTime(i * 0.012), cc.fadeIn(0.05),
+            cc.spawn(cc.sequence(cc.moveBy(t1, cc.p(ux, uy)).easing(cc.easeSineOut()), cc.moveBy(t2, cc.p(ux * 0.4, -uy - dn)).easing(cc.easeSineIn())),
+                     cc.rotateBy(t1 + t2, (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 300)),
+                     cc.sequence(cc.delayTime(t1 + t2 * 0.55), cc.fadeOut(t2 * 0.45))), cc.removeSelf()));
+    }
+    SDHeroes.U.sparkle(st.scr, tg, big ? 12 : 8, H * 0.45);
+    return list;
 };
 SDHeroes.Stage.prototype.petOn = function () { return !!this.petSkin && this.pet.isVisible(); };
 /** Bung vào: hero nhô lên bục + mờ dần rồi chào (nhún + vẫy), thú hiện TẠI CHỖ (mờ dần + nhô nhẹ — lướt ngang thì bay qua khung
@@ -1936,7 +2155,7 @@ SDHeroes.Stage.prototype.update = function (dt) {
         // bóng theo hero: ẩn khi hero ẩn, hiện mờ dần theo hero lúc bung; hero nhún bật lên -> bóng co + nhạt (SDIdle dy tối đa ~0,055 h)
         var hv = this.hero.isVisible();
         this.shadow.setVisible(hv);
-        if (hv) this.shadow.lift((this.hero.getPositionY() - o.y) / Math.max(1, 0.055 * o.h) + (this.inT !== undefined ? 0.6 : 0));
+        if (hv) this.shadow.lift((this.hero.getPositionY() - o.y) / Math.max(1, 0.055 * o.h) + (this.inT !== undefined ? 0.6 : 0), this.hero);
     }
     if (this.petInT !== undefined) {
         this.petInT += dt;

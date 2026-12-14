@@ -40,7 +40,7 @@ var RGL = {
     SZ: {
         btn_gear: [200, 186], btn_help: [201, 187], btn_back: [201, 187], btn_close: [200, 187],
         chip_normal: [191, 197], chip_selected: [191, 199], search_box: [935, 137], row_free: [666, 143],
-        card_frame: [457, 418], menu_row: [664, 110], menu_row_danger: [664, 114], tag_pill: [215, 90],
+        card_frame: [457, 418], card_frame_mask: [457, 418], cover_frame_small_mask: [277, 209], menu_row: [664, 110], menu_row_danger: [664, 114], tag_pill: [215, 90],
         option_card: [378, 292], sheet_panel_l: [306, 759], sheet_panel_r: [294, 759], step_pill: [327, 95], hint_pill: [971, 108],
         plan_card: [281, 361], plan_card_best: [299, 401],
         cover_frame_small: [277, 209], guide_panel: [587, 884], title_underline: [772, 35],
@@ -223,18 +223,37 @@ RGL.defaultCover = function (sys) {
     return RGL.DIR + "covers/cover_" + s + ".jpg";
 };
 
+/** Ảnh kit có trong máy (bản cài cũ nhận JS mới qua CDN mà chưa có ảnh mới thì dùng đường cũ). */
+RGL.hasKit = function (name) {
+    RGL._kitOk = RGL._kitOk || {};
+    if (RGL._kitOk[name] === undefined) {
+        try { RGL._kitOk[name] = !cc.sys.isNative || !!jsb.fileUtils.isFileExist(RGL.path(name)); }
+        catch (e) { RGL._kitOk[name] = false; }
+    }
+    return RGL._kitOk[name];
+};
+
 /**
  * Khối bìa w x h (neo giữa): ảnh phủ kín (cover-fit) cắt theo khuôn bo góc (ClippingNode, khuôn = chip_normal 9-slice
  * đặc, alphaThreshold). path rỗng / hỏng -> bìa mặc định của hệ.
+ * fit (tuỳ chọn, anh 14/12 "bìa cắt không khớp đẹp với border"): cắt theo MẶT NẠ của chính khung đè lên bìa - fit.mask =
+ * ảnh hình bao ngoài khung (lòng lấp kín), dựng 9-slice cùng cỡ / k / nắp với khung (mw, mh, k, caps), tâm lệch (dx, dy) so
+ * với tâm bìa; ảnh phủ kín iw x ih (lòng khung + viền) nên mép trong của viền luôn đè lên ảnh, không hở góc.
  */
-RGL.cover = function (path, sys, w, h) {
+RGL.cover = function (path, sys, w, h, fit) {
     var img = RGL.image(path) || RGL.image(RGL.defaultCover(sys));
     var node = new cc.Node();
     node.setCascadeOpacityEnabled(true);
     if (!img) return node;
-    var sz = img.getContentSize();
-    img.setScale(Math.max(w / sz.width, h / sz.height));
-    var stencil = RGL.s9("chip_normal", w, h, Math.min(1, h / 190));
+    var sz = img.getContentSize(), stencil;
+    if (fit && RGL.hasKit(fit.mask)) {
+        img.setScale(Math.max(fit.iw / sz.width, fit.ih / sz.height));
+        stencil = RGL.s9(fit.mask, fit.mw, fit.mh, fit.k, fit.caps);
+        stencil.setPosition(fit.dx || 0, fit.dy || 0);
+    } else {
+        img.setScale(Math.max(w / sz.width, h / sz.height));
+        stencil = RGL.s9("chip_normal", w, h, Math.min(1, h / 190));
+    }
     var clip = new cc.ClippingNode(stencil);
     clip.setAlphaThreshold(0.5);
     clip.addChild(img);
@@ -401,6 +420,7 @@ RGL.button = function (parent, w, h, onTap, slop) {
         onTouchBegan: function (touch) {
             if (!hit._enabled || !RGL.shown(hit) || !inside(touch)) return false;
             st.down = true;
+            st.drag = RGL._sheetDragSeq;                // tấm bị kéo xuống giữa chừng (RGLOverlay._dragTouch) thì không bấm
             st.base = face.getScale();
             face.setScale(st.base * 0.94);
             return true;
@@ -409,7 +429,7 @@ RGL.button = function (parent, w, h, onTap, slop) {
             if (!st.down) return;
             st.down = false;
             face.setScale(st.base);
-            if (inside(touch) && onTap) onTap();
+            if (inside(touch) && onTap && st.drag === RGL._sheetDragSeq) onTap();
         },
         onTouchCancelled: function () {
             st.down = false;
@@ -677,11 +697,12 @@ var RGLScroller = cc.Node.extend({
     },
 
     content: function () { return this._content; },
-    clear: function () {
+    /** keep: giữ vị trí cuộn (dựng lại cùng danh sách); setContentHeight sau đó kẹp vào khoảng hợp lệ. */
+    clear: function (keep) {
         this._content.removeAllChildren();
         this._items = [];
         this._contentH = 0;
-        this._off = 0;
+        if (!keep) this._off = 0;
         this._vel = 0;
         this._apply();
     },
@@ -841,10 +862,77 @@ var RGLOverlay = cc.Layer.extend({
             onTouchBegan: function () { return RGL.shown(self); },
             onTouchEnded: function (touch) {
                 if (self._mode !== "sheet" || !self._o.tapOut || !self._panelTop) return;
+                if (self.typing()) return;                  // chạm này chỉ để đóng bàn phím, không tắt tấm
                 var p = self._root.convertToNodeSpace(touch.getLocation());
                 if (p.y > self._panelTop) self.close();
             }
         }), this);
+        if (mode === "sheet") this._dragTouch();
+    },
+
+    /**
+     * Đang gõ ô nhập của tấm (hoặc phím vừa đóng < 0,4 s: iOS đóng phím TRƯỚC khi chuyển cú chạm cho cocos). Cú chạm lúc
+     * đó chỉ để đóng phím (anh 13/12 ở MY GAMES: "đang gõ mà chạm ngoài là tắt bảng / bấm nhầm"), không tắt / kéo / bấm.
+     */
+    typing: function () { return !!this._editing || Date.now() - (this._editEndAt || 0) < 400; },
+
+    /**
+     * Kéo tấm xuống để tắt (anh 14/12: "các popup có thanh ngang có thể kéo xuống để tắt"), cùng cảm giác MY GAMES bản dọc:
+     * chạm trong tấm rồi kéo xuống quá 16 đv là bắt đầu kéo - tấm (kèm sao) theo tay, màn tối nhạt dần; nhấc tay khi đã kéo
+     * quá 25% cao tấm hoặc vuốt nhanh thì tắt, chưa đủ thì bật về. Lớp nghe nằm TRÊN nội dung và KHÔNG nuốt chạm nên nút
+     * vẫn nhận chạm như cũ; đã kéo thì nút nhả không bấm (RGL._sheetDragSeq). Lớp phủ bên dưới không nhận vì lớp phủ trên
+     * cùng nuốt chạm (listener ở ctor / nút).
+     */
+    _dragTouch: function () {
+        var self = this, st = null, gate = new cc.Node();
+        var veilA = function () { return self._o.veil === undefined ? 170 : self._o.veil; };
+        var settle = function () {
+            self._root.runAction(cc.moveTo(0.3, 0, 0).easing(cc.easeBackOut()));
+            self._veil.runAction(cc.fadeTo(0.2, veilA()));
+        };
+        this.addChild(gate, 99);
+        cc.eventManager.addListener(cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches: false,
+            onTouchBegan: function (touch) {
+                if (st || self._closing || !self._panelTop || !RGL.shown(self) || self.typing()) return false;
+                var p = self._root.convertToNodeSpace(touch.getLocation());
+                if (p.y > self._panelTop) return false;                 // ngoài tấm: tapOut ở ctor lo
+                st = { y0: touch.getLocation().y, ry: 0, t: 0, drag: false };
+                return true;
+            },
+            onTouchMoved: function (touch) {
+                if (!st || self._closing) return;
+                var dy = touch.getLocation().y - st.y0;
+                if (!st.drag) {
+                    if (dy > -16) return;
+                    st.drag = true;
+                    RGL._sheetDragSeq = (RGL._sheetDragSeq || 0) + 1;
+                    self._root.stopAllActions();                        // đang bung lên thì dừng, kéo từ chỗ đang đứng
+                    self._veil.stopAllActions();
+                    st.ry = self._root.getPositionY();
+                    st.y0 = touch.getLocation().y;
+                    st.t = Date.now();
+                    dy = 0;
+                }
+                var y = Math.min(0, st.ry + Math.min(0, dy));
+                self._root.setPositionY(y);
+                self._veil.setOpacity(veilA() * Math.max(0, 1 + y / self._panelTop));
+            },
+            onTouchEnded: function (touch) {
+                var c = st;
+                st = null;
+                if (!c || !c.drag || self._closing) return;
+                var dy = touch.getLocation().y - c.y0, v = dy / Math.max(1, Date.now() - c.t);
+                if (dy < -self._panelTop * 0.25 || v < -1.2) self.close();
+                else settle();
+            },
+            onTouchCancelled: function () {
+                var c = st;
+                st = null;
+                if (c && c.drag && !self._closing) settle();
+            }
+        }), gate);
     },
 
     body: function () { return this._root; },
@@ -1287,7 +1375,9 @@ var IOSLibraryGui = cc.Layer.extend({
         // anh 09/12 (TestFlight 1): chữ GÕ + con trỏ (UITextField) hơi cao -> ô nhập hạ 2 px (ty); chữ mờ "Search your
         // games." lại trông thấp (chữ thường có chân y/g, gốc RGL.text = tâm chữ HOA) -> nâng 1,5 px cho thân chữ giữa ô
         // 09/12 vòng 2: ô nhập MỘT DÒNG (UITextField căn giữa dọc, nhãn lúc bỏ chọn cũng căn giữa) -> đặt đúng tâm ô
-        var ty = y;
+        // 14/12 (anh: "text gõ vào search hơi thấp xíu xíu" - đo ảnh máy: tâm hoa-chân thấp ~0,7 đv, thân chữ thường thấp
+        // hơn nữa) -> nâng 1 đv
+        var ty = y + F.s(1);
         var ph = RGL.text("Search your games.", RGL.F.PIXSB, size, RGL.C.SOFT, { ax: 0 });
         ph.setPosition(F.x(80), y + F.s(1.5));
         ui.addChild(ph, 3);
@@ -1414,7 +1504,8 @@ var IOSLibraryGui = cc.Layer.extend({
     refresh: function (first) {
         this._data = IOSLibrary.games();
         RGL.log("refresh: " + this._data.games.length + " game");
-        this._renderGrid(!!first);
+        // dựng lại cùng danh sách (xoá / đổi tên / bìa / tim / nhập) giữ chỗ đang xem (anh 14/12, như MY GAMES)
+        this._renderGrid(!!first, !first);
         if (this._favPage) this._favPage.render(false);
     },
 
@@ -1484,9 +1575,9 @@ var IOSLibraryGui = cc.Layer.extend({
         RGL.burst(sc.content(), p.x, p.y, RGL.SPARK, 8, F.s(90), F.s(14), 20);
     },
 
-    _renderGrid: function (anim) {
+    _renderGrid: function (anim, keep) {
         var F = this._F, sc = this._scroller, list = this._filtered(), self = this;
-        sc.clear();
+        sc.clear(!!keep);
         this._empty.removeAllChildren();
         var total = this._data.games.length;
         if (this._fade) this._fade.setVisible(total > 0);
@@ -1559,7 +1650,9 @@ var IOSLibraryGui = cc.Layer.extend({
         }
         var left = -cw / 2, top = ch / 2, bandTop = -ch / 2 + bandH;
         var covH = top - inset - bandTop + u(2);
-        var cov = RGL.cover(g.cover, g.system, cw - 2 * inset, covH);
+        var cov = RGL.cover(g.cover, g.system, cw - 2 * inset, covH,
+            { mask: "card_frame_mask", mw: cw, mh: ch, k: k, caps: [92, 92, 92, 140],
+              dx: 0, dy: -(top - inset - covH / 2), iw: cw, ih: covH + 2 * inset });
         cov.setPosition(0, top - inset - covH / 2);
         node.addChild(cov, 0);
         var fr = RGL.s9("card_frame", cw, ch, k, [92, 92, 92, 140]);
@@ -2190,7 +2283,7 @@ var RGLFavScreen = RGLOverlay.extend({
     render: function (anim) {
         if (this._closing) return;
         var F = this._F, sc = this._scroller, host = this._host, self = this, list = this._list();
-        sc.clear();
+        sc.clear(!anim);                                // dựng lại (bỏ tim / đổi tên / xoá) giữ chỗ đang xem
         this._empty.removeAllChildren();
         sc.setVisible(list.length > 0);
         if (!list.length) { this._buildEmpty(anim); return; }
@@ -2267,7 +2360,7 @@ var RGLFavScreen = RGLOverlay.extend({
             host._favPage = null;
             host._overlayClosed(self);
             self.removeFromParent();
-            host._renderGrid(false);                 // tim vừa bỏ trong trang này -> Thư viện vẽ lại tim
+            host._renderGrid(false, true);           // tim vừa bỏ trong trang này -> Thư viện vẽ lại tim (giữ chỗ đang xem)
             if (cb) cb();
         }));
         a.setTag(77);
@@ -2530,7 +2623,7 @@ var RGLGameMenu = RGLOverlay.extend({
         var rows = [
             { icon: "ic_play", label: "Play", tap: function () { self.close(function () { host._play(g); }); } },
             { icon: "ic_heart", label: g.favorite ? "Remove from Favorites" : "Add to Favorites",
-              tap: function () { self.close(function () { host._toggleFav(g, null); host._renderGrid(false); }); } },
+              tap: function () { self.close(function () { host._toggleFav(g, null); host._renderGrid(false, true); }); } },
             { icon: "ic_save", label: "Save Slots", tap: function () { self.close(function () { host._pushOverlay(new RGLSaveSheet(host, g)); }); } },
             { icon: "ic_cover", label: "Change Cover", tap: function () { self.close(function () { IOSLibrary.pickCover(g.id); }); } }
         ];
@@ -2547,7 +2640,9 @@ var RGLGameMenu = RGLOverlay.extend({
         var cw = F.s(125), chh = F.s(73);
         // khung bìa trong suốt cover_frame_small (viền 17 px ảnh) đè lên mép bìa; viền ~3 px khuôn -> k = 10 / 17
         var fk = 10 / 17;
-        var cov = RGL.cover(g.cover, g.system, cw, chh);
+        var cov = RGL.cover(g.cover, g.system, cw, chh,
+            { mask: "cover_frame_small_mask", mw: cw + 20, mh: chh + 20, k: fk, caps: RGL.NINE.cover_frame_small,
+              iw: cw + 20, ih: chh + 20 });
         cov.setPosition(F.x(102.5), hy);
         root.addChild(cov, 1);
         var fr = RGL.s9("cover_frame_small", cw + 20, chh + 20, fk);
@@ -2669,7 +2764,11 @@ var RGLRenameSheet = RGLOverlay.extend({
             var S9 = RGL._S9(), ebg = new S9(RGL.path("row_free"));
             ebg.setOpacity(0);                          // nền thật là khung ở trên; chữ do EditBox vẽ
             var eb = new cc.EditBox(cc.size(bw - F.s(30), bh), ebg);
-            eb.setPosition(W / 2, by);
+            eb.setPosition(W / 2, by + F.s(1));               // như ô tìm (anh 14/12)
+            // MỘT DÒNG (anh 14/12 "text rename khi focus và unfocus đều bị cao"): mặc định ANY = UITextView nhiều dòng, chữ
+            // bám ĐỈNH ô cả lúc gõ lẫn lúc bỏ chọn; một dòng = UITextField căn giữa dọc
+            if (eb.setInputMode) eb.setInputMode(cc.EDITBOX_INPUT_MODE_SINGLELINE !== undefined ? cc.EDITBOX_INPUT_MODE_SINGLELINE : 6);
+            eb.setReturnType && eb.setReturnType(cc.KEYBOARD_RETURNTYPE_DONE);
             // UITextField: không đặt tên font thì nhãn lúc không gõ ra font có chân (Simulator 08/12) -> font hệ thống iOS.
             eb.setFontName && eb.setFontName(RGL.EDIT_FONT);
             eb.setPlaceholderFontName && eb.setPlaceholderFontName(RGL.EDIT_FONT);
@@ -2681,8 +2780,13 @@ var RGLRenameSheet = RGLOverlay.extend({
             eb.setString(value);
             eb.setMaxLength && eb.setMaxLength(60);
             eb.setDelegate({
+                editBoxEditingDidBegin: function () { self._editing = true; },
                 editBoxTextChanged: function (sender, text) { self._value = text; },
-                editBoxEditingDidEnd: function (sender) { self._value = sender.getString(); },
+                editBoxEditingDidEnd: function (sender) {
+                    self._value = sender.getString();
+                    self._editing = false;
+                    self._editEndAt = Date.now();
+                },
                 editBoxReturn: function (sender) { self._value = sender.getString(); }
             });
             root.addChild(eb, 3);
@@ -2694,12 +2798,13 @@ var RGLRenameSheet = RGLOverlay.extend({
             root.addChild(lb, 2);
         }
         var cw = F.s(150), chh = F.s(42), yb = top - F.s(170);
-        var cancel = RGL.button(root, cw, chh, function () { self.close(); }, 4);
+        var cancel = RGL.button(root, cw, chh, function () { if (!self.typing()) self.close(); }, 4);
         cancel.setPosition(W / 2 - cw / 2 - F.s(8), yb);
         cancel._face.addChild(RGL.s9("chip_normal", cw, chh, chh / 190), 0);
         var ct = RGL.text("CANCEL", RGL.F.PIX, F.s(13) / RGL.CAP[RGL.F.PIX], RGL.C.WHITE);
         cancel._face.addChild(ct, 1);
         var ok = RGL.button(root, cw, chh, function () {
+            if (self.typing()) return;                      // chạm lúc phím mở chỉ đóng phím, chạm lần sau mới lưu
             var v = String(self._value || "").replace(/^\s+|\s+$/g, "");
             if (!v) { host.toast("Name can't be empty."); return; }
             IOSLibrary.rename(g.id, v);

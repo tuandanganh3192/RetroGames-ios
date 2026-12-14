@@ -10,6 +10,7 @@
  * hình), thú lơ lửng (nhấp nhô sin + nghiêng + co giãn theo nhịp bay). Không đổi tranh liên tục.
  *
  *   var I = SDIdle.hero(sp, { base: k, h: caoDv, idle: 'gummy_lb_idle1', wave: 'gummy_lb_wave2', eyes: spMat, set: SDSkins.setFrame })
+ *   o.wave2 (tuỳ chọn) = khung vẫy thứ hai: giữa cử chỉ đổi o.wave <-> o.wave2 theo chiều lắc (tay vẫy qua lại)
  *   I.step(dt) mỗi khung; I.poke() = cử chỉ ngay; I.pop() / J.pop() = phồng nảy (lên cấp); I.base(k) = đổi hệ số phóng gốc; I.y0 = y nền của sprite (nhún tính từ đây)
  *   o.fx(khung) (tuỳ chọn) = tâm chân - neo, px khung -> x nền là chỗ tâm chân, không phải neo (bục HEROES / PETS)
  *   var J = SDIdle.pet(sp, { base: k, h: caoDv, x: x, y: y }) ; J.step(dt) ; J.happy() = lộn một vòng ; J.at(x, y) = đổi chỗ
@@ -108,7 +109,14 @@ var SDIdle = (function () {
                     var up = (o.top || 0) * (P.sy - 1) + P.dy * S.h, room = Math.max(0, o.room);
                     if (up > room) { var f = room / up; P.dy *= f; if (P.sy > 1) P.sy = 1 + (P.sy - 1) * f; }
                 }
-                frame(P.wave && o.wave ? o.wave : o.idle);
+                // vẫy: o.wave (khung nghiêng phải) <-> o.wave2 (nghiêng trái) theo chiều lắc (09/12 anh: "ít frame nên giật") — đổi ở
+                // vạch lắc ±0,5 độ (có trễ) nên tay đổi hướng đúng lúc thân lắc theo
+                var wf = o.wave;
+                if (P.wave && o.wave2) {
+                    if (P.rot < -0.5) S.wv = 2; else if (P.rot > 0.5 || S.wv === undefined) S.wv = 1;
+                    wf = S.wv === 2 ? o.wave2 : o.wave;
+                } else S.wv = undefined;
+                frame(P.wave && o.wave ? wf : o.idle);
                 e = S.e || 1;
                 sp.setScale(S.k * e * P.sx, S.k * e * P.sy);
                 // o.fx(khung) = tâm chân - neo (px khung): x0 là chỗ TÂM CHÂN (bục HEROES / PETS — chân đứng giữa mặt bục mọi khung)

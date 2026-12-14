@@ -3557,6 +3557,7 @@ var GuiRetroGames = GuiGameMenu.extend({
         for (var a = 0; a < EmulatorSystems.length; a++) {
             var sys = EmulatorSystems[a];
             var ok = (sys.native === false) || NativeUtils.isSystemAvailable(sys.id);
+            if (ok && sys.when && !sys.when()) ok = false;
             if (ok) available.push(sys);
         }
 

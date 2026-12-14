@@ -555,6 +555,31 @@ var MDTutorialPage = (function () {
         },
         _uses_new_guide_flow: function () { return MDAB.nu_guide.is_new_guide_flow(); },   // :937-938
 
+        /**
+         * PANDOKU (anh 08/12 "sửa phím back"): Back cứng ở hướng dẫn = về sảnh Pandoku (gốc: back không làm gì). Không bật
+         * is_tutorial_done: bấm Level ở sảnh sẽ vào lại hướng dẫn từ đầu (HomePage._md_to_tutorial_if_needed).
+         */
+        _on_back_request: function () {
+            if (this._skip_requested || !this.is_showing()) return;
+            this._flow_token += 1;
+            this._current_mode = StepMode.NONE;
+            this._allowed_cells = [];
+            this._emit_step_completed();
+            this._g2_cancel_conflict();
+            this._g2_clear_glow();
+            this._cleanup_g2_hint();
+            if (this._swipe_hand_tween !== null) this._stop_swipe_hand_loop();
+            this._clear_mask_hint_cells();
+            if (this._mask_tween && this._mask_tween.isValid()) this._mask_tween.kill();
+            this._mask_tween = null;
+            this._mask_fading_out = false;
+            if (this._mask_layer && !this._mask_layer._gdead) {
+                this._mask_layer.setProp('visible', false);
+                this._mask_layer.setProp('modulate:a', 1.0);
+            }
+            MDUI.show('home', {});
+            MDUI.hide('tutorial');
+        },
         /** :945-957 */
         complete_tutorial: function (show_pass_toast) {
             // Tracker: bỏ (track_new_guide_end(1, (Time.get_ticks_msec() - _guide_start_ms) / 1000.0), :947-948)
