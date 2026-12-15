@@ -72,6 +72,7 @@ var IOSPremiumUI = {
         },
         // Màn mua: px ảnh khuôn pay1 (màn x 0..386, y 66..852), đổi bằng RGL.frame(RGL.FR.PAY) neo tâm màn.
         PAY: {
+            PRICE_WAIT_MS: 8000,                      // chưa có giá sau chừng này -> TRY AGAIN
             X_CX: 347.5, X_CY: 130.5, X_SIZE: 35,
             TITLE_W: 272, TITLE_BOTTOM: 188, SUB_Y: 200, SUB_CAP: 11,
             ROBOT_W: 151, ROBOT_CX: 100, ROBOT_CY: 326,           // robot 85 % khuôn (178 px); tâm = tâm vùng robot khuôn (5..200 x 225..400)
@@ -109,7 +110,7 @@ var IOSPremiumUI = {
                 TRIAL_LINE: "{d}-day free trial, then {p}/year",
                 PER_WEEK: " (only {w}/week)",
                 BILLED: { weekly: "{p} billed every week", monthly: "{p} billed every month", yearly: "{p} billed every year" },
-                BUY: "CONTINUE", LOADING: "LOADING…", BUSY: "PLEASE WAIT…", NO_PRICE: "…",
+                BUY: "CONTINUE", LOADING: "LOADING…", RETRY: "TRY AGAIN", BUSY: "PLEASE WAIT…", NO_PRICE: "…",
                 RENEW: "Auto-renews. Cancel anytime in Settings.",
                 RESTORE: "Restore Purchases", TERMS: "Terms of Use", PRIVACY: "Privacy Policy"
             }
@@ -121,7 +122,8 @@ var IOSPremiumUI = {
                 OK_RESTORE: "Purchases restored. Premium is active!",
                 NOTHING: "No previous purchases were found.",
                 FAIL: "Something went wrong. Please try again.",
-                PRICES_FAIL: "Couldn't load prices. Check your connection and try again."
+                PRICES_FAIL: "Couldn't load prices. Check your connection and try again.",
+                NO_NET: "No internet connection. Connect and tap TRY AGAIN."
             }
         },
         MENU: { EXTRA_W: 130, SUB: 27, SUB_GAP: 12,    // bảng menu ≡ thêm dòng Premium: rộng thêm; dòng phụ
@@ -272,6 +274,9 @@ var IOSPremiumUI = {
         if (!IOSPremium.isSupported()) return { ok: false, why: "may khong ban Premium (isSupported = false)" };
         if (IOSPremium.isPremium()) return { ok: false, why: "da Premium" };
         if (st.sessions <= 1) return { ok: false, why: "phien mo app dau tien" };
+        // anh 15/12: mất mạng thì màn mua không có giá (StoreKit) -> không mời; chưa tìm game thì chưa thấy game nào -> chưa mời
+        if (!NativeUtils.hasInternetConnection()) return { ok: false, why: "mat mang" };
+        if (this._beforeSearch()) return { ok: false, why: "chua tim game (man TAP TO SEARCH / dang tim)" };
 
         var day = this._dayIndex(now), days = this._inviteDays(), invitedToday = this._sameDay(st.lastInvite, now);
         var n = Math.max(1, this.cfg("premiumInterstitialsPerInviteIOS") | 0), ads = IOSPremium.getInterstitialCount();
@@ -326,6 +331,18 @@ var IOSPremiumUI = {
         var self = this, id = ++this._visit, at = Date.now();
         this._visitPopup = false;
         setTimeout(function () { self._check(reason, id, at, delay); }, delay);
+    },
+
+    /** Menu thường chưa qua bước tìm game (nút TAP TO SEARCH / đang tìm / chưa bấm tìm). Menu review, Thư viện: không tính. */
+    _beforeSearch: function () {
+        var s = (typeof gv !== "undefined" && gv.guiMgr) ? gv.guiMgr.getGuiById(GuiId.START) : null, g = s && s.guiRetroGames;
+        if (!g || g.reviewMode) return false;
+        try {
+            if (g.panelSearching && g.panelSearching.isVisible()) return true;
+            if (g.btnSearch && g.btnSearch.isVisible()) return true;
+            if (typeof g.reviewTabs === "function" && g.reviewTabs().length) return false;
+            return typeof g.isSearchedGames === "function" && !g.isSearchedGames();
+        } catch (e) { return false; }
     },
 
     _menuGui: function () {
@@ -1210,10 +1227,10 @@ var IOSPremiumPopup = BasePopup.extend({
             RGL.shine(b._face, imC, 3.2, 0.9, 3);
         } else {
             b._face.addChild(RGL.s9("tag_pill", cw, chh * 0.9, chh * 0.9 / 82), 0);
-            var lbl = this._busy ? T.BUSY : (!ready ? T.LOADING : T.BUY);
+            var lbl = this._busy ? T.BUSY : (!ready ? (this._stalled ? T.RETRY : T.LOADING) : T.BUY);
             b._face.addChild(RGL.text(lbl, RGL.F.BOLD, F.s(P.CTA_CAP) / 0.7, RGL.C.INK, { maxW: cw - 60 }), 1);
         }
-        b._face.setOpacity(ready && !this._busy ? 255 : 170);
+        b._face.setOpacity((ready || this._stalled) && !this._busy ? 255 : 170);
         if (this._restore) this._restore.setOpacity(this._busy ? 120 : 255);
         RGL.cascade(this._pivot);
     },
@@ -1301,8 +1318,21 @@ var IOSPremiumPopup = BasePopup.extend({
         var self = this, T = IOSPremiumUI.CFG.POP.TEXT;
         if (this._loading) return;
         this._loading = true;
-        IOSPremium.getProducts(function (r) {
+        var token = this._loadToken = (this._loadToken || 0) + 1;
+        if (this._stalled) {
+            this._stalled = false;
+            this._refresh();
+        }
+        // Mất mạng: StoreKit có khi treo chờ mạng, không báo lỗi -> 8 s chưa có giá thì báo + nút TRY AGAIN (anh 15/12)
+        setTimeout(function () {
+            if (!self._alive || self._products || token !== self._loadToken || !self._loading) return;
             self._loading = false;
+            self._stalled = true;
+            IOSPremiumUI.toast(NativeUtils.hasInternetConnection() ? T.PRICES_FAIL : T.NO_NET);
+            self._refresh();
+        }, IOSPremiumUI.CFG.PAY.PRICE_WAIT_MS || 8000);
+        IOSPremium.getProducts(function (r) {
+            if (token === self._loadToken) self._loading = false;
             if (!self._alive) return;
             r = r || {};
             var list = r.products || [], map = null;
@@ -1314,9 +1344,13 @@ var IOSPremiumPopup = BasePopup.extend({
             IOSPremiumUI.log("gia: status " + r.status + ", " + list.length + " goi" +
                 (map && map.yearly ? ", yearly hasTrial = " + map.yearly.hasTrial : ""));
             if (!map) {
-                IOSPremiumUI.toast(r.message || T.PRICES_FAIL);
+                if (self._products) return;                 // giá đã về từ lượt hỏi khác
+                if (!self._stalled) IOSPremiumUI.toast(r.message || T.PRICES_FAIL);
+                self._stalled = true;
+                self._refresh();
                 return;
             }
+            self._stalled = false;
             self._products = map;
             if (!map[self._plan]) {
                 for (var p in map) if (map.hasOwnProperty(p)) { self._plan = p; break; }
