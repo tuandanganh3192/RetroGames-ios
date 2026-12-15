@@ -332,7 +332,7 @@
 	<!-- Nhanh ios P2 (08/12/2026): khoa LevelPlay / App Store. De TRONG = lay tu config KV (truong *IOS);
 	     dien o day thi config trong van chay duoc. Xem docs/ios/KE-HOACH-IOS.md muc 8. -->
 	<key>RGAppStoreId</key>
-	<string></string>
+	<string>6844817680</string>
 	<key>RGLevelPlayAppKey</key>
 	<string></string>
 	<key>RGLevelPlayInterstitialId</key>

@@ -1148,8 +1148,10 @@ var GuiGameMenu = BaseGui.extend({
     },
 
     _runJSScene: function (scene) {
-        // Nhớ menu nào mở game JS: phiên một game trên iOS thoát game chủ thì mở lại game chủ từ chính menu này
-        // (GameUtils.leaveSingleMainGame, anh 11/12).
+        // Nhớ menu nào mở game JS (casual / game bài): lúc game thoát về (GameUtils.backToMainScene chỉ đổi scene,
+        // nằm trong APK nên không sửa được) onEnter của chính menu này gọi backToGameMenu như game giả lập -> tính
+        // lượt + popup RATE (anh 08/12: "thoát game casual hay card đều cũng tính lượt chơi"). Phiên một game trên iOS
+        // thoát game chủ thì mở lại game chủ từ chính menu này (GameUtils.leaveSingleMainGame, anh 11/12).
         gv.jsGameReturnMenu = this;
         // Lượt tự mở game chủ (phiên một game): scene game chạy ở đầu khung kế, gỡ splash che menu ngay nhịp này.
         if (this.mainGameAuto) {
@@ -2362,6 +2364,36 @@ var GuiRetroGames = GuiGameMenu.extend({
     onEnter: function () {
         this._super();
 
+        // Lần cài đầu (anh 08/12): chưa có config nào thì delay mặc định 60 phút dựng lưới pixel, 1-2 s sau config
+        // về lại nhảy sang nút SEARCH. Chờ config (tối đa GameUtils.FIRST_CONFIG_WAIT_MS) với lưới trống rồi mới dựng.
+        // Chỉ một lần mỗi phiên; quá hạn mà chưa có config thì dựng bằng mặc định như cũ (an toàn cho máy review).
+        if (!this.reviewMode && this.awaitingFirstConfig === undefined) {
+            var rcfg = JsonRemoteConfig.getInstance();
+            this.awaitingFirstConfig = !rcfg.everLoaded && !rcfg.loaded;
+            if (this.awaitingFirstConfig) {
+                var waiter = this;
+                var stopWait = function () {
+                    if (!waiter.awaitingFirstConfig) return;
+                    waiter.awaitingFirstConfig = false;
+                    waiter.refreshTabs();
+                };
+                rcfg.addLoadedListener(stopWait);
+                setTimeout(stopWait, (typeof GameUtils.FIRST_CONFIG_WAIT_MS === "number") ? GameUtils.FIRST_CONFIG_WAIT_MS : 4000);
+                this.refreshTabs();
+            }
+        }
+
+        // Vừa thoát một game JS do chính menu này mở (_runJSScene): đi đường backToGameMenu như game giả lập
+        // (refreshTabs, popup RATE khi đủ 2 lượt, popup NEW GAME). Trễ 0,5 s như GuiStart.backToGameMenu cho cảnh menu
+        // dựng xong. Màn review không có popup nên chỉ xoá cờ.
+        if (gv.jsGameReturnMenu === this) {
+            gv.jsGameReturnMenu = null;
+            if (!this.reviewMode) {
+                var me = this;
+                this.scheduleOnce(function () { me.backToGameMenu(); }, 0.5);
+            }
+        }
+
         if (this.reviewMode) { this.refreshTabs(); return; }
 
         if (this.getTimeRemainToShowRetroGames() > 0)
@@ -2506,7 +2538,8 @@ var GuiRetroGames = GuiGameMenu.extend({
             var searching = !this.reviewMode && this.reviewTabs().length === 0 &&
                             !JsonRemoteConfig.getInstance().isTabsLockedByCountry() &&
                             this.getTimeRemainToShowRetroGames() <= 0 && !this.isSearchedGames();
-            this.gameList = searching ? [] : this.mainGameFirst(PixelGames);
+            // Đang chờ config lần đầu (onEnter): lưới trống, chưa hiện game pixel lẫn nút SEARCH.
+            this.gameList = (searching || this.awaitingFirstConfig) ? [] : this.mainGameFirst(PixelGames);
             if (this.tableGames) this.tableGames.reloadData();
         } else {
             if (vis.indexOf(this.currentSystem) < 0) this.currentSystem = vis[0];

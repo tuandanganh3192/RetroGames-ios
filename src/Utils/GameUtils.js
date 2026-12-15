@@ -171,6 +171,11 @@ GameUtils.markNewGameShown = function () {
 // 0,5 phút), còn lại trả 0. Nhánh review đã chết từ lâu — isReviewOffline() chỉ đúng trong
 // 7 ngày kể từ DATE_PUBLISH (17-7-2022) — nên thực tế hàm luôn trả 0. Nay gộp làm một:
 // mọi máy chưa lấy được config đều chờ đủ DEFAULT_RETRO_GAMES_TIME_DELAY phút.
+// 08/12 (anh): lần cài đầu (máy chưa từng có config) menu chờ config KV tối đa chừng này giây rồi mới dựng lưới.
+// Không chờ thì lưới dựng bằng mặc định (delay 60 phút = lưới pixel), 1-2 s sau config về là nhảy sang nút SEARCH.
+// Quá hạn mà chưa có config (mất mạng) thì dựng bằng mặc định như cũ — vẫn an toàn cho máy review.
+GameUtils.FIRST_CONFIG_WAIT_MS = 4000;
+
 GameUtils.getDefaultRetroGamesTimeDelay = function () {
     return GameUtils.DEFAULT_RETRO_GAMES_TIME_DELAY;
 };

@@ -31,6 +31,16 @@ var JsonRemoteConfig = cc.Class.extend({
         // nguyên bảng cũ (không thêm khoá cache nào, không đọc trường nào mới).
         if (cc.sys.os === cc.sys.OS_IOS) this.fields = this.fields.concat(JsonRemoteConfig.buildFieldsIOS());
         this._loadCached();
+
+        // Máy đã từng lấy được config chưa (lần cài đầu = chưa): menu dựa vào đây để chờ config lần đầu.
+        this.everLoaded = CacheUtils.getBoolFromKey(CacheKey.REMOTE_CONFIG_EVER_LOADED_KEY, false);
+        this.loadedListeners = [];
+    },
+
+    /** Gọi `cb` khi config về lần đầu trong phiên (đã về rồi thì gọi ngay). */
+    addLoadedListener: function (cb) {
+        if (this.loaded) { cb(); return; }
+        this.loadedListeners.push(cb);
     },
 
     init: function () {
@@ -87,6 +97,13 @@ var JsonRemoteConfig = cc.Class.extend({
                 // Thừa thì vô hại — retryBanner() im lặng khi màn hiện tại không xin.
                 MyGameAds.getInstance().retryBanner();
                 this._applyForceUpdatePolicy();
+                this.everLoaded = true;
+                CacheUtils.setBoolFromKey(CacheKey.REMOTE_CONFIG_EVER_LOADED_KEY, true);
+                var ls = this.loadedListeners;
+                this.loadedListeners = [];
+                for (var li = 0; li < ls.length; li++) {
+                    try { ls[li](); } catch (e) { cc.log(">>> REMOTE_CONFIG: listener loi: " + e); }
+                }
                 return;
             }
 

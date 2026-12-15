@@ -62,6 +62,8 @@ var CacheKey = {
     PREMIUM_CLOSE_DELAY_SEC_KEY: "PREMIUM_CLOSE_DELAY_SEC_KEY",   // 08/12: premiumCloseDelaySec (nút X màn mua trễ)
     // 11/12: remote `alwaysOpenMainGame` - true = ban app co game chu luon vao thang game chu, Back trong game la thoat app.
     ALWAYS_OPEN_MAIN_GAME_KEY: "ALWAYS_OPEN_MAIN_GAME_KEY",
+    // 08/12: đã từng lấy được config KV trên máy này chưa (lần cài đầu menu chờ config, xem GuiRetroGames.onEnter).
+    REMOTE_CONFIG_EVER_LOADED_KEY: "REMOTE_CONFIG_EVER_LOADED_KEY",
 
     DATE_INSTALLED_KEY: "DATE_INSTALLED_KEY",
     LAST_TIME_SHOW_NEW_GAME_KEY: "LAST_TIME_SHOW_NEW_GAME_KEY",
