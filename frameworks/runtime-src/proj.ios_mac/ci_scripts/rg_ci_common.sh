@@ -50,14 +50,14 @@ rg_write_key_header() {
     # Cua so im lang cua BootCdn: trong RG_CDN_QUIET_DAYS ngay ke tu ngay duyet, app khong hoi
     # manifest ma vao thang JS trong goi (BootCdn.cpp inQuietWindow). Khong dat bien thi khong
     # ghi gi -> khong co cua so nao. Di cung header khoa vi cung duong -imacros (ci_patch_project.rb).
-    local quiet="${RG_CDN_QUIET_FROM:-2026-12-15}"   # ban 1.2 (anh 14/12): tu 15/12, 5 ngay (1.1: 11/12)
+    local quiet="${RG_CDN_QUIET_FROM:-2026-12-17}"   # ban 1.2 (anh 17/12): tu 17/12, 14 ngay (1.1: 11/12)
     if [ -n "$quiet" ]; then
         case "$quiet" in
             [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
             *) rg_die "RG_CDN_QUIET_FROM phai dang YYYY-MM-DD, dang la '$quiet'" ;;
         esac
         printf '#ifndef RG_CDN_QUIET_FROM\n#define RG_CDN_QUIET_FROM "%s"\n#endif\n' "$quiet" >> "$RG_KEY_HEADER.tmp"
-        local days="${RG_CDN_QUIET_DAYS:-5}"
+        local days="${RG_CDN_QUIET_DAYS:-14}"
         if [ -n "$days" ]; then
             case "$days" in
                 ''|*[!0-9]*) rg_die "RG_CDN_QUIET_DAYS phai la so ngay, dang la '$days'" ;;

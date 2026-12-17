@@ -139,6 +139,58 @@ var MNUi = (function () {
                 host.runAction(cc.sequence(acts));
             });
         },
+        /**
+         * Kể chữ (anh 14/12 "tuning feeling khi chạy truyện"): các nhãn (MNArt.label, nhận ra qua _lb) trong n hiện dần theo thứ tự
+         * đọc (trên xuống, trái sang), mỗi đoạn mờ -> rõ + trồi 8 đv; đoạn sau chờ theo độ dài đoạn trước (cps ký tự / giây). Trả
+         * về tổng thời gian. Fx.tellDone(n) = hiện hết ngay (chạm khi đang kể).
+         */
+        tell: function (n, delay, cps) {
+            // vị trí đọc: cộng dồn toạ độ trong n (bỏ qua xoay - chỉ để xếp thứ tự)
+            var segs = [], pos = [], walk = function (m, ox, oy, k) {
+                var ks = m.getChildren ? m.getChildren() : [];
+                for (var i = 0; i < ks.length; i++) {
+                    var c = ks[i], ax = c.getAnchorPoint ? c.getAnchorPoint() : cc.p(0.5, 0.5), cs = c.getContentSize ? c.getContentSize() : cc.size(0, 0);
+                    var x = ox + c.getPositionX() * k, y = oy + c.getPositionY() * k;
+                    if (c._lb) { segs.push(c); pos.push(cc.p(x - ax.x * cs.width * k, y + (0.5 - ax.y) * cs.height * k)); }
+                    else walk(c, x - ax.x * cs.width * k * c.getScaleX(), y - ax.y * cs.height * k * c.getScaleY(), k * c.getScaleX());
+                }
+            };
+            if (n._lb) { segs.push(n); pos.push(cc.p(0, 0)); } else walk(n, 0, 0, 1);
+            var ord = segs.map(function (m, i) { return i; }).sort(function (a, b) {
+                var dy = pos[b].y - pos[a].y;
+                return Math.abs(dy) > 6 ? dy : pos[a].x - pos[b].x;
+            });
+            var t = Math.max(0, delay || 0), per = 1 / (cps || 38);
+            n._tell = [];
+            for (var k = 0; k < ord.length; k++) {
+                var s = segs[ord[k]], len = 1;
+                try { len = String(s._lb.getString ? s._lb.getString() : '').length || 1; } catch (e) { len = 1; }
+                var x0 = s.getPositionX(), y0 = s.getPositionY();
+                s.stopAllActions();
+                s.setOpacity(0);
+                s.setPositionY(y0 - 8);
+                n._tell.push([s, x0, y0]);
+                (function (s, x0, y0, t) {
+                    go(s, function () {
+                        s.runAction(cc.sequence(cc.delayTime(t), cc.spawn(cc.fadeIn(0.22), cc.moveTo(0.28, cc.p(x0, y0)).easing(cc.easeSineOut()))));
+                    });
+                })(s, x0, y0, t);
+                t += Math.max(0.07, len * per);
+            }
+            n._tellEnd = Date.now() + t * 1000;
+            return t;
+        },
+        /** Đang kể dở? */
+        telling: function (n) { return !!(n && n._tell && n._tellEnd && Date.now() < n._tellEnd); },
+        /** Hiện hết chữ đang kể. */
+        tellDone: function (n) {
+            if (!n || !n._tell) return;
+            for (var i = 0; i < n._tell.length; i++) {
+                var q = n._tell[i];
+                q[0].stopAllActions(); q[0].setOpacity(255); q[0].setPosition(q[1], q[2]);
+            }
+            n._tellEnd = 0;
+        },
         /** Lấp lánh: n sao nhỏ bung quanh (x, y) bán kính r trong parent rồi tự gỡ. */
         sparkle: function (parent, x, y, r, n, z, delay) {
             for (var i = 0; i < n; i++) {
@@ -198,9 +250,19 @@ var MNUi = (function () {
     function deco(n, str, o) {
         // cỡ GỐC của nút (_bs): nút đang bung / thở thì getScale() lệch -> chữ to / nhỏ sai mãi
         var cs = n.getContentSize(), sx = n._bs ? n._bs[0] : n.getScaleX(), sy = n._bs ? n._bs[1] : n.getScaleY();
-        var lb = MNArt.label(str, o.size || 44, o.col || MNArt.C.cream, { font: o.font || 'black', outline: o.outline === undefined ? MNArt.C.shadow : o.outline });
+        var mk = function (t) { return MNArt.label(t, o.size || 44, o.col || MNArt.C.cream, { font: o.font || 'black', outline: o.outline === undefined ? MNArt.C.shadow : o.outline, ow: o.ow }); };
+        var ls = String(str).split('\n'), lb;
+        if (ls.length > 1) {      // nhiều dòng: xếp sát (bước 1,22 cao nét) như mockup, không dùng giãn dòng của font
+            var qs = ls.map(mk), W0 = 0, H1 = qs[0].getContentSize().height, step = qs[0]._fs * 0.74 * 1.22, nL = qs.length;
+            qs.forEach(function (q) { W0 = Math.max(W0, q.getContentSize().width); });
+            lb = new cc.Node(); lb.setAnchorPoint(0.5, 0.5); lb.setCascadeOpacityEnabled(true);
+            lb.setContentSize(cc.size(W0, H1 + step * (nL - 1)));
+            qs.forEach(function (q, i) { q.setPosition(W0 / 2, lb.getContentSize().height / 2 + ((nL - 1) / 2 - i) * step); lb.addChild(q); });
+            lb._fs = qs[0]._fs;
+        } else lb = mk(str);
         var maxW = (o.textW || (cs.width * sx * 0.78));
         var k = Math.min(1, maxW / Math.max(1, lb.getContentSize().width));
+        if (ls.length > 1) k = Math.min(k, cs.height * sy * 0.54 / Math.max(1, lb.getContentSize().height - (lb.getContentSize().height - ls.length * lb._fs * 0.74 * 1.1)));      // nhiều dòng: vừa cao nút
         lb.setScale(k / sx, k / sy);
         lb.setPosition(cs.width * 0.5 + (o.tx || 0) / sx, cs.height * 0.5 + (o.ty || 2) / sy);
         n.addChild(lb, 3);
@@ -299,7 +361,8 @@ var MNUi = (function () {
         var f = Math.min(1, fmax || 1, (hi - lo) / (2 * hh), (o.W - 20) / (this.w + 20));
         // anh 09/12 "popup rời game và 1 số popup hơi thấp, chưa ở giữa màn hình": tâm khối = GIỮA MÀN (dưới tai thỏ .. trên banner);
         // khối cao chạm hàng HUD thì chỉ hạ vừa đủ (đỉnh = vùng đặt trên), không bao giờ lọt dưới đáy vùng. Vùng riêng zTop: giữa vùng.
-        var ctr = zTop !== undefined ? (hi + lo) / 2 : Math.max(lo + hh * f, Math.min(((o.TY || o.H) + (o.B || 0)) / 2, hi - hh * f));
+        // this.lift (đv): nâng tâm khối lên trên giữa vùng (CASE SOLVED, anh 12/12 "đẩy cao lên 1 chút lên giữa màn hình"); vẫn không đè HUD
+        var ctr = zTop !== undefined ? (hi + lo) / 2 : Math.max(lo + hh * f, Math.min(((o.TY || o.H) + (o.B || 0)) / 2 + (this.lift || 0), hi - hh * f));
         this.fit = f;
         this.box.setScale(f);
         this.box.setPosition(o.W / 2, ctr - mid * f);

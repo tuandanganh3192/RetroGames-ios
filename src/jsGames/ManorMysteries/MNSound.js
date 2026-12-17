@@ -2,16 +2,21 @@
 /**
  * Âm thanh Manor Mysteries: DÙNG LẠI tiếng của studio (ZPS ElevenLabs, lô Attic Stash 20/11 - nguồn hợp lệ của studio,
  * chép sang res/ManorMysteries/sound 30/11, bảng đổi tên ở sổ tay §7): place (đặt người), mark (gạch X),
- * erase, select (chọn thẻ nghi phạm), button, popup, coin, hint, undo, win (CASE SOLVED), wrong (NOT QUITE); nhạc m_manor.
+ * erase, select (chọn thẻ nghi phạm), button, popup, coin, hint, undo, win (CASE SOLVED), wrong (NOT QUITE); nhạc m_lobby2 (sảnh: bài trinh thám vòng 160 s - anh 16/12 chê bài cũ 80 s lặp nhanh, chưa ra chất trinh thám; tên mới để máy không phát bản cũ còn trong bộ nhớ đệm) / m_game (bàn chơi).
+ * Anh 15/12: select / mark / win / wrong gen riêng (ElevenLabs cá nhân, tools/mn/sound.py) - select / mark kêu ngay lúc chạm, win nhạc jazz.
  * Thiếu file = im, không lỗi. Bật / tắt theo MNSave.get().set (music / sound). Khối nhạc lặp liền chép ASSound (đã chạy máy).
  *
  *   MNSound.play('place');  MNSound.music(true, 'lobby' | 'game');  MNSound.music(false);  MNSound.stopAll()
  */
 var MNSound = (function () {
     var DIR = 'res/ManorMysteries/sound/';
-    var NAMES = ['button', 'place', 'mark', 'erase', 'select', 'popup', 'coin', 'hint', 'undo', 'win', 'wrong'];
+    var NAMES = ['button', 'place', 'mark', 'erase', 'select', 'popup', 'coin', 'hint', 'undo', 'win', 'wrong',
+        // tiếng truyện (anh 14/12 "tuning feeling khi chạy truyện"): lật trang, giấy thư, sấm, nốt bí ẩn, cuộn giấy, ghim bần,
+        // chuông mảnh di chúc, vút khung truyện, kèn hết chương. Thiếu file = dùng tiếng dự phòng (play2) hoặc im
+        'page', 'paper', 'thunder', 'sting', 'scroll', 'pin', 'chime', 'whoosh', 'fanfare'];
+    var OPT = { page: 1, paper: 1, thunder: 1, sting: 1, scroll: 1, pin: 1, chime: 1, whoosh: 1, fanfare: 1 };      // tiếng truyện: chưa có file thì im / dự phòng
     var VAR = {};
-    var ALT = {};
+    var ALT = { fw: 2 };          // pháo hoa CASE SOLVED (anh 15/12): s_fw0 / s_fw1 phát xen kẽ
     var GAP = { place: 0.05, mark: 0.04, erase: 0.05, select: 0.05, button: 0.08, popup: 0.15, coin: 0.1, hint: 0.3, undo: 0.1 };
     var SFX = {}, _last = {}, _alt = {}, _ok = {}, _inited = false;
     (function () {
@@ -27,8 +32,17 @@ var MNSound = (function () {
             for (i = 0; i < ALT[k]; i++) SFX[k].push(DIR + 's_' + k + i + '.ogg');
         }
     })();
-    // một bài cho sảnh + ván, chỗ phát -> âm lượng
-    var MUSIC_PATH = DIR + 'm_manor.ogg', MUSIC_VOL = { lobby: 0.32, game: 0.4 };
+    // anh 15/12 "nhạc nền sảnh và bàn chơi khác nhau, hợp theme trinh thám": 2 bài ElevenLabs riêng (tools/mn/sound.py cắt vòng
+    // đúng ô nhịp, in loop / warm; thay m_manor = m_attic mượn của Attic Stash). Chỗ phát -> bài + âm lượng
+    var TRACK = { lobby: { path: DIR + 'm_lobby2.ogg', loop: 160.0044, warm: 0.97 }, game: { path: DIR + 'm_game.ogg', loop: 77.5, warm: 1.05 } };
+    // anh 15/12 "gui christmas chưa có nhạc giáng sinh, mượn của skewer": màn sự kiện = m_noel_lobby, bàn sự kiện = m_noel_play của
+    // Skewer Sort (vòng = số mẫu 32 kHz / 32000, warm như SSSound.LOOPS; file = vòng + 1,5 s chép đầu vòng như nhạc Manor). Nằm trong
+    // nhóm tải sau "xmas" (cdn-parts.json) - chưa tải thì _has() false -> giữ nhạc thường. Âm lượng cân theo LUFS: noel sảnh -16,8 /
+    // bàn -15,9 vs Manor sảnh -17,7 x 0,32 / bàn -21,2 x 0,4 -> 0,29 / 0,22
+    TRACK.xmas = { path: DIR + 'm_xmas_lobby.ogg', loop: 1396298 / 32000, warm: 0.56 };
+    TRACK.xmasGame = { path: DIR + 'm_xmas_game.ogg', loop: 1456976 / 32000, warm: 0.27 };
+    var _ev = { lobby: false, game: false };          // màn sự kiện đang mở / bàn đang là vụ sự kiện
+    var MUSIC_PATH = TRACK.lobby.path, MUSIC_VOL = { lobby: 0.32, game: 0.4, xmas: 0.29, xmasGame: 0.22 };
     var _kind = 'lobby', _want = false, _vol = 0.38;
 
     function on(k) {
@@ -48,14 +62,27 @@ var MNSound = (function () {
     function init() {
         if (_inited || !cc.audioEngine) return;
         _inited = true;
+        // anh 15/12 "lúc nào cũng có tiếng èeee": engine giữ tiếng đã nạp THEO ĐƯỜNG DẪN tới khi tắt app -> CDN thay s_win.ogg (cùng
+        // tên) không ăn, máy vẫn phát tiếng win jazz cũ (kèn clarinet kéo dài). JS game nạp lại mỗi lần vào game -> gỡ cache từng
+        // tiếng rồi nạp lại: file mới ăn ngay lần vào sau. Chỉ tiếng hiệu ứng (ngắn); nhạc đang phát thì không gỡ (gỡ = tắt nhạc)
         try {
+            var un = typeof cc.audioEngine.unloadEffect === 'function';
             for (var k in SFX) if (SFX.hasOwnProperty(k)) {
-                for (var i = 0; i < SFX[k].length; i++) if (_has(SFX[k][i])) cc.audioEngine.preloadEffect(SFX[k][i]);
+                for (var i = 0; i < SFX[k].length; i++) if (_has(SFX[k][i])) {
+                    if (un) cc.audioEngine.unloadEffect(SFX[k][i]);
+                    cc.audioEngine.preloadEffect(SFX[k][i]);
+                }
             }
         } catch (e) { cc.log('MNSound.init: ' + e); }
     }
 
     /** Phát tiếng `name` (biến thể ngẫu nhiên / take xen kẽ nếu có); cùng tiếng trong GAP giây vừa rồi thì bỏ. */
+    /** Phát `name` nếu có file, không thì tiếng dự phòng `alt` (tiếng truyện mới chưa có trong gói cũ). */
+    function play2(name, alt, pitch) {
+        var f = SFX[name];
+        if (f && f.length && _has(f[0])) play(name, pitch); else if (alt) play(alt, pitch);
+    }
+
     function play(name, pitch) {
         var f = SFX[name];
         if (!f || !cc.audioEngine || !on('sound')) return;
@@ -84,7 +111,12 @@ var MNSound = (function () {
      * tới vòng + M_WARM + hoà, quá đuôi file thì hết bài trước mốc -> nhảy cóc (tools/as/sound-test.js có kiểm). Game không
      * gọi cc.director.pause() nên không cần musicHold (popup chỉ chặn chạm).
      */
-    var LOOP = 79.9912, M_WARM = 1.05;
+    var LOOP = TRACK.lobby.loop, M_WARM = TRACK.lobby.warm;
+    function _evKind(kind) {
+        var x = kind === 'game' ? 'xmasGame' : 'xmas';
+        return _ev[kind] && _has(TRACK[x].path) ? x : kind;
+    }
+    function _track(kind) { return TRACK[_evKind(kind)] || TRACK.lobby; }
     var AE = typeof jsb !== 'undefined' && jsb.AudioEngine ? jsb.AudioEngine : null;
     var M_PREP = 3.0, M_XF = 0.12, LAT_KEY = 'casual_music_lat2';
     var _m = { cur: -1, nxt: -1, st: 0, p: 0, lat: -0.03, t: 0, rt: 0, ds: [], meas: false, last: 0, dt: 1 / 60, iv: null };
@@ -169,11 +201,13 @@ var MNSound = (function () {
 
     function _playing() { return AE ? _m.cur >= 0 : _want; }
 
-    /** Nhạc nền bật / tắt; kind 'lobby' | 'game' (bỏ trống = giữ chỗ cũ) chỉ đổi âm lượng, bài chạy tiếp không ngắt. */
+    /** Nhạc nền bật / tắt; kind 'lobby' | 'game' (bỏ trống = giữ chỗ cũ): cùng bài thì chỉ đổi âm lượng, khác bài thì đổi bài. */
     function music(want, kind) {
         if (kind) _kind = kind;
+        var tr = _track(_kind), sw = tr.path !== MUSIC_PATH;
+        if (sw) { if (_playing()) _loopStop(); _want = false; MUSIC_PATH = tr.path; LOOP = tr.loop; M_WARM = tr.warm; }
         want = !!want && on('music') && !!cc.audioEngine && _has(MUSIC_PATH);
-        _vol = MUSIC_VOL[_kind] || 0.4;
+        _vol = MUSIC_VOL[_evKind(_kind)] || 0.4;
         if (!want) {
             _want = false;
             _loopStop();
@@ -222,10 +256,23 @@ var MNSound = (function () {
 
     /** Mọi file game có thể nạp (harness kiểm tồn tại). */
     function files() {
-        var r = [MUSIC_PATH], k;
-        for (k in SFX) if (SFX.hasOwnProperty(k)) r = r.concat(SFX[k]);
+        var r = [TRACK.lobby.path, TRACK.game.path], k;
+        for (k in SFX) if (SFX.hasOwnProperty(k) && !OPT[k]) r = r.concat(SFX[k]);
+        return r;
+    }
+    /** File tiếng truyện (không bắt buộc). */
+    function optFiles() {
+        var r = [], k;
+        for (k in OPT) if (SFX[k]) r = r.concat(SFX[k]);
         return r;
     }
 
-    return { SFX: SFX, init: init, play: play, music: music, vibrate: vibrate, stopAll: stopAll, files: files };
+    /** Bật / tắt nhạc Noel cho chỗ phát kind ('lobby' = màn sự kiện, 'game' = bàn vụ sự kiện); đang phát đúng chỗ đó thì đổi bài ngay. */
+    function event(kind, on) {
+        if (_ev[kind] === !!on) return;
+        _ev[kind] = !!on;
+        if (_want && _kind === kind) music(true, kind);
+    }
+
+    return { SFX: SFX, init: init, play: play, play2: play2, music: music, event: event, vibrate: vibrate, stopAll: stopAll, files: files, optFiles: optFiles };
 })();

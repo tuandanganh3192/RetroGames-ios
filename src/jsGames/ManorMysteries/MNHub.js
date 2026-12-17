@@ -16,7 +16,7 @@
     var NAVY = cc.color(8, 27, 68), IVORY = cc.color(253, 249, 238), INK = cc.color(10, 12, 14);
     function lab(str, capPx, col, o) {
         o = o || {};
-        return MNArt.label(str, capPx * KH / (o.font === 'round' ? 0.71 : 0.74), col, { font: o.font || 'black', outline: o.outline, w: o.w, align: o.align });
+        return MNArt.label(str, capPx * KH / (o.font === 'round' ? 0.71 : 0.74), col, { font: o.font || 'black', outline: o.outline, ow: o.ow, w: o.w, align: o.align });
     }
 
     /** Hình học sảnh: gọi trong ctor MNLobby trước khi dựng (t nội suy, dn dài hơn mk_long, up nâng tablet, sq ép tablet). */
@@ -54,35 +54,7 @@
     }
 
     P._buildHub = function () {
-        var self = this, T = MNText.T, l = function (a, b) { return self._l(a, b); };
-        // nút tròn 2 bên logo + nhãn (tâm / cỡ khớp mẫu trên 2 tờ - tm_mk.py): tờ a2 = tờ A, tờ long thấp xuống ~103 px tờ
-        var side = function (img, ra, rl, da, dl, pa, pl, pw, label, cb) {
-            var b = self._hubBtn(img, l(da, dl) * KH, self._gx(ra[0], rl[0]), self._gy(ra[1], rl[1]), cb, { sound: 'button' });
-            MNUi.Fx.popIn(b.node, 0.45);
-            var px = self._gx(pa, pl), py = self._gy(425, 532), w = l(pw[0], pw[1]);
-            var pp = MNPopups._slice3('c_pill_time', w * KH, 42 * KH, 90);
-            pp.setPosition(px, py); self.hubN.addChild(pp, 61);
-            var t = lab(label, 17, C.white, { font: 'round', outline: C.shadow });
-            MNArt.fit(t, (w - 22) * KH);
-            t.setPosition(px, py + 2); self.hubN.addChild(t, 62);
-            MNUi.Fx.popIn(pp, 0.5); MNUi.Fx.popIn(t, 0.5);
-            return b;
-        };
-        side('g_hb_book', [78.5, 354], [73, 456.5], 126, 127.3, 86, 85, [152, 150], T.hubBook, function () { MNBook.casebook(self); });
-        this.missBtn = side('g_hb_miss', [489, 352], [492, 455], 121, 123.4, 482.5, 478, [145, 144], T.hubMiss, function () { MNMeta.missions(self); });
-        this.missBadge = null;
-        // CẤP THÁM TỬ (anh 02/12 "số 1 cạnh icon khiên không hiểu là gì và đè vào icon khiên"): bỏ đồng xu + số hạng đè đầu pill khiên.
-        // Thay bằng pill riêng cạnh pill khiên: huy chương kính lúp (đúng hình HỒ SƠ THÁM TỬ) + "LV n" / "CẤP n" - kiểu cấp người chơi
-        // quen thuộc; pill khiên chỉ còn khiên = tiền. Chạm = HỒ SƠ THÁM TỬ. Hàng HUD không đủ chỗ (màn thấp: pill khiên dời phải tránh
-        // mũ Hale) -> pill cấp xuống dưới, mép phải thẳng bánh răng.
-        // 03/12: viên cấp = viên TRÁI của hàng HUD chung (MNLobby.hudRow, cùng cỡ viên khiên); chạm = HỒ SƠ THÁM TỬ
-        var rn = this.hud.lv;
-        this.rankBtn = { node: rn, x: rn._x, y: rn._y, w: MNLobby.HUD.PW + 16, h: Math.max(110, MNLobby.HUD.PH), cb: function () { MNBook.profile(self); }, on: true, sound: 'button', grp: 'HUB' };
-        this.btns.push(this.rankBtn);
-        // khối dưới: dựng theo trạng thái (gọi lại khi về từ bàn / đổi ngày)
-        this.hubLow = new cc.Node();
-        this.hubN.addChild(this.hubLow, 50);
-        this._hubRefresh(true);
+        return this._buildHubB1();      // sảnh B1 (anh duyệt 13/12); sảnh cũ đã gỡ 14/12
     };
 
     /** Huy hiệu đỏ nhiệm vụ nhận được (góc trên phải nút NHIỆM VỤ). Gọi lại sau khi NHẬN trong popup nhiệm vụ (MNMeta.hud). */
@@ -92,231 +64,24 @@
         for (var i = 0; i < ms.length; i++) if (ms[i].done && !ms[i].claimed) nm++;
         if (this.missBadge) { this.missBadge.removeFromParent(true); this.missBadge = null; }
         if (nm) {
-            var bd = new cc.Node(), bs = MNArt.sprite('b_badge2', 42 * KH), bl = lab(String(nm), 15, C.white, { font: 'round' });
+            // anh 15/12 "số 2 trong icon tròn đỏ lơ lửng cạnh bóng đèn bên phải": toạ độ còn theo sảnh cũ (nút nhiệm vụ bên phải) -> gắn
+            // VÀO nút NHIỆM VỤ (cột trái sảnh B1), góc trên phải vòng nút; nút bung / nảy thì huy hiệu theo
+            var mb = this.missBtn && this.missBtn.node;
+            if (!mb) return;
+            var D = mb.getContentSize().width, bw = D * 0.36;
+            var bd = new cc.Node(), bs = MNArt.sprite('b_badge2', bw), bl = lab(String(nm), bw * 0.5 / KH, C.white, { font: 'round', outline: cc.color(110, 10, 10), ow: 2 });
+            MNArt.fit(bl, bw * 0.7);      // anh 15/12 "số trong icon đỏ to ra": chữ hoa cao 1/2 vòng (trước ~38 %), viền đỏ sẫm
+            bl.setPositionY(-MNPopups.capDy('round', bl._fs * bl.getScaleY()));
             bd.addChild(bs); bd.addChild(bl);
-            bd.setPosition(this._gx(525, 528.7), this._gy(312, 414.2));
-            this.hubN.addChild(bd, 63);
+            bd.setPosition(D * 0.88, D * 0.88);
+            mb.addChild(bd, 5);
             MNUi.Fx.breathe(bd, 0.08, 1.1, 1.1);
             this.missBadge = bd;
         }
     };
     /** Cập nhật số / trạng thái sảnh (dựng lại khối dưới khi trạng thái đổi). */
     P._hubRefresh = function (intro) {
-        var self = this, T = MNText.T, l = function (a, b) { return self._l(a, b); };
-        // cấp thám tử trên pill cấp (chữ tròn trắng viền tối như số khiên; sau huy chương, giữa phần còn lại của pill)
-        this._coinSet();
-        if (typeof MNEvent !== 'undefined' && MNEvent.reopen) { MNEvent.reopen = false; this.st.runAction(cc.sequence(cc.delayTime(0.35), cc.callFunc(function () { MNEvent.open(self); }))); }
-        this._missBadge();
-        // khối dưới: chỉ dựng lại khi khoá trạng thái đổi
-        var dl = MNProgress.daily(), hasDay = MNLevels.count('daily/' + dl.pack) >= dl.idx, ev = MNProgress.event(), ch = MNProgress.curChapter();
-        var chD = MNProgress.chapter(ch), solved = MNSave.totalSolved ? MNSave.totalSolved() : 0, ck = MNProgress.chest();
-        var key = [MNText.lang(), hasDay, dl.done, dl.streak, ev ? ev.done + '/' + ev.n : '-', ch, chD.done, solved, ck.have, ck.ready].join('|');
-        if (key === this._hubKey) return;
-        this._hubKey = key;
-        var lo = this.hubLow;
-        this.chapIco = null;                 // toà cũ sắp bị nhả (JSB): bản đồ tắt lúc này thì mờ như cũ, không bay về node chết
-        lo.removeAllChildren(true);
-        this.btns = this.btns.filter(function (b) { return b.grp !== 'LOW'; });
-        var add = function (n, z) { lo.addChild(n, z || 1); if (intro) MNUi.Fx.popIn(n, 0.55); return n; };
-        var btn = function (node, x, y, cb) {
-            node.setPosition(x, y);
-            node._bs = [node.getScaleX(), node.getScaleY()];          // cỡ gốc TRƯỚC popIn (popIn thu nhỏ lúc đầu)
-            var b = { node: node, x: x, y: y, w: MNArt.w(node), h: MNArt.h(node), cb: cb, on: self.mode === 'hub', sound: 'button', grp: 'LOW' };
-            add(node, 5);
-            self.btns.push(b);
-            return b;
-        };
-        // ---- hàng thẻ (tờ a2 y 461..697, long 572..864,5): mọi trạng thái cùng cao, ép 35 % khi màn thấp
-        var wy = 0.35, wide = !ev;
-        // cân dọc (anh 09/12 "màn hình dài sảnh hơi trống, cân đối lại"): chỗ từ đáy nhãn CASEBOOK / MISSIONS tới đáy màn chia 3 khe
-        // bằng nhau (nhãn -> hàng thẻ -> cụm nút CHAPTERS -> đáy). Hàng thẻ chỉ dời XUỐNG (khe trên tờ mockup nhỏ hơn thì giữ như tờ);
-        // cụm nút giữa khe còn lại. Chỗ hẹp (tablet ép) thì cụm nút co cho vừa.
-        this._rowDy = 0;
-        var rowY0 = this._gy(579, 718.25, wy), frH = (l(236, 292.5) + 7) * KH, frTop0 = rowY0 - 1.5 * KH + frH / 2;
-        var pillBot = this._gy(425, 532) - 21 * KH, botY = (this.B || 0) + 24 * KH;
-        var cg = this._chapGeo(l(1, 1.04)), gap = (pillBot - botY - frH - cg.h) / 3;
-        this._rowDy = Math.max(0, gap - (pillBot - frTop0));
-        var rowBot = frTop0 - this._rowDy - frH;
-        if (rowBot - botY < cg.h + 2 * 14 * KH) cg = this._chapGeo(cg.bsc * Math.max(0.6, (rowBot - botY - 28 * KH) / cg.h));
-        cg.by = (rowBot + botY) / 2 + cg.h / 2 - cg.top;
-        this._cg = cg;
-        this.rowY = this._gy(579, 718.25, wy); this.rowH = l(236, 292.5) * KH;
-        // khung thẻ: viền vàng đo (do_b4.py) thấp hơn tờ 7 px tờ, tâm cao 1,5 -> khung cao thêm 7, hạ 1,5 (nội dung giữ toạ độ tờ)
-        this.frY = this.rowY - 1.5 * KH; this.frH = this.rowH + 7 * KH;
-        var rowDy = this._rowDy;
-        this._rowDy = 0;
-        var leftCX = wide ? [282.5, 283] : [145, 144], leftW = wide ? [537, 540] : [262, 262];
-        // dựng rải dưới màn loading (đo máy 03/12: cả khối trong 1 bước = 91-116 ms, khung giật duy nhất trước chuyển cảnh): mỗi thẻ /
-        // cuộn chương / nút HỒ SƠ là một bước riêng khi sảnh đang dựng rải; về sảnh (wake) vẫn dựng liền
-        var run = function (fn) { if (intro && self._staged) self.step(fn); else fn(); };
-        run(function () {
-            self._rowDy = rowDy;          // toạ độ tờ của nội dung thẻ dời theo hàng
-            if (hasDay) self._dayCard(add, btn, leftCX, leftW, wy, dl, wide);
-            else self._chestCard(add, btn, leftCX, leftW, wy, ck, wide);
-            self._rowDy = 0;
-        });
-        if (ev) run(function () { self._rowDy = rowDy; self._eventCard(add, btn, wy, ev); self._rowDy = 0; });
-        // ---- anh 09/12 "bỏ hẳn case file, ở sảnh chỉ còn button chương, dạng button không phải cuốn sách": một nút to CÁC CHƯƠNG
-        // (thay cuộn chương + nút HỒ SƠ VỤ ÁN); danh sách vụ xem theo từng chương trong bản đồ (MNChapter.cases)
-        run(function () { self._chapterBtn(add, btn, intro, ch, chD); });
-    };
-
-    /**
-     * Nút CÁC CHƯƠNG (anh 09/12 lần 2 "nhờ codex vẽ lại bản khác đẹp hơn, khu border giữa xanh và vàng đang nhàu nhúm"): ảnh liền
-     * Codex g_chapbtn (manor-art/lob0912 chap_btn_b: viên ngọc lục bảo, viền vàng trơn, chỉ vàng trong, gù hoa văn đỉnh + 2 đầu) co
-     * ĐỀU (không slice3 - hết nhàu ở mép xanh / vàng). Đo trên ảnh 1200 x 371 px: thân viên x 70..1124, y 62..363 (đỉnh gù y 2),
-     * mặt xanh x 103..1094, y 95..329. Toà dinh thự g_chap_ico trên phần trái mặt (ló qua viền trên), chữ CHAPTERS giữa phần mặt còn
-     * lại; dưới là tấm c_nq_plate "CHAPTER n: TÊN · d / 10" giắt dưới mép viên. bsc = 1 ứng thân viên rộng 470 px tờ.
-     */
-    var CB_IMG = { W: 1200, H: 371, BX0: 70, BX1: 1124, BY1: 363, FX0: 103, FX1: 1094, FY0: 95, FY1: 329 };
-    P._chapGeo = function (bsc) {
-        var s = 470 * bsc * KH / (CB_IMG.BX1 - CB_IMG.BX0), psc = bsc, ph = 56 * psc * KH;
-        var top = CB_IMG.H / 2 * s, bodyBot = (CB_IMG.BY1 - CB_IMG.H / 2) * s;           // so với tâm ảnh: đỉnh gù / đáy thân viên
-        var pdy = bodyBot - 12 * s + ph / 2;                                              // tâm tấm dưới tâm ảnh (tấm giắt 12 px ảnh)
-        return { bsc: bsc, s: s, psc: psc, ph: ph, top: top, pdy: pdy, h: top + pdy + ph / 2 };
-    };
-    P._chapterBtn = function (add, btn, intro, ch, chD) {
-        var self = this, T = MNText.T, g = this._cg || this._chapGeo(1), s = g.s, I = CB_IMG;
-        if (g.by === undefined) g.by = this._gy(835, 1045, 0.85);
-        var cx = this._gx(281, 280), by = g.by;
-        var gb = new cc.Node(), W = I.W * s, H = I.H * s;
-        gb.setContentSize(cc.size(W, H)); gb.setAnchorPoint(0.5, 0.5); gb.setCascadeOpacityEnabled(true);
-        var bg = MNArt.sprite('g_chapbtn', W); bg.setPosition(W / 2, H / 2); gb.addChild(bg, 1);
-        this.chapBtn = btn(gb, cx, by, function () { MNChapter.open(self); });
-        var fx = function (px) { return px * s; }, fy = function (py) { return H - py * s; };     // px ảnh (đỉnh xuống) -> node
-        var faceCy = fy((I.FY0 + I.FY1) / 2);
-        // toà: đáy chạm đáy mặt xanh (+4), ló qua viền trên; mép trái cách mép mặt 10 px ảnh
-        var ic = MNArt.sprite('g_chap_ico', 0, 290 * s), iw = MNArt.w(ic);
-        ic.setPosition(fx(I.FX0 + 10) + iw / 2, fy(I.FY1 - 4) + 290 * s / 2); gb.addChild(ic, 3);
-        this.chapIco = ic;
-        var x0 = fx(I.FX0 + 10) + iw + 14 * s, x1 = fx(I.FX1 - 40);
-        var ft = lab(T.chaptersSub, 40 * g.bsc, IVORY, { outline: C.shadow });
-        MNArt.fit(ft, x1 - x0);
-        ft.setPosition((x0 + x1) / 2, faceCy - MNPopups.capDy('black', ft._fs * ft.getScaleY())); gb.addChild(ft, 3);
-        if (intro) MNUi.Fx.breathe(gb, 0.03, 1.6, 1.6, [1, 1]);
-        var pw = 446 * g.psc * KH, ph = g.ph, py = by - g.pdy, px = this._gx(282, 281.5);
-        var pp = MNPopups._slice3('c_nq_plate', pw, ph, 50);
-        pp.setPosition(px, py); add(pp, 6);
-        var pstr = MNText.fmt(T.chapterN, ch, MNChapter.chName(ch).toUpperCase()) + '  \u00b7  ' + chD.done + ' / ' + chD.n, pt = lab(pstr, 17 * g.psc, NAVY);
-        MNArt.fit(pt, pw - 60 * g.psc * KH);
-        var ptw = MNArt.w(pt);
-        pt.setPosition(px, py + MNPopups.slotMid('c_nq_plate', pw, ph, 50, -ptw / 2, ptw / 2) - MNPopups.capDy('black', pt._fs * pt.getScaleY()));
-        add(pt, 7);
-        pp._titlePlaque = { name: 'c_nq_plate', w: pw, h: ph, cap: 50 }; pt._title = true; pt._font = 'black'; pt._str = pstr;
-        this.chapPlate = { plate: pp, label: pt };
-    };
-
-    /** Khung thẻ VỤ HÔM NAY / RƯƠNG SAO (Codex g_h4_day, giãn ngang = g_h4_dayw): rộng vàng gw, cao h (đv) - co dải giữa thân thẳng. */
-    P._cardFrame = function (wide, gw, h) {
-        var nm = wide ? 'g_h4_dayw' : 'g_h4_day', cs = MNArt.sprite(nm).getContentSize(), gpx = wide ? 1443 : 700;
-        var W = gw * cs.width / gpx, q = W / cs.width;
-        return MNPopups._slice3(nm, W, Math.max(h, 310 * q), 150, true, 150);
-    };
-
-    /** Thẻ VỤ HÔM NAY (tờ a2 14..276 x 461..697; long 13..275 x 572..864,5); wide = cả hàng (hết sự kiện). Chạm thẻ = lịch, PLAY = vào vụ. */
-    P._dayCard = function (add, btn, cx, w, wy, dl, wide) {
-        var self = this, T = MNText.T, l = function (a, b) { return self._l(a, b); };
-        var X = function (a, b) { return self._gx(a, b); }, Y = function (a, b) { return self._gy(a, b, wy); };
-        var x = X(cx[0], cx[1]), y = this.rowY, gw = l(w[0], w[1]) * KH, sc = l(1, 1.08);
-        var fr = this._cardFrame(wide, gw, this.frH);
-        btn(fr, x, this.frY, function () { MNMeta.calendar(self, function () { self.playDaily(); }); }).under = true;
-        // mọi toạ độ dưới = đo trên 2 tờ (tm_mk2.py); thẻ giãn: cùng hàng dọc, cột ngang theo tâm thẻ
-        var cxm = l(cx[0], cx[1]), D = function (dx) { return self._mx((cxm + dx * sc) * KH); };
-        var tt = lab(T.todayCase, l(20, 20.6), NAVY); MNArt.fit(tt, (wide ? 400 : 212) * KH);
-        tt.setPosition(wide ? x : X(150, 148), Y(505, 624.5)); add(tt, 6);
-        var ru = MNArt.sprite('g_h4_rule', (wide ? l(440, 470) : l(211, 228)) * KH); ru.setPosition(wide ? x : X(146.5, 140), Y(528.5, 654)); add(ru, 6);
-        var my = Y(572.5, 709.5);                                     // hàng lịch | vạch | lửa + số
-        var cal = MNArt.sprite('g_cal', l(86, 91) * KH); cal.setPosition(wide ? D(-185) : X(88, 85.5), my); add(cal, 6);
-        var cpx = cal.getPositionX();
-        var dt = lab(MNText.fmt(T.dateShort, T.monShort[dl.m - 1], dl.d), 16 * sc, NAVY); MNArt.fit(dt, 64 * sc * KH); dt.setPosition(cpx, my - 8 * sc * KH); add(dt, 7);
-        if (dl.done) { var ck = MNArt.sprite('g_check', 38 * sc * KH); ck.setPosition(cpx + 32 * sc * KH, my - 26 * sc * KH); add(ck, 8); }
-        var vd = MNArt.sprite('g_h4_vdiv', 0, l(63, 71) * KH); vd.setPosition(wide ? D(-127) : X(146, 146), Y(576.5, 713.5)); add(vd, 6);
-        var fl = MNArt.sprite('g_flame', 0, l(62, 67) * KH); fl.setPosition(wide ? D(-90) : X(183, 184.8), my + 0.5 * KH); add(fl, 6);
-        var sn = lab(String(dl.streak), l(34, 36.7), NAVY); sn.setPosition(wide ? D(-48) : X(224, 229), my - 2.5 * KH); add(sn, 6);
-        // PLAY: nút xanh + chữ trắng viền tối như tờ (không còn ảnh chữ vàng g_tx_play)
-        var pw = wide ? 150 * sc : l(183, 207), ph = l(57, 64);
-        var pb = MNPopups._slice3('c_btn_green', pw * KH, ph * KH, 150);
-        // anh 03/12 "ấn play nên vào gui today's case để user biết có gui đó": PLAY mở popup VỤ HÔM NAY (lịch + chuỗi), PLAY trong popup mới vào vụ
-        btn(pb, wide ? D(178) : X(148.5, 145.5), wide ? my : Y(647.5, 804), function () { MNMeta.calendar(self, function () { self.playDaily(); }); });
-        var tp = lab(T.hubPlay, l(27, 30), C.white, { font: 'round', outline: C.shadow }); MNArt.fit(tp, (pw - 34) * KH);
-        tp.setPosition(pb.getContentSize().width / 2, pb.getContentSize().height / 2 + 2); pb.addChild(tp, 3);
-        if (!wide) return;
-        // giãn (hết sự kiện): chữ chuỗi + hàng 7 ô quà chuỗi ở tầng dưới (như lịch S2: qua bước = tick, bước kế = thở)
-        var sl = lab(dl.streak ? MNText.fmt(T.streakN, dl.streak) : T.streak0, 17 * sc, NAVY, { w: 124 * sc * KH, align: 'center' });
-        MNArt.fit(sl, 124 * sc * KH, 64 * sc * KH); sl.setPosition(D(42), my); add(sl, 6);
-        var G = MNProgress.GIFTS, ICON = function (g) { return g.chest ? 'g_chest' : g.s ? 'c_sv_shield' : 'g_bulb'; }, gy = Y(647.5, 804);
-        for (var k = 0; k < G.length; k++) {
-            var gx = D(-195 + k * 65), hk = (k === 6 ? 46 : 38) * sc;
-            var ic = MNArt.sprite(ICON(G[k]), 0, hk * KH); ic.setPosition(gx, gy); add(ic, 6);
-            if (k < dl.giftStep) { var c2 = MNArt.sprite('g_check', 26 * sc * KH); c2.setPosition(gx + 14 * sc * KH, gy - 12 * sc * KH); add(c2, 7); }
-            else if (k === dl.giftStep && !dl.done) MNUi.Fx.breathe(ic, 0.1, 1.2, 0.6, [ic.getScaleX(), ic.getScaleY()]);
-        }
-    };
-
-    /** Không có pack vụ ngày: thẻ RƯƠNG SAO thay chỗ (cùng khung, cùng hàng; rương + sao n / 15, chạm = RƯƠNG SAO). */
-    P._chestCard = function (add, btn, cx, w, wy, ck, wide) {
-        var self = this, T = MNText.T, l = function (a, b) { return self._l(a, b); };
-        var x = this._gx(cx[0], cx[1]), y = this.rowY, sc = l(1, 1.08), Y = function (a, b) { return self._gy(a, b, wy); };
-        var fr = this._cardFrame(wide, l(w[0], w[1]) * KH, this.frH);
-        btn(fr, x, this.frY, function () { MNMeta.chest(self, function () { self._hubRefresh(); }); });
-        var tt = lab(T.chestTitle, l(20, 20.6), NAVY); MNArt.fit(tt, (wide ? 400 : 212) * KH); tt.setPosition(x, Y(505, 624.5)); add(tt, 6);
-        var ru = MNArt.sprite('g_h4_rule', (wide ? l(440, 470) : l(211, 228)) * KH); ru.setPosition(x, Y(528.5, 654)); add(ru, 6);
-        var my = Y(600, 752);
-        var cs = MNArt.sprite('g_chest_big', 120 * sc * KH), cb0 = [cs.getScaleX(), cs.getScaleY()]; cs.setPosition(x - (wide ? 120 : 45) * sc * KH, my); add(cs, 6);
-        var st = MNArt.sprite('c_star', 34 * sc * KH); st.setPosition(x + 40 * sc * KH, my); add(st, 6);
-        var n = lab(ck.ready ? '!' : ck.have + '/' + ck.need, 22 * sc, NAVY); n.setPosition(x + (wide ? 100 : 82) * sc * KH, my); add(n, 6);
-        if (ck.ready) MNUi.Fx.breathe(cs, 0.06, 1.0, 1.0, cb0);
-    };
-
-    /**
-     * Thẻ SỰ KIỆN (tờ a2 284..551, long 286..553; cùng hàng thẻ): khung Codex 2 mảnh (split2) + cụm quà / thông / tuyết đứng trên các
-     * lớp dải tuyết (lớp trước neo đáy lòng thẻ, lớp sau xếp lên tới chân cụm quà) + chữ, số vụ, tấm còn n ngày; xong = HOÀN THÀNH.
-     */
-    P._eventCard = function (add, btn, wy, ev) {
-        var self = this, T = MNText.T, l = function (a, b) { return self._l(a, b); };
-        var X = function (a, b) { return self._gx(a, b); }, Y = function (a, b) { return self._gy(a, b, wy); };
-        var x = X(417.5, 419.5), y = this.frY, h = this.frH, gw = 267 * KH, s = gw / 699;
-        var fr = split2('g_h4_xt', 'g_h4_xb', 699, gw, h);
-        btn(fr, x, y, function () { if (typeof MNEvent !== 'undefined') MNEvent.open(self); else MNPopups.toast(self, T.evSoon); });
-        // lòng thẻ: rộng 628 px ảnh (trời giữa 2 viền), đáy lòng = 43 px ảnh trên đáy thẻ
-        var iw = 628 * s, ib = y - h / 2 + 43 * s;
-        // cụm quà g_h4_xsc (704 x 381, Codex kit_b4j theo tỉ lệ tờ: hộp đỏ x 63..288 tâm (176, 227,5 px trên đáy ảnh), thông to 2 bên
-        // chạm nắp, tuyết sâu, đáy dặc từ 26 px): hộp rộng 78 (a2) .. 82 (long) px tờ, tâm hộp (358, 599,5) .. (360, 741,5) như tờ;
-        // phần thò ra ngoài lòng thẻ cắt bằng khung ảnh (thông mép phải khuất sau viền như tờ)
-        var ks = l(78, 82) * KH / 226, bx = X(358, 360) - 176 * ks, sy = Y(599.5, 739) - 227.5 * ks;
-        var iL = x - iw / 2, iR = x + iw / 2, cl = Math.max(0, (iL - bx) / ks), cr = Math.max(0, (bx + 704 * ks - iR) / ks);
-        var sc = MNArt.sprite('g_h4_xsc'); sc.setTextureRect(cc.rect(cl, 0, 704 - cl - cr, 381)); sc.setScale(ks); sc.setAnchorPoint(0, 0);
-        sc.setPosition(bx + cl * ks, sy); add(sc, 7);
-        // dải tuyết g_h4_xbank (671 x 90 px, alpha hàng 4..86, mép trên lượn: thung sâu nhất hàng 37): lớp trước neo đáy lòng thẻ, đè
-        // chân cụm quà; lớp sau (sau cụm quà) xếp từ chân cụm xuống, mỗi lớp lấp kín thung của lớp kế - không lộ trời giữa các lớp
-        var kb = iw / 662;
-        var bank = function (top, zz, flip) {          // top = đỉnh lượn (alpha hàng 4) trên stage
-            var b = MNArt.sprite('g_h4_xbank'); b.setScale(flip ? -kb : kb, kb); b.setAnchorPoint(0.5, 1); b.setPosition(x, top + 4 * kb); add(b, zz);
-        };
-        var frontTop = ib + 82 * kb, frontV = frontTop - 33 * kb;
-        var T1 = sy + 26 * ks + 30 * kb, k = 0;          // thung lớp sau đầu tiên nằm sau phần đặc của cụm quà (đáy mờ 26 px)
-        if (sy + 26 * ks > frontV) {
-            do { bank(T1, 6, k % 2 === 0); T1 -= 49 * kb; k++; } while (T1 + 49 * kb - 82 * kb > frontV && k < 6);
-        }
-        bank(frontTop, 8, false);
-        // anh 02/12 "text christmas event hơi to đè lên viền nền": chữ nằm TRỌN trong dải đỏ của g_h4_xt (đo màu: dải đỏ giữa 2 chùm
-        // nhựa ruồi x 175..555 / 729, dưới tuyết + viền vàng y 72, trên mép sóng y 212 px ảnh) - tâm dải, khối chữ <= 88 % rộng, 85 % cao
-        var tt = lab(T.evXmas, l(19, 20), IVORY, { outline: C.shadow, align: 'center' }); MNArt.fit(tt, 380 * 0.88 * s, 140 * 0.85 * s);
-        tt.setPosition(x, y + h / 2 - 142 * s); add(tt, 9);
-        tt._band = [x, y + h / 2 - 142 * s, 380 * s, 140 * s];
-        var done = ev.done >= ev.n;
-        var cn = lab(Math.min(ev.done, ev.n) + ' / ' + ev.n, l(23.1, 25.5), INK); cn.setPosition(X(478, 480.5), Y(580.9, 720.3)); add(cn, 9);
-        var px = X(473.5, 474), py = Y(639, 799.5);
-        if (done) {
-            var dn = MNArt.sprite('g_done', l(150, 165) * KH); dn.setPosition(px - 20 * KH, py); dn.setRotation(-6); add(dn, 10);
-        } else {
-            var pw = l(108, 122), ph = l(70, 78.8), pH = ph / 0.907, pW = pw + 14 * pH / 108;
-            var pl = MNPopups._slice3('c_nq_plate', pW * KH, pH * KH, 40); pl.setPosition(px, py); add(pl, 9);
-            var e1 = lab(T.evEndsA, l(13.2, 16), NAVY); MNArt.fit(e1, (pw - 18) * KH); e1.setPosition(px, Y(627.9, 788)); add(e1, 10);
-            // dòng 2 có chữ thò xuống (VI "30 ngày"): nhỏ 0,82 + nhích lên - đuôi g / y không chạm viền đáy tấm
-            var s2 = MNText.fmt(T.evEndsB, ev.left + 1), dsc = /[gjpqy]/.test(s2), c2 = l(21.6, 23) * (dsc ? 0.82 : 1);
-            var e2 = lab(s2, c2, NAVY); MNArt.fit(e2, (pw - 24) * KH); e2.setPosition(px, Y(654.8, 818) + (dsc ? 0.3 * c2 * KH : 0)); add(e2, 10);
-        }
+        return this._hubRefreshB1(intro);
     };
 
     /** Vụ hôm nay (pack tháng levels/daily/YYYYMM.json, vụ = ngày). */
@@ -378,4 +143,239 @@
         if (hub) this._hubRefresh(); else { this._filesRefresh(); this._virt(); }
         MNSound.play('select');
     };
+
+    // ================================================================ SẢNH B1 (anh chọn 12/12, mockup lobbyB1r trái)
+    // 13/12 lần 2 (anh: "ghép giống mockup là điều kiện kiên quyết, ở kích thước giống mockup thì phải 100 % giống"): KHUNG QUY CHIẾU =
+    // cửa sổ màn trên mockup lobref.png (x 6..546, y 5..978 px, 540 x 973, tỉ lệ 0,555 ~ 9:16). S = min(W / 540, H / 973), khung căn
+    // giữa ngang, NEO ĐÁY; mọi món đặt theo hộp đo trên lobref (lưới 20 px, grid_top / grid_bot) -> X(px), Y(py). Màn dài hơn: phần dư ở
+    // trên (trời nối). Không quầng sáng sau nút (mockup không có).
+    var LM = {
+        logo: [180.5, 383.2, 66.5, 218.7],      // SIFT lb_logo trên lobref (74 điểm): tâm (281,9; 142,6), rộng 202,7
+        // đo lại 13/12 (lưới 10 px x4, gLR.png): tâm vòng = đỉnh vòng + D/2; tấm tên = mép vàng ngoài
+        side: { book: [88, 353], miss: [88, 482], chest: [465, 353.5], ev: [466, 482] }, D: 104,
+        lab: { book: [88.5, 402, 113, 35.5], miss: [89, 531.6, 113, 35.8], chest: [466.5, 403.5, 112, 42], ev: [467.5, 532.5, 114, 43] },
+        chestPlate: [465, 368, 68, 26],
+        hale: { cx: 270.5, top: 280, w: 189.6 },      // SIFT lb_hale (72 điểm)
+        card: { ev: [158, 656], day: [401, 656] }, CW: 233, CH: 158,
+        evPic: [152, 629.7, 140, 66.7], dayPic: [417, 626, 130, 80], picCut: 666, dayTxt: [396, 636],      // tranh Codex vẽ lại theo mockup (đáy cắt thẳng, ngồi trên dải giấy)
+        newTag: [216, 588, 88, 43], alert: [482, 592, 46],
+        cardLab: [679, 701, 17.5],      // tâm nét dòng 1, dòng 2, cao nét
+        chap: [278.5, 831, 507, 148], house: [140, 811, 116, 92], chT: [332, 801, 245, 33], chSub: [337, 837, 252, 15],
+        dots: [132.5, 24.8, 870.2, 15], prog: [418, 870.2, 50, 12.5]      // tâm rãnh lb_chap2 = 76,5 % cao tranh (hàng 252..299 / 360), rãnh trong 19 px
+    };
+    MNLobby.LM = LM;
+    MNLobby.b1Geo = function (W, H) {
+        var S = Math.min(W / 540, H / 973), ox = (W - 540 * S) / 2;
+        return { S: S, ox: ox, cx: W / 2, X: function (px) { return ox + (px - 6) * S; }, Y: function (py) { return (978 - py) * S; } };
+    };
+    /**
+     * Màn dài hơn 9:16 (anh 15/12 "hiển thị đẹp và cân đối trên mọi kích thước"): khung bề ngang đã kín nên khối nút giữ cỡ như
+     * mockup, phần cao dư E (đv màn) trước đây dồn hết thành dải trời trống giữa logo và cổng. t = E / (1/4 khung) (0 ở 16:9, ~0,9 ở
+     * 20:9): logo to thêm tới 30 % và hạ xuống 35 % E (vào giữa dải trời). Hale GIỮ cỡ mockup (anh 15/12: phóng Hale che dinh thự).
+     * Màn 16:9 / iPad (t = 0) giữ y hệt mockup.
+     */
+    MNLobby.b1Tall = function (W, H) {
+        var g = MNLobby.b1Geo(W, H), E = Math.max(0, H - 973 * g.S);
+        return { E: E, t: Math.min(1, E / (0.25 * 973 * g.S)) };
+    };
+    MNLobby.b1Logo = function (W, H, TY) {
+        // logo giữ khoảng cách tới MÉP TRÊN như mockup (sát dưới HUD), không theo khung neo đáy: màn dài không để logo trôi giữa trời
+        var g = MNLobby.b1Geo(W, H), b = LM.logo, cy = (b[2] + b[3]) / 2, tl = MNLobby.b1Tall(W, H), k = 1 + 0.3 * tl.t;
+        return { x: g.X((b[0] + b[1]) / 2), y: (TY === undefined ? H : TY) - (cy - 5) * g.S - (b[3] - b[2]) * g.S * (k - 1) / 2 - tl.E * 0.35,
+                 w: (b[1] - b[0]) * g.S * k, h: (b[3] - b[2]) * g.S * k };
+    };
+
+    P._buildHubB1 = function () {
+        var self = this, T = MNText.T, G = MNLobby.b1Geo(this.W, this.H), S = G.S, X = G.X, Y = G.Y;
+        this._b1 = G;
+        var side = function (ico, key, label, cb) {
+            var c = LM.side[key], lb = LM.lab[key], x = X(c[0]), y = Y(c[1]), D = LM.D * S;
+            var n = new cc.Node();
+            n.setContentSize(cc.size(D, D)); n.setAnchorPoint(0.5, 0.5); n.setCascadeOpacityEnabled(true);
+            var d = MNArt.sprite('lb_rbtn', D); d.setPosition(D / 2, D / 2); n.addChild(d, 1);
+            var ic = MNArt.sprite(ico, D * 0.74); ic.setPosition(D / 2, D / 2 + 2 * S); n.addChild(ic, 2);
+            n.setPosition(x, y); n._bs = [1, 1]; self.hubN.addChild(n, 60);
+            var b = { node: n, x: x, y: y, w: D, h: D, cb: cb, on: true, sound: 'button', grp: 'HUB' };
+            self.btns.push(b);
+            var lw = lb[2] * S, lh = lb[3] * S, pl = MNArt.sprite('lb_rlbl', lw, lh);
+            pl.setPosition(X(lb[0]), Y(lb[1])); self.hubN.addChild(pl, 61);
+            var t = lines2(self.hubN, label, 15, IVORY, X(lb[0]), Y(lb[1]), lw * 0.8, lh * 0.6, 62);
+            MNUi.Fx.popIn(n, 0.45); MNUi.Fx.popIn(pl, 0.5); t.forEach(function (q) { MNUi.Fx.popIn(q, 0.5); });
+            b.ico = ic; b.ring = d; b.plate = pl; b.lab = { setVisible: function (v) { t.forEach(function (q) { q.setVisible(v); }); } };
+            b._lbStr = label;
+            b.setLabel = function (str) {      // đổi chữ nhãn (nút sự kiện: WINTER EVENT <-> EVENT SOON)
+                if (str === b._lbStr) return;
+                b._lbStr = str;
+                t.forEach(function (q) { q.removeFromParent(true); });
+                t = lines2(self.hubN, str, 15, IVORY, X(lb[0]), Y(lb[1]), lw * 0.8, lh * 0.6, 62);
+            };
+            return b;
+        };
+        side('lb_i_book', 'book', T.hubBook, function () { MNBook.casebook(self); });
+        this.missBtn = side('lb_i_miss', 'miss', T.hubMiss, function () { MNMeta.missions(self); });
+        this.chestBtn = side('lb_i_chest', 'chest', br2(T.chestTitle), function () { MNMeta.chest(self, function () { self._hubRefresh(); }); });
+        this.evBtn = side('lb_i_wreath', 'ev', br2(T.hubEvent), function () {
+            if (!MNProgress.event()) { MNPopups.toast(self, MNText.T.evNext); return; }      // ngoài mùa sự kiện: nút "sắp có"
+            if (typeof MNEvent !== 'undefined') MNEvent.open(self); else MNPopups.toast(self, T.evSoon);
+        });
+        // icon riêng lúc chưa có sự kiện (anh 16/12: phong bì niêm sáp kính lúp + đồng hồ cát, Codex vẽ) - cùng chỗ / cỡ icon vòng hoa
+        (function (b) {
+            var n0 = b.ico.getParent(), ic2 = MNArt.sprite('lb_i_evsoon', n0.getContentSize().width * 0.7);
+            ic2.setPosition(b.ico.getPosition()); ic2.setVisible(false); n0.addChild(ic2, 2); b.ico2 = ic2;
+        })(this.evBtn);
+        this.missBadge = null;
+        var rn = this.hud.lv;
+        this.rankBtn = { node: rn, x: rn._x, y: rn._y, w: MNLobby.HUD.PW + 16, h: Math.max(110, MNLobby.HUD.PH), cb: function () { MNBook.profile(self); }, on: true, sound: 'button', grp: 'HUB' };
+        this.btns.push(this.rankBtn);
+        this.hubLow = new cc.Node();
+        this.hubN.addChild(this.hubLow, 50);
+        this._hubRefresh(true);
+    };
+
+    P._hubRefreshB1 = function (intro) {
+        var self = this, T = MNText.T, G = this._b1, S = G.S, X = G.X, Y = G.Y;
+        this._coinSet();
+        if (typeof MNEvent !== 'undefined' && MNEvent.reopen) { MNEvent.reopen = false; this.st.runAction(cc.sequence(cc.delayTime(0.35), cc.callFunc(function () { MNEvent.open(self); }))); }
+        this._missBadge();
+        var dl = MNProgress.daily(), hasDay = MNLevels.count('daily/' + dl.pack) >= dl.idx, ev = MNProgress.event(), ch = MNProgress.curChapter();
+        var chD = MNProgress.chapter(ch), ck = MNProgress.chest(), nFr = MNStory.frags().length, evNew = nFr > 0 && !MNStory.flag('evSeen');
+        var key = [MNText.lang(), hasDay, dl.done, dl.d, ev ? ev.done + '/' + ev.n : '-', ch, chD.done, ck.have, ck.ready, nFr, evNew].join('|');
+        if (key === this._hubKey) return;
+        this._hubKey = key;
+        var lo = this.hubLow;
+        this.chapIco = null; this.dayCard = null;
+        lo.removeAllChildren(true);
+        this.btns = this.btns.filter(function (b) { return b.grp !== 'LOW'; });
+        var add = function (n, z) { lo.addChild(n, z || 1); if (intro) MNUi.Fx.popIn(n, 0.55); return n; };
+        var btn = function (node, x, y, cb) {
+            node.setPosition(x, y);
+            node._bs = [node.getScaleX(), node.getScaleY()];
+            var b = { node: node, x: x, y: y, w: MNArt.w(node), h: MNArt.h(node), cb: cb, on: self.mode === 'hub', sound: 'button', grp: 'LOW' };
+            add(node, 5);
+            self.btns.push(b);
+            return b;
+        };
+        var art = function (name, bx, z, par) {      // ảnh kéo đúng hộp đo [cx, cy, w, h] (px mockup)
+            var sp = MNArt.sprite(name, bx[2] * S, bx[3] * S); sp.setPosition(X(bx[0]), Y(bx[1])); (par || lo).addChild(sp, z || 6); return sp;
+        };
+        // tấm đỏ n/15 dưới icon rương (mockup)
+        if (this._chestBadge) this._chestBadge.removeFromParent(true);
+        var cp = LM.chestPlate, cbd = new cc.Node();
+        var bp = MNArt.sprite(MNArt.has('lb_cplate') ? 'lb_cplate' : 'st2_badge', cp[2] * S, cp[3] * S); cbd.addChild(bp);
+        var cn = lab(Math.min(ck.have, 15) + '/15', 13, C.white, { outline: C.shadow }); MNArt.fit(cn, cp[2] * S * 0.82, cp[3] * S * 0.8);
+        cn.setPositionY(-MNPopups.capDy('black', cn._fs * cn.getScaleY())); cbd.addChild(cn);
+        cbd.setPosition(X(cp[0]), Y(cp[1])); this.hubN.addChild(cbd, 63);
+        this._chestBadge = cbd;
+        if (ck.ready) MNUi.Fx.breathe(this.chestBtn.node, 0.06, 1.1, 0);
+        // anh 15/12 "không thấy btn giáng sinh - nhìn mất cân đối": ngoài mùa sự kiện nút KHÔNG ẩn (cột phải còn 1 nút, lệch cột trái 2
+        // nút) mà chuyển trạng thái "sắp có": icon riêng lb_i_evsoon thay vòng hoa (anh 16/12, bỏ kiểu nhuộm xám), nhãn EVENT SOON,
+        // chạm = báo sự kiện mới sắp ra mắt
+        var eb = this.evBtn;
+        eb.node.setVisible(true); eb.on = this.mode === 'hub';
+        eb.plate.setVisible(true); eb.lab.setVisible(true);
+        eb.ico.setVisible(!!ev); eb.ico2.setVisible(!ev);
+        eb.setLabel(br2(ev ? T.hubEvent : T.hubEvSoon));
+        eb._soon = !ev;
+        // ---- 2 thẻ: khung + tranh + nhãn 2 dòng trên dải giấy, đúng hộp mockup
+        var card = function (key, pic, picBox, title, cb) {
+            var c = LM.card[key], W = LM.CW * S, H = LM.CH * S, n = new cc.Node();
+            n.setContentSize(cc.size(W, H)); n.setAnchorPoint(0.5, 0.5); n.setCascadeOpacityEnabled(true);
+            var fr = MNArt.sprite('lb_card2', W, H * 1.05); fr.setPosition(W / 2, H / 2 + 2 * S); n.addChild(fr, 1);      // viền vàng của tranh hụt 7 % cao so với hộp đo (mép trên / dưới)
+            var pc = MNArt.sprite(pic, picBox[2] * S, picBox[3] * S);
+            var ptop = picBox[1] - picBox[3] / 2, fv = (LM.picCut - ptop) / picBox[3];
+            if (fv < 1) { var tr = pc.getContentSize(); pc.setTextureRect(cc.rect(0, 0, tr.width, tr.height * fv)); }      // xén đáy tranh ở mép trên dải giấy
+            pc.setAnchorPoint(0.5, 1);
+            pc.setPosition(W / 2 + (picBox[0] - c[0]) * S, H / 2 - (ptop - c[1]) * S); n.addChild(pc, 2);
+            var ls = br2(title).split('\n'), cl = LM.cardLab;
+            var qs = ls.map(function (s1) { return lab(s1, cl[2] / S * S, NAVY); }), k = 1;
+            qs.forEach(function (q) { k = Math.min(k, W * 0.78 / MNArt.w(q), cl[2] * S / (q._fs * 0.74 * q.getScaleY())); });
+            qs.forEach(function (q, i) {
+                q.setScale(q.getScaleX() * k, q.getScaleY() * k);
+                var py = ls.length > 1 ? cl[i] : (cl[0] + cl[1]) / 2;
+                q.setPosition(W / 2, H / 2 - (py - c[1]) * S - MNPopups.capDy('black', q._fs * q.getScaleY())); n.addChild(q, 3);
+            });
+            var b = btn(n, X(c[0]), Y(c[1]), cb);
+            b.pic = pc;
+            return b;
+        };
+        var ST = MNStory.T();
+        this.boardCard = card('ev', 'lb_i_ev', LM.evPic, plain2(ST.boardTitle), function () { MNStory.flag('evSeen', 1); self._hubKey = null; MNStoryUI.evidence(self, { from: self.boardCard && self.boardCard.node, after: function () { self._hubRefresh(); } }); });
+        if (!hasDay) { this.boardCard.node.setPositionX(G.cx); this.boardCard.x = G.cx; }
+        // anh 15/12 "text MỚI không gắn vào nút: về sảnh thấy đứng một mình rồi nút mới hiện": nhãn MỚI / chấm báo là CON của thẻ
+        // (bung, lắc, mờ cùng thẻ). onto = đổi toạ độ màn -> toạ độ trong thẻ
+        var onto = function (cd, nd, z) {
+            var cn = cd.node, cs = cn.getContentSize(), bs = cn._bs || [1, 1], sx = bs[0] || 1, sy = bs[1] || 1;      // cỡ GỐC (thẻ đang bung: scale ~0)
+            nd.setPosition((nd.getPositionX() - cn.getPositionX()) / sx + cs.width / 2, (nd.getPositionY() - cn.getPositionY()) / sy + cs.height / 2);
+            if (nd.getParent()) nd.removeFromParent(false);
+            cn.addChild(nd, z);
+            return nd;
+        };
+        if (evNew) {
+            var nt0 = LM.newTag, nw = MNArt.sprite('lb_new', nt0[2] * S, nt0[3] * S);
+            nw.setPosition(X(nt0[0]) + (hasDay ? 0 : G.cx - X(LM.card.ev[0])), Y(nt0[1]));
+            var nt = lab(T.newTag, 13, C.white, { outline: C.shadow }); MNArt.fit(nt, nt0[2] * S * 0.62, nt0[3] * S * 0.5);
+            // anh 15/12 "chữ hơi thấp, chưa vào giữa vùng trống ruy băng": mặt đỏ lb_new (475 x 214) đo tại cột giữa y 29..131 -> tâm cao hơn
+            // tâm ảnh 27 px = 12,6 % cao; ngang tâm 239 / 475 (~ tâm ảnh)
+            nt.setPosition(nw.getPositionX() + nt0[2] * S * 1.5 / 475, nw.getPositionY() + nt0[3] * S * 27 / 214 - MNPopups.capDy('black', nt._fs * nt.getScaleY()));
+            onto(this.boardCard, nw, 9); onto(this.boardCard, nt, 10);
+        }
+        if (hasDay) {
+            var dc = this.dayCard = card('day', 'lb_i_cal', LM.dayPic, T.dailyTitle, function () { MNMeta.calendar(self, function () { self.playDaily(); }); });
+            var dn = lab(MNText.fmt(T.dayNo, dl.d), 22, C.burgundy); MNArt.fit(dn, 58 * S, 19 * S / 0.74);      // mockup: chữ serif đậm đỏ sẫm, nghiêng nhẹ
+            // anh 15/12: chữ theo dòng kẻ tờ lịch lb_i_cal (đo: kẻ ngang chúc xuống phải 4 px / 190 px = 1,2-1,4°)
+            dn.setRotation(1.3); dn.setPosition(X(LM.dayTxt[0]), Y(LM.dayTxt[1]) - MNPopups.capDy('black', dn._fs * dn.getScaleY())); onto(dc, dn, 8);
+            if (!dl.done) { var al = MNArt.sprite('lb_alert', LM.alert[2] * S, LM.alert[2] * S); al.setPosition(X(LM.alert[0]), Y(LM.alert[1])); onto(dc, al, 9); MNUi.Fx.breathe(al, 0.1, 1.1, 0.5); }
+        }
+        this.rowY = Y(LM.card.ev[1]); this.rowH = LM.CH * S; this.frY = this.rowY; this.frH = this.rowH;
+        // ---- nút CHAPTERS (mockup R1): khung + toà + CHAPTERS + tên chương + 10 chấm + d/10 - KHÔNG quầng sáng (mockup không có)
+        var cb0 = LM.chap, W = cb0[2] * S, H = cb0[3] * S, gb = new cc.Node();
+        gb.setContentSize(cc.size(W, H)); gb.setAnchorPoint(0.5, 0.5); gb.setCascadeOpacityEnabled(true);
+        var bg = MNArt.sprite('lb_chap2', W, H); bg.setPosition(W / 2, H / 2); gb.addChild(bg, 1);
+        this.chapBtn = btn(gb, X(cb0[0]), Y(cb0[1]), function () { MNChapter.open(self); });
+        var L = function (px) { return W / 2 + (px - cb0[0]) * S; }, T2 = function (py) { return H / 2 - (py - cb0[1]) * S; };
+        // anh 15/12 "icon nhà ở nút chương chưa theo chương hiện tại": toà của chương đang chơi (g_bN, cùng ảnh trên bản đồ - toà bay về
+        // khớp icon), vừa khung icon mockup (116 x 92) giữ tỉ lệ, đáy toà ngồi đáy khung
+        var hs = LM.house, hn0 = 'g_b' + (((ch - 1) % 15) + 1), ic = MNArt.sprite(hn0), ics = ic.getContentSize(), ik = Math.min(hs[2] * S / ics.width, hs[3] * S / ics.height);
+        ic.setScale(ik); ic.setPosition(L(hs[0]), T2(hs[1]) - (hs[3] * S - ics.height * ik) / 2); gb.addChild(ic, 3);
+        this.chapIco = ic;
+        var t1 = LM.chT, ft = lab(T.chaptersSub, t1[3], IVORY, { outline: C.shadow, ow: 2.4 });      // anh 13/12: viền CHAPTERS dày hơn
+        ft.setScale(ft.getScaleX() * Math.min(t1[3] * S / (ft._fs * 0.74 * ft.getScaleY()), t1[2] * S / MNArt.w(ft)));
+        ft.setPosition(L(t1[0]), T2(t1[1]) - MNPopups.capDy('black', ft._fs * ft.getScaleY())); gb.addChild(ft, 3);
+        var t2 = LM.chSub, sub = lab(MNText.fmt(T.chapterTit, ch, MNChapter.chName(ch)), t2[3], IVORY, { outline: C.shadow });
+        sub.setScale(sub.getScaleX() * Math.min(t2[3] * S / (sub._fs * 0.74 * sub.getScaleY()), t2[2] * S / MNArt.w(sub)));
+        sub.setPosition(L(t2[0]), T2(t2[1]) - MNPopups.capDy('black', sub._fs * sub.getScaleY())); gb.addChild(sub, 3);
+        var dt0 = LM.dots;
+        for (var k = 0; k < chD.n; k++) {
+            var on = k < chD.done, dnm = on ? (MNArt.has('lb_dot_g') ? 'lb_dot_g' : 'dot_on') : (MNArt.has('lb_dot_e') ? 'lb_dot_e' : 'dot_off');
+            var dt = MNArt.sprite(dnm, dt0[3] * S * (on ? 1.2 : 1.0));
+            dt.setPosition(L(dt0[0] + k * dt0[1]), T2(dt0[2])); gb.addChild(dt, 3);
+        }
+        var pg = LM.prog, pn = lab(chD.done + '/' + chD.n, pg[3], IVORY, { outline: C.shadow });
+        pn.setScale(pn.getScaleX() * Math.min(pg[3] * S / (pn._fs * 0.74 * pn.getScaleY()), pg[2] * S / MNArt.w(pn)));
+        pn.setPosition(L(pg[0]), T2(pg[1]) - MNPopups.capDy('black', pn._fs * pn.getScaleY())); gb.addChild(pn, 3);
+        if (intro) MNUi.Fx.breathe(gb, 0.03, 1.6, 1.6, [1, 1]);
+        this.chapPlate = { plate: bg, label: sub };
+        this._cg = { by: Y(cb0[1]), h: H, top: H / 2, pdy: 0 };
+    };
+    function plain2(s) { return String(s).replace(/\*/g, ''); }
+    /**
+     * Nhãn 1-2 dòng (anh 13/12 "text 2 dòng cách nhau xa quá nên tràn ra ngoài slot"): mỗi dòng một nhãn, cùng cỡ vừa w, tổng 2 nét +
+     * khe 0,4 nét vừa h; tâm khối nét = (x, cy). Trả mảng nhãn.
+     */
+    function lines2(par, str, cap, col, x, cy, w, h, z) {
+        var ls = String(str).split('\n'), qs = ls.map(function (s1) { return lab(s1, cap, col, { outline: col === IVORY ? C.shadow : undefined }); }), k = 1;
+        qs.forEach(function (q) { k = Math.min(k, w / MNArt.w(q)); });
+        var c0 = qs[0]._fs * 0.74 * qs[0].getScaleY(), n = ls.length;
+        k = Math.min(k, h / (c0 * (n + 0.2 * (n - 1))));
+        var c = c0 * k, step = c * 1.2;      // mockup: STAR / CHEST cách dòng 1,2 cao nét
+        qs.forEach(function (q, i) {
+            q.setScale(q.getScaleX() * k, q.getScaleY() * k);
+            var yy = cy + ((n - 1) / 2 - i) * step;
+            q.setPosition(x, yy - MNPopups.capDy('black', q._fs * q.getScaleY()));
+            par.addChild(q, z);
+        });
+        return qs;
+    }
+    /** Nhãn 2 dòng như mockup (STAR / CHEST, EVIDENCE / BOARD): ngắt ở dấu cách đầu (tiếng Việt: sau từ đầu). */
+    function br2(s) { s = String(s); var i = s.indexOf(' '); return i > 0 ? s.slice(0, i) + '\n' + s.slice(i + 1) : s; }
 })();

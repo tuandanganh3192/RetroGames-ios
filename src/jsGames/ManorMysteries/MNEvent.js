@@ -49,9 +49,18 @@ var MNEvent = (function () {
         return true;
     }
     /** Nhóm lazy sub ('xmas' | 'map') đã có? Portal cũ (không fetchPart) tải cả gói lúc chạm ô -> có. */
+    /*
+     * Giả lập cho cheat (anh 12/12 "bảng cheat làm sẵn các cheat cần thiết để test"; chỉ trong phiên chạy, không lưu): noCh = mọi nhóm
+     * chương c<n> coi như CHƯA tải (bản đồ hiện bản xem trước, chạm toà / lời dẫn hiện popup tải) tới khi lượt tải giả chạy xong;
+     * off = mọi lượt tải (chương + Noel) báo mất mạng. RESET NHƯ NGƯỜI MỚI (cheat) bật noCh: như vừa cài lại app. Lượt giả chạy thanh tiến độ ~3 s rồi mới gọi fetchPart thật (file có sẵn thì xong ngay).
+     */
+    var sim = { noCh: false, off: false, got: {} };
+    function isCh(sub) { return /^c\d+$/.test(sub) || sub === SUB; }     // nhóm tải sau: chương c<n> + Noel
+    function simOn(sub) { return sim.off || (sim.noCh && isCh(sub)); }
     function hasPart(sub) {
         var A = api();
         if (!A) return true;
+        if (sim.noCh && isCh(sub) && !sim.got[sub]) return false;
         // hasPart (so sha theo state của bộ tải) là chuẩn: file cũ / thiếu mục state = chưa có -> tải. Không dò file trên đĩa khi
         // có hasPart (máy 03/12: fileUtils nhớ đường dẫn đã tìm -> file đã xoá vẫn "có" -> vào màn trống). Chỉ API lỗi mới dò file.
         try { if (typeof A.hasPart === 'function') return !!A.hasPart(PART, { sub: sub }); } catch (e) { /* xuống dò file */ }
@@ -74,16 +83,33 @@ var MNEvent = (function () {
         }
         j = { sub: sub, bg: !!bg, d: 0, t: 0, ls: [], t0: Date.now(), dead: false };
         jobs[sub] = j;
-        A.fetchPart(PART, { sub: sub }, function (done, total) {
-            j.d = done; j.t = total;
-            for (var i = 0; i < j.ls.length; i++) if (j.ls[i].prog) j.ls[i].prog(done, total);
-        }, function (err, info) {
+        var fin = function (err, info) {
             if (jobs[sub] === j) delete jobs[sub];
             j.dead = true;
             if (err && err !== 'cancelled') failAt[sub] = Date.now();
             var ls = j.ls; j.ls = [];
             for (var i = 0; i < ls.length; i++) { try { ls[i].done(err, info); } catch (e) { MNDiag.send('mn_part', 'cb loi ' + e); } }
-        });
+        };
+        if (simOn(sub)) {
+            // lượt giả (cheat): off -> 1,5 s rồi 'offline'; noCh -> 10 nhịp 0,3 s tiến độ rồi gọi fetchPart thật; bị huỷ -> 'cancelled'
+            var TOT = 1.6 * 1048576, k = 0;
+            var tick = function () {
+                if (j.dead) { fin('cancelled', { files: 1 }); return; }
+                if (sim.off) { if (++k >= 5) { cc.log('MNCHEAT sim offline ' + sub); fin('offline', { files: 2 }); } else setTimeout(tick, 300); return; }
+                j.d = Math.min(TOT, (++k) * TOT / 10); j.t = TOT;
+                for (var i = 0; i < j.ls.length; i++) if (j.ls[i].prog) j.ls[i].prog(j.d, j.t);
+                if (k < 10) { setTimeout(tick, 300); return; }
+                sim.got[sub] = true;
+                cc.log('MNCHEAT sim tai xong ' + sub);
+                A.fetchPart(PART, { sub: sub }, null, function (err, info) { fin(err, info || { files: 2, bytes: TOT }); });
+            };
+            setTimeout(tick, 300);
+            return j;
+        }
+        A.fetchPart(PART, { sub: sub }, function (done, total) {
+            j.d = done; j.t = total;
+            for (var i = 0; i < j.ls.length; i++) if (j.ls[i].prog) j.ls[i].prog(done, total);
+        }, fin);
         return j;
     }
     /**
@@ -107,8 +133,8 @@ var MNEvent = (function () {
      * Bảo đảm có nhóm sub rồi cb(). Popup tải (dlPopup, chủ đề theo nhóm) hiện tiến độ byte; huỷ = đóng, không vào; lỗi = THỬ LẠI.
      * Trả true nếu vào thẳng (đã có).
      */
-    function ensurePart(owner, sub, cb) {
-        if (hasPart(sub)) { cb(); return true; }
+    function ensurePart(owner, sub, cb, skip) {
+        if (skip || hasPart(sub)) { cb(); return true; }
         var A = api(), pop = null, t0 = Date.now(), alive = true, j = null;
         var start = function () {
             j = job(sub, false);
@@ -158,7 +184,7 @@ var MNEvent = (function () {
         map: { frame: 'g_dm_frame', rib: 'g_dm_rib', gift: 'g_dm_house', snow: 'g_dm_hale', ledge: null, load: 'dlLoadMap', giftW: 640, sit: true }
     };
     function dlPopup(owner, handlers, sub) {
-        var TH = DL_THEME[sub] || DL_THEME.xmas;
+        var chN = /^c(\d+)$/.exec(sub), TH = DL_THEME[sub] || (chN ? DL_THEME.map : DL_THEME.xmas);      // nhóm chương 'c<n>' (12/12): chủ đề bản đồ
         var T = MNText.T, K = DLK, X = function (sx) { return (sx - 238) * K; }, Y = function (sy) { return (492.7 - sy) * K; };
         var p = new MNUi.Pop(owner, 1030, 1360, { panel: false, closable: false });
         p.onBack = function () { if (cur === 'ready') handlers.play(); else handlers.cancel(); };
@@ -255,7 +281,7 @@ var MNEvent = (function () {
                     if (cur !== 'load') {
                         clear();
                         gift.setVisible(true); snow.setVisible(false);
-                        lines(T[TH.load], 65, [530, 563], 'black');
+                        lines(chN ? MNText.fmt(T.dlLoadCh, chN[1]) : T[TH.load], 65, [530, 563], 'black');
                         barN.setPositionY(Y(616.8));
                         button('c_btn_red', T.dlCancel, X(239), Y(711), 238 * K, 64 * K, 67, handlers.cancel);
                         info = MNArt.label('', 50, navy, { font: 'bold' });
@@ -321,6 +347,8 @@ var MNEvent = (function () {
             if (p.closed || p._closing) return;
             p._closing = true;
             p.box.runAction(cc.fadeOut(0.18)); p.dim.runAction(cc.fadeOut(0.2));
+            // nhạc Noel tắt khi rời màn; vào vụ (after = startCase) thì để bàn tự đổi sang nhạc Noel bàn, không chớp nhạc thường xen giữa
+            if (!after) { try { MNSound.event('lobby', false); MNSound.music(true, 'lobby'); } catch (e) { /* im */ } }
             p.layer.runAction(cc.sequence(cc.delayTime(0.21), cc.callFunc(function () { p.close(); if (after) after(); })));
         };
         // nền: nỉ + tranh đầu sảnh (trên) + Hale ló sau bảng tên
@@ -440,6 +468,7 @@ var MNEvent = (function () {
         };
         p.onBack = function () { p.closeFx(); };
         p.open();
+        try { MNSound.event('lobby', true); MNSound.music(true, 'lobby'); } catch (e) { /* im */ }      // anh 15/12: nhạc Giáng sinh (mượn Skewer)
         p._hit = hit; p._play = play;
         return p;
     }
@@ -469,11 +498,29 @@ var MNEvent = (function () {
         var t1 = lab(T.evGot, 26 / KE * 2, NAVY); MNArt.fit(t1, 600); p.add(t1, 0, top - 520, 6);
         var t2 = lab(MNText.fmt(T.evGotN, ev ? ev.done : k, ev ? ev.n : 10), 18 / KE * 2, NAVY, { font: 'round' }); MNArt.fit(t2, 640); p.add(t2, 0, top - 600, 6);
         if (g) {
-            p.art('g_rwplate', 560, 0, top - 720, 4);
-            p.art('c_sv_shield', 0, -150, top - 720, 6).setScale(84 / MNArt.sprite('c_sv_shield').getContentSize().height);
-            p.add(lab('+' + (g.s || 0), 30 / KE * 2, NAVY), -70, top - 720, 6);
-            p.art('g_bulb', 0, 90, top - 720, 6).setScale(84 / MNArt.sprite('g_bulb').getContentSize().height);
-            p.add(lab('+' + (g.h || 0), 30 / KE * 2, NAVY), 170, top - 720, 6);
+            // anh 15/12 "đây là quà à, nên có action quà bay ra từ hộp, hiện như này cứ tưởng quà cuối ván": tấm quà trống, hộp quà
+            // g_gift trồi lên giữa tấm, lắc 3 nhịp, bung (phóng + tan + lấp lánh + tiếng xu), khiên + bóng đèn bay vòng cung từ hộp
+            // về chỗ, số +n nảy ra sau. Quà đã cộng lúc giải (MNBoard.submit) - đây chỉ là trình diễn
+            var gy = top - 720, D0 = 0.55;
+            p.art('g_rwplate', 560, 0, gy, 4);
+            var box = p.art('g_gift', 120, 0, gy + 8, 8), bk = box.getScale();
+            box.setScale(0); p._giftBox = box;
+            box.runAction(cc.sequence(cc.delayTime(D0), cc.scaleTo(0.28, bk).easing(cc.easeBackOut()),
+                cc.rotateTo(0.09, 12), cc.rotateTo(0.18, -12), cc.rotateTo(0.18, 12), cc.rotateTo(0.09, 0),
+                cc.spawn(cc.scaleTo(0.18, bk * 1.45), cc.fadeOut(0.18)),
+                cc.callFunc(function () { p._giftBox = null; MNSound.play('coin'); MNUi.Fx.sparkle(p.box, 0, gy, 70, 8, 9, 0); }), cc.removeSelf()));
+            var DB = D0 + 0.28 + 0.54 + 0.12;          // lúc hộp bung (quà bay ra khi hộp còn đang tan)
+            var fly = function (spr, tx, d) {
+                var k = spr.getScale();
+                spr.setPosition(0, gy); spr.setScale(0);
+                spr.runAction(cc.sequence(cc.delayTime(DB + d), cc.spawn(cc.scaleTo(0.36, k).easing(cc.easeBackOut()),
+                    cc.bezierTo(0.36, [cc.p(tx * 0.3, gy + 110), cc.p(tx * 0.8, gy + 90), cc.p(tx, gy)]))));
+            };
+            var pop = function (n, d) { var k = n.getScale(); n.setScale(0); n.runAction(cc.sequence(cc.delayTime(DB + d), cc.scaleTo(0.24, k).easing(cc.easeBackOut()))); };
+            var shS = p.art('c_sv_shield', 0, -150, gy, 6); shS.setScale(84 / MNArt.sprite('c_sv_shield').getContentSize().height); fly(shS, -150, 0);
+            pop(p.add(lab('+' + (g.s || 0), 30 / KE * 2, NAVY), -70, gy, 6), 0.3);
+            var blS = p.art('g_bulb', 0, 90, gy, 6); blS.setScale(84 / MNArt.sprite('g_bulb').getContentSize().height); fly(blS, 90, 0.1);
+            pop(p.add(lab('+' + (g.h || 0), 30 / KE * 2, NAVY), 170, gy, 6), 0.4);
         }
         var gb = MNPopups._slice3('c_btn_green', 400, 110, 150);
         var claim = function () {
@@ -500,5 +547,5 @@ var MNEvent = (function () {
         return p;
     }
 
-    return { open: open, ensure: ensure, ensurePart: ensurePart, prefetch: prefetch, hasPart: hasPart, _resetFail: function () { failAt = {}; }, hasXmas: hasXmas, PART: PART, SUB: SUB, screen: screen, next: next, boardSkin: boardSkin, reward: reward, LV: LV, GIFT: GIFT, ORN: ORN, KE: KE, reopen: false };
+    return { open: open, ensure: ensure, ensurePart: ensurePart, prefetch: prefetch, hasPart: hasPart, _resetFail: function () { failAt = {}; }, sim: sim, hasXmas: hasXmas, PART: PART, SUB: SUB, screen: screen, next: next, boardSkin: boardSkin, reward: reward, LV: LV, GIFT: GIFT, ORN: ORN, KE: KE, reopen: false };
 })();

@@ -2240,59 +2240,64 @@
           "res/ManorMysteries/ui/g_evplay.webp",
           "res/ManorMysteries/ui/g_snowbar.webp",
           "res/ManorMysteries/ui/g_watch.webp",
-          "res/ManorMysteries/ui/b_o_xtree.webp"
+          "res/ManorMysteries/ui/b_o_xtree.webp",
+          "res/ManorMysteries/sound/m_xmas_lobby.ogg",
+          "res/ManorMysteries/sound/m_xmas_game.ogg"
         ],
-        "map": [
-          "res/ManorMysteries/ui/ch_pic10.webp",
-          "res/ManorMysteries/ui/ch_pic11.webp",
-          "res/ManorMysteries/ui/ch_pic12.webp",
-          "res/ManorMysteries/ui/ch_pic13.webp",
-          "res/ManorMysteries/ui/ch_pic14.webp",
-          "res/ManorMysteries/ui/ch_pic15.webp",
-          "res/ManorMysteries/ui/ch_pic2.webp",
+        "c2": [
+          "res/ManorMysteries/ui/ch_pic2.webp"
+        ],
+        "c3": [
           "res/ManorMysteries/ui/ch_pic3.webp",
-          "res/ManorMysteries/ui/ch_pic4.webp",
+          "res/ManorMysteries/ui/g_jm2.webp"
+        ],
+        "c4": [
+          "res/ManorMysteries/ui/ch_pic4.webp"
+        ],
+        "c5": [
           "res/ManorMysteries/ui/ch_pic5.webp",
-          "res/ManorMysteries/ui/ch_pic6.webp",
-          "res/ManorMysteries/ui/ch_pic7.webp",
+          "res/ManorMysteries/ui/g_jm3.webp"
+        ],
+        "c6": [
+          "res/ManorMysteries/ui/ch_pic6.webp"
+        ],
+        "c7": [
+          "res/ManorMysteries/ui/ch_pic7.webp"
+        ],
+        "c8": [
           "res/ManorMysteries/ui/ch_pic8.webp",
-          "res/ManorMysteries/ui/ch_pic9.webp",
-          "res/ManorMysteries/ui/g_b1.webp",
-          "res/ManorMysteries/ui/g_b10.webp",
-          "res/ManorMysteries/ui/g_b11.webp",
-          "res/ManorMysteries/ui/g_b12.webp",
-          "res/ManorMysteries/ui/g_b13.webp",
-          "res/ManorMysteries/ui/g_b14.webp",
-          "res/ManorMysteries/ui/g_b15.webp",
-          "res/ManorMysteries/ui/g_b2.webp",
-          "res/ManorMysteries/ui/g_b3.webp",
-          "res/ManorMysteries/ui/g_b4.webp",
-          "res/ManorMysteries/ui/g_b5.webp",
-          "res/ManorMysteries/ui/g_b6.webp",
-          "res/ManorMysteries/ui/g_b7.webp",
-          "res/ManorMysteries/ui/g_b8.webp",
-          "res/ManorMysteries/ui/g_b9.webp",
-          "res/ManorMysteries/ui/g_fog.webp",
-          "res/ManorMysteries/ui/g_jbot.webp",
-          "res/ManorMysteries/ui/g_jcheck.webp",
-          "res/ManorMysteries/ui/g_hshadow.webp",
-          "res/ManorMysteries/ui/g_jp_cases.webp",
-          "res/ManorMysteries/ui/g_jp_prog.webp",
-          "res/ManorMysteries/ui/g_jm1.webp",
-          "res/ManorMysteries/ui/g_jm2.webp",
-          "res/ManorMysteries/ui/g_jm3.webp",
-          "res/ManorMysteries/ui/g_jm4.webp",
-          "res/ManorMysteries/ui/g_jm5.webp",
-          "res/ManorMysteries/ui/g_jm6.webp",
+          "res/ManorMysteries/ui/g_jm4.webp"
+        ],
+        "c9": [
+          "res/ManorMysteries/ui/ch_pic9.webp"
+        ],
+        "c10": [
+          "res/ManorMysteries/ui/ch_pic10.webp",
+          "res/ManorMysteries/ui/g_jm5.webp"
+        ],
+        "c11": [
+          "res/ManorMysteries/ui/ch_pic11.webp"
+        ],
+        "c12": [
+          "res/ManorMysteries/ui/ch_pic12.webp"
+        ],
+        "c13": [
+          "res/ManorMysteries/ui/ch_pic13.webp",
+          "res/ManorMysteries/ui/g_jm6.webp"
+        ],
+        "c14": [
+          "res/ManorMysteries/ui/ch_pic14.webp"
+        ],
+        "c15": [
+          "res/ManorMysteries/ui/ch_pic15.webp",
           "res/ManorMysteries/ui/g_jm7.webp",
-          "res/ManorMysteries/ui/g_fx_dry.webp",
-          "res/ManorMysteries/ui/g_fx_leaf.webp",
-          "res/ManorMysteries/ui/g_fx_maple.webp",
-          "res/ManorMysteries/ui/g_fx_petal.webp",
-          "res/ManorMysteries/ui/g_fx_rain.webp",
-          "res/ManorMysteries/ui/g_fx_wisp.webp",
-          "res/ManorMysteries/ui/g_jtop.webp",
-          "res/ManorMysteries/ui/g_tx_cont.webp"
+          "res/ManorMysteries/ui/ep1.webp",
+          "res/ManorMysteries/ui/ep2.webp",
+          "res/ManorMysteries/ui/ep3.webp",
+          "res/ManorMysteries/ui/ep4.webp",
+          "res/ManorMysteries/ui/ep5.webp",
+          "res/ManorMysteries/ui/ep6.webp",
+          "res/ManorMysteries/ui/ep7.webp"
         ]
       },
       "files": [
@@ -2300,6 +2305,7 @@
         "src/jsGames/ManorMysteries/MNRules.js",
         "src/jsGames/ManorMysteries/MNSolver.js",
         "src/jsGames/ManorMysteries/MNText.js",
+        "src/jsGames/ManorMysteries/MNStory.js",
         "src/jsGames/ManorMysteries/MNFontW.js",
         "src/jsGames/ManorMysteries/MNSave.js",
         "src/jsGames/ManorMysteries/MNProgress.js",
@@ -2312,8 +2318,10 @@
         "src/jsGames/ManorMysteries/MNMeta.js",
         "src/jsGames/ManorMysteries/MNBook.js",
         "src/jsGames/ManorMysteries/MNChapter.js",
+        "src/jsGames/ManorMysteries/MNStoryUI.js",
         "src/jsGames/ManorMysteries/MNCheat.js",
         "src/jsGames/ManorMysteries/MNTutorial.js",
+        "src/jsGames/ManorMysteries/MNIntro.js",
         "src/jsGames/ManorMysteries/MNBoard.js",
         "src/jsGames/ManorMysteries/MNLobby.js",
         "src/jsGames/ManorMysteries/MNHub.js",
@@ -2357,59 +2365,64 @@
           "res/ManorMysteries/ui/g_evplay.webp",
           "res/ManorMysteries/ui/g_snowbar.webp",
           "res/ManorMysteries/ui/g_watch.webp",
-          "res/ManorMysteries/ui/b_o_xtree.webp"
+          "res/ManorMysteries/ui/b_o_xtree.webp",
+          "res/ManorMysteries/sound/m_xmas_lobby.ogg",
+          "res/ManorMysteries/sound/m_xmas_game.ogg"
         ],
-        "map": [
-          "res/ManorMysteries/ui/ch_pic10.webp",
-          "res/ManorMysteries/ui/ch_pic11.webp",
-          "res/ManorMysteries/ui/ch_pic12.webp",
-          "res/ManorMysteries/ui/ch_pic13.webp",
-          "res/ManorMysteries/ui/ch_pic14.webp",
-          "res/ManorMysteries/ui/ch_pic15.webp",
-          "res/ManorMysteries/ui/ch_pic2.webp",
+        "c2": [
+          "res/ManorMysteries/ui/ch_pic2.webp"
+        ],
+        "c3": [
           "res/ManorMysteries/ui/ch_pic3.webp",
-          "res/ManorMysteries/ui/ch_pic4.webp",
+          "res/ManorMysteries/ui/g_jm2.webp"
+        ],
+        "c4": [
+          "res/ManorMysteries/ui/ch_pic4.webp"
+        ],
+        "c5": [
           "res/ManorMysteries/ui/ch_pic5.webp",
-          "res/ManorMysteries/ui/ch_pic6.webp",
-          "res/ManorMysteries/ui/ch_pic7.webp",
+          "res/ManorMysteries/ui/g_jm3.webp"
+        ],
+        "c6": [
+          "res/ManorMysteries/ui/ch_pic6.webp"
+        ],
+        "c7": [
+          "res/ManorMysteries/ui/ch_pic7.webp"
+        ],
+        "c8": [
           "res/ManorMysteries/ui/ch_pic8.webp",
-          "res/ManorMysteries/ui/ch_pic9.webp",
-          "res/ManorMysteries/ui/g_b1.webp",
-          "res/ManorMysteries/ui/g_b10.webp",
-          "res/ManorMysteries/ui/g_b11.webp",
-          "res/ManorMysteries/ui/g_b12.webp",
-          "res/ManorMysteries/ui/g_b13.webp",
-          "res/ManorMysteries/ui/g_b14.webp",
-          "res/ManorMysteries/ui/g_b15.webp",
-          "res/ManorMysteries/ui/g_b2.webp",
-          "res/ManorMysteries/ui/g_b3.webp",
-          "res/ManorMysteries/ui/g_b4.webp",
-          "res/ManorMysteries/ui/g_b5.webp",
-          "res/ManorMysteries/ui/g_b6.webp",
-          "res/ManorMysteries/ui/g_b7.webp",
-          "res/ManorMysteries/ui/g_b8.webp",
-          "res/ManorMysteries/ui/g_b9.webp",
-          "res/ManorMysteries/ui/g_fog.webp",
-          "res/ManorMysteries/ui/g_jbot.webp",
-          "res/ManorMysteries/ui/g_jcheck.webp",
-          "res/ManorMysteries/ui/g_hshadow.webp",
-          "res/ManorMysteries/ui/g_jp_cases.webp",
-          "res/ManorMysteries/ui/g_jp_prog.webp",
-          "res/ManorMysteries/ui/g_jm1.webp",
-          "res/ManorMysteries/ui/g_jm2.webp",
-          "res/ManorMysteries/ui/g_jm3.webp",
-          "res/ManorMysteries/ui/g_jm4.webp",
-          "res/ManorMysteries/ui/g_jm5.webp",
-          "res/ManorMysteries/ui/g_jm6.webp",
+          "res/ManorMysteries/ui/g_jm4.webp"
+        ],
+        "c9": [
+          "res/ManorMysteries/ui/ch_pic9.webp"
+        ],
+        "c10": [
+          "res/ManorMysteries/ui/ch_pic10.webp",
+          "res/ManorMysteries/ui/g_jm5.webp"
+        ],
+        "c11": [
+          "res/ManorMysteries/ui/ch_pic11.webp"
+        ],
+        "c12": [
+          "res/ManorMysteries/ui/ch_pic12.webp"
+        ],
+        "c13": [
+          "res/ManorMysteries/ui/ch_pic13.webp",
+          "res/ManorMysteries/ui/g_jm6.webp"
+        ],
+        "c14": [
+          "res/ManorMysteries/ui/ch_pic14.webp"
+        ],
+        "c15": [
+          "res/ManorMysteries/ui/ch_pic15.webp",
           "res/ManorMysteries/ui/g_jm7.webp",
-          "res/ManorMysteries/ui/g_fx_dry.webp",
-          "res/ManorMysteries/ui/g_fx_leaf.webp",
-          "res/ManorMysteries/ui/g_fx_maple.webp",
-          "res/ManorMysteries/ui/g_fx_petal.webp",
-          "res/ManorMysteries/ui/g_fx_rain.webp",
-          "res/ManorMysteries/ui/g_fx_wisp.webp",
-          "res/ManorMysteries/ui/g_jtop.webp",
-          "res/ManorMysteries/ui/g_tx_cont.webp"
+          "res/ManorMysteries/ui/ep1.webp",
+          "res/ManorMysteries/ui/ep2.webp",
+          "res/ManorMysteries/ui/ep3.webp",
+          "res/ManorMysteries/ui/ep4.webp",
+          "res/ManorMysteries/ui/ep5.webp",
+          "res/ManorMysteries/ui/ep6.webp",
+          "res/ManorMysteries/ui/ep7.webp"
         ]
       },
       "files": [
@@ -2417,6 +2430,7 @@
         "src/jsGames/ManorMysteries/MNRules.js",
         "src/jsGames/ManorMysteries/MNSolver.js",
         "src/jsGames/ManorMysteries/MNText.js",
+        "src/jsGames/ManorMysteries/MNStory.js",
         "src/jsGames/ManorMysteries/MNFontW.js",
         "src/jsGames/ManorMysteries/MNSave.js",
         "src/jsGames/ManorMysteries/MNProgress.js",
@@ -2429,8 +2443,10 @@
         "src/jsGames/ManorMysteries/MNMeta.js",
         "src/jsGames/ManorMysteries/MNBook.js",
         "src/jsGames/ManorMysteries/MNChapter.js",
+        "src/jsGames/ManorMysteries/MNStoryUI.js",
         "src/jsGames/ManorMysteries/MNCheat.js",
         "src/jsGames/ManorMysteries/MNTutorial.js",
+        "src/jsGames/ManorMysteries/MNIntro.js",
         "src/jsGames/ManorMysteries/MNBoard.js",
         "src/jsGames/ManorMysteries/MNLobby.js",
         "src/jsGames/ManorMysteries/MNHub.js",

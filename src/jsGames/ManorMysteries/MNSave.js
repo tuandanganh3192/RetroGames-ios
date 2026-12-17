@@ -18,11 +18,11 @@ var MNSave = (function () {
 
     function fresh() {
         return {
-            v: 1, coins: START_COINS, shields: 0, done: 0, playSec: 0, tut: false, tab: 'all',
+            v: 1, coins: START_COINS, shields: 0, done: 0, playSec: 0, tut: false, intro: 0, tab: 'all',
             solved: { veryeasy: {}, easy: {}, medium: {}, hard: {}, expert: {} },
             cur: {},                                     // 'easy_3' -> {pos: [...], x: [...], t, h} (save cũ có note: bỏ qua)
             set: { sound: true, music: true, autoX: true },
-            lang: 'en', cheat: { hint: false, all: false, rv: false }
+            lang: 'en', cheat: { hint: false, all: false, rv: false }, coach: {}
         };
     }
 
@@ -39,7 +39,11 @@ var MNSave = (function () {
         if (!p.cur || typeof p.cur !== 'object') p.cur = {};
         if (!TABS[p.tab]) p.tab = 'all';
         if (p.lang !== 'vi') p.lang = 'en';
+        // anh 15/12 "đổi sang mặc định là tiếng Anh" (thay luật 12/12 gói test mặc định tiếng Việt): mọi gói mặc định TIẾNG ANH; chỉ ai đã
+        // chọn EN / VI trong cheat (langSet) mới theo lựa chọn đó - máy đang tiếng Việt do mặc định cũ tự về tiếng Anh
+        if (!p.langSet) p.lang = 'en';
         if (!p.cheat || typeof p.cheat !== 'object') p.cheat = { hint: false, all: false };
+        if (!p.coach || typeof p.coach !== 'object') p.coach = {};
         if (typeof MNText !== 'undefined') MNText.setLang(p.lang);
         p.coins = Math.max(0, p.coins | 0);
         _p = p;
@@ -102,8 +106,8 @@ var MNSave = (function () {
     function addShields(n) { var p = get(); p.shields = Math.max(0, p.shields + (n | 0)); flush(); return p.shields; }
 
     /** Xoá hồ sơ (giữ ngôn ngữ đang chọn). */
-    function reset() { var l = _p ? _p.lang : 'en'; _p = fresh(); _p.lang = l; flush(); return _p; }
-    function setLang(l) { var p = get(); p.lang = l === 'vi' ? 'vi' : 'en'; MNText.setLang(p.lang); flush(); }
+    function reset() { var l = _p ? _p.lang : 'en', ls = _p ? _p.langSet : 0; _p = fresh(); _p.lang = l; if (ls) _p.langSet = ls; flush(); return _p; }
+    function setLang(l) { var p = get(); p.lang = l === 'vi' ? 'vi' : 'en'; p.langSet = 1; MNText.setLang(p.lang); flush(); }
     function _set(p) { _p = p; }
 
     return { KEY: KEY, FREE_HINTS: FREE_HINTS, load: load, get: get, flush: flush, isSolved: isSolved, solvedCount: solvedCount,

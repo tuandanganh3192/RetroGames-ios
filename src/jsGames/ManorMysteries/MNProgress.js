@@ -15,7 +15,8 @@
  *   sự kiện   onSolve({lv, idx, h, wrong, first, daily}) / onWrong() / onX() / onHint() - bàn gọi, bọc try (không làm hỏng ván)
  */
 var MNProgress = (function () {
-    var DAY = 86400000, HINT_MAX = 3, HINT_REGEN = 2 * 3600 * 1000, CHEST_STARS = 15, CHAPTER = 10;
+    var DAY = 86400000, HINT_MAX = 3, HINT_REGEN = 3 * 3600 * 1000,      // anh 14/12: kho hồi chậm lại (2 h -> 3 h / gợi ý)
+        CHEST_STARS = 15, CHAPTER = 10;
     var XP_LV = { veryeasy: 10, easy: 15, medium: 20, hard: 30, expert: 40 }, XP_DAILY = 25;
     var RANKS = [{ id: 'rookie', xp: 0 }, { id: 'constable', xp: 150 }, { id: 'sergeant', xp: 500 }, { id: 'inspector', xp: 1200 },
                  { id: 'chief', xp: 2500 }];
@@ -35,7 +36,9 @@ var MNProgress = (function () {
         { id: 'streak30', f: function (st, m) { return m.daily.best >= 30; } },
         { id: 'daily10', f: function (st) { return st.daily >= 10; } },
         { id: 'stars100', f: function () { return totalStars() >= 100; } },
-        { id: 'xmas', f: function (st, m) { var e = m.ev.xmas2026; return !!e && countKeys(e.done) >= 10; } }
+        { id: 'xmas', f: function (st, m) {      // giải đủ 10 vụ Noel ở MỘT mùa bất kỳ (sự kiện lặp mỗi năm, khoá xmas<năm>)
+            for (var k in m.ev) if (m.ev.hasOwnProperty(k) && /^xmas\d{4}$/.test(k) && countKeys(m.ev[k].done) >= 10) return true;
+            return false; } }
     ];
     // bộ việc ngày: ev = loại sự kiện, lv = lọc mức, c = điều kiện ('nohint' | 'perfect'), g = cần, r = thưởng
     var MISSIONS = [
@@ -49,7 +52,15 @@ var MNProgress = (function () {
         { id: 'x20', ev: 'x', g: 20, r: { h: 1 } },
         { id: 'daily1', ev: 'daily', g: 1, r: { s: 1 } }
     ];
-    var EVENTS = [{ id: 'xmas2026', y: 2026, m: 12, from: 1, to: 31, n: 10 }];
+    // sự kiện Giáng sinh LẶP MỖI NĂM (anh 16/12 "sửa để lịch năm nào cũng như vậy"): 01/12 năm Y -> hết tháng 2 năm Y+1 (28 / 29),
+    // ngoài mùa thì nút sảnh EVENT SOON. Mùa có khoá riêng xmas<Y> (tiến độ / quà làm lại mỗi năm; mùa đầu xmas2026 giữ tiến độ cũ),
+    // cùng gói 10 vụ levels/event/xmas2026.json.
+    var XMAS_N = 10, XMAS_LV = 'event/xmas2026';
+    function xmasSeason(t) {
+        var q = ymd(t), Y = q.m === 12 ? q.y : q.m <= 2 ? q.y - 1 : -1;
+        if (Y < 0) return null;
+        return { id: 'xmas' + Y, a: dayOf(Y, 12, 1), b: dayOf(Y + 1, 3, 1) - 1, n: XMAS_N };
+    }
 
     var _now = null;          // harness: đặt giờ giả (ms)
 
@@ -96,10 +107,24 @@ var MNProgress = (function () {
     function pad(n) { return (n < 10 ? '0' : '') + n; }
 
     // ---------------------------------------------------------------- [1] vụ hôm nay + chuỗi + quà 7 bước
+    /**
+     * Gói vụ ngày cho (năm y, tháng mo, ngày d). Anh 15/12 "không có vụ án hàng ngày - nhìn mất cân đối": gói theo tháng có hạn
+     * (levels/daily/202612..202712) -> tháng chưa có gói thì DÙNG LẠI gói cùng tháng của năm gần nhất (trước rồi sau), ngày vượt số vụ
+     * của gói (29/2) thì quay vòng. Thẻ VỤ ÁN HẰNG NGÀY không bao giờ biến mất.
+     */
+    function dailyPack(y, mo, d) {
+        var p = y + pad(mo);
+        if (typeof MNLevels === 'undefined' || MNLevels.count('daily/' + p) >= d) return { pack: p, idx: d };
+        for (var k = 1; k <= 30; k++) for (var sg = -1; sg <= 1; sg += 2) {
+            var q = (y + sg * k) + pad(mo), n = MNLevels.count('daily/' + q);
+            if (n > 0) return { pack: q, idx: ((d - 1) % n) + 1 };
+        }
+        return { pack: p, idx: d };
+    }
     function daily() {
-        var m = meta(), d = m.daily, t = today(), q = ymd(t);
+        var m = meta(), d = m.daily, t = today(), q = ymd(t), dp = dailyPack(q.y, q.m, q.d);
         var alive = d.last === t || d.last === t - 1;
-        return { day: t, y: q.y, m: q.m, d: q.d, pack: q.y + pad(q.m), idx: q.d, done: !!d.days[t], streak: alive ? d.streak : 0,
+        return { day: t, y: q.y, m: q.m, d: q.d, pack: dp.pack, idx: dp.idx, done: !!d.days[t], streak: alive ? d.streak : 0,
                  best: d.best, broken: !alive && d.streak > 0, gift: GIFTS[d.gift % GIFTS.length], giftStep: d.gift % GIFTS.length };
     }
     /** Vụ ngày (lv 'daily/YYYYMM', idx = ngày) là vụ HÔM NAY và hôm nay chưa giải -> true (tính chuỗi + XP lần đầu). */
@@ -152,6 +177,31 @@ var MNProgress = (function () {
     function chest() {
         var m = meta(), tot = totalStars(), got = Math.floor(tot / CHEST_STARS);
         return { stars: tot, ready: Math.max(0, got - m.chest), have: tot - got * CHEST_STARS, need: CHEST_STARS, gift: CHEST_GIFT };
+    }
+    // rương CHƯƠNG (anh 14/12 "rương cạnh thanh tiến độ phải tính theo thành tích chương đó"): mở khi phá xong cả chương, mỗi chương 1 lần
+    function chapChest(c) {
+        var ch = chapter(c), m = meta();
+        if (!m.cch || typeof m.cch !== 'object') m.cch = {};
+        return { have: ch.done, need: ch.n, ready: ch.complete && !m.cch[c], claimed: !!m.cch[c], gift: CHEST_GIFT, c: c };
+    }
+    function claimChapChest(c, x2) {
+        if (!chapChest(c).ready) return null;
+        meta().cch[c] = 1;
+        var g = { s: CHEST_GIFT.s * (x2 ? 2 : 1), h: CHEST_GIFT.h * (x2 ? 2 : 1) };
+        give(g);
+        save();
+        return g;
+    }
+    /** Rương chương ĐÃ MỞ (nhận quà gốc) -> xem video nhận thêm 1 lần nữa (= x2), chỉ 1 lần / chương. */
+    function chapChestX2(c) {
+        var m = meta();
+        if (!m.cch || !m.cch[c]) return null;
+        if (!m.cchx || typeof m.cchx !== 'object') m.cchx = {};
+        if (m.cchx[c]) return null;
+        m.cchx[c] = 1;
+        give(CHEST_GIFT);
+        save();
+        return CHEST_GIFT;
     }
     function claimChest(x2) {
         var m = meta();
@@ -300,6 +350,12 @@ var MNProgress = (function () {
         for (var i = 0; i < o.length && o[i] !== lv; i++) g += MNLevels.count(o[i]);
         return Math.floor((g + idx - 1) / CHAPTER) + 1;
     }
+    /** Vụ CHỐT = vụ cuối của chương (mức thường, không vụ ngày / sự kiện). Trả số chương hoặc 0. */
+    function keyCaseOf(lv, idx) {
+        if (MNData.LEVEL_ORDER.indexOf(lv) < 0) return 0;
+        var c = chapterOf(lv, idx), cs = chapter(c).cases, k = cs[cs.length - 1];
+        return k && k.lv === lv && k.idx === idx ? c : 0;
+    }
     function chapters() {
         var o = MNData.LEVEL_ORDER, all = 0;
         for (var i = 0; i < o.length; i++) all += MNLevels.count(o[i]);
@@ -332,13 +388,15 @@ var MNProgress = (function () {
     // ---------------------------------------------------------------- [8] sự kiện mùa
     function event() {
         var t = today();
-        for (var i = 0; i < EVENTS.length; i++) {
-            var E = EVENTS[i], a = dayOf(E.y, E.m, E.from), b = dayOf(E.y, E.m, E.to);
-            if (t < a || t > b) continue;
-            var m = meta(), e = m.ev[E.id] || (m.ev[E.id] = { done: {} });
-            return { id: E.id, n: E.n, done: countKeys(e.done), left: b - t, solved: function (k) { return !!e.done[k]; } };
+        var E = xmasSeason(t);
+        if (!E || t < E.a || t > E.b) return null;
+        var m = meta(), e = m.ev[E.id];
+        if (!e) {                               // mùa mới: bỏ bàn dở của mùa trước (cùng gói vụ event/xmas2026)
+            e = m.ev[E.id] = { done: {} };
+            if (E.id !== 'xmas2026') for (var i = 1; i <= E.n; i++) if (MNSave.cur(XMAS_LV, i)) MNSave.setCur(XMAS_LV, i, null);
+            save();
         }
-        return null;
+        return { id: E.id, n: E.n, done: countKeys(e.done), left: E.b - t, solved: function (k) { return !!e.done[k]; } };
     }
     function eventSolve(idx) {
         var e = event();
@@ -374,10 +432,10 @@ var MNProgress = (function () {
     function onHint() { meta().st.hints++; save(); }
 
     return { today: today, ymd: ymd, dayOf: dayOf, daily: daily, dailySolve: dailySolve, dailyFirst: dailyFirst, canRescue: canRescue, rescue: rescue,
-             starsFor: starsFor, stars: stars, recordStars: recordStars, totalStars: totalStars, chest: chest, claimChest: claimChest,
+             starsFor: starsFor, stars: stars, recordStars: recordStars, totalStars: totalStars, chest: chest, claimChest: claimChest, chapChest: chapChest, claimChapChest: claimChapChest, chapChestX2: chapChestX2,
              casebook: casebook, suspects: suspects, rank: rank, addXp: addXp, badges: badges, newBadges: newBadges, RANKS: RANKS,
              missions: missions, claimMission: claimMission, hintPool: hintPool, takePoolHint: takePoolHint, cheatDrainHints: cheatDrainHints, calendar: calendar, msToNextDay: msToNextDay,
-             chapterOf: chapterOf, chapters: chapters, chapter: chapter, curChapter: curChapter, seeChapter: seeChapter,
+             chapterOf: chapterOf, keyCaseOf: keyCaseOf, chapters: chapters, chapter: chapter, curChapter: curChapter, seeChapter: seeChapter,
              event: event, eventSolve: eventSolve, onSolve: onSolve, onWrong: onWrong, onX: onX, onHint: onHint, meta: meta,
              GIFTS: GIFTS, BADGES: BADGES, MISSIONS: MISSIONS, RANK_GIFT: RANK_GIFT, give: give,
              _setNow: function (t) { _now = t; } };

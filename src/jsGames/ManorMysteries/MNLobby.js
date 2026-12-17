@@ -48,7 +48,12 @@ var MNLobby = cc.Layer.extend({
         'Footsteps Upstairs': 'bedroom', 'The Garden Gate': 'garden', 'A Candle Snuffed': 'chapel', 'The Butler Rang Twice': 'kitchen',
         'The Hidden Key': 'gallery', 'A Rose for Nobody': 'greenhouse', 'The Cellar Door': 'cellar', 'Fog on the Moor': 'greenhouse',
         'The Final Course': 'dining', 'The Silver Spoon': 'kitchen', 'A Bitter Brandy': 'billiard', 'The Portrait Room': 'gallery',
-        'Whispers at Supper': 'dining', 'The Twelfth Guest': 'music'
+        'Whispers at Supper': 'dining', 'The Stranger': 'bedroom',
+        // vụ chốt (MNStory.KEY_TITLE, 12/12): tranh phòng gần nơi của chương nhất
+        'The Secret Shelf': 'library2', 'An Extra Place Card': 'ballroom', 'The Empty Orchid Pot': 'greenhouse', 'The Confession Box': 'chapel',
+        'The Sealed Vintage': 'cellar', 'The Silent Sonata': 'music', 'Hoofprints at Dawn': 'garden', 'The Burnt Recipe': 'kitchen',
+        'Quarter Past Three': 'hall', 'The Drifting Boat': 'garden', 'The Scratched Portrait': 'gallery', 'The Bell Board': 'kitchen',
+        "A Comet's Map": 'study2', 'Lost in the Maze': 'garden'
     },
     ROOM: { 'Study': 'study', 'Library': 'library', 'Dining Room': 'dining', 'Ballroom': 'ballroom', 'Kitchen': 'kitchen',
             'Greenhouse': 'greenhouse', 'Parlour': 'parlour', 'Hall': 'hall', 'Wine Cellar': 'cellar', 'Billiard Room': 'billiard',
@@ -115,15 +120,28 @@ var MNLobby = cc.Layer.extend({
         this.hubN = new cc.Node(); this.st.addChild(this.hubN, 11);
         this.fl = new cc.Node(); this.st.addChild(this.fl, 10);
         this.fl.setVisible(false);
-        // t_head_nh = đầu sảnh KHÔNG Hale (Hale tách riêng). Đổi tên khi đổi nội dung: tên cũ còn trong texture cache của app
-        // (portal sống qua nhiều lần mở game) -> máy anh thấy 2 Hale (01/12)
-        // t_head_hub = t_head_nh bỏ logo cũ (Codex vẽ lại vườn chỗ logo, ghép SIFT lệch < 0,4 px, mép mờ): logo nhỏ đặt riêng (S1b)
-        // t_head_tall = t_head_hub + trời Codex nối trên + đáy mờ vào nỉ (02/12: anh chê mép cứng / màn dài rời rạc)
-        // B4 (02/12): mép trên tranh cũ (hàng 900 của t_head_tall) đo SIFT theo 2 tờ duyệt: y 44,7 (mk_a2) .. 77 (mk_long) px tờ
-        var head = MNArt.headTall(this.hubN, this._mx(540), this._gy(44.7, 77), this.W, 45);
+        var head;
+        {
+            // sảnh B1 (13/12): tranh cổng vườn lb_bg phủ kín màn (co phủ, giữa ngang, neo đáy), Hale đứng cả người, logo dưới HUD
+            // nền = MỘT tấm liền lb_bgx (anh 13/12: "4 cạnh viền mang hình ghép ảnh giả" -> bỏ hết lớp ghép trời / kéo đáy / lật gương).
+            // Codex vẽ nối 4 phía quanh tấm sạch của mockup (bản 2, anh 13/12: 2 bên vườn thoáng thay tường hồng, đường lát đá chạy
+            // tới đáy thay vườn xanh). Tranh Codex trùng khít tấm vào (SIFT 901 điểm, tỉ lệ 1,0001) -> suy từ khớp lb_bg3:
+            // px lobref = 0,7808 x px tấm + (-126,9; -202,4). Tấm phủ x -132..672, y -202..1004 của khung -> đủ cho 3:4 .. 20:9; màn dài / rộng hơn nữa thì phóng
+            // tối thiểu quanh điểm giữa đáy cho phủ kín.
+            var G1 = MNLobby.b1Geo(this.W, this.H), pk = 0.7808 * G1.S;
+            // màn rộng (iPad, W/H > 0,6: lộ cả phần nối 2 bên) -> lb_bgw: cùng tấm (trùng khít điểm ảnh) nhưng Codex vẽ lại 2 dải bên thành
+            // cột hồng ôm sát mép ngoài (anh 13/12: "cột hoa hồng nên luôn ôm sát viền"); điện thoại: cột hồng của lb_bgx đã sát mép
+            // lb_bgw2 (anh 15/12 "vườn xanh tràn ra đường gạch, rõ vệt thẳng"): Codex vẽ khóm hồng viền 2 mép đường dưới cột cổng, ghép
+            // đúng 2 dải đó vào lb_bgw cũ (SIFT lệch < 0,3 px, mặt nạ mờ 10 px) - phần còn lại giữ từng điểm ảnh. Tên mới: cache ảnh cùng tên
+            head = MNArt.sprite(this.W / this.H > 0.6 ? 'lb_bgw2' : 'lb_bgx');
+            var hs = head.getContentSize(), bl = G1.X(-126.9), bt = G1.Y(-202.4), bw = hs.width * pk, bh = hs.height * pk;
+            var cx0 = this.W / 2, f = Math.max(1, (cx0 - 0) / Math.max(1, cx0 - bl), (this.W - cx0) / Math.max(1, bl + bw - cx0), this.H / Math.max(1, bt));
+            head.setAnchorPoint(0, 1); head.setScale(pk * f);
+            head.setPosition(cx0 + (bl - cx0) * f, bt * f);
+            this.hubN.addChild(head, 45);
+            this._haleB1();
+        }
         this.head = head;                // màn loading: tranh dinh thự bay về khớp đầu sảnh rồi hoà vào
-        this._hale(head);
-        MNUi.Fx.twinkle(this.hubN, this._mx(560), this._gy(292, 330), 560, 220, 6, 46);
         this.areaTop = this._fy(L.clipTop);
         this.areaBot = 0;
         this.ribLb = null;
@@ -143,59 +161,35 @@ var MNLobby = cc.Layer.extend({
         this._fillCards(true);
     },
 
-    /**
-     * Hale tách khỏi đầu sảnh (anh 01/12 "Hale bước ra"): t_head không còn Hale; Hale 3 khung Codex (hale_h1 thường / h2 chớp mắt /
-     * h3 kính nhích, cùng canvas - tools/mn/cut_hale_head.py), logo ld_logo đè lên trên Hale. B4 (02/12): tâm + cỡ Hale đo SIFT theo
-     * 2 tờ duyệt (mk_a2 (257,5, 224,9) x 1,0175 .. mk_long (263,7, 314,3) x 1,21 so với tỉ lệ tranh 1080 / 1510), nội suy theo màn.
-     * Vào sảnh: Hale trồi lên từ sau logo + nảy (Fx.stepIn, giữ tới lúc chuyển cảnh) rồi chớp mắt / nhích kính lặp.
-     */
-    _hale: function (head) {
-        var kh = 1080 / 1510 * this._l(1.0175, 1.21);
-        var hl = new cc.Node();
+    /** Hale B1: cả người (lb_hale, Codex tách từ mockup) đứng giữa, chân khuất sau 2 thẻ; thở nhẹ + nhún. Logo nhỏ dưới HUD. */
+    _haleB1: function () {
+        // Hale (lb_hale, cả người, tách từ mockup): rộng 185 px lobref, tâm x 272, đỉnh mũ y 282; chân khuất sau 2 thẻ (như mockup)
+        var G = MNLobby.b1Geo(this.W, this.H), M = MNLobby.LM.hale, hl = new cc.Node(), sp = MNArt.sprite('lb_hale', M.w * G.S);
         hl.setCascadeOpacityEnabled(true);
-        hl.setPosition(this._gx(257.5, 263.7), this._gy(224.9, 314.3));
-        // anh 02/12 "NPC nâng kính lúp ít frame nên bị giật": bỏ đổi khung h1 <-> h3 (khung Codex vẽ lại cả người -> giật). Thân hale_hb
-        // (= h1, chỉ vùng sau tay + kính lấy từ ảnh Codex Hale không tay) + mảnh TAY + KÍNH hale_hand cắt từ h1, xoay MƯỢT quanh cổ tay
-        // (tween easeSineInOut, mọi khung) - tools/mn/cut_hale_hand.py. Canvas h1 527 x 608: điểm (x, y xuống) -> ((x - 263,5) kh, (304 - y) kh).
-        var body = new cc.Node();
-        body.setCascadeOpacityEnabled(true);
-        hl.addChild(body, 1);
-        var base = MNArt.sprite('hale_hb');
-        base.setScale(kh);
-        body.addChild(base, 1);
-        var hand = MNArt.sprite('hale_hand');
-        hand.setAnchorPoint(0.2647, -0.0249);                 // chốt = cổ tay trong ống tay áo, canvas (402, 468)
-        hand.setScale(kh);
-        hand.setPosition((402 - 263.5) * kh, (304 - 468) * kh);
-        body.addChild(hand, 2);
-        var bl = MNArt.sprite('hale_h2');                     // chớp mắt (0,12 s, chỉ khi tay đang ở tư thế nghỉ)
-        bl.setScale(kh);
-        bl.setVisible(false);
-        hl.addChild(bl, 2);
-        this.haleN = hl; this.haleHand = hand;
-        this.hubN.addChild(hl, 45);
-        var LG = MNLobby.logoGeo(), lg = MNArt.sprite('ld_logo', LG.w);
-        lg.setPosition(LG.x, LG.y);
-        this.hubN.addChild(lg, 45);
+        // anh 14/12 "đang đứng mà nâng lên hạ xuống, không bóng -> bay bay": neo CHÂN (đáy ảnh), thở = ngực phồng 0,8 % từ chân lên
+        // (chân đứng yên trên nền)
+        var sh0 = MNArt.sprite('lb_hale', M.w * G.S), H0 = MNArt.h(sh0);
+        sp.setAnchorPoint(0.5, 0); sp.setPosition(0, -H0); hl.addChild(sp, 1);
+        // anh 15/12 "thám tử ở lobby không có bóng dưới chân" (ảnh máy màn cao: 2 giày lộ ở khe giữa 2 thẻ): bóng neo ĐẾ GIÀY trên ảnh
+        // lb_hale 456 x 816 (giày trái x 74..195 đáy y ~805, giày phải 240..405 đáy ~788 -> tâm x 240, tâm bóng 14 px trên đáy ảnh),
+        // rộng 430 px ảnh, dẹt; màn thấp thẻ che chân thì che luôn bóng như che giày
+        var hk = H0 / 816;
+        var hsd = MNArt.sprite('g_hshadow', 430 * hk);
+        hsd.setScaleY(hsd.getScaleY() * 1.1);
+        hsd.setPosition((240 - 228) * hk, -H0 + 30 * hk); hl.addChild(hsd, 0);          // anh 15/12 lần 2 "bóng hơi ở phía trước": tâm 30 px trên đáy ảnh, dẹt hơn
+        // KHÔNG phóng Hale ở màn dài (anh 15/12: "nhân vật che toà nhà phía sau") - giữ cỡ mockup, dinh thự luôn lộ trên đầu
+        hl.setPosition(G.X(M.cx), G.Y(M.top));
+        this.hubN.addChild(hl, 47);
+        this.haleN = hl; this.haleHand = null;
+        sp.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(1.8, sp.getScaleX() * 1.004, sp.getScaleY() * 1.008).easing(cc.easeSineInOut()),
+            cc.scaleTo(1.8, sp.getScaleX(), sp.getScaleY()).easing(cc.easeSineInOut()))));
+        // logo mockup (đầu Hale ló trên chữ): lb_logo kéo đúng hộp logo; thiếu thì ld_logo
+        // anh 13/12: logo bỏ đầu thám tử, to hơn -> ld_logo (chữ) rộng 260 px lobref, tâm y 138
+        var LG = MNLobby.logoGeo(), lg = MNArt.sprite('ld_logo', LG.w * 260 / 202.7);
+        lg.setPosition(LG.x, LG.y + 4 * MNLobby.b1Geo(this.W, this.H).S);
+        this.hubN.addChild(lg, 48);
         this.logoS = lg;
-        var blink = function () {
-            return cc.sequence(cc.callFunc(function () { body.setVisible(false); bl.setVisible(true); }), cc.delayTime(0.12),
-                cc.callFunc(function () { bl.setVisible(false); body.setVisible(true); }));
-        };
-        var peek = cc.callFunc(function () {
-            // nâng kính lên ngang mắt (xoay ngược kim đồng hồ 7 độ quanh cổ tay, to nhẹ 3 %), giữ, hạ về
-            hand.runAction(cc.sequence(cc.spawn(cc.rotateTo(0.55, -7), cc.scaleTo(0.55, kh * 1.03)).easing(cc.easeSineInOut()), cc.delayTime(0.8),
-                cc.spawn(cc.rotateTo(0.6, 0), cc.scaleTo(0.6, kh)).easing(cc.easeSineInOut())));
-        });
-        var life = function () {
-            hl.runAction(cc.repeatForever(cc.sequence(cc.delayTime(2.4), blink(), cc.delayTime(2.0), peek, cc.delayTime(1.95 + 1.2),
-                blink(), cc.delayTime(1.4))));
-            // thở: thân nhô nhẹ 1,2 % theo chiều dọc
-            body.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(1.7, 1, 1.012).easing(cc.easeSineInOut()), cc.scaleTo(1.7, 1, 1).easing(cc.easeSineInOut()))));
-        };
-        MNUi.Fx.stepIn(hl, 0, 150, life);
     },
-
     _buildHud: function () {
         var self = this, L = this.LO;
         // HUD: BACK | [LV] [khiên] | bánh răng - 2 viên cùng cỡ, khe đều (anh 03/12, MNLobby.hudRow; chạm LV = HỒ SƠ THÁM TỬ)
@@ -243,9 +237,9 @@ var MNLobby = cc.Layer.extend({
     },
 
     /** Số khiên + cấp trên HUD (dựng lại nhãn: setString chỉ đổi chữ chính, viền giữ số cũ). */
-    /** Tải NGẦM nhóm lazy 'map' (bản đồ chương, 07/12) khi đã qua tutorial: lần đầu bấm CHAPTERS khỏi chờ; lỗi / mất mạng thì im. */
+    /** Tải NGẦM nhóm chương đang chơi + 2 chương kế (12/12, MNChapter.prefetchNext) khi đã qua hướng dẫn; lỗi / mất mạng thì im. */
     _prefetch: function () {
-        if (MNSave.get().tut) MNEvent.prefetch('map');
+        if (MNSave.get().tut) MNChapter.prefetchNext();
     },
     _coinSet: function () {
         if (this.hud) this.hud.set();
@@ -700,15 +694,18 @@ MNLobby.hudX = function () {
     var L = MNLobby.prototype.LO, H = MNLobby.HUD, bR = L.back[0] + L.back[2] / 2, gL = L.gear[0] - L.gear[2] / 2, g = (gL - bR - 2 * H.PW) / 3;
     return { lv: bR + g + H.PW / 2, sh: gL - g - H.PW / 2, gap: g };
 };
+/**
+ * Điền viên HUD (CẤP / khiên). Anh 15/12: icon SÁT ĐẦU viên (cách mép trái 10 đv), chữ giữa phần trống còn lại.
+ */
 MNLobby.hudFill = function (pill, icon, str) {
-    var H = MNLobby.HUD, C = MNArt.C;
+    var H = MNLobby.HUD, C = MNArt.C, PAD = 10, gap = 8;
     if (pill._lab) { pill._lab.removeFromParent(true); pill._lab = null; }
     if (!pill._ic) { pill._ic = MNArt.sprite(icon, 0, H.IC); pill.addChild(pill._ic, 3); }
-    var iw = MNArt.w(pill._ic), gap = 10, lb = MNArt.label(str, H.FS, C.white, { font: 'round', outline: C.shadow });
-    MNArt.fit(lb, H.PW - 2 * 22 - iw - gap, H.PH - 20);
-    var lw = MNArt.w(lb), x0 = (H.PW - (iw + gap + lw)) / 2;
-    pill._ic.setPosition(x0 + iw / 2, H.PH / 2);
-    lb.setPosition(x0 + iw + gap + lw / 2, H.PH / 2 - MNPopups.capDy('round', H.FS * lb.getScaleY()));
+    var ic = pill._ic, iw = MNArt.w(ic), ih = MNArt.h(ic), lb = MNArt.label(str, H.FS, C.white, { font: 'round', outline: C.shadow });
+    ic.setPosition(PAD + iw / 2, H.PH / 2);
+    var x0 = PAD + iw + gap, x1 = H.PW - 24;
+    MNArt.fit(lb, x1 - x0, H.PH - 20);
+    lb.setPosition((x0 + x1) / 2, H.PH / 2 - MNPopups.capDy('round', H.FS * lb.getScaleY()));
     pill.addChild(lb, 4);
     pill._lab = lb;
 };
@@ -721,7 +718,9 @@ MNLobby.hudRow = function (par, ox, y, z) {
     };
     var r = { lv: mk(X.lv), sh: mk(X.sh) };
     r.set = function () {
-        MNLobby.hudFill(r.lv, 'g_medal', MNText.fmt(MNText.T.rankLv, MNProgress.rank().idx + 1));
+        // anh 15/12 "icon cấp có hình ruy băng, bên trong trống nhìn như lỗi": g_medal (dải ruy băng để trống ghi chữ - kit sổ tay) ->
+        // huy hiệu vàng kính lúp + nguyệt quế g_bd_solve50 (cùng bộ huy hiệu, không có chỗ trống)
+        MNLobby.hudFill(r.lv, 'g_bd_solve50', MNText.fmt(MNText.T.rankLv, MNProgress.rank().idx + 1));
         MNLobby.hudFill(r.sh, 'c_sv_shield', MNText.num(MNSave.get().shields));
     };
     r.set();
@@ -746,9 +745,10 @@ MNLobby.hubGeo = function (TY) {
 /** Độ dời xuống (đv) của khối sảnh dưới HUD khi màn dài hơn tờ mk_long. */
 MNLobby.downFor = function (TY) { return MNLobby.hubGeo(TY).dn * 1080 / 564; };
 
-/** Logo trong đầu sảnh trên stage (tâm x, y + bề rộng hiện của ld_logo) - tính trước khi dựng sảnh (màn loading bay về đây).
- *  mk_a2 tâm (286,5, 344,6) rộng 548 đv; mk_long tâm (283,9, 449,5) rộng x 1,024 (vừa chạm 2 nút tròn như tờ A, anh 02/12). */
-MNLobby.logoGeo = function () {
-    var S = MNArt.stage(1800), K = 1080 / 564, g = MNLobby.hubGeo(S.TY), l = function (a, b) { return a + (b - a) * g.t; };
-    return { x: (S.W - 1080) / 2 + l(286.5, 283.9) * K, y: S.TY - (l(344.6, 449.5) + g.dn - g.up) * K, w: 548 * l(1, 1.024) };
-};
+{      // sảnh B1 (anh chọn 12/12; sảnh cũ gỡ 14/12) - HUD theo mockup lobref (đo lưới, x2 ra đơn vị 1080): BACK / bánh răng to hơn, cao hơn; 2 viên LV / khiên to như mockup
+    MNLobby.prototype.LO.back = [105, 90, 145]; MNLobby.prototype.LO.gear = [978, 90, 140];
+    MNLobby.prototype.LO.hud = [MNLobby.prototype.LO.hud[0], 82, MNLobby.prototype.LO.hud[2]];
+    MNLobby.HUD = { PW: 316, PH: 90, IC: 78, FS: 50 };
+}
+/** Logo trong đầu sảnh trên stage (tâm x, y + bề rộng hiện của ld_logo) - tính trước khi dựng sảnh (màn loading bay về đây). */
+MNLobby.logoGeo = function () { var S1 = MNArt.stage(1800); return MNLobby.b1Logo(S1.W, S1.H, S1.TY); };

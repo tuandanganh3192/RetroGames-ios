@@ -70,7 +70,7 @@ var MNData = (function () {
         'The Silent Study', 'Tea at Four', 'Ballroom Secrets', 'The Crimson Letter', 'A Storm at Dusk',
         'The Empty Chair', 'Footsteps Upstairs', 'The Garden Gate', 'A Candle Snuffed', 'The Butler Rang Twice',
         'The Hidden Key', 'A Rose for Nobody', 'The Cellar Door', 'Fog on the Moor', 'The Final Course',
-        'The Silver Spoon', 'A Bitter Brandy', 'The Portrait Room', 'Whispers at Supper', 'The Twelfth Guest'
+        'The Silver Spoon', 'A Bitter Brandy', 'The Portrait Room', 'Whispers at Supper', 'The Stranger'
     ];
 
     // 5 mức khó: cạnh lưới, số phòng, bộ luật suy luận được phép, trọng số loại lời khai.

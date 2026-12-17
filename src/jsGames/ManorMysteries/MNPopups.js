@@ -258,7 +258,7 @@ var MNPopups = (function () {
         // giữ chân mục 2 (mockup gc_s3_solved, 02/12): hàng 3 sao + chú thích chèn DƯỚI viên giờ, mọi món dưới dời xuống SH đv
         // (đo tờ S3 theo khung: 1 px tờ = 2,295 đv, hiệu chỉnh bằng vạch trong khung trên ảnh dựng; lần đầu SH 191 = chữ REWARD
         //  cách đáy viên giờ 232 đv như tờ, REPLAY thêm dòng "Best" SH 211 = đỉnh NEXT CASE cách đáy viên 336 đv)
-        var SR = !B.tutorial && o.stars ? o.stars : null, RW = !!(o.first && coins > 0), SH = SR ? (RW ? 182.6 : 222.4) : 0;
+        var SR = !B.tutLv && o.stars ? o.stars : null, RW = !!(o.first && coins > 0), SH = SR ? (RW ? 182.6 : 222.4) : 0;
         var YB = function (sy) { return Y(sy) - SH; };
         var KR = 884 / 301, yPill = Y(548), yNextR = yPill - 81.5 * KR - SH, wNextR = 250 * KR;
         // anh 03/12 "Next case nhỏ bị đè vào mép dưới": khung bản thưởng dài thêm 10 đv + NEXT CASE nhỏ nâng lên (YB 815,4) -> đáy nút cách
@@ -266,7 +266,18 @@ var MNPopups = (function () {
         var botY = reward ? YB(867) - 10 : yNextR - 62 * KR;
         var PIN = 40 * 884 / 687;      // vạch chỉ vàng = mép trong viền đáy khung, tính từ đáy khung (đv)
         var p = new MNUi.Pop(B, 900, 1750, { panel: false, closable: false, dim: 130 });
-        p.onBack = function () { p.closeFx(function () { B.toLobby(true); }); };
+        // anh 12/12 "tắt popup nào thì mới ra popup tiếp theo": LÊN HẠNG rồi đồ trang trí sự kiện (S6) xếp hàng SAU khi đóng CASE SOLVED,
+        // mỗi cái đóng xong mới mở cái sau, cuối cùng mới sang vụ / về sảnh (trước đây tự bật sau 2,5 s đè lên CASE SOLVED)
+        var ru = !B.tutLv && B.progRes && B.progRes.rankUp, eo = !B.tutLv && B.progRes && B.progRes.evOrn, queue = [];
+        if (ru) queue.push(function () { return MNBook.rankUp(B, ru); });
+        if (eo) queue.push(function () { return MNEvent.reward(B, B.progRes); });
+        function after(fin) {
+            var f = queue.shift();
+            if (!f) { fin(); return; }
+            var q = f();
+            if (q) q.onClose = function () { after(fin); }; else after(fin);
+        }
+        p.onBack = function () { p.closeFx(function () { after(function () { B.toLobby(true); }); }); };
         var rays = p.art('c_rays', 1600, 0, Y(400), 1);      // tia toả ra 2 bên khung như PA1
         rays.runAction(cc.repeatForever(cc.rotateBy(24, 360)));
         // khung xanh: c_panel kéo dọc phần thân (giữ 2 đầu bo + đường chỉ) cho cao như PA1
@@ -287,7 +298,9 @@ var MNPopups = (function () {
         // anh 02/12 "text đè": chữ nằm TRỌN trong mặt kem tấm (đo alpha c_plaque: mặt y 26..178 / 205, x 33..711 / 749), lề trên / dưới
         // >= 12 % mặt, canh giữa mặt theo nét chữ thật (Merriweather Black: thân chữ cao ~0,82 hộp nhãn, lệch lên ~3 % hộp)
         var nb = function (n) { return String(n).replace(/ /g, ' '); };
-        var t1 = MNArt.label(MNText.fmt(T.verdict, nb(mur.name), nb(vic.name)).replace(/\*/g, ''), 64, C.navy, { font: 'black', w: 700 });
+        // anh 12/12 "nhấn nhá highlight": tên thủ phạm + nạn nhân tô đỏ rượu (rich, cụm tên không gãy dòng)
+        var t1 = MNArt.rich(MNText.fmt(T.verdict, MNText.who(mur.name), MNText.who(vic.name)), 64, C.navy, 700, 1.15,
+            { font: 'black', bfont: 'black', bcol: C.burgundy, keep: true, center: true });
         var fH = PQ.h * 152 / 205, fW = PQ.w * (711 - 33) / 749;
         MNArt.fit(t1, fW - 2 * 0.09 * fH - 30, fH * 0.74 / 0.82);
         var t1h = t1.getContentSize().height * t1.getScaleY();
@@ -328,6 +341,7 @@ var MNPopups = (function () {
             plate = p.art('c_sv_reward', 311 * K, X(311.5), YB(635), 4, 120.8 * K);
             var rt = new cc.Node();
             rt.setContentSize(cc.size(10, 10)); rt._bs = [1, 1];
+            rt.setCascadeOpacityEnabled(true);      // anh 12/12: chữ PHẦN THƯỞNG ẩn cùng tấm thưởng tới lúc bung (trước đây hiện mờ sớm như lỗi)
             // anh 02/12 "text đè": tiêu đề nằm TRỌN trong mặt kem tấm (đo alpha c_sv_reward: mặt y 45..223 / 271 -> tờ 594,7..674), chừa
             // chỗ dấu tiếng Việt; chữ hoa 15 px tờ tâm 611,7; hoa văn 621,5; hàng khiên + số tâm 647 cao <= 46 (đáy mặt - 4)
             p.add(rt, X(310), YB(611.7), 5);
@@ -347,7 +361,7 @@ var MNPopups = (function () {
         // NEXT CASE xanh: nhỏ dưới nút vàng (PA1) / to như REPLAY
         var nW = reward ? 243.5 * K : wNextR, nH = nW * 47.5 / 243.5, nY = reward ? YB(815.4) : yNextR;
         var nn = slice3('c_btn_next', nW, nH, 150);
-        var bn = nodeBtn(p, nn, X(308), nY, function () { p.closeFx(function () { B.nextCase(); }); });
+        var bn = nodeBtn(p, nn, X(308), nY, function () { p.closeFx(function () { after(function () { B.nextCase(); }); }); });
         bn.txt = txImg(nn, 'c_tx_nextc', 25 * K * nW / (243.5 * K), (312.5 - 308) * K * nW / (243.5 * K), 1.5 * K * nW / (243.5 * K), nW * 0.76);
         if (showX2) {
             var gn = slice3('c_sv_btn_gold', 402 * K, 83 * K, 125);
@@ -411,6 +425,9 @@ var MNPopups = (function () {
             }
         }
         // con dấu đỏ + dấu ? vàng (PA1: trái 154 / 204, phải 466 / 206, trái dưới 86 / 460) + pháo giấy
+        // chơi lại vụ đã phá trong chương (anh 12/12 "vẫn cho chơi chương 1 nhưng báo đã nhận quà rồi")
+        if (!o.first && !B.tutLv && !B.daily && !B.event && typeof MNStory !== 'undefined')
+            p.layer.runAction(cc.sequence(cc.delayTime(0.9), cc.callFunc(function () { if (!p.closed) toast(B, MNStory.T().replayNote); })));
         var stamp = p.art('c_stamp', 318 * K, X(325), Y(122), 10);
         var q1 = p.art('c_qmark1', 34 * K, X(154), Y(204), 3), q2 = p.art('c_qmark2', 36 * K, X(466), Y(206), 3), q3 = p.art('c_qmark1', 28 * K, X(86), Y(460), 1);
         q3.setRotation(-12);
@@ -419,8 +436,10 @@ var MNPopups = (function () {
         // giữa HUD và khay (bản 02/12 làm khối lệch xuống ở màn dài); co đều nếu thiếu chỗ, mép trên vẫn dưới hàng HUD.
         // soát v134 (anh 03/12): CASE SOLVED không to hơn bản v133 - cỡ v133 = co cho khối GIỮ TÂM vùng an toàn [B, TY] mà đỉnh không quá
         // hudY - 78 và đáy không dưới B + 12
-        var sTop = Y(122) + MNArt.h(stamp) / 2, sHH = (sTop - botY) / 2, sC = ((B.TY || B.H) + (B.B || 0)) / 2;
+        var lift = Math.round(0.03 * ((B.TY || B.H) - (B.B || 0)));        // anh 12/12 "đẩy cao lên 1 chút lên giữa màn hình"
+        var sTop = Y(122) + MNArt.h(stamp) / 2, sHH = (sTop - botY) / 2, sC = ((B.TY || B.H) + (B.B || 0)) / 2 + lift;
         var f133 = B.hudY !== undefined ? Math.min((B.hudY - 78 - sC) / sHH, (sC - (B.B || 0) - 12) / sHH) : 1;
+        p.lift = lift;          // tâm khối cao hơn giữa vùng (co thêm chút cho đỉnh vẫn dưới HUD)
         p.place(sTop, botY, undefined, undefined, Math.max(0.3, f133));
         p.open();
         // ===== màn mở SƯỚNG (anh 03/12 "popup kết thúc tẻ nhạt... cảm giác sung sướng vì tìm ra lời giải"), ~2,2 s, chạm = tua:
@@ -467,7 +486,7 @@ var MNPopups = (function () {
             gu.setScale(guK * 3); gu.setOpacity(0);
             gu.runAction(cc.sequence(cc.spawn(cc.fadeIn(0.06), cc.scaleTo(0.14, guK * 0.92).easing(cc.easeIn(2.5))),
                 cc.callFunc(function () {
-                    MNSound.play('place', 0.55); MNSound.play('mark', 0.6);
+                    MNSound.play('place', 0.55); MNSound.play('pin', 0.85);
                     if (B._buzz) B._buzz(55);
                     MNUi.Fx.shake(big); MNUi.Fx.shake(frame);
                     var bxp = p.box.getPositionX(), byp = p.box.getPositionY();
@@ -479,13 +498,17 @@ var MNPopups = (function () {
         });
         at(0.8, function () {
             // pháo hoa (kit Codex fx_fw1..3 nếu có) quanh đầu khung + lấp lánh quanh chân dung + pháo giấy
-            var FW = [[X(110), Y(230), 'fx_fw1', 0], [X(510), Y(210), 'fx_fw2', 0.12], [X(300), Y(150), 'fx_fw3', 0.24], [X(80), Y(430), 'fx_fw2', 0.36], [X(540), Y(420), 'fx_fw1', 0.48]];
+            // anh 15/12 "tiếng pháo hoa lộp bộp kêu cùng effect pháo": 3 đợt (5 / 4 / 3 quả, đợt sau +1,0 / +1,9 s), mỗi quả 1 tiếng nổ
+            // đúng lúc bung (s_fw0 / s_fw1 xen kẽ, cao độ lệch 0,88..1,15 cho khỏi đều), cùng tiếng win dài 3 s
+            var FW = [[X(110), Y(230), 'fx_fw1', 0], [X(510), Y(210), 'fx_fw2', 0.12], [X(300), Y(150), 'fx_fw3', 0.24], [X(80), Y(430), 'fx_fw2', 0.36], [X(540), Y(420), 'fx_fw1', 0.48],
+                      [X(80), Y(300), 'fx_fw3', 1.0], [X(530), Y(320), 'fx_fw1', 1.14], [X(200), Y(170), 'fx_fw2', 1.28], [X(420), Y(160), 'fx_fw3', 1.4],
+                      [X(110), Y(230), 'fx_fw2', 1.9], [X(510), Y(210), 'fx_fw3', 2.05], [X(300), Y(150), 'fx_fw1', 2.2]];
             for (var k = 0; k < FW.length; k++) (function (f) {
                 if (!MNArt.has(f[2])) return;
                 var fw = p.art(f[2], 300, f[0], f[1], 11), fk = fw.getScale();
                 fw.setScale(fk * 0.2); fw.setOpacity(0);
                 if (fw.setBlendFunc) fw.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
-                fw.runAction(cc.sequence(cc.delayTime(f[3]), cc.callFunc(function () { MNSound.play('coin', 1.5 + Math.random() * 0.3); }),
+                fw.runAction(cc.sequence(cc.delayTime(f[3]), cc.callFunc(function () { MNSound.play('fw', 0.88 + Math.random() * 0.27); }),
                     cc.spawn(cc.fadeIn(0.08), cc.scaleTo(0.5, fk).easing(cc.easeSineOut())), cc.fadeOut(0.45), cc.removeSelf()));
             })(FW[k]);
             MNUi.Fx.sparkle(p.box, 0, Y(371.5), 230, 12, 8, 0);
@@ -539,10 +562,6 @@ var MNPopups = (function () {
             return true;
         };
         p.onTouch = function (phase) { if (phase === 'began' && !doneIntro) { p.skipIntro(); return true; } return !doneIntro; };
-        var ru = !B.tutorial && B.progRes && B.progRes.rankUp;
-        if (ru) p.layer.runAction(cc.sequence(cc.delayTime(2.5), cc.callFunc(function () { if (!p.closed) MNBook.rankUp(B, ru); })));
-        var eo = !B.tutorial && B.progRes && B.progRes.evOrn;      // S6: đồ trang trí sự kiện (sau LÊN HẠNG nếu có)
-        if (eo) p.layer.runAction(cc.sequence(cc.delayTime(ru ? 2.6 : 2.5), cc.callFunc(function () { if (!p.closed) MNEvent.reward(B, B.progRes); })));
         MNUi.Fx.popIn(q1, 0.16); MNUi.Fx.popIn(q2, 0.19); MNUi.Fx.popIn(q3, 0.22);
         MNUi.Fx.bob(q1, 14, 2.2, 1.0); MNUi.Fx.bob(q2, 12, 2.6, 1.1); MNUi.Fx.bob(q3, 10, 2.4, 1.2);
         p.x2 = bx;
@@ -1124,6 +1143,10 @@ var MNPopups = (function () {
             bn.node.setVisible(k < 3); bn.on = k < 3;
             bs.node.setVisible(k === 3); bs.on = k === 3;
         }
+        // anh 15/12 "nút dưới cùng bị scale nhỏ sẵn, chờ mãi mới zoom to": trước show(0) gọi SAU popIn -> bật hiện NEXT lúc còn co 1/2
+        // (popIn ẩn + co chờ 1 s) => nút nhỏ đứng đó 1 s rồi mới phóng. Nay show(0) trước (chọn nút theo trang), popIn sau giữ nút ẩn tới
+        // lượt; nút ra sớm (0,35 s) theo khung, không đợi hết hàng ô
+        show(0);
         p.open();
         MNUi.Fx.popIn(panel, 0, undefined, 0.9);
         MNUi.Fx.dropIn(logo, 0.05, 200);
@@ -1133,9 +1156,8 @@ var MNPopups = (function () {
         MNUi.Fx.slideIn(hale, 0.75, -300, 0);
         MNUi.Fx.popIn(bub, 0.9);
         MNUi.Fx.popIn(dfr, 0.95);
-        MNUi.Fx.popIn(bb.node, 1.0); MNUi.Fx.popIn(bn.node, 1.05);
-        MNUi.Fx.breathe(bn.node, 0.035, 1.4, 1.5);
-        show(0);
+        MNUi.Fx.popIn(bb.node, 0.35); MNUi.Fx.popIn(bn.node, 0.4);
+        MNUi.Fx.breathe(bn.node, 0.035, 1.4, 0.8);
         return p;
     }
 

@@ -10,18 +10,21 @@
  *   Xong / Skip -> MNSave.get().tut = true. Cheat "Chơi lại hướng dẫn" -> MNTutorial.replay(scene).
  * Bước: wait 'tap' (chạm bất kỳ) | 'rect' (chạm đúng vùng hit) | 'pos' (người k đứng ô c) | 'done' (đã nộp đúng).
  */
-function MNTutorial(B) {
+function MNTutorial(B, coach) {
     this.B = B;
     this.i = -1;
+    this.coach = coach || null;          // { id, steps }: vài câu Hale ở vụ thường (anh 12/12: đầu vụ 2), xong ghi MNSave.coach[id]
     this.node = new cc.Node();
     this.node.setCascadeOpacityEnabled(true);
     B.st.addChild(this.node, 850);
-    this.steps = this._steps();
-    // bàn mở sẵn chọn người đầu (sel 0): tutorial bỏ chọn - thẻ chỉ sáng khi tới bước "chạm thẻ" (anh 03/12 chỉ phần đang dạy sáng)
-    B.sel = -1;
-    B.refresh();
-    this._skipBtn();
-    MNDiag.send('mn_tut', 'start');
+    this.steps = coach ? coach.steps : this._steps();
+    if (!coach) {
+        // bàn mở sẵn chọn người đầu (sel 0): tutorial bỏ chọn - thẻ chỉ sáng khi tới bước "chạm thẻ" (anh 03/12 chỉ phần đang dạy sáng)
+        B.sel = -1;
+        B.refresh();
+        this._skipBtn();
+    }
+    MNDiag.send('mn_tut', coach ? 'coach ' + coach.id : 'start');
     this.next();
 }
 
@@ -194,7 +197,13 @@ MNTutorial.prototype = {
             return true;
         }
         if (this._placing) return true;         // vừa đặt người: đứng yên cho rõ, không nhảy bước
-        if (s.wait === 'tap') { if (phase === 'ended') { if (this._spreading) this._spreadEnd(); else this.next(); } return true; }
+        if (s.wait === 'tap') {
+            if (phase === 'ended') {
+                if (this.say && MNUi.Fx.telling(this.say)) MNUi.Fx.tellDone(this.say);      // chạm khi Hale đang kể = hiện hết câu
+                else if (this._spreading) this._spreadEnd(); else this.next();
+            }
+            return true;
+        }
         var r = s.hit ? s.hit() : this.rect;
         // hướng dẫn chỉ CHẠM (anh 03/12 "Hướng dẫn thì touch, ko kéo"): bàn tắt kéo khi tutorial (MNBoard._dragTouch).
         // Ghi điểm đặt ngón để biết lượt này là KÉO (đi xa hơn ngưỡng kéo của bàn) hay CHẠM
@@ -546,6 +555,7 @@ MNTutorial.prototype = {
         this.layer.addChild(node, 6);      // chữ trên Hale (z 5) nếu chạm mép
         this.sayN = node;
         this.say = t;
+        MNUi.Fx.tell(t, 0.12, 44);      // anh 14/12 (feeling): lời Hale hiện dần
     },
 
     /**
@@ -579,12 +589,19 @@ MNTutorial.prototype = {
         this.skip = { x: x, y: y, w: w, h: h };
     },
 
-    /** Xong (nộp đúng) hoặc Skip: đánh dấu đã học; Skip thì về sảnh. */
+    /** Xong (nộp đúng) hoặc Skip: đánh dấu đã học; Skip thì chơi vụ 1 như thường (vụ riêng cũ: về sảnh). */
     finish: function (skipped) {
         if (this.over) return;
         this.over = true;
         this.cur = null;
         if (this.B._axHold) { this.B._axHold = null; this._spreading = false; }
+        if (this.coach) {
+            MNSave.get().coach[this.coach.id] = 1;
+            MNSave.flush();
+            MNDiag.send('mn_tut', 'coach ' + this.coach.id + ' xong');
+            if (this.node.getParent()) this.node.removeFromParent(true);
+            return;
+        }
         MNSave.get().tut = true;
         MNSave.flush();
         MNDiag.send('mn_tut', skipped ? 'skip ' + (this.i + 1) : 'done');
@@ -592,7 +609,9 @@ MNTutorial.prototype = {
         if (this.node.getParent()) this.node.removeFromParent(true);
         if (this.B.helpBtn) this.B.helpBtn.node.setVisible(true);
         if (this.B.gearBtn) this.B.gearBtn.node.setVisible(true);
-        if (skipped) this.B.scene.toLobby(false);
+        // Skip: vụ riêng cũ -> sảnh. Vụ 1 chương 1 (anh 15/12 "tutorial chính là map 1, skip ở bước nào thì dừng ở bước đó, user chơi
+        // tiếp bình thường" - trước: mở lại hồ sơ + nạp lại cả vụ): giữ nguyên bàn (người đã đặt, X), bật chế độ vụ thường ngay tại chỗ
+        if (skipped) { if (this.B.tutLv) this.B.scene.toLobby(false); else this.B.leaveTutorial(); }
     }
 };
 

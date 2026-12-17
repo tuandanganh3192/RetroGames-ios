@@ -40,6 +40,24 @@ var MNChapter = (function () {
         return p;
     }
     function chName(c) { return MNText.T.chName[(c - 1) % MNText.T.chName.length]; }
+    /*
+     * Tải theo chương (anh 12/12 "nên tải mỗi chương, không nên tải tất đầu game, chương đầu có sẵn trong game"): chương 1 + mọi ảnh
+     * dùng chung (sảnh, bàn, popup, truyện mở đầu, bản đồ mảnh 1 + dải lá + toà + hạt thời tiết) nằm trong gói chính; chương n >= 2 =
+     * nhóm lazy 'c<n>' (cdn-parts.json): tranh ch_pic<n> + mảnh nền bản đồ có toà thấp nhất là chương n (+ ảnh truyện của chương sau
+     * này). Sảnh tải NGẦM 2 chương kế chương đang chơi; mảnh nền chưa tải -> bản xem trước g_jml<i> (1/4 cỡ, gói chính) nhuộm tối +
+     * sương dày (vùng xa còn khoá vốn tối, mù), tải xong mà bản đồ còn mở thì thay ảnh nét ngay.
+     */
+    var TILE_CH = [0, 1, 3, 5, 8, 10, 13, 15];          // mảnh nền i (1..7) thuộc nhóm chương TILE_CH[i] (1 = gói chính)
+    function part(c) { return 'c' + c; }
+    function hasCh(c) { return c <= 1 || MNEvent.hasPart(part(c)); }
+    /** Tải ngầm nhóm chương c (> 1, <= 15) rồi c + 1...: chuỗi n nhóm, mỗi nhóm xong mới sang nhóm sau. */
+    function prefetchFrom(c, n, cb) {
+        if (n <= 0 || c > MNProgress.chapters()) return;
+        if (c <= 1 || hasCh(c)) { prefetchFrom(c + 1, n - 1, cb); return; }
+        MNEvent.prefetch(part(c), function (ok) { if (cb) cb(c, ok); if (ok) prefetchFrom(c + 1, n - 1, cb); });
+    }
+    /** Sảnh / bản đồ: tải ngầm nhóm của chương đang chơi + 2 chương kế (đã có thì bỏ qua). */
+    function prefetchNext(cb) { prefetchFrom(Math.max(2, MNProgress.curChapter()), 3, cb); }
     function art(c) { return 'g_b' + (((c - 1) % 15) + 1); }
     /**
      * Thời tiết theo khu (anh 09/12 "mấy chương đầu gió thổi nhẹ, lá bay, chương sau mưa nhẹ, nặng hạt... tự suy nghĩ"): lớp màn hình
@@ -245,6 +263,8 @@ var MNChapter = (function () {
             [803.7, 5410.0, 'R', 241.6, 5480.0, 370, 0, 531.3], [283.4, 6050.0, 'L', 827.2, 6070.0, 370, 0, 546.9], [192.9, 7040.0, 'L', 816.9, 7130.0, 370, 0, 365.8],
             [806.7, 7700.0, 'R', 248.7, 7720.0, 370, 0, 521.4], [812.5, 8690.0, 'R', 257.7, 8780.0, 370, 0, 517.0], [287.3, 9310.0, 'L', 849.4, 9370.0, 370, 0, 554.6],
             [233.7, 10340.0, 'L', 758.1, 10430.0, 370, 0, 447.5], [796.8, 11000.0, 'R', 240.2, 11020.0, 370, 0, 533.6], [784.4, 12070.0, 'R', 272.2, 12080.0, 370, 0, 572.7]],
+        // tâm đường lát THẬT mỗi 50 đv từ đáy bản đồ (tools/mn/jmap4.py measure -> path_real.json): Hale đi bộ bám đường (anh 14/12)
+        ROAD: [589,590,595,608,625,651,699,758,799,829,857,873,869,853,818,752,679,614,529,438,364,304,258,235,230,241,277,327,388,449,493,524,538,540,540,540,540,540,540,530,471,380,305,256,234,227,235,250,276,344,439,551,666,753,806,849,878,879,868,848,813,769,700,607,552,541,540,540,540,540,540,540,549,571,609,663,753,818,838,840,810,759,687,587,505,422,336,287,257,241,239,254,282,327,396,458,498,524,536,540,540,540,540,540,540,531,502,444,372,302,240,212,220,249,289,367,470,563,632,707,775,810,830,835,818,779,729,673,625,582,553,542,540,540,540,540,540,540,549,575,627,706,765,817,851,851,827,776,693,618,558,480,395,317,263,246,240,254,284,320,380,455,499,523,537,540,540,540,540,540,540,533,502,437,353,292,257,240,252,286,326,411,520,588,657,748,803,834,852,854,835,795,750,695,631,584,555,542,540,540,540,540,540,540,547,557,605,683,728,757,792,818,794,729,679,613,511,438,411,345,262,236,230,247,288,344,404,451,493,526,539,540,540,540,540,540,540,533,513,473,419,349,271,226,209,212,230,264,309,357,405,451,494,526,540,545,540,540,540,540,540,540,540,540,540],
         BW: 470, BH: 420,                         // hộp toà (mockup: Greenhouse rộng 462)
         // v4 (anh 09/12 chọn A "Màn đêm buông"): ánh sáng 8 khu (khu z = chương 2z-1, 2z) - toà + Hale nhuộm theo khu cho khỏi trơ
         // sáng trưng giữa nền chạng vạng / đêm trăng / đêm bão
@@ -284,13 +304,35 @@ var MNChapter = (function () {
         var mapN = new cc.Node();
         mapN.setCascadeOpacityEnabled(true);          // hộp mờ dần khi mở / đóng: JSB chỉ truyền độ mờ qua node bật cascade
         p.box.addChild(mapN, 1);
-        for (var i = 0; i < JM.NP; i++) {
-            var pc = MNArt.sprite('g_jm' + (i + 1)), pcs = pc.getContentSize();
+        var tiles = [];
+        var tile = function (i) {          // i 0..NP-1: ảnh nét (nhóm chương đã có) | bản xem trước nhuộm tối + 2 lớp sương
+            var t = tiles[i];
+            if (t) { if (t.real) return; if (t.sp.getParent()) t.sp.removeFromParent(true); for (var f = 0; f < t.fog.length; f++) t.fog[f].removeFromParent(true); }
+            var real = hasCh(TILE_CH[i + 1]) || !MNArt.has('g_jml' + (i + 1));
+            var pc = MNArt.sprite(real ? 'g_jm' + (i + 1) : 'g_jml' + (i + 1)), pcs = pc.getContentSize(), fog = [];
             pc.setAnchorPoint(0.5, 0);
             pc.setScale(1080 * s / pcs.width, (JM.PH * s + (i < JM.NP - 1 ? 2 : 0)) / pcs.height);     // lấn 2 đv lên mảnh trên: không hở vệt
             pc.setPosition(cx, i * JM.PH * s);
             mapN.addChild(pc, 0);
-        }
+            if (!real) {
+                pc.setColor(cc.color(118, 122, 146));
+                for (var g = 0; g < 2 && MNArt.has('g_fog'); g++) {
+                    var fg = MNArt.sprite('g_fog', 1500 * s);
+                    fg.setPosition(cx + (g ? 120 : -120) * s, (i + 0.3 + 0.45 * g) * JM.PH * s);
+                    fg.setOpacity(200);
+                    mapN.addChild(fg, 2);      // trên biển SẮP RA MẮT (z 1): biển gắn cổng nằm dưới mây như lâu đài
+                    fog.push(fg);
+                }
+            }
+            tiles[i] = { sp: pc, fog: fog, real: real };
+        };
+        for (var i = 0; i < JM.NP; i++) tile(i);
+        // tải ngầm chương đang chơi + 2 chương kế; nhóm về lúc bản đồ còn mở -> thay mảnh nền + bản soi gương mép trên
+        prefetchNext(function (c, ok) {
+            if (!ok || p.closed || !mapN.getParent()) return;
+            for (var q = 1; q < TILE_CH.length; q++) if (TILE_CH[q] === c) { tile(q - 1); if (q === JM.NP && tiles[q - 1].real && mirrorTop) mirrorTop(); }
+        });
+        var mirrorTop = null;
         // (anh 09/12 "scroll kéo tận cùng mép trên / dưới thì rõ khoảng đen"): kéo quá mép tối đa OVER đv (dãn mềm, tiệm cận) và
         // nối thêm dải soi gương của mép ảnh nền ngoài 2 đầu bản đồ (dài hơn OVER) - quá mép chỉ lộ tiếp cỏ / tán lá, không lộ nền đen
         if (MNArt.has('g_jm1')) {
@@ -301,11 +343,28 @@ var MNChapter = (function () {
                 sp.setAnchorPoint(0.5, top ? 1 : 0);
                 sp.setPosition(cx, top ? mapH : 0);
                 mapN.addChild(sp, 0);
+                return sp;
             };
-            mirror('g_jm1', false); mirror('g_jm' + JM.NP, true);
+            mirror('g_jm1', false);
+            // mép trên: soi gương mảnh trên cùng (chưa tải: bản xem trước, tối như mảnh đó)
+            var topM = null;
+            mirrorTop = function () {
+                if (topM && topM.getParent()) topM.removeFromParent(true);
+                var real = tiles[JM.NP - 1].real;
+                topM = mirror(real ? 'g_jm' + JM.NP : 'g_jml' + JM.NP, true);
+                if (!real && topM) topM.setColor(cc.color(118, 122, 146));
+            };
+            mirrorTop();
         }
         // ---- 15 toà
-        var seen = MNSave.get().mapSeen | 0, reveal = cur > seen && seen > 0 ? cur : 0, hit = [], hale = null;
+        // reveal: chương mới chưa xem trên bản đồ -> cuộn từ toà trước sang + Hale đi bộ sang (anh 12/12) rồi bật popup chương
+        var seen = MNSave.get().mapSeen | 0, reveal = cur > 1 && cur > seen ? cur : 0, hit = [], hale = null;
+        // rương nhỏ của toà đã nhận (chạm rương / nhận trong bảng chương) -> gỡ rương + tia
+        var chestSync = function () {
+            for (var q = 0; q < hit.length; q++) { var hq = hit[q];
+                if (hq.chest && !MNProgress.chapChest(hq.c).ready) { hq.chest.node.removeFromParent(true); hq.chest.ray.removeFromParent(true); hq.chest = null; } }
+        };
+        owner._mapChestSync = chestSync;
         function plate(x, y, str, w) {
             var t = MNArt.label(str, 34 * s, NAVY, { font: 'black' });
             var pw = w || JM.PLQ[0] * s;          // mockup: bảng tên cùng cỡ (~380 đv), chữ co cho vừa
@@ -339,10 +398,10 @@ var MNChapter = (function () {
         }
         function pill(x, y, str, done) {
             var dx = (JM.JP[0] + JM.JP[1]) / 2 * s;
-            var p = jpill('g_jp_prog', x - dx, y, str, JM.JP[4] + 14, done ? JM.JP[5] - 70 : JM.JP[5] - 14);
+            var p = jpill('g_jp_prog', x - dx, y, str, JM.JP[4] + 14, done ? JM.JP[5] - 84 : JM.JP[5] - 14);
             if (done) {
                 var ck = MNArt.sprite('g_jcheck', 50 * s);
-                ck.setPosition(p.x + p.w / 2 - 40 * s, y + 2 * s); mapN.addChild(ck, 22); gN.push(ck);
+                ck.setPosition(p.x + p.w / 2 - 50 * s, y + 2 * s);      // anh 14/12: dịch trái, vừa che mép phải mặt viên mapN.addChild(ck, 22); gN.push(ck);
             }
             return p;
         }
@@ -378,6 +437,20 @@ var MNChapter = (function () {
                 // nút CASES = danh sách vụ của chương (anh 09/12): viên phải của cặp; vùng chạm cao >= 96 đv
                 var cb = jpill('g_jp_cases', h.pl.x + (JM.JP[0] + JM.JP[1]) / 2 * s, py, T.casesBtn, JM.JP[8], JM.JP[5] - 12);
                 h.cb = { x: cb.x, y: cb.y, w: cb.w + 8 * s, h: Math.max(cb.h + 20 * s, 96), node: cb.node, label: cb.label };
+                // anh 15/12: rương chương chưa mở (đóng app / bỏ qua lúc xong chương) -> rương nhỏ lắc ngay SAU viên CÁC VỤ (lấn 10 đv vào
+                // đầu bo phải của viên, ngoài vùng chữ), chạm = mở rương; mở xong thì gỡ
+                if (MNProgress.chapChest(c).ready) {
+                    var rcw = 84 * s, rc = MNArt.sprite('g_chest', rcw), rch = MNArt.h(rc);
+                    var rcx = Math.min(W - rcw / 2 - 6, cb.x + cb.w / 2 + rcw / 2 - 10 * s), rcy = py + 4 * s;
+                    rc.setPosition(rcx, rcy); mapN.addChild(rc, 22);
+                    rc.runAction(cc.repeatForever(cc.sequence(cc.delayTime(1.0), cc.rotateTo(0.1, 9), cc.rotateTo(0.2, -9), cc.rotateTo(0.1, 0))));
+                    // anh 15/12 "rương cạnh nút các vụ khi rung cũng có ánh sáng xoay vòng đằng sau" (như rương cạnh thanh tiến độ)
+                    var rr = MNArt.sprite('c_rays', rcw * 1.9);
+                    rr.setPosition(rcx, rcy - rch * 0.04); rr._op = 210; rr.setOpacity(210); mapN.addChild(rr, 21);
+                    rr.runAction(cc.repeatForever(cc.rotateBy(6, 360)));
+                    h.chest = { x: rcx, y: rcy, w: Math.max(rcw + 16 * s, 96), h: Math.max(rch + 16 * s, 96), node: rc, ray: rr };
+                    gN.push(rr); gN.push(rc);
+                }
                 if (state === 1) {
                     // tia vàng sau toà đang chơi (mockup: toà sáng rực), thở + xoay chậm
                     var gl = MNArt.sprite('c_rays', Math.max(bw, bh) * 1.6);
@@ -393,7 +466,9 @@ var MNChapter = (function () {
                     hale.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(1.3, hsx, hsy * 1.018).easing(cc.easeSineInOut()),
                         cc.scaleTo(1.3, hsx, hsy).easing(cc.easeSineInOut()))));
                     hale.setColor(tcol);
-                    mapN.addChild(hale, 9);
+                    // anh 15/12 "thám tử đi trên đường vẫn bị đè dưới các nút của toà": Hale (+ bóng) trên MỌI lớp bản đồ - bảng tên / viên
+                    // d/10 / CASES / tick (z 20..22); khung trên dưới bản đồ nằm ở p.box (z 30) nên vẫn che Hale khi cuộn ra mép
+                    mapN.addChild(hale, 24);
                     // bóng đất dưới chân (anh 09/12 "thám tử không có bóng nên trông hơi giả"): bóng mềm Codex g_hshadow, tâm theo hai bàn
                     // chân (ảnh hale_full 349 x 503: chân x 101..291, đáy y 499), lệch phải 16 px ảnh (nắng trên trái), rộng 300 px ảnh, dày x 1,5 (dẹt ~3 : 1), tâm cao hơn đáy chân 12 px ảnh
                     if (MNArt.has('g_hshadow')) {
@@ -401,8 +476,48 @@ var MNChapter = (function () {
                         var hsd = MNArt.sprite('g_hshadow', 300 * hk);
                         hsd.setScaleY(hsd.getScaleY() * 1.5);                    // bóng mềm (không viền): dày lên cho rõ trên đường lát sáng
                         hsd.setPosition(X(d[3]) + fsx + 16 * hk, d[4] * s + 12 * hk);
-                        mapN.addChild(hsd, 8);
+                        mapN.addChild(hsd, 23);
                         h.shadow = hsd;
+                    }
+                    if (c === reveal) {
+                        // anh 12/12: Hale đứng ở toà chương trước, chờ cuộn tới rồi đi bộ sang toà mới (nhấp nhô theo bước)
+                        hale._fy = hale.getPositionY();
+                        // anh 14/12 "đi thẳng, không bám đường": đi bộ theo TÂM ĐƯỜNG (JM.ROAD) từ chỗ đứng chương trước tới chỗ mới, nhấp nhô
+                        // theo bước, quay mặt theo hướng đi; bóng đất đi cùng
+                        var dp = JM.S[c - 2], rx = function (y) { var R = JM.ROAD, f = Math.max(0, Math.min(R.length - 1.001, y / 50)), i0 = Math.floor(f); return R[i0] + (R[i0 + 1] - R[i0]) * (f - i0); };
+                        var wp = [[dp[3], dp[4]]];
+                        for (var ry = Math.ceil(dp[4] / 50) * 50; ry < d[4]; ry += 50) wp.push([rx(ry), ry]);
+                        wp.push([d[3], d[4]]);
+                        var cum = [0];
+                        for (var wq = 1; wq < wp.length; wq++) cum.push(cum[wq - 1] + Math.sqrt(Math.pow(wp[wq][0] - wp[wq - 1][0], 2) + Math.pow(wp[wq][1] - wp[wq - 1][1], 2)));
+                        var WL = cum[cum.length - 1], WD = Math.max(1.6, Math.min(3.2, WL / 650)), wsh = h.shadow, hso = wsh ? [wsh.getPositionX() - hale.getPositionX(), wsh.getPositionY() - hale.getPositionY()] : null;      // h là biến vòng lặp: giữ bóng riêng
+                        var at = function (u) {      // u 0..1 theo quãng đường -> [x, y, hướng ngang]
+                            var L0 = u * WL, k = 1;
+                            while (k < cum.length - 1 && cum[k] < L0) k++;
+                            var g = (L0 - cum[k - 1]) / Math.max(1e-6, cum[k] - cum[k - 1]);
+                            return [wp[k - 1][0] + (wp[k][0] - wp[k - 1][0]) * g, wp[k - 1][1] + (wp[k][1] - wp[k - 1][1]) * g, wp[k][0] - wp[k - 1][0]];
+                        };
+                        var place = function (u, bob) {
+                            var q = at(u), hx = X(q[0]), hy = q[1] * s;
+                            hale.setPosition(hx, hy + bob);
+                            if (Math.abs(q[2]) > 4) hale.setScaleX(Math.abs(hsx) * (q[2] < 0 ? -1 : 1));
+                            if (hso) wsh.setPosition(hx + hso[0], hy + hso[1]);
+                        };
+                        hale.stopAllActions();
+                        place(0, 0);
+                        var hw = hale, sx0 = hsx, sy0 = hsy;
+                        mapN.runAction(cc.sequence(cc.delayTime(1.3), cc.callFunc(function () {
+                            var t0 = Date.now(), Wk = cc.Node.extend({ update: function () {
+                                var e = Math.min(1, (Date.now() - t0) / 1000 / WD), u = e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;      // êm 2 đầu
+                                place(u, Math.abs(Math.sin(e * WD * Math.PI * 2.5)) * 10 * s * (e < 1 ? 1 : 0));
+                                if (e >= 1) {
+                                    this.unscheduleUpdate();
+                                    hw.setScaleX(sx0); MNSound.play('place');
+                                    hw.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(1.3, sx0, sy0 * 1.018).easing(cc.easeSineInOut()), cc.scaleTo(1.3, sx0, sy0).easing(cc.easeSineInOut()))));
+                                }
+                            } });
+                            var wk = new Wk(); mapN.addChild(wk); wk.scheduleUpdate();
+                        })));
                     }
                     if (c === reveal) {
                         b.setColor(DARK);
@@ -416,6 +531,21 @@ var MNChapter = (function () {
             groups.push({ ns: gN, y0: Math.min.apply(null, gY), y1: Math.max.apply(null, gY), a: 255 });
         }
         if (cur > seen) { MNSave.get().mapSeen = cur; MNSave.flush(); }
+        // anh 15/12 "đến chap cuối là 15 nhưng phía sau lại thấy lâu đài bí ẩn, khó hiểu": biển gỗ SẮP RA MẮT chắn cổng lâu đài (g_jm7: cổng
+        // tâm x 547). Anh 15/12 lần 2 "chữ cao, chưa bám bảng; 2 dây xích nối từ hư vô": k_sign vẽ lại (Codex) - bỏ xích, 2 bản lề sắt
+        // bắt vít ngang ra 2 bên, bắt lên 2 cột cổng (đầu bản lề ở 547 +/- 150 đv = giữa thân 2 cột). Mặt ván đo trên ảnh 761 x 383:
+        // x 111..650, y 73..280 -> tâm ván cao hơn tâm ảnh 0,039 cao; chữ giữa mặt ván. Biển đứng yên (bắt vít, không lắc)
+        if (MNArt.has('k_sign')) {
+            var sgN = new cc.Node(), sgn = MNArt.sprite('k_sign', 300 * s), sgw = MNArt.w(sgn), sgh = MNArt.h(sgn);
+            sgN.setCascadeOpacityEnabled(true);
+            sgN.addChild(sgn, 0);
+            var sgl = MNArt.label(T.soon, 60 * s, IVORY, { font: 'black', outline: C.shadow });
+            MNArt.fit(sgl, sgw * 0.708 * 0.84, sgh * (207 / 383) * 0.5);
+            sgl.setPosition(0, sgh * 0.039 - MNPopups.capDy('black', sgl._fs * sgl.getScaleY()));
+            sgN.addChild(sgl, 1);
+            // anh 15/12 "biển gắn ở tượng (cổng) thì cùng ở bên dưới mây": z 1 = ngay trên mảnh nền (z 0), dưới sương mảnh xem trước (z 2)
+            sgN.setPosition(X(547), 12836 * s); mapN.addChild(sgN, 1);
+        }
         // ---- lớp cố định: HUD, bảng tên, TIẾP TỤC trên 2 dải lá (soát 04/12: nhà + nhãn cuộn qua phải chìm mềm, không trơ cạnh tiêu đề /
         // bị nút cắt ngang). Dải trên: tán lá tối phủ kín sau HUD + THE MANOR + CHAPTERS, mép lá rủ xuống; dải dưới: hàng rào hồng phủ
         // kín sau TIẾP TỤC (và dải quảng cáo), mép trên lá + hoa. Toạ độ màn: phủ kín / hết lá -> topSolid / topClear, botSolid / botClear.
@@ -483,7 +613,7 @@ var MNChapter = (function () {
                 // phần nhãn còn ngoài ngọn lá (dưới ngọn lá trên / trên ngọn lá dưới): lộ cả = rõ, lấn nửa = mờ hẳn (bình phương)
                 var f = Math.max(0, Math.min(1, (topFade - y0) / hh)) * Math.max(0, Math.min(1, (y1 - botFade) / hh));
                 var a = Math.round(255 * f * f);
-                if (a !== G.a) { G.a = a; for (var gj = 0; gj < G.ns.length; gj++) G.ns[gj].setOpacity(a); }
+                if (a !== G.a) { G.a = a; for (var gj = 0; gj < G.ns.length; gj++) G.ns[gj].setOpacity(G.ns[gj]._op ? Math.round(a * G.ns[gj]._op / 255) : a); }
             }
         }
         // nhãn (bảng tên / viên) theo toạ độ bản đồ: [y dưới, y trên]
@@ -502,7 +632,8 @@ var MNChapter = (function () {
                 if (y0 < botClear - tol && y1 > botClear + tol) bad++;
             }
             var hc = hit[c - 1], lo = hc.base + JM.PILL[2] * s - JM.PILL[1] * s / 2, hi = hc.base + hc.bh;
-            if (c === cur && hale) { lo = Math.min(lo, hale.getPositionY()); hi = Math.max(hi, hale.getPositionY() + JM.S[c - 1][5] * s); }
+            var hy0 = hale && hale._fy !== undefined ? hale._fy : hale && hale.getPositionY();      // chỗ Hale đứng sau khi đi bộ sang
+            if (c === cur && hale) { lo = Math.min(lo, hy0); hi = Math.max(hi, hy0 + JM.S[c - 1][5] * s); }
             if (lo - v < botClear || hi - v > topClear) bad += 100;
             return bad;
         }
@@ -588,11 +719,21 @@ var MNChapter = (function () {
             sc.v = 0;
             if (phase === 'cancelled') return true;
             var my = y + sc.s;
+            for (var kr = 0; kr < hit.length; kr++) {
+                var hr = hit[kr].chest;
+                if (hr && hr.node.getParent() && Math.abs(x - hr.x) < hr.w / 2 && Math.abs(my - hr.y) < hr.h / 2) {
+                    MNSound.play('button');
+                    MNMeta.chest(owner, chestSync, hit[kr].c);
+                    return true;
+                }
+            }
             for (var kb = 0; kb < hit.length; kb++) {
                 var hb = hit[kb].cb;
                 if (hb && Math.abs(x - hb.x) < hb.w / 2 && Math.abs(my - hb.y) < hb.h / 2) {
                     MNSound.play('button'); MNUi.Fx.squash(hb.node);
-                    cases(owner, hit[kb].c);
+                    // danh sách vụ = BẢNG CHƯƠNG mới ở chế độ xem (anh 12/12, popup thẻ vụ cũ đã bỏ); cần tranh chương -> tải nhóm chương
+                    // anh 15/12 "nhận rương bên trong GUI các vụ thì rương bên ngoài không biến mất": đóng bảng chương -> soát lại rương nhỏ
+                    (function (cc0) { MNEvent.ensurePart(owner, part(cc0), function () { var tp = MNStoryUI.tracker(owner, cc0, null, { browse: true }); if (tp) tp.onClose = chestSync; }, cc0 <= 1); })(hit[kb].c);
                     return true;
                 }
             }
@@ -605,30 +746,46 @@ var MNChapter = (function () {
                         MNSound.play('wrong');
                         MNPopups.toast(owner, h.c - 1 <= cur ? MNText.fmt(T.chLocked, chName(h.c - 1)) : T.chLockedFar);
                     }
-                    else story(owner, h.c);
+                    else MNEvent.ensurePart(owner, part(h.c), function () { story(owner, h.c); }, h.c <= 1);
                     return true;
                 }
             }
             return true;
         };
         p.onBack = function () { p.closeFx(); };
-        // tắt bản đồ (BACK / phím Back, anh 09/12 "popup chapter khi tắt bay về icon nhà của button"): cả màn thu về toà dinh thự trên nút
-        // CHAPTERS của sảnh (tâm màn -> tâm toà, 0,42 s nhanh dần), nền tối nhạt đi lộ sảnh, cuối đường mờ hẳn rồi toà nảy nhận.
-        // Đóng để vào vụ (CONTINUE: closeFx(after)) / không thấy nút (sảnh chưa dựng) thì mờ như cũ.
+        // tắt bản đồ (BACK / phím Back). Anh 09/12 "bay về icon nhà của button" -> anh 15/12 "không phải cả GUI bay về, GUI biến mất,
+        // chỉ toà nhà bay từ vị trí trên map về button": bản đồ + HUD mờ tại chỗ (0,2 s), nền tối nhạt dần lộ sảnh; một bản sao toà
+        // chương đang chơi bay từ đúng chỗ + cỡ trên bản đồ về icon nhà trên nút CÁC CHƯƠNG (0,5 s, co về cỡ icon), tới nơi mờ đi và
+        // icon nảy nhận. Đóng để vào vụ (CONTINUE: closeFx(after)) / không thấy nút (sảnh chưa dựng) thì mờ như cũ.
         var fade = p.closeFx;
         p.closeFx = function (after) {
             var ic = owner.chapIco;
             if (after || !ic || !ic.getParent() || owner.mode !== 'hub') { fade(after); return; }
             if (p.closed || p._closing) return;
             p._closing = true;
-            var t = MNUi.toStage(owner, ic.getParent().convertToWorldSpace(ic.getPosition())), k = 0.03, D = 0.42;
-            p._flyTo = t; p._flyEnd = { x: t.x - cx * k, y: t.y - H / 2 * k, k: k };
-            var fn = flyN || p.box;
+            var ip = ic.getParent(), t = MNUi.toStage(owner, ip.convertToWorldSpace(ic.getPosition())), D = 0.5;
+            p._flyTo = t;
             p.box.stopAllActions();
-            fn.runAction(cc.spawn(cc.scaleTo(D, k).easing(cc.easeSineIn()), cc.moveTo(D, cc.p(t.x - cx * k, t.y - H / 2 * k)).easing(cc.easeSineIn())));
-            p.box.runAction(cc.sequence(cc.delayTime(D * 0.6), cc.fadeOut(D * 0.4)));
-            p.dim.runAction(cc.fadeOut(D * 0.8));
-            p.layer.runAction(cc.sequence(cc.delayTime(D + 0.01), cc.callFunc(function () {
+            p.box.runAction(cc.fadeOut(0.2));
+            p.dim.runAction(cc.fadeOut(0.35));
+            var hc = null;
+            for (var hk = 0; hk < hit.length; hk++) if (hit[hk].c === cur) hc = hit[hk];
+            if (hc && hc.node && hc.node.getParent()) {
+                var bn = hc.node, bp = bn.getParent();
+                var a0 = MNUi.toStage(owner, bp.convertToWorldSpace(cc.p(bn.getPositionX(), bn.getPositionY())));
+                var a1 = MNUi.toStage(owner, bp.convertToWorldSpace(cc.p(bn.getPositionX(), bn.getPositionY() + hc.bh)));
+                var fly = MNArt.sprite(art(cur)), fcs = fly.getContentSize(), hS = Math.abs(a1.y - a0.y);
+                fly.setScale(hS / fcs.height);
+                fly.setPosition((a0.x + a1.x) / 2, (a0.y + a1.y) / 2);
+                fly.setColor(bn.getColor());
+                p.layer.addChild(fly, 50);
+                var ih = MNArt.h(ic), i0 = MNUi.toStage(owner, ip.convertToWorldSpace(cc.p(ic.getPositionX(), ic.getPositionY() - ih / 2)));
+                var i1 = MNUi.toStage(owner, ip.convertToWorldSpace(cc.p(ic.getPositionX(), ic.getPositionY() + ih / 2)));
+                var k1 = Math.abs(i1.y - i0.y) / fcs.height;
+                fly.runAction(cc.sequence(cc.spawn(cc.moveTo(D, cc.p(t.x, t.y)), cc.scaleTo(D, k1)).easing(cc.easeSineInOut()), cc.fadeOut(0.08)));
+                p._fly = fly; p._flyK = k1;
+            }
+            p.layer.runAction(cc.sequence(cc.delayTime(D + 0.1), cc.callFunc(function () {
                 p.close();
                 if (!ic.getParent()) return;
                 var s0 = ic._s0 || (ic._s0 = [ic.getScaleX(), ic.getScaleY()]);
@@ -639,174 +796,17 @@ var MNChapter = (function () {
             })));
         };
         p.open();
+        // chương mới chưa xem lời dẫn: Hale đi tới nơi thì bật popup chương ngay trên bản đồ (BẮT ĐẦU vào vụ / ĐÓNG ở lại bản đồ)
+        if (reveal && !MNProgress.chapter(cur).seen) p.layer.runAction(cc.sequence(cc.delayTime(3.2), cc.callFunc(function () {
+            if (!p.closed && owner.pops[owner.pops.length - 1] === p) chapterIntro(owner, cur);
+        })));
+        p._reveal = reveal;
         p._jm = function () { return { s: s, sc: sc, mapN: mapN, mapH: mapH, hit: hit, hale: hale, cur: cur, target: target, setS: setS, n: n, pqY: pqY, plY: plY, byB: byB, cont: gb,
             topSolid: topSolid, topClear: topClear, botSolid: botSolid, botClear: botClear, cuts: cuts, labs: labs }; };
         return p;
     }
 
     // ================================================================ DANH SÁCH VỤ CỦA CHƯƠNG (anh 09/12)
-    /**
-     * Anh 09/12: "bỏ hẳn case file ... khi vào gui chương, user có lựa chọn chơi luôn (như bây giờ), hoặc xem danh sách case của chương
-     * đó. Gui danh sách case có thể làm dạng popup thu gọn của case files". Popup: khung g_frame2, bảng tên g_plaque = CHƯƠNG n: Tên,
-     * dòng rương sao (sao + n / 15 + thanh 3 lớp + rương, như đầu màn HỒ SƠ cũ - rương sao không mất lối vào), lưới 2 cột 10 thẻ vụ
-     * (khung t_card, tranh sơ đồ, tên, cỡ, 3 sao + SOLVED / NEW! / khoá - cùng luật thẻ HỒ SƠ cũ) cuộn dọc trong khuôn. Chạm thẻ mở = vào
-     * vụ (bản đồ ở lại dưới, về thì MNLobby.wake dựng lại số); thẻ khoá = toast như bản đồ. X / Back / chạm ngoài khung = đóng.
-     */
-    var CS = { FW: 960, FH: 1480, CW: 400, COLX: 206, PITCH: 362, TOP: 178, GTOP: 268, GBOT: 46 };
-    function caseCard(lv, idx, CW, isNext) {
-        var LP = MNLobby.prototype, CL = LP.CL, info = MNLevels.info(lv, idx), kc = CW / 503;
-        var node = new cc.Node(); node.setCascadeOpacityEnabled(true);
-        var fr = MNArt.sprite('t_card', CW), CH = MNArt.h(fr);
-        node.addChild(fr, 5);
-        var px = function (x) { return x * kc - CW / 2; }, py = function (y) { return CH / 2 - y * kc; };
-        var add = function (n, x, y, z) { n.setPosition(x, y); node.addChild(n, z); return n; };
-        var solved = MNSave.isSolved(lv, idx), open = MNSave.isOpen(lv, idx), lockCh = open ? 0 : MNProgress.chapterOf(lv, idx);
-        var img = LP._plan.call(LP, info), th = add(MNArt.sprite(open ? img : img.replace('t_plan_', 't_plang_'), CL.pic[2] * kc), px(CL.pic[0]), py(CL.pic[1]), 1);
-        var nm = MNArt.label(info ? MNText.title(info.title) : '?', CL.name[2] * kc, cc.color(14, 26, 70), { font: 'black' });
-        MNArt.fit(nm, CL.name[3] * kc, 0);
-        add(nm, px(CL.name[0]), py(CL.name[1]), 6);
-        fr.setColor(solved ? LP.DIM_SOLVED : lockCh ? LP.DIM_LOCK_FR : cc.color(255, 255, 255));
-        if (solved) th.setColor(LP.DIM_SOLVED); else if (lockCh) th.setColor(LP.DIM_LOCK);
-        var tagW = (lockCh ? CL.pill[2] * 1.45 : CL.pill[2]) * kc;
-        add(lockCh ? MNPopups._slice3('t_size_pill', tagW, CL.pill[2] * kc * 76 / 214, 36) : MNArt.sprite('t_size_pill', CL.pill[2] * kc), px(CL.pill[0]), py(CL.pill[1]), 6);
-        var n = info ? info.n : 0;
-        var tl = MNArt.label(lockCh ? MNText.fmt(MNText.T.chapterNo, lockCh) : info ? n + 'x' + n : '', CL.pillTx * kc * (lockCh ? 0.82 : 1), C.white, { font: 'round', outline: C.shadow });
-        if (lockCh) MNArt.fit(tl, tagW - 44 * kc, 0);
-        add(tl, px(CL.pill[0]), py(CL.pill[1]) + 1 - (lockCh ? MNPopups.capDy('round', CL.pillTx * kc * 0.82 * tl.getScaleY()) : 0), 7);
-        if (solved) {
-            var ns = MNProgress.stars(lv, idx);
-            add(MNPopups._slice3('c_pill_time', 190 * kc, 52 * kc, 90), px(251.5), py(268), 7);
-            for (var si = 0; si < 3; si++) add(MNArt.sprite(si < ns ? 'c_star' : 'c_star_e', 46 * kc), px(251.5 + (si - 1) * 54), py(268), 8);
-        }
-        if (solved || isNext) {
-            var rc = solved ? CL.solved : CL.neu, rb = add(MNArt.sprite(solved ? 't_solved' : 't_new', rc[2] * kc), px(rc[0]), py(rc[1]), 8);
-            if (isNext) MNUi.Fx.breathe(rb, 0.06, 1.2, 1.2);
-        } else if (!open) add(MNArt.sprite('t_lock', CL.lock[2] * kc), px(CL.pic[0]), py(CL.pic[1]), 8);
-        return { node: node, w: CW, h: CH, lv: lv, idx: idx, open: open, solved: solved };
-    }
-    function cases(owner, c) {
-        var T = MNText.T, chD = MNProgress.chapter(c), FH = CS.FH, FW = CS.FW;
-        var p = new MNUi.Pop(owner, FW, FH + 120, { panel: false });
-        p.art('g_frame2', FW, 0, 0, 1, FH);
-        // bảng tên: CHƯƠNG n: Tên (chữ giữa lòng xanh bảng, MNPopups.slotMid như THE MANOR)
-        var pqW = 820, pqH = 136, pqY = FH / 2 + 6;
-        var pq = p.add(MNPopups._slice3('g_plaque', pqW, pqH, 110), 0, pqY, 9);
-        var tstr = MNText.fmt(T.chapterN, c, chName(c)).toUpperCase(), tt = MNArt.label(tstr, 40 / 0.74, IVORY, { font: 'black', outline: C.shadow });
-        MNArt.fit(tt, 560, 0);
-        var tw = MNArt.w(tt);
-        p.add(tt, 0, pqY + MNPopups.slotMid('g_plaque', pqW, pqH, 110, -tw / 2, tw / 2) - MNPopups.capDy('black', tt._fs * tt.getScaleY()), 10);
-        pq._titlePlaque = { name: 'g_plaque', w: pqW, h: pqH, cap: 110 }; tt._title = true; tt._font = 'black'; tt._str = tstr;
-        p._title = tt;
-        // nút X đỏ góc trên phải khung (như NHIỆM VỤ / CÀI ĐẶT), vùng chạm >= 48 dp
-        var bx = p.button('c_cross', 104, FW / 2 - 28, FH / 2 - 22, '', function () { p.closeFx(); }, { sound: 'button', z: 12 });
-        bx.w = Math.max(bx.w, 150); bx.h = Math.max(bx.h, 150);
-        p.xBtn = bx;
-        // dòng rương sao (đầu màn HỒ SƠ cũ, anh 09/12 bỏ HỒ SƠ -> rương sao theo vào đây): nền viên tối, sao, n / 15, thanh 3 lớp, rương
-        var ry = FH / 2 - CS.TOP, rbW = 800;
-        p.add(MNPopups._slice3('c_pill_time', rbW, 92, 90), -20, ry, 4);
-        p.art('c_star', 60, -rbW / 2 + 46, ry, 6);
-        var gr = p.add(MNPopups.pill('g_bar_gr', 470, 50), 70, ry, 5);
-        var fl = MNPopups.bar3('ld_fill', 462, 40);
-        p.add(fl, 70, ry + MNPopups.barFillY(50), 6);
-        var chestLb = null;
-        var chestBtn = p.button('g_chest', 136, rbW / 2 - 56, ry + 4, '', function () { MNMeta.chest(owner, refresh); }, { sound: 'button', z: 8 });
-        function refresh() {
-            var ck = MNProgress.chest();
-            if (chestLb) chestLb.removeFromParent(true);
-            chestLb = MNArt.label(ck.ready ? ck.need + ' / ' + ck.need : ck.have + ' / ' + ck.need, 40 / 0.71, C.white, { font: 'round', outline: C.shadow });
-            MNArt.fit(chestLb, 124, 0);
-            p.add(chestLb, -rbW / 2 + 152, ry + MNPopups.pillFaceY(92) - MNPopups.capDy('round', chestLb._fs * chestLb.getScaleY()), 7);
-            if (fl.setPercentage) fl.setPercentage(ck.ready ? 100 : 100 * ck.have / ck.need);
-            chestBtn.node.stopActionByTag(9);
-            if (ck.ready) { var a = cc.repeatForever(cc.sequence(cc.rotateTo(0.12, 8), cc.rotateTo(0.24, -8), cc.rotateTo(0.12, 0), cc.delayTime(1.2))); a.setTag(9); chestBtn.node.runAction(a); }
-        }
-        refresh();
-        p._chest = { btn: chestBtn, bar: fl, groove: gr, label: function () { return chestLb; } };
-        // lưới thẻ trong khuôn (vùng gTop..gBot): ClippingNode stencil vẽ 1 lần
-        var gTop = FH / 2 - CS.GTOP, gBot = -FH / 2 + CS.GBOT, gH = gTop - gBot, gW = FW - 90;
-        var holder = new cc.Node(), clip = null;
-        if (typeof cc.ClippingNode === 'function' && typeof cc.DrawNode === 'function') {
-            var stn = new cc.DrawNode();
-            stn.drawPoly([cc.p(-gW / 2, gBot), cc.p(gW / 2, gBot), cc.p(gW / 2, gTop), cc.p(-gW / 2, gTop)],
-                cc.color(255, 255, 255, 255), 0, cc.color(255, 255, 255, 255));
-            clip = new cc.ClippingNode(stn);
-            clip.setCascadeOpacityEnabled(true);
-            clip._clipRect = [-gW / 2, gBot, gW / 2, gTop];          // harness vẽ cắt (render.py)
-            p.box.addChild(clip, 3);
-            clip.addChild(holder);
-        } else p.box.addChild(holder, 3);
-        var list = chD.cases, cards = [], next = -1, i;
-        for (i = 0; i < list.length; i++) if (next < 0 && MNSave.isOpen(list[i].lv, list[i].idx) && !MNSave.isSolved(list[i].lv, list[i].idx)) next = i;
-        var CH0 = 0;
-        for (i = 0; i < list.length; i++) {
-            var cd = caseCard(list[i].lv, list[i].idx, CS.CW, i === next);
-            CH0 = cd.h;
-            cd.row = Math.floor(i / 2); cd.col = i % 2;
-            cd.x = (cd.col ? 1 : -1) * CS.COLX; cd.y = gTop - 16 - CH0 / 2 - cd.row * CS.PITCH;
-            cd.node.setPosition(cd.x, cd.y);
-            holder.addChild(cd.node, 1);
-            MNUi.Fx.popIn(cd.node, 0.12 + cd.row * 0.07 + cd.col * 0.03, 1, 0.6);
-            cards.push(cd);
-        }
-        var rows = Math.ceil(list.length / 2), lastBot = gTop - 16 - (rows - 1) * CS.PITCH - CH0;
-        var sc = { y: 0, min: 0, max: Math.max(0, gBot + 16 - lastBot), v: 0 };
-        // mở popup: cuộn tới hàng có vụ kế (chơi tiếp)
-        if (next >= 0) sc.y = Math.max(sc.min, Math.min(sc.max, (Math.floor(next / 2) - 1) * CS.PITCH));
-        holder.setPositionY(sc.y);
-        var U = cc.Node.extend({ update: function (dt) {
-            if (down || !sc.v) return;
-            sc.y += sc.v * dt; sc.v *= Math.pow(0.04, dt);
-            if (sc.y < sc.min) { sc.y = sc.min; sc.v = 0; } else if (sc.y > sc.max) { sc.y = sc.max; sc.v = 0; }
-            if (Math.abs(sc.v) < 8) sc.v = 0;
-            holder.setPositionY(sc.y);
-        } });
-        var upd = new U(); p.box.addChild(upd); upd.scheduleUpdate();
-        var down = null;
-        p.onTouch = function (phase, x, y) {
-            if (phase === 'began') {
-                if (Math.abs(x) > FW / 2 + 10 || y > FH / 2 + 70 || y < -FH / 2 - 10) { down = { out: true }; return true; }     // chạm ngoài khung
-                if (Math.abs(x) > gW / 2 || y > gTop || y < gBot) { down = null; return false; }      // nút X / rương: để press xử lý
-                sc.v = 0;
-                down = { x0: x, y0: y, s0: sc.y, drag: false, ly: y, lt: Date.now() };
-                return true;
-            }
-            if (!down) return false;
-            if (down.out) { if (phase === 'ended') { down = null; p.closeFx(); } else if (phase === 'cancelled') down = null; return true; }
-            if (phase === 'moved') {
-                if (!down.drag && Math.abs(y - down.y0) > 14) { down.drag = true; down.y0 = y; down.s0 = sc.y; }
-                if (down.drag) {
-                    var now = Date.now(), dtm = Math.max(1, now - down.lt);
-                    sc.v = 0.4 * sc.v + 0.6 * ((y - down.ly) / dtm * 1000);
-                    down.ly = y; down.lt = now;
-                    sc.y = Math.max(sc.min, Math.min(sc.max, down.s0 + (y - down.y0)));
-                    holder.setPositionY(sc.y);
-                }
-                return true;
-            }
-            var dd = down; down = null;
-            if (phase !== 'ended' || dd.drag) { if (dd.drag && Date.now() - dd.lt > 120) sc.v = 0; return true; }
-            sc.v = 0;
-            for (var k = 0; k < cards.length; k++) {
-                var q = cards[k];
-                if (Math.abs(x - q.x) < q.w / 2 && Math.abs(y - (q.y + sc.y)) < q.h / 2) {
-                    if (!q.open) {
-                        MNSound.play('wrong'); MNUi.Fx.shake(q.node);
-                        MNPopups.toast(owner, MNText.fmt(T.chLocked, chName(MNProgress.curChapter())));
-                        return true;
-                    }
-                    MNSound.play('button'); MNUi.Fx.squash(q.node);
-                    p.closeFx(function () { if (owner.scene && owner.scene.startCase) owner.scene.startCase(q.lv, q.idx); });
-                    return true;
-                }
-            }
-            return true;
-        };
-        p._cases = { cards: cards, sc: sc, holder: holder, gTop: gTop, gBot: gBot, gW: gW, c: c, setY: function (v) { sc.y = Math.max(sc.min, Math.min(sc.max, v)); holder.setPositionY(sc.y); } };
-        p.place(pqY + pqH / 2, -FH / 2);
-        p.open();
-        return p;
-    }
-
     // ================================================================ GIỚI THIỆU CHƯƠNG (PA2 trang sổ - anh chọn 02/12)
     /**
      * Mockup: manor-art/mk0212/mk_ch.png cột phải (màn 570 x 1000 px tờ, x 825..1395 -> KM = 1080 / 570). Toạ độ khối đo trên tờ, quy
@@ -832,6 +832,23 @@ var MNChapter = (function () {
         var pcY = Bo + (TY - Bo) * 0.4515 - 64 * f;
         var X = function (sx) { return cx + (sx - 1109.5) * KM * f; }, Y = function (sy) { return pcY + (594.5 - sy) * KM * f; };
         var Lb = function (str, capTo, col, o) { return lab(str, capTo * KM * f / KS, col, o); };     // cỡ = chữ hoa px tờ PA2
+        // chữ có từ khoá *...* tô màu (anh 12/12 "nhấn nhá highlight chỗ cần, ví dụ tên"): rich Merriweather Black, nhấn đỏ rượu;
+        // \n = xuống dòng sẵn (rich không tự hiểu \n) -> mỗi dòng một khối, canh trái
+        var RLb = function (str, capTo, col, maxW) {
+            var sz = capTo * KM * f / KS * KS / 0.74, ro = { font: 'black', bfont: 'black', bcol: C.burgundy, keep: true };
+            var ls = String(str).split('\n'), nd = new cc.Node(), parts = [], w = 0, h = 0;
+            nd.setCascadeOpacityEnabled(true);
+            for (var i = 0; i < ls.length; i++) { var r = MNArt.rich(ls[i], sz, col, maxW || 1e5, 1.2, ro); parts.push(r); w = Math.max(w, r.getContentSize().width); h += r.getContentSize().height; }
+            var y = h;
+            for (i = 0; i < parts.length; i++) {
+                var cs = parts[i].getContentSize();
+                parts[i].setAnchorPoint(0, 1); parts[i].setPosition(0, y); y -= cs.height;
+                nd.addChild(parts[i]);
+            }
+            nd.setContentSize(cc.size(w, h));
+            nd.setAnchorPoint(0.5, 0.5);
+            return nd;
+        };
         var root = new cc.Node();
         root.setCascadeOpacityEnabled(true);
         p.box.addChild(root, 5);
@@ -868,12 +885,14 @@ var MNChapter = (function () {
         var sky = MNArt.sprite(PICS[(c - 1) % 15]);
         sky.setScale(HW / sky.getContentSize().width, HH / sky.getContentSize().height);
         add(sky, cx, fy, 2);
+        // anh 14/12 (feeling): tranh chương lùi chậm như máy quay (phóng 7 % -> vừa lỗ trong 6 s); khung ch_frame che mép
+        (function (k1x, k1y) { sky.setScale(k1x * 1.07, k1y * 1.07); sky.runAction(cc.scaleTo(6, k1x, k1y).easing(cc.easeSineOut())); })(sky.getScaleX(), sky.getScaleY());
         var fr = add(MNArt.sprite('ch_frame', FW), cx, fy, 4);
         // mục tiêu: kính lúp | vạch | 2 dòng chữ
         add(MNArt.sprite('ld_glass', 104 * f), X(964.5), Y(721.5));
         add(MNArt.sprite('g_h4_vdiv', 0, 92 * f), X(1021), Y(721.5));
-        var goal = c < MNProgress.chapters() ? MNText.fmt(T.chGoal, chD.n, T.chPlace[c % T.chPlace.length]) : MNText.fmt(T.chGoalLast, chD.n);
-        var gt = Lb(goal, 16, NAVY, { align: 'left' });          // 2 dòng ngắt sẵn như tờ (chGoal có xuống dòng)
+        var ST = MNStory.T(), goal = MNText.fmt(T.chGoal, chD.n, c);
+        var gt = RLb(goal, 16, NAVY);          // 2 dòng ngắt sẵn như tờ (chGoal có xuống dòng); số vụ + nơi tô màu
         gt.setAnchorPoint(0, 0.5);
         MNArt.fit(gt, 560 * f, 118 * f);
         add(gt, X(1039), Y(721.5));
@@ -919,7 +938,8 @@ var MNChapter = (function () {
         bspr.setPosition(bw2 + 1 * bsx, bh2 - 19 * bsy);     // tâm ảnh so tâm thân: +1 phải, 19 xuống (đuôi dưới)
         bb.addChild(bspr, 0);
         bb.setPosition(X((BB.x0 + BB.x1) / 2), Y((BB.y0 + BB.y1) / 2)); bb.setScale(0.01);
-        var t3 = Lb(T.chStory[(c - 1) % T.chStory.length], 17, NAVY, { w: (BB.x1 - BB.x0 - 2 * 26) * KM * f, align: 'left' });
+        // lời dẫn theo cốt truyện (MNStory: người giữ chìa của nơi này), tên người + nơi tô màu
+        var t3 = RLb(ST.story[(c - 1) % ST.story.length], 17, NAVY, (BB.x1 - BB.x0 - 2 * 26) * KM * f);
         MNArt.fit(t3, (BB.x1 - BB.x0 - 2 * 26) * KM * f, (BB.y1 - BB.y0 - 2 * 10) * KM * f);     // 4-5 dòng (bước 28,7), lề ngang >= 26, dọc >= 10 px tờ
         t3.setAnchorPoint(0.5, 0.5);                       // khối chữ (canh trái trong khối) nằm GIỮA thân bóng
         t3.setPosition(bw2, bh2);
@@ -927,17 +947,36 @@ var MNChapter = (function () {
         bb._t = t3; bb._spr = bspr;
         root.addChild(bb, 7);
         // ---- LET'S GO
-        var nc = nextCase(c), gb = MNPopups._slice3('c_btn_green', 707 * f, 150 * f, 150);
-        var gl2 = MNArt.label(T.letsGo, Math.round(92 * f), C.cream, { font: 'black', outline: C.shadow });
-        MNArt.fit(gl2, 600 * f, 140 * f);
+        // anh 12/12 "popup này nên có 2 button Bắt đầu và đóng": ĐÓNG đỏ trái + BẮT ĐẦU xanh phải (trước: 1 nút xanh rộng 707)
+        var nc = nextCase(c), gb = MNPopups._slice3('c_btn_green', 420 * f, 150 * f, 150), cb2 = MNPopups._slice3('c_btn_red', 340 * f, 150 * f, 150);
+        var gl2 = MNArt.label(T.letsGo, Math.round(60 * f), C.cream, { font: 'black', outline: C.shadow });      // anh 15/12: nút giữ nguyên, CHỮ nhỏ lại (80 -> 60)
+        MNArt.fit(gl2, 330 * f, 90 * f);
+        var cl2 = MNArt.label(MNStory.T().close, Math.round(60 * f), C.cream, { font: 'black', outline: C.shadow });
+        MNArt.fit(cl2, 260 * f, 90 * f);
+        cl2.setPosition(cb2.getContentSize().width / 2, cb2.getContentSize().height / 2 + 3 * f);
+        cb2.addChild(cl2, 3);
         gl2.setPosition(gb.getContentSize().width / 2, gb.getContentSize().height / 2 + 3 * f);
         gb.addChild(gl2, 3);
         var close = null;
-        var go = MNPopups._nodeBtn(p, gb, cx, Y(910.5), function () {
+        var go = MNPopups._nodeBtn(p, gb, cx + 200 * f, Y(910.5), function () {
             if (!p._ready || p._closing) return;
-            close(function () { if (nc && owner.scene && owner.scene.startCase) owner.scene.startCase(nc.lv, nc.idx); else if (onDone) onDone(); });
+            // anh 15/12 "click nhà cũ, ấn bắt đầu thì không chơi được": chương đã xong hết vụ (nextCase null) -> mở danh sách vụ của chương
+            // (bảng chương chế độ xem, như nút CÁC VỤ) để chọn vụ chơi lại
+            close(function () {
+                if (nc && owner.scene && owner.scene.startCase) owner.scene.startCase(nc.lv, nc.idx);
+                else if (!nc && !owner._dead) MNStoryUI.tracker(owner, c, onDone || null, { browse: true });
+                else if (onDone) onDone();
+            });
         }, 9);
         go.on = false; gb.setScale(0.01);
+        var cgo = MNPopups._nodeBtn(p, cb2, cx - 215 * f, Y(910.5), function () {
+            if (!p._ready || p._closing) return;
+            // như chạm ngoài / Back: cuộn ngược; có onDone (người mới vừa xem truyện mở đầu -> vụ 1) thì đi tiếp. Anh 15/12: trước gọi
+            // close() trơn -> người mới bấm CLOSE kẹt ở màn truyện (popup nằm trên MNIntro, không có sảnh bên dưới)
+            close(onDone);
+        }, 9);
+        cgo.on = false; cb2.setScale(0.01);
+        p._closeBtn = cgo;
         // ---- hoạt cảnh mở / đóng: 1 nút update đặt trục + khe theo cùng một e -> mép giấy luôn khớp trục
         var openTo = function (e) {
             rT.setPosition(cx, mid + RH * 0.42 + (yTop - mid - RH * 0.42) * e);
@@ -960,18 +999,22 @@ var MNChapter = (function () {
         var reveal = function () {
             hl.runAction(cc.spawn(cc.fadeIn(0.2), cc.moveTo(0.45, cc.p(hx, hy)).easing(cc.easeBackOut())));
             bb.runAction(cc.sequence(cc.delayTime(0.3), cc.scaleTo(0.3, 1).easing(cc.easeBackOut())));
+            MNUi.Fx.tell(t3, 0.5, 40);      // anh 14/12 (feeling): lời Hale kể dần
             gb.runAction(cc.sequence(cc.delayTime(0.6), cc.scaleTo(0.28, 1).easing(cc.easeBackOut()), cc.callFunc(function () {
-                go.on = true; p._ready = true;
+                go.on = true; cgo.on = true; p._ready = true;
                 MNUi.Fx.breathe(gb, 0.035, 1.4, 0, [1, 1]);
             })));
+            cb2.runAction(cc.sequence(cc.delayTime(0.6), cc.scaleTo(0.28, 1).easing(cc.easeBackOut())));
         };
         root.runAction(cc.sequence(cc.delayTime(0.12), cc.callFunc(function () {
             rT.runAction(cc.scaleTo(0.15, 1)); rB.runAction(cc.scaleTo(0.15, 1));
-        }), cc.delayTime(0.15), cc.callFunc(function () { run(0.6, 0, 1, reveal); })));
+        }), cc.delayTime(0.15), cc.callFunc(function () { MNSound.play('scroll'); run(0.6, 0, 1, reveal); })));
         close = function (after) {
             if (p._closing) return;
-            p._closing = true; go.on = false;
+            p._closing = true; go.on = false; cgo.on = false;
             hl.runAction(cc.fadeOut(0.15)); bb.runAction(cc.scaleTo(0.15, 0.01)); gb.stopAllActions(); gb.runAction(cc.scaleTo(0.15, 0.01));
+            cb2.stopAllActions(); cb2.runAction(cc.scaleTo(0.15, 0.01));
+            MNSound.play('scroll', 1.2);
             run(0.35, p._open === undefined ? 1 : p._open, 0, function () {
                 rT.runAction(cc.fadeOut(0.15)); rB.runAction(cc.fadeOut(0.15));
                 p.dim.runAction(cc.fadeOut(0.18));
@@ -989,7 +1032,7 @@ var MNChapter = (function () {
             return { x0: x - ap.x * w, x1: x - ap.x * w + w, y0: y - ap.y * h, y1: y - ap.y * h + h };
         };
         var inside = function (x, y) {
-            var R = [{ x0: cx - PW / 2 - 12, x1: cx + PW / 2 + 12, y0: yBot - RH, y1: yTop + RH }, boxOf(hl), boxOf(bb), boxOf(gb), boxOf(rT), boxOf(rB)];
+            var R = [{ x0: cx - PW / 2 - 12, x1: cx + PW / 2 + 12, y0: yBot - RH, y1: yTop + RH }, boxOf(hl), boxOf(bb), boxOf(gb), boxOf(cb2), boxOf(rT), boxOf(rB)];
             for (var i = 0; i < R.length; i++) if (R[i] && x >= R[i].x0 && x <= R[i].x1 && y >= R[i].y0 && y <= R[i].y1) return true;
             return false;
         };
@@ -1014,15 +1057,63 @@ var MNChapter = (function () {
      * Sảnh: chương đang chơi chưa xem lời dẫn -> nạp ảnh nền rồi mở (không chồng popup khác). Chương >= 2 cần tranh ch_picN của nhóm
      * lazy 'map' (07/12): chưa có thì tải NGẦM (không popup), xong mà sảnh còn đứng không popup thì mở; lỗi / mất mạng thì để lần sau.
      */
+    /** Popup lời dẫn chương c (tải gói chương nếu thiếu). */
+    function chapterIntro(owner, c) {
+        if (c > 1 && !hasCh(c)) { MNEvent.prefetch(part(c), function (ok) { if (ok && !owner._dead) chapterIntro(owner, c); }); return; }
+        ready(owner, function () { story(owner, c); }, true);
+    }
+    /** Lần đầu sang chương mới (anh 12/12): ở sảnh tay chỉ nút CHƯƠNG + Hale nói nơi tiếp theo; chạm nút -> bản đồ -> Hale đi sang -> popup. */
+    function guideChap(owner, c) {
+        // anh 12/12 ("tự ghép xấu"): sảnh tối đi trừ nút CHƯƠNG (nổi lên trên lớp tối); Hale (hale_hb) nấp SAU nút - vết cắt thân khuất sau
+        // nút; bóng thoại phải Hale (đuôi trái-dưới trỏ Hale), tay chỉ xuống nút. Mọi món cùng cha với nút để xếp lớp đúng.
+        if (owner._chGuide) return;
+        // nút CHƯƠNG nằm trong hubLow (z 50 của hubN), nút cạnh / HUD ở hubN z 60-61: lớp tối ở hubN z 70, nút CHƯƠNG tạm chuyển sang hubN z 71
+        var b = owner.chapBtn, n = b.node, lo = n.getParent(), par = owner.hubN || lo, ST = MNStory.T(), z0 = n.getLocalZOrder(), out = [];
+        var o0 = par.convertToNodeSpace(owner.st.convertToWorldSpace(cc.p(0, 0)));
+        var dim = new cc.LayerColor(cc.color(0, 0, 0, 255), owner.W + 4, owner.H + 4);
+        dim.setPosition(o0.x - 2, o0.y - 2); dim.setOpacity(0); dim.runAction(cc.fadeTo(0.3, 165));
+        par.addChild(dim, 70); out.push(dim);
+        if (par !== lo) { n.retain(); n.removeFromParent(false); par.addChild(n, 72); n.release(); } else n.setLocalZOrder(72);
+        var top = b.y + b.h / 2, hh = 330;
+        var hl = MNArt.sprite('hale_hb', 0, hh);
+        hl.setPosition(b.x - b.w * 0.27, top + hh / 2 - 46);      // đáy thân lấn 46 đv xuống sau nút
+        par.addChild(hl, 71); out.push(hl);
+        var bw = Math.min(600, owner.W - 60 - (b.x - b.w * 0.27 + 120)), bh = bw * 491 / 1126;
+        var bx = b.x - b.w * 0.27 + 120 + bw / 2, by = top + hh * 0.62;
+        var bub = MNArt.sprite('tt_bubble', bw); bub.setPosition(bx, by); par.addChild(bub, 73); out.push(bub);
+        var tx = MNArt.rich(MNText.fmt(ST.chGuide, ST.place[(c - 1) % 15]), 38, NAVY, bw * 0.8, 1.2, { font: 'black', bfont: 'black', bcol: C.burgundy, keep: true });
+        tx.setAnchorPoint(0.5, 0.5);
+        MNArt.fit(tx, bw * 0.82, bh * 0.6);
+        tx.setPosition(bx + bw * 0.015, by + bh * 0.038);      // tâm THÂN bóng tt_bubble (đo: cao hơn tâm ảnh 3,8 %)
+        par.addChild(tx, 74); out.push(tx);
+        var hand = null;      // anh 14/12: bỏ tay chỉ (che chữ CÁC CHƯƠNG; nút sáng giữa lớp tối là đủ rõ)
+        n.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.5, n._bs[0] * 1.04, n._bs[1] * 1.04), cc.scaleTo(0.5, n._bs[0], n._bs[1]))));
+        for (var i = 1; i < out.length; i++) MNUi.Fx.popIn(out[i], 0.15 + 0.08 * i);
+        owner._chGuide = { c: c, hand: hand, node: { removeFromParent: function () {
+            for (var k = 0; k < out.length; k++) if (out[k].getParent()) out[k].removeFromParent(true);
+            n.stopAllActions(); n.setScale(n._bs[0], n._bs[1]);
+            if (par !== lo && n.getParent() === par) { n.retain(); n.removeFromParent(false); lo.addChild(n, z0); n.release(); } else n.setLocalZOrder(z0);
+        } } };
+    }
     function autoStory(owner) {
         if (owner.pops && owner.pops.length) return false;
+        // chương đã xong mà chưa xem cảnh chốt (thoát app giữa chừng / cheat giải cả chương): mở cảnh chốt trước, xong mới tới lời dẫn
+        var pc = typeof MNStoryUI !== 'undefined' ? MNStory.pending() : 0;
+        if (pc) { MNStoryUI.finale(owner, pc, function () { if (!owner._dead) autoStory(owner); }); return true; }
         var c = MNProgress.curChapter();
         if (MNProgress.chapter(c).seen) return false;
-        if (c > 1 && !MNEvent.hasPart('map')) {
-            MNEvent.prefetch('map', function (ok) {
+        // anh 14/12: lần ĐẦU về sảnh sau chương 1 (chương 2) là lúc phải chỉ nút CHƯƠNG - không chờ tải gói chương (bấm nút thì open() tự tải)
+        if (c > 1 && owner.chapBtn && !MNStory.flag('chTut')) { guideChap(owner, c); return true; }
+        if (c > 1 && !hasCh(c)) {
+            MNEvent.prefetch(part(c), function (ok) {
                 if (ok && !owner._dead && owner.getParent && owner.getParent() && (!owner.pops || !owner.pops.length)) autoStory(owner);
             });
             return false;
+        }
+        // chương 2+ (anh 12/12): đi qua BẢN ĐỒ - lần đầu tay chỉ nút CHƯƠNG, các lần sau tự mở bản đồ; Hale đi sang toà mới rồi bật popup
+        if (c > 1 && owner.chapBtn) {
+            if (!MNStory.flag('chTut')) guideChap(owner, c); else open(owner);
+            return true;
         }
         ready(owner, function () { if (!owner.pops || !owner.pops.length) story(owner, c); }, true);
         return true;
@@ -1048,12 +1139,13 @@ var MNChapter = (function () {
             cb();
         } });
     }
-    /** Nút CHAPTERS: bản đồ + nhà + tranh chương 2..15 = nhóm lazy 'map' (07/12) - chưa có thì popup tải (như Noel), xong mới vào. */
+    /** Nút CHAPTERS: bản đồ mở ngay (gói chính có mảnh 1 + bản xem trước các mảnh sau); nhóm chương tải ngầm trong lúc xem. */
     function open(owner) {
-        MNEvent.ensurePart(owner, 'map', function () {
-            ready(owner, function () { ready(owner, function () { map(owner); }, false, 'map'); });
-        });
+        if (owner._chGuide) { owner._chGuide.node.removeFromParent(true); owner._chGuide = null; }
+        if (MNProgress.curChapter() > 1) MNStory.flag('chTut', 1);      // đã tự bấm CHƯƠNG từ chương 2 -> không hiện hướng dẫn muộn ở chương sau
+        ready(owner, function () { ready(owner, function () { map(owner); }, false, 'map'); });
     }
 
-    return { chName: chName, map: map, open: open, story: story, autoStory: autoStory, ready: ready, nextCase: nextCase, cases: cases, KS: KS };
+    return { pic: function (c) { return PICS[(c - 1) % 15]; }, chName: chName, map: map, open: open, story: story, autoStory: autoStory, ready: ready, nextCase: nextCase, KS: KS,
+             TILE_CH: TILE_CH, part: part, hasCh: hasCh, prefetchNext: prefetchNext };
 })();

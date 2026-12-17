@@ -24,7 +24,10 @@ var MNBoard = cc.Layer.extend({
         this.scene = scene;
         this.lv = lv;
         this.idx = idx;
-        this.tutorial = lv === 'tutorial';      // vụ hướng dẫn tương tác (MNTutorial): không lưu, không thưởng
+        // vụ hướng dẫn tương tác (MNTutorial): vụ 1 chương 1 khi chưa học (anh 11/12) - giải xong ghi như vụ thường;
+        // tutLv = vụ riêng levels/tutorial.json cũ (harness): không lưu, không thưởng
+        this.tutLv = lv === 'tutorial';
+        this.tutorial = this.tutLv || (lv === 'veryeasy' && idx === 1 && !MNSave.get().tut);
         this.event = /^event\//.test(lv);       // vụ sự kiện (S6): skin Noel, giải = 1 đồ trang trí, không ghi solved theo mức
         MNArt.skin = this.event ? 'xmas' : null;
         this.daily = /^daily\//.test(lv);       // vụ hôm nay (pack tháng): không ghi solved theo mức, lần đầu trong ngày = chuỗi
@@ -80,6 +83,9 @@ var MNBoard = cc.Layer.extend({
         this.step(function () {
             MNUi.listen(self);
             if (self.tutorial) { self.tut = new MNTutorial(self); if (self._roomLbs) { self._plKey = null; self._platesUpdate(false); } }      // biển tránh nút SKIP
+            // anh 12/12: vụ 2 (ngay sau vụ hướng dẫn) Hale nói 1 câu động viên phá án tiếp (bóng thoại như hướng dẫn, chạm để chơi), 1 lần
+            else if (lv === 'veryeasy' && idx === 2 && !MNSave.get().coach.c2 && !MNSave.isSolved(lv, idx) && !MNSave.cur(lv, idx))
+                self.tut = new MNTutorial(self, { id: 'c2', steps: [{ t: 'coach2', wait: 'tap' }] });
             self.tickNode = new cc.Node();
             self.addChild(self.tickNode);
             self.tickNode.runAction(cc.repeatForever(cc.sequence(cc.delayTime(1), cc.callFunc(function () { self._tick(); }))));
@@ -112,7 +118,7 @@ var MNBoard = cc.Layer.extend({
      * (đã đo lại >= 2 lần) mới coi là thật không có banner -> hạ thanh về đáy; không xin banner (ẩn) -> hạ ngay.
      */
     _bannerTick: function (first) {
-        if (this.tutorial) return;
+        if (this.tutorial || this._noBan) return;
         var n = this._bTickN = (this._bTickN || 0) + 1, cur = this._bTo === undefined ? this.B : this._bTo;
         var w = MNAds.bannerWatch(first === true || (cur > 0 ? n % 10 === 0 : n % 2 === 0)), v = this._bannerV(w.h);
         if (v > 0) {
@@ -129,7 +135,7 @@ var MNBoard = cc.Layer.extend({
 
     onExit: function () {
         this.unschedule(this._bannerTick);
-        if (!this.tutorial) MNAds.detachBanner(this);
+        if (!this.tutorial && !this._noBan) MNAds.detachBanner(this);
         this._save();
         this._super();
     },
@@ -241,8 +247,11 @@ var MNBoard = cc.Layer.extend({
         // anh 01/12 "bỏ đếm ngược": HUD = ← | tên vụ | ? | ⚙ - pill tên vụ giãn chiếm chỗ đồng hồ (vẫn đếm ngầm this.sec cho
         // "Solved in m:ss"). Pill b_title chiều cao giữ nguyên: 2 đầu bo giữ nguyên, chỉ kéo ngang đoạn thân phẳng giữa (x 200..820 / 1021)
         var tW = L.titleL[1], tk = L.title[1] / 1021, tpN = new cc.Node();
+        // vụ chốt (anh 15/12 "đổi màu luôn slot đó cho dễ nhìn"): pill đỏ thẫm viền vàng b_title_key (Codex, cùng khuôn b_title)
+        var keyC0 = this.tutLv || this.daily || this.event ? 0 : MNProgress.keyCaseOf(this.lv, this.idx);
+        var tImg = keyC0 && MNArt.has('b_title_key') ? 'b_title_key' : 'b_title';
         var pc = function (x0, w0, dx, sx) {
-            var sp = MNArt.sprite('b_title');
+            var sp = MNArt.sprite(tImg);
             sp.setTextureRect(cc.rect(x0, 0, w0, 224));
             sp.setScale(tk * sx, tk);
             sp.setPosition(dx, 0);
@@ -259,11 +268,32 @@ var MNBoard = cc.Layer.extend({
         tl.setPosition(X(L.titleL[0]), hy + 2);
         V.addChild(tl, 21);
         this.titleN = [tpN, tl];
+        // anh 14/12 "vụ chốt phải khác để thấy là vụ quan trọng của chương": tên vụ vàng + chìa khoá vàng trước tên, pill ánh đỏ
+        this.keyC = this.tutLv || this.daily || this.event ? 0 : MNProgress.keyCaseOf(this.lv, this.idx);
+        if (this.keyC) {
+            tl.removeFromParent(true);
+            tl = MNArt.label(MNText.title(P.title || MNData.TITLES[(this.idx - 1) % 30]), L.titleTx, cc.color(255, 214, 110), { font: 'black', outline: cc.color(70, 12, 8) });
+            var kk = MNArt.sprite('st_ic_key', 0, 54);
+            MNArt.fit(tl, tW - 140, 70);
+            var kw = MNArt.w(kk), tw2 = MNArt.w(tl), x0 = X(L.titleL[0]) - (kw + 10 + tw2) / 2;
+            kk.setPosition(x0 + kw / 2, hy + 2); kk.setRotation(-20); V.addChild(kk, 21);
+            tl.setPosition(x0 + kw + 10 + tw2 / 2, hy + 2); V.addChild(tl, 21);
+            if (tImg === 'b_title') tpN.getChildren().forEach(function (q) { q.setColor(cc.color(255, 196, 180)); });
+            this.titleN = [tpN, tl, kk];
+        }
         this.helpBtn = MNUi.btn(this, V, 'b_help', L.help[1], 0, X(L.help[0]), hy, function () { MNPopups.tutorial(self, null); }, { z: 30 });
         this.gearBtn = MNUi.btn(this, V, 'b_gear', L.gear[1], 0, X(L.gear[0]), hy, function () { MNPopups.settings(self, true); }, { z: 30 });
         // đáy hàng HUD (đv stage): popup không được lấn lên (MNUi.Pop.place, anh 03/12)
         this.hudBot = Math.min(bkB.y - bkB.h / 2, this.helpBtn.y - this.helpBtn.h / 2, this.gearBtn.y - this.gearBtn.h / 2, hy - 224 * tk / 2);
         MNCheat.button(this, V, X(L.back[0]) + 14, hy - 104, 150);   // chỉ gói test
+        // dải tiến độ chương dưới HUD (mockup C anh duyệt 12/12): chỉ vụ trong chương (không hướng dẫn / hôm nay / sự kiện); khung bàn
+        // hạ xuống dưới dải
+        this.chStrip = null;
+        if (typeof MNStoryUI !== 'undefined' && MNStoryUI.inChapter(this)) {
+            var sY = this.hudBot - 10 - MNStoryUI.STRIP_H / 2;
+            this.chStrip = MNStoryUI.strip(this, V, X(540), sY, Math.min(900, this.W - 40));
+            this._stripBot = sY - MNStoryUI.STRIP_H / 2;
+        }
         // ---------- thanh đáy PA1 (anh chọn 02/12, manor-art/mk0212/mk_bar1.png): full ngang, sát đáy, cao 132 đv (~6,9 % màn 16:9);
         // UNDO = viên có icon + chữ, bóng đèn vuông + huy hiệu số, SUBMIT dài. Banner hiện -> cả thanh trượt lên đúng cao banner (anh 02/12
         // "đẩy lên khi có banner"), banner tắt -> trượt về đáy. Bàn + ruy băng + đỉnh vùng thẻ đo theo chỗ DỰ KIẾN cho banner (this.Bres)
@@ -340,7 +370,7 @@ var MNBoard = cc.Layer.extend({
         //   1) khe rộng, thẻ to nhất vừa (A > B > C > D), bàn to nhất;
         //   2) khe gọn như tờ (ruy băng 0,7, thẻ cách 10), thẻ dẹt C / D, bàn co tới 95,5 % ngang (luật >= 94 %);
         //   3) không vừa: thẻ C + cuộn, bàn co để lộ >= 1,5 hàng khi có banner.
-        var n = P.n, top = TY - L.frameTop, needF = Math.min(L.frameMax, 80 * n / 0.927);
+        var n = P.n, top = this.chStrip ? Math.min(TY - L.frameTop, this._stripBot - 12) : TY - L.frameTop, needF = Math.min(L.frameMax, 80 * n / 0.927);
         var cw = L.cardW, cols = 2, R = Math.ceil(this.N / 2), G0 = L.gapRib + L.gapCards;
         var FwMax = Math.min(L.frameMax, this.W - 2 * L.sideM), FwMin = Math.max(needF, Math.min(FwMax, 0.955 * Math.min(this.W, 1080)));
         var avail0 = top - (BH + 8), availR = top - (this.Bres + BH + 8);
@@ -943,6 +973,14 @@ var MNBoard = cc.Layer.extend({
             node.addChild(bgN, 1);
             node.addChild(bgS, 2);
             node.addChild(bgD, 1);
+            // thẻ đang chọn (anh 15/12 "scale to làm bố cục lệch, đổi thành ánh sáng nháy"; "ghép lệch, ánh sáng to - ôm sát thẻ"): KHÔNG
+            // phóng; vòng sáng = CHÍNH viền vàng + quầng của b_cardX_sel đã bỏ lòng giấy (b_cardX_ring, cùng ảnh cùng khung -> khớp tuyệt
+            // đối), cộng sáng đè lên viền, nhấp nháy
+            var shd = MNArt.has('b_card' + cv.k + '_ring') ? MNArt.sprite('b_card' + cv.k + '_ring', cw * cv.sel) : new cc.Node();
+            if (cv.sq) shd.setScaleY(shd.getScaleY() * cv.sq);
+            if (shd.setBlendFunc) shd.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            shd.setVisible(false);
+            node.addChild(shd, 3);
             var hs_ = null;
             if (this.event) { hs_ = MNArt.sprite('g_holly_s', cw * 0.13); hs_.setPosition(cw * 0.43, ch * 0.36); node.addChild(hs_, 6); }
             // 4 trạng thái thẻ (anh 01/12): chưa đặt kem | đang chọn viền vàng | đã đặt xanh lá nhạt + tick | nạn nhân ửng hồng đỏ
@@ -1005,7 +1043,7 @@ var MNBoard = cc.Layer.extend({
             node.addChild(cl, 3);
             this._cardTx = this._cardTx || [];
             this._cardTx[i] = fsz;
-            var card = { node: node, bgS: bgS, bgN: bgN, bgD: bgD, por: por, tick: tick, crs: crs, x: x, y: y, y0: y, w: cw, h: ch, i: i, nm: nmN, cl: cl, tx: { x0: tx, x1: tx + tw, h: TXH } };
+            var card = { node: node, bgS: bgS, bgN: bgN, bgD: bgD, shd: shd, por: por, tick: tick, crs: crs, x: x, y: y, y0: y, w: cw, h: ch, i: i, nm: nmN, cl: cl, tx: { x0: tx, x1: tx + tw, h: TXH } };
             this.cards.push(card);
             (function (k) {
                 var bt = { node: node, x: x, y: y, w: cw, h: ch, on: true, sound: 'select', cb: function () { self.select(k); } };
@@ -1118,12 +1156,12 @@ var MNBoard = cc.Layer.extend({
         for (q in fxAdd) nAdd++;
         this._axFrom = null;
         this._axIn = fxAdd;
-        if (nAdd >= 2 && this.dyn && !this._xTick) this.dyn.runAction(cc.sequence(cc.delayTime(0.1), cc.callFunc(function () { MNSound.play('mark', 0.75); })));
+        if (nAdd >= 2 && this.dyn && !this._xTick) this.dyn.runAction(cc.sequence(cc.delayTime(0.1), cc.callFunc(function () { MNSound.play('mark'); })));
         this._axPrev = ax;
         this._posPrev = S.pos.slice();
         var mxPrev = this._mxPrev, mxGone = {};
         if (mxPrev) for (q in mxPrev) if (mxPrev[q] && !S.x[q] && occ[q] === undefined && !ax[q]) mxGone[q] = 1;
-        if (this.rvL && !this._revealing && !this.done) { if (this.rvL.getParent()) this.rvL.removeFromParent(true); this.rvL = null; }
+        if (this.rvL && !this._revealing && !this.done) { if (this.rvL.getParent()) this.rvL.removeFromParent(true); this.rvL = null; if (this.rvD && this.rvD.getParent()) this.rvD.removeFromParent(true); this.rvD = null; }
         this._mxPrev = {};
         for (q in S.x) if (S.x[q]) this._mxPrev[q] = 1;
         for (i = 0; i < n * n; i++) {
@@ -1247,6 +1285,16 @@ var MNBoard = cc.Layer.extend({
             cd.bgS.setVisible(sel);
             cd.bgN.setVisible(!sel && !placed);
             cd.bgD.setVisible(!sel && placed);
+            if (cd.shd && cd._lift !== sel) {      // quầng chọn: bật nháy / tắt
+                cd._lift = sel;
+                cd.node.setLocalZOrder(sel ? 26 : 20);      // quầng tràn ra ngoài thẻ: nằm trên thẻ bên cạnh
+                cd.shd.stopAllActions();
+                cd.shd.setVisible(sel);
+                if (sel) {
+                    cd.shd.setOpacity(255);      // JSB: repeatForever không được nằm trong sequence
+                    cd.shd.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.5, 0).easing(cc.easeSineInOut()), cc.fadeTo(0.5, 255).easing(cc.easeSineInOut()))));
+                }
+            }
             if (cd.crs) {      // lời khai sai: X đỏ tròn ở góc chân dung (thay tick)
                 if (bd && !cd.crs.isVisible()) MNUi.Fx.popIn(cd.crs, 0, undefined, 0.5);
                 cd.crs.setVisible(bd);
@@ -1319,7 +1367,7 @@ var MNBoard = cc.Layer.extend({
         // tutorial (anh 03/12): mỗi nấc khoảng cách 1 tiếng tách nhỏ đúng lúc X nảy ra
         if (this._xTick && this.dyn && !this._xTick[d]) {
             this._xTick[d] = 1;
-            this.dyn.runAction(cc.sequence(cc.delayTime(dl + 0.04), cc.callFunc(function () { MNSound.play('mark', 0.55); })));
+            this.dyn.runAction(cc.sequence(cc.delayTime(dl + 0.04), cc.callFunc(function () { MNSound.play('pin', 1.15); })));
         }
         mx.setScale(0.01);
         mx.setRotation(-12);
@@ -1399,7 +1447,9 @@ var MNBoard = cc.Layer.extend({
     },
 
     /** Lượt riêng của vụ còn lại (cheat +5 / = 0 chỉnh hBonus, không đụng hUsed - sao chấm theo hUsed). */
-    caseHints: function () { return Math.max(0, MNSave.FREE_HINTS + (this.hBonus || 0) - this.hCase); },
+    // anh 14/12 "hint tặng mỗi vụ hơi spam": lượt gợi ý riêng mỗi vụ CHỈ ở chương 1 (đang học luật); từ chương 2 dùng kho chung / video
+    caseFree: function () { var c = 1; try { c = MNProgress.curChapter(); } catch (e) {} return c <= 1 || this.tutLv ? MNSave.FREE_HINTS : 0; },
+    caseHints: function () { return Math.max(0, this.caseFree() + (this.hBonus || 0) - this.hCase); },
     /** Kho chung (gợi ý thưởng + kho hồi theo giờ); lỗi lõi -> coi như rỗng. */
     _pool: function () {
         try { return MNProgress.hintPool(); } catch (e) { MNDiag.error('hint pool', e); return { n: 0, bonus: 0, max: 3, next: 0, regen: 1 }; }
@@ -1573,6 +1623,18 @@ var MNBoard = cc.Layer.extend({
      */
     /** Vụ hướng dẫn đang chạy: bàn không tự chọn người kế / không sáng ô gợi ý lời khai (tutorial tự chỉ ô đích). */
     _tutOn: function () { return !!(this.tut && !this.tut.over); },
+    /**
+     * Bỏ qua hướng dẫn giữa chừng ở vụ 1 (anh 15/12): bàn giữ nguyên, thành vụ thường - lưu tiến độ, kéo thả, gợi ý theo kho, đếm
+     * sai. Banner KHÔNG bật giữa vụ (bàn dựng không chừa chỗ banner - bật sẽ đè thanh nút); vụ sau có banner như thường.
+     */
+    leaveTutorial: function () {
+        this.tutorial = false;
+        this._noBan = true;
+        this.sel = this._nextFree(this.N - 1);      // người đầu tiên chưa đặt (vòng bắt đầu từ 0)
+        if (this._roomLbs) { this._plKey = null; this._platesUpdate(false); }      // biển phòng hết phải tránh nút SKIP
+        this.refresh();
+        this._save();
+    },
 
     _cellGlow: function (q) {
         var g = MNArt.sprite('b_glow'), c = this.cell, cl = this.cells[q], G = this.GLOWBOX;
@@ -1829,16 +1891,16 @@ var MNBoard = cc.Layer.extend({
         if (win) {
             this.done = true;
             for (i = 0; i < this.N; i++) res[i] = true;                    // lời giải khác nhưng hợp lệ: mọi người đều đúng
-            var first = this.tutorial ? false : this.event ? MNProgress.eventSolve(this.idx) : this.daily ? MNProgress.dailyFirst(this.lv, this.idx) : MNSave.solve(this.lv, this.idx, { t: this.sec, h: this.hUsed });
+            var first = this.tutLv ? false : this.event ? MNProgress.eventSolve(this.idx) : this.daily ? MNProgress.dailyFirst(this.lv, this.idx) : MNSave.solve(this.lv, this.idx, { t: this.sec, h: this.hUsed });
             if (this.daily) MNSave.dailyDone(this.lv, this.idx);
-            var coins = this.tutorial ? (MNSave.get().tut ? 0 : 1) : first ? 1 : 0;      // khiên (mockup t6): +1 lần giải đầu; xong hướng dẫn +1
+            var coins = this.tutLv ? (MNSave.get().tut ? 0 : 1) : first ? 1 : 0;      // khiên (mockup t6): +1 lần giải đầu; xong hướng dẫn +1
             MNDiag.send('mn_case_win', this.lv + '_' + this.idx + ' t' + Math.floor(this.sec) + ' h' + this.hUsed);
-            if (!this.tutorial) this.progRes = this._prog('onSolve', { lv: this.daily || this.event ? this.P.level || 'medium' : this.lv, idx: this.idx, h: this.hUsed, wrong: this.wrongN, first: first, daily: this.daily && first, dl: this.daily || this.event });
+            if (!this.tutLv) this.progRes = this._prog('onSolve', { lv: this.daily || this.event ? this.P.level || 'medium' : this.lv, idx: this.idx, h: this.hUsed, wrong: this.wrongN, first: first, daily: this.daily && first, dl: this.daily || this.event });
             if (this.event && first && this.progRes) { this.progRes.evOrn = this.idx; this.progRes.evGift = MNEvent.GIFT[this.idx] || null; MNProgress.give(this.progRes.evGift); }
             this._reveal(res, true, function () {
                 MNSound.play('win');
                 var bs = self.progRes && !self.daily && !self.event ? MNProgress.stars(self.lv, self.idx) : self.progRes ? self.progRes.stars : 0;
-                MNPopups.solved(self, { coins: coins, first: first, stars: self.tutorial ? null : { h: self.hUsed, w: self.wrongN, best: Math.max(bs, 1) } });
+                MNPopups.solved(self, { coins: coins, first: first, stars: self.tutLv ? null : { h: self.hUsed, w: self.wrongN, best: Math.max(bs, 1) } });
             });
         } else {
             MNDiag.send('mn_case_wrong', this.lv + '_' + this.idx + ' ' + ok + '/' + this.N);
@@ -1864,6 +1926,12 @@ var MNBoard = cc.Layer.extend({
         if (this.rvL && this.rvL.getParent()) this.rvL.removeFromParent(true);
         var L = this.rvL = new cc.Node();
         V.addChild(L, 30);
+        // anh 12/12 "phòng sáng nhưng không được đè lên tag tên phòng": lớp tối / sáng phòng nằm TRÊN người + dấu X (dyn, z 18, thêm sau
+        // nên vẽ sau) và DƯỚI biển tên phòng (z 19); chữ tên phòng 1 ô (z 17) nâng lên 19 cho cùng tầng biển
+        if (this.rvD && this.rvD.getParent()) this.rvD.removeFromParent(true);
+        var LD = this.rvD = new cc.Node();
+        V.addChild(LD, 18);
+        for (i = 0; i < (this._roomLbs || []).length; i++) if (!this._roomLbs[i].node && this._roomLbs[i].lb) this._roomLbs[i].lb.setLocalZOrder(19);
         this._revealing = true;
         this.sel = -1;
         this.refresh();
@@ -1893,12 +1961,7 @@ var MNBoard = cc.Layer.extend({
         // (đo máy 02/12 trước sửa: 2,6 s + popup trống 0,45 s)
         // anh 03/12 "đoạn khoanh từng nhân vật cho chậm lại": cả màn x1,7 (SL) - nhịp mỗi người, vòng vẽ, kính lúp, dấu GUILTY
         var T = [], t = 0.15 * SL, per = Math.max(0.11, Math.min(0.2, 1.0 / this.N)) * SL;
-        // chữ nhỏ dưới bàn: chạm để tua (người chơi không biết là tua được - soát cảm giác chơi 01/12)
-        var sk = MNArt.label(MNText.T.tapSkip, 30, MNArt.C.cream, { font: 'bold', outline: MNArt.C.shadow });
-        sk.setPosition(this.gx + this.G / 2, this.gy - c * 0.02 - 22);
-        sk.setOpacity(0);
-        L.addChild(sk, 6);
-        sk.runAction(cc.sequence(cc.delayTime(0.4), cc.fadeTo(0.2, 220)));
+        // anh 12/12: bỏ chữ "Chạm để bỏ qua" + không cho tua (màn lật bài đủ nhanh)
         for (i = 0; i < this.N; i++) {
             if (S.pos[i] < 0) continue;
             (function (i, t0, ok) {
@@ -1940,24 +2003,38 @@ var MNBoard = cc.Layer.extend({
             var dim = null;
             T.push(cc.delayTime(t - T.tEnd)); T.tEnd = t;
             T.push(cc.callFunc(function () {
-                // nền tối dần (tấm mềm b_xdim nhuộm đen phủ cả bàn, dưới vòng / dấu); "Chạm để tua" mờ đi
-                dim = MNArt.sprite('b_xdim', self.G * 1.3);
-                dim.setColor(cc.color(0, 0, 0));
-                dim.setPosition(self.gx + self.G / 2, self.gy + self.G / 2);
-                dim.setOpacity(0);
-                L.addChild(dim, 1);
-                dim.runAction(cc.fadeTo(0.45, 150));
+                // anh 12/12 "khi khoanh đỏ cuối ván thì phòng đó sáng lên": các ô NGOÀI phòng nạn nhân tối dần (ô vuông đúng ô đất, liền
+                // nhau), phòng nạn nhân + thủ phạm giữ sáng và ấm lên (cộng sáng kem nhẹ, thở) -> mắt dồn vào căn phòng của vụ án
+                var rk = vq >= 0 ? P.roomOf[vq] : -1, nq = P.n * P.n, q, lit = new cc.Node();
+                dim = new cc.Node();
+                dim.setCascadeOpacityEnabled(true);
+                lit.setCascadeOpacityEnabled(true);
+                for (q = 0; q < nq; q++) {
+                    var cl = self.cells[q], inR = P.roomOf[q] === rk;
+                    var lc = new cc.LayerColor(inR ? cc.color(255, 226, 150, 255) : cc.color(0, 0, 0, 255), c + 1, c + 1);
+                    lc.setPosition(cl.x - c / 2 - 0.5, cl.y - c / 2 - 0.5);
+                    if (inR) { if (lc.setBlendFunc) lc.setBlendFunc(cc.SRC_ALPHA, cc.ONE); lc.setOpacity(70); lit.addChild(lc); }
+                    else { lc.setOpacity(160); dim.addChild(lc); }
+                }
+                dim.setOpacity(0); lit.setOpacity(0);
+                LD.addChild(dim, 1); LD.addChild(lit, 1);
+                dim.runAction(cc.fadeIn(0.45));
+                lit.runAction(cc.sequence(cc.fadeIn(0.45), cc.callFunc(function () { lit.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.6, 150), cc.fadeTo(0.6, 255)))); })));
+                self._litRoom = rk;
                 gl.runAction(cc.fadeOut(0.3));
             }));
             T.push(cc.delayTime(0.45));
             T.push(cc.callFunc(function () {
                 if (vq >= 0) punch(ring(vq, true, 0, 1.38));
-                MNSound.play('mark', 0.62); shakeV(5); self._buzz(25);
+                // khoanh nạn nhân / hung thủ = ghim bần (pin) + tiếng đặt, ghim chỉ đỏ = pin (s_mark mới là bút chì - không hợp). Lưu ý:
+                // Android (AudioEngine) BỎ QUA pitch - số cao độ chỉ có tác dụng trên iOS. "èeee" anh nghe 15/12 thật ra là s_win jazz cũ
+                // còn trong cache engine (xem MNSound.init)
+                MNSound.play('pin', 0.9); shakeV(5); self._buzz(25);
             }));
             T.push(cc.delayTime(0.42));
             T.push(cc.callFunc(function () {
                 if (mq >= 0) punch(ring(mq, true, 0, 1.38));
-                MNSound.play('mark', 0.5); shakeV(7); self._buzz(35);
+                MNSound.play('pin', 0.8); MNSound.play('place', 0.7); shakeV(7); self._buzz(35);
             }));
             T.push(cc.delayTime(0.36));
             T.push(cc.callFunc(function () {
@@ -1978,7 +2055,7 @@ var MNBoard = cc.Layer.extend({
                     L.addChild(pn, 6);
                     MNUi.Fx.popIn(pn, k * 0.3, undefined, 1.8);
                 }
-                MNSound.play('select', 0.7);
+                MNSound.play('pin');
             }));
             T.push(cc.delayTime(0.4));
             T.push(cc.callFunc(function () {
@@ -2002,8 +2079,6 @@ var MNBoard = cc.Layer.extend({
                 st.setScale(k0 * 2.6); st.setOpacity(0);
                 st._guilty = true;
                 L.addChild(st, 8);
-                sk.stopAllActions();
-                sk.runAction(cc.fadeOut(0.15));
                 // đập: rơi nhanh (ease-in) rồi chạm -> rung màn + rung máy + bụi vòng
                 st.runAction(cc.sequence(cc.spawn(cc.fadeIn(0.08), cc.scaleTo(0.16, k0 * 0.94).easing(cc.easeIn(2.5))),
                     cc.callFunc(function () { shakeV(9); self._buzz(60); MNSound.play('place', 0.6); self._fxOnce(L, 'fx_ring', sx, sy, c * 1.4, 0.4, 1.4, 0.3, 9, 230); }),
@@ -2027,9 +2102,14 @@ var MNBoard = cc.Layer.extend({
     nextCase: function () {
         var self = this, cnt = MNLevels.count(this.lv);
         // xong hướng dẫn -> SẢNH + giới thiệu chương 1 (luồng người mới anh đồng ý 02/12: LET'S GO trong giới thiệu mới vào vụ 1)
-        if (this.tutorial) { this.scene.toLobby(); return; }
+        if (this.tutLv) { this.scene.toLobby(); return; }
         if (this.daily) { this.toLobby(true); return; }                            // vụ hôm nay: về sảnh (lịch / chuỗi cập nhật)
         if (this.event) { MNEvent.reopen = true; this.toLobby(true); return; }    // vụ sự kiện: về sảnh, mở lại màn sự kiện (vụ kế sáng)
+        // cốt truyện (anh 12/12): bảng chương sau mỗi vụ, chương vừa xong -> cảnh chốt chương (mảnh di chúc / thư trêu + đoán)
+        if (!this._storyShown && typeof MNStoryUI !== 'undefined') {
+            this._storyShown = true;
+            if (MNStoryUI.afterCase(this, function () { self.nextCase(); })) return;
+        }
         MNAds.interAfter(MNSave.get().done, 'next', function () {
             // khoá theo chương (anh 07/12): vụ chưa giải kế tiếp trong CHƯƠNG của vụ vừa giải; chương xong -> chương đang chơi (đã xem
             // lời dẫn); chương mới chưa xem lời dẫn -> về sảnh (sảnh tự mở lời dẫn như cũ)
@@ -2072,7 +2152,7 @@ var MNBoard = cc.Layer.extend({
     },
 
     _touch2: function (phase, x, y) {
-        if (this._revealing) { if (phase === 'began' && this._revSp && this._revSp.setSpeed) this._revSp.setSpeed(5); return true; }
+        if (this._revealing) return true;      // anh 12/12: màn lật bài không tua
         if (MNUi.route(this, phase, x, y)) return true;
         // gợi ý đang hiện: chạm đâu cũng tắt VÀ lượt chạm đó vẫn tác dụng như thường (chơi tiếp ngay, anh 01/12)
         if (this._hintOv && phase === 'began') MNPopups.hideHint(this);

@@ -4,7 +4,8 @@
  * Nút cam "CHEAT" (mảnh Codex t_cheat) dưới pill khiên ở sảnh / dưới nút BACK trong bàn -> popup (khung panel của kit):
  *   - Gợi ý miễn phí không giới hạn (bật / tắt, lưu MNSave.cheat.hint: không trừ lượt, không quảng cáo)
  *   - trong bàn: HIỆN LỜI GIẢI (đặt sẵn mọi người), GIẢI LUÔN (đặt + nộp -> CASE SOLVED như thật)
- *   - +10 KHIÊN, MỞ KHOÁ TẤT CẢ (MNSave.cheat.all), RESET TIẾN ĐỘ (hỏi lại; giữ ngôn ngữ)
+ *   - +10 KHIÊN, MỞ KHOÁ TẤT CẢ (MNSave.cheat.all), RESET NHƯ NGƯỜI MỚI (hỏi lại; giữ ngôn ngữ; như cài lại app: truyện mở
+ *     đầu -> hướng dẫn, nhóm tải sau coi như chưa tải)
  *   - Ngôn ngữ EN / VI (MNSave.setLang, dựng lại màn đang mở)
  * Dòng log "MNCHEAT ..." cho harness / logcat.
  */
@@ -47,6 +48,10 @@ var MNCheat = (function () {
         if (inBoard) {
             rows.push([T.chShow, 'btn_green', function () { p.closeFx(function () { solveBoard(owner, false); }); }]);
             rows.push([T.chWin, 'btn_green', function () { p.closeFx(function () { solveBoard(owner, true); }); }]);
+            // anh 12/12 "cheat trong bàn chơi thắng hết 9 ván đầu để đến ván cuối": theo chương của ván đang chơi
+            if (typeof MNStoryUI !== 'undefined' && MNStoryUI.inChapter(owner)) rows.push([T.chCh1, 'btn_green', function () {
+                p.closeFx(function () { solveChapter(owner, 1, MNProgress.chapterOf(owner.lv, owner.idx)); });
+            }]);
             // số lượt gợi ý của vụ (anh 01/12): +5 / về 0 (thử trạng thái ▶ AD); badge nút gợi ý cập nhật ngay
             rows.push([T.chHint5, 'btn_dark', function () {
                 owner.hBonus = (owner.hBonus || 0) + 5;
@@ -55,7 +60,7 @@ var MNCheat = (function () {
                 p.closeFx(function () { MNPopups.toast(owner, T.chDone); });
             }]);
             rows.push([T.chHint0, 'btn_dark', function () {
-                owner.hBonus = owner.hCase - MNSave.FREE_HINTS;
+                owner.hBonus = owner.hCase - owner.caseFree();
                 try { MNProgress.cheatDrainHints(); } catch (e) { }
                 if (S.cheat.hint) { S.cheat.hint = false; MNSave.flush(); }      // vô hạn đang bật thì tắt, không thì vẫn '+'
                 log('hint = 0');
@@ -87,6 +92,29 @@ var MNCheat = (function () {
             log('tutorial');
             p.closeFx(function () { MNTutorial.replay(owner.scene); });
         }]);
+        // anh 14/12: xem liền tay truyện tranh chốt của cả 15 chương (thắng / thua đúng như kịch bản), không đổi tiến độ
+        if (typeof MNStoryUI !== 'undefined') rows.push([T.chComics, 'btn_green', function () {
+            log('comics');
+            p.closeFx(function () {
+                var c = 1, go = function () { if (c <= 15 && !owner._dead) MNStoryUI.finale(owner, c++, go, { preview: true }); };
+                go();
+            });
+        }]);
+        // anh 15/12: xem màn kết (truyện lộ mặt + trang hồ sơ) không cần phá đủ 15 chương
+        if (typeof MNEpilogue !== 'undefined' && owner.scene) rows.push([T.chEnding, 'btn_green', function () {
+            log('ending');
+            p.closeFx(function () { MNEvent.ensurePart(owner, 'c15', function () { MNStoryUI.ending(owner, function () {}); }); });
+        }]);
+        if (owner.scene && owner.scene.replayLoading) rows.push([T.chLoading, 'btn_dark', function () {
+            log('loading');
+            p.closeFx(function () { owner.scene.replayLoading(); });
+        }]);
+        rows.push([T.chIntro, 'btn_dark', function () {
+            log('intro');
+            p.closeFx(function () { MNIntro.replay(owner.scene); });
+        }]);
+        // bảng con thử tải theo chương + qua chương (12/12)
+        if (!inBoard) rows.push([T.chTestCh, 'btn_green', function () { p.closeFx(function () { chapterPopup(owner); }); }]);
         rows.push([T.chReset, 'btn_dark', function () { p.closeFx(function () { confirmReset(owner); }); }]);
         // XP sát ngưỡng hạng kế (thử LÊN HẠNG thật: giải 1 vụ là lên)
         if (!inBoard) rows.push([T.chXp, 'btn_dark', function () {
@@ -145,6 +173,70 @@ var MNCheat = (function () {
         p.closeFx(function () { reopen(owner); });
     }
 
+    /**
+     * Bảng con TEST CHƯƠNG & TẢI (anh 12/12 "bảng cheat làm sẵn các cheat cần thiết để test"):
+     *   - công tắc GIẢ CHƯA TẢI CHƯƠNG (MNEvent.sim.noCh; bật lại = mọi chương về "chưa tải"): bản đồ hiện bản xem trước + sương, sảnh
+     *     tải ngầm (giả ~3 s) rồi thay mảnh nét, chạm toà chương chưa tải -> popup "Đang tải Chương n"
+     *   - công tắc GIẢ MẤT MẠNG (MNEvent.sim.off): popup tải báo mất mạng + THỬ LẠI, tải ngầm im lặng
+     *   - XONG 9 VỤ, VÀO VỤ CHỐT: giải sẵn mọi vụ chương đang chơi trừ vụ cuối rồi mở thẳng vụ đó (vụ 10 = vụ chốt)
+     *   - XONG CẢ CHƯƠNG: giải hết -> về sảnh: mở khoá chương sau + lời dẫn (tải nhóm chương nếu thiếu)
+     * Công tắc chỉ sống trong phiên chạy (tắt app là về thường), không lưu hồ sơ.
+     */
+    function chapterPopup(owner) {
+        var T = MNText.T, C = MNArt.C, sim = MNEvent.sim, p = null;
+        var rows = [
+            [T.chCh1, function () { solveChapter(owner, 1); }],
+            [T.chCh0, function () { solveChapter(owner, 0); }]
+        ];
+        var h = Math.round((PAD_T + 260 + 70 + rows.length * 120 + 10 + PAD_B) / (1 - FR_T - FR_B));
+        p = new MNUi.Pop(owner, 820, h, {});
+        p.art('title_plate', 560, 0, h / 2 - 20, 9, 108);
+        p.add(MNArt.label(T.chTestCh, 44, C.cream, { font: 'black', outline: cc.color(70, 10, 18) }), 0, h / 2 - 18, 10);
+        var y = h / 2 - Math.round(FR_T * h + PAD_T);
+        var sw = function (key, label, ty, after) {
+            p.text(label, 36, -80, ty, C.navy, { font: 'black' });
+            var b = p.button(sim[key] ? 'sw_on' : 'sw_off', 140, 245, ty, '', null, { sound: 'select' });
+            b.cb = function () {
+                sim[key] = !sim[key];
+                log('sim ' + key + ' ' + sim[key]);
+                if (after) after();
+                var nb = MNArt.sprite(sim[key] ? 'sw_on' : 'sw_off', 150);
+                nb.setPosition(b.x, b.y);
+                p.box.addChild(nb, 8);
+                b.node.removeFromParent(true);
+                b.node = nb;
+                nb._bs = [nb.getScaleX(), nb.getScaleY()];
+            };
+        };
+        sw('noCh', T.chSimDl, y, function () { sim.got = {}; MNEvent._resetFail(); });
+        y -= 130;
+        sw('off', T.chSimOff, y, function () { MNEvent._resetFail(); });
+        y -= 130;
+        p.text(MNText.fmt(T.chCur, MNProgress.curChapter()), 32, 0, y + 20, C.navy, {});
+        y -= 70;
+        for (var i = 0; i < rows.length; i++) (function (r) {
+            p.button('btn_dark', 600, 0, y - i * 120, r[0], function () { p.closeFx(r[1]); }, { size: 34, h: 100 });
+        })(rows[i]);
+        p.button('btn_dark', 360, 0, -h / 2 + 95, T.close, function () { p.closeFx(); }, { size: 40 });
+        p.open();
+        owner._cheatPop = p;
+        return p;
+    }
+    /** Giải sẵn các vụ chưa giải của chương đang chơi, chừa `leave` vụ cuối; xong về sảnh (dựng lại: lời dẫn / mở khoá chương sau). */
+    function solveChapter(owner, leave, c0) {
+        var S = MNSave.get();
+        if (S.cheat.chAll) { S.cheat.chAll = false; MNSave.flush(); }      // MỞ HẾT CHƯƠNG làm chương cuối thành "đang chơi": tắt để tính đúng
+        var c = c0 || MNProgress.curChapter(), ch = MNProgress.chapter(c), todo = [];
+        for (var i = 0; i < ch.cases.length; i++) if (!MNSave.isSolved(ch.cases[i].lv, ch.cases[i].idx)) todo.push(ch.cases[i]);
+        var n = Math.max(0, todo.length - leave);
+        for (var k = 0; k < n; k++) { MNSave.solve(todo[k].lv, todo[k].idx, { t: 90, h: 0 }); MNProgress.recordStars(todo[k].lv, todo[k].idx, 3); }
+        log('chapter ' + c + ' solved ' + n + ' / con ' + (todo.length - n));
+        // anh 12/12 "cheat hoàn thành 9 ván và nhảy sang ván 10 (ván key) luôn": chừa 1 vụ -> mở thẳng vụ còn lại (vụ chốt)
+        var rest = leave > 0 && todo.length > n ? todo[n] : null;
+        if (rest && owner.scene && owner.scene.startCase) { if (owner.scene._dropLobby) owner.scene._dropLobby(); owner.scene.startCase(rest.lv, rest.idx); }
+        else reopen(owner);
+    }
+
     /** Đặt sẵn lời giải; submit = nộp luôn (CASE SOLVED như thật). */
     function solveBoard(B, submit) {
         if (!B || B.done) return;
@@ -164,13 +256,15 @@ var MNCheat = (function () {
         p.text(T.chResetQ, 38, 0, 70, C.navy, { font: 'black', w: 620 });
         p.button('btn_green', 300, -170, -150, T.chYes, function () {
             MNSave.reset();
+            // như cài lại app: các nhóm tải sau (chương 2+, Noel) coi như chưa tải (tải giả ~3 s khi cần), không giả mất mạng
+            var sim = MNEvent.sim; sim.noCh = true; sim.off = false; sim.got = {}; MNEvent._resetFail();
             log('reset');
-            p.closeFx(function () { if (owner.scene) owner.scene.toLobby(); });
+            p.closeFx(function () { if (owner.scene) owner.scene.restartFresh(); });
         }, { size: 38, h: 100 });
         p.button('btn_dark', 300, 170, -150, T.chNo, function () { p.closeFx(); }, { size: 38, h: 100 });
         p.open();
         return p;
     }
 
-    return { on: on, button: button, popup: popup, solveBoard: solveBoard, confirmReset: confirmReset, _force: undefined };
+    return { on: on, button: button, popup: popup, chapterPopup: chapterPopup, solveChapter: solveChapter, solveBoard: solveBoard, confirmReset: confirmReset, _force: undefined };
 })();

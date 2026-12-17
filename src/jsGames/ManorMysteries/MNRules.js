@@ -144,7 +144,9 @@ var MNRules = (function () {
                     statue: 'tượng', clock: 'đồng hồ quả lắc', barrel: 'thùng rượu', cabinet: 'tủ', fireplace: 'lò sưởi',
                     billiard: 'bàn bi-a', cuerack: 'giá cơ bi-a', stove: 'bếp lò', painting: 'tranh' };
     // đại từ VI theo vai: người lớn tuổi Ông / Bà, người trẻ Anh / Cô
-    var YOUNG_VI = { 'Basil': 1, 'Beatrice': 1, 'Clara': 1, 'Edmund': 1, 'Felix': 1, 'Florence': 1, 'Greta': 1, 'Gilbert': 1, 'Harriet': 1 };
+    // anh 14/12 "đồng nhất xưng hô": bảng này là NGUỒN DUY NHẤT - thẻ, hướng dẫn, truyện đều theo (scene-test check soát mọi câu VI / EN).
+    // Theo tranh: Dorothy (y tá) trẻ -> Cô; Agatha, Edna (bếp), người tóc bạc / hói -> Bà / Ông
+    var YOUNG_VI = { 'Basil': 1, 'Beatrice': 1, 'Clara': 1, 'Dorothy': 1, 'Edmund': 1, 'Felix': 1, 'Florence': 1, 'Greta': 1, 'Gilbert': 1, 'Harriet': 1 };
     // công cụ node (build-pack, gen-test) không nạp MNText -> tiếng Anh
     // (MNRules nạp TRƯỚC MNText -> tra lúc gọi, không lúc nạp)
     var EN_TX = { lang: function () { return 'en'; }, room: function (r) { return r; }, who: function (n) { return n; } };
@@ -157,7 +159,7 @@ var MNRules = (function () {
     function phraseEN(P, ch, a) {
         var name = function (i) { return P.chars[i].name; };
         switch (a.t) {
-            case 'victim': return 'The victim. ' + pron(ch) + ' was alone with the *murderer*.';
+            case 'victim': return 'The victim. ' + pron(ch) + ' was alone with the *culprit*.';
             case 'room': return 'was in the *' + P.rooms[a.r].name + '*';
             case 'notRoom': return 'was *not* in the *' + P.rooms[a.r].name + '*';
             case 'beside': return 'was beside ' + art(P, a.o);
@@ -178,11 +180,11 @@ var MNRules = (function () {
             return (P.objCount[o] === 1 ? '' : 'một ') + '*' + NOUN_VI[o] + '*';
         };
         switch (a.t) {
-            case 'victim': return 'Nạn nhân. ' + pron(ch) + ' ở một mình với *hung thủ*.';
+            case 'victim': return 'Nạn nhân. ' + pron(ch) + ' ở một mình với *thủ phạm*.';
             case 'room': return 'ở trong *' + TX().room(P.rooms[a.r].name) + '*';
             case 'notRoom': return '*không* ở trong *' + TX().room(P.rooms[a.r].name) + '*';
-            case 'beside': return 'đứng cạnh ' + one(a.o);
-            case 'notBeside': return '*không* đứng cạnh *' + BARE_VI[a.o] + '* nào';
+            case 'beside': return 'ở cạnh ' + one(a.o);      // anh 14/12: ô cạnh bàn có thể là ghế (đang ngồi) -> không nói "đứng"
+            case 'notBeside': return '*không* ở cạnh *' + BARE_VI[a.o] + '* nào';
             case 'on': return a.o === 'chair' ? 'đang ngồi trên *ghế*' : a.o === 'bed' ? 'đang nằm trên *giường*' : 'đang đứng trên *thảm*';
             case 'notOn': return a.o === 'chair' ? '*không* ngồi trên *ghế*' : a.o === 'bed' ? '*không* nằm trên *giường*' : '*không* đứng trên *thảm*';
             case 'alone': return 'ở *một mình*';
@@ -205,5 +207,5 @@ var MNRules = (function () {
     }
 
     return { prepare: prepare, evalUnary: evalUnary, evalPair: evalPair, isPair: isPair, verify: verify, clueState: clueState,
-             murdererOf: murdererOf, clueText: clueText, rc: rc };
+             murdererOf: murdererOf, clueText: clueText, rc: rc, pron: pron, YOUNG_VI: YOUNG_VI };
 })();

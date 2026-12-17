@@ -52,12 +52,12 @@ var MNMeta = (function () {
         if (owner._missBadge) owner._missBadge();          // số đỏ nút NHIỆM VỤ giảm ngay khi NHẬN (máy 07/12)
     }
     /** Đóng khi chạm ngoài khung / back. */
-    function outClose(p, fb) {
+    function outClose(p, fb, fn) {
         var down = null;
         p.onTouch = function (phase, x, y) {
             var out = Math.abs(x) > fb.half || y > fb.top || y < fb.bot;
             if (phase === 'began') { down = out; return out; }
-            if (down && phase === 'ended' && out) { down = null; p.closeFx(); return true; }
+            if (down && phase === 'ended' && out) { down = null; p.closeFx(fn); return true; }
             return !!down;
         };
     }
@@ -380,36 +380,193 @@ var MNMeta = (function () {
     }
 
     // ================================================================ [2] RƯƠNG SAO
-    function chest(owner, onDone) {
-        var T = MNText.T, S = sys(14, 496, 824, 1502), M = S.M, N = S.N, ch = MNProgress.chest(), ready = ch.ready > 0;
+    /**
+     * RƯƠNG: c = số chương -> rương CHƯƠNG (mở khi phá xong chương đó, anh 14/12); không c = rương sao chung.
+     * Mở (anh 14/12 "action mở rương rất xấu"): rương ĐÓNG (g_chest_shut, Codex vẽ đúng rương mở g_chest_big) rung + tia mạnh dần ->
+     * loé sáng, bật nắp (đổi sang rương mở, nảy) -> khiên + bóng đèn bay vọt ra khỏi lòng rương tới chỗ + lấp lánh -> đóng popup.
+     */
+    function chest(owner, onDone, c) {
+        var T = MNText.T, S = sys(14, 496, 824, 1502), M = S.M, N = S.N, CH = !!c;
+        var ch = CH ? MNProgress.chapChest(c) : MNProgress.chest(), ready = CH ? ch.ready : ch.ready > 0;
         var p = new MNUi.Pop(owner, 940, (S.yB - S.yT) * K + 120, { panel: false });
         var fb = frame(p, S);
-        p.art('g_rib_chest', 420 * K, M(257), N(870), 9);
-        // tờ: quầng tia vàng toả sau rương + vật phẩm (c_rays của CASE SOLVED), thở nhẹ; chưa đủ sao thì mờ
-        var rays = p.art('c_rays', 520 * K, M(252), N(1040), 2);
-        rays.setOpacity(ready ? 230 : 90);
+        if (CH) {
+            var rb = p.art('c_nq_rib', 440 * K, M(257), N(870), 9);
+            var rt = MNArt.label(MNText.fmt(T.chestChT, c), 60, CREAM, { font: 'black', outline: cc.color(96, 12, 18) });
+            MNArt.fit(rt, MNArt.w(rb) * 0.66, MNArt.h(rb) * 0.42);
+            p.add(rt, M(257), N(870) + MNPopups.slotLabelY(rt, rt._fs, rt._font, 'c_nq_rib', MNArt.w(rb), MNArt.h(rb), 0, 0), 10);
+        } else p.art('g_rib_chest', 420 * K, M(257), N(870), 9);
+        // tờ: quầng tia vàng toả sau rương (c_rays của CASE SOLVED), thở nhẹ; chưa mở được thì mờ
+        var rays = p.art('c_rays', 520 * K, M(252), N(1040), 2);      // đặt lại đúng tâm rương đóng ngay dưới (cần cỡ rương)
+        rays.setOpacity(ready ? 200 : 70);
         var r0 = rays.getScale();
         rays.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(1.4, r0 * 1.06).easing(cc.easeSineInOut()), cc.scaleTo(1.4, r0).easing(cc.easeSineInOut()))));
         rays.runAction(cc.repeatForever(cc.rotateBy(24, 360)));
-        p.art('g_chest_big', 328 * K, M(252), N(1074), 4);
+        var opened = p.art('g_chest_big', 328 * K, M(252), N(1074), 4), OH = MNArt.h(opened);
+        opened.setVisible(false);
+        // rương đóng: đáy ảnh Codex cao hơn rương mở 23 / 683 -> hạ cho đáy trùng
+        var shut = p.art('g_chest_shut', 328 * K, M(252), N(1074) - OH * 23 / 683, 4), ck_ = 328 * K / 675;
+        var shutC = cc.p(M(252) + 5.5 * ck_, N(1074) - OH * 23 / 683 - 56 * ck_), openC = cc.p(M(252), N(1074));
+        rays.setPosition(shutC);
+        if (!ready) shut.setColor(cc.color(200, 190, 180));
+        if (ready) shut.runAction(cc.repeatForever(cc.sequence(cc.delayTime(1.2), cc.rotateTo(0.08, 4), cc.rotateTo(0.16, -4), cc.rotateTo(0.08, 0))));
         var g = ch.gift;
-        p.art('c_sv_shield', 78 * K * 234 / 274, M(205), N(1033), 6);
-        p.add(lab('+' + g.s, 30, CREAM, { font: 'round', outline: C.shadow }), M(226), N(1075), 7);
-        p.art('g_bulb', 78 * K * 0.648, M(322), N(1030), 6);
-        p.add(lab('+' + g.h, 30, CREAM, { font: 'round', outline: C.shadow }), M(352), N(1072), 7);
-        var have = ready ? ch.need : ch.have;
-        p.art('c_star', 54 * K, M(186), N(1257), 6);
-        var sl = lab(MNText.fmt(T.chestN, have, ch.need), 30, CREAM, { outline: C.shadow });
+        var rw = [['c_sv_shield', 78 * K * 234 / 274, M(205), N(1033), '+' + g.s, M(226), N(1075)], ['g_bulb', 78 * K * 0.648, M(322), N(1030), '+' + g.h, M(352), N(1072)]];
+        var have = CH ? ch.have : ready ? ch.need : ch.have;
+        p.art(CH ? 'g_tick_gold' : 'c_star', 54 * K, M(186), N(1257), 6);
+        var sl = lab(CH && ch.claimed ? T.chestChGot : MNText.fmt(T.chestN, have, ch.need), 30, CREAM, { outline: C.shadow });
         sl.setAnchorPoint(0, 0.5);
         p.add(sl, M(222), N(1257), 6);
+        var btns = [], busy = false, tls = [], rics = [];
         var done = function (x2) {
-            var r = MNProgress.claimChest(x2);
+            if (busy) return;
+            var r = CH ? MNProgress.claimChapChest(c, x2) : MNProgress.claimChest(x2);
             if (!r) return;
-            MNSound.play('coin');
-            MNUi.Fx.sparkle(p.box, M(252), N(1050), 300, 10, 30, 0.4);
-            hud(owner);
-            p.closeFx(function () { if (onDone) onDone(r); });
+            busy = true;
+            btns.forEach(function (b) { b.on = false; b.node.runAction(cc.fadeOut(0.15)); });
+            openAnim(1.5, function () { p.closeFx(function () { if (onDone) onDone(r); }); });
         };
+        var openAnim = function (wait, then) {
+            // 1) rung mạnh dần + tia sáng lên
+            shut.stopAllActions(); shut.setRotation(0);
+            var sx = shut.getScaleX(), sy = shut.getScaleY();
+            shut.runAction(cc.sequence(cc.rotateTo(0.07, -6), cc.rotateTo(0.07, 6), cc.rotateTo(0.06, -8), cc.rotateTo(0.06, 8), cc.rotateTo(0.05, -9), cc.rotateTo(0.05, 0)));
+            shut.runAction(cc.scaleTo(0.36, sx * 1.06, sy * 0.96));
+            rays.runAction(cc.fadeTo(0.36, 255));
+            MNSound.play2('chime', 'select');
+            p.layer.runAction(cc.sequence(cc.delayTime(0.38), cc.callFunc(function () {
+                // 2) loé + bật nắp
+                shut.setVisible(false);
+                var ox = opened.getScaleX(), oy = opened.getScaleY();
+                opened.setVisible(true); opened.setScale(ox * 0.92, oy * 1.12);
+                opened.runAction(cc.scaleTo(0.3, ox, oy).easing(cc.easeBackOut()));
+                var fl = p.art('fx_burst', 520 * K, M(252), N(1010), 5);
+                if (fl.setBlendFunc) fl.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+                var f0 = fl.getScale(); fl.setScale(f0 * 0.3);
+                fl.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.35, f0 * 1.2), cc.fadeOut(0.45)), cc.removeSelf()));
+                rays.runAction(cc.sequence(cc.scaleTo(0.2, r0 * 1.25), cc.scaleTo(0.5, r0 * 1.08)));
+                rays.runAction(cc.moveTo(0.3, openC).easing(cc.easeSineOut()));
+                MNSound.play('coin');
+                // 3) thưởng bay vọt ra khỏi lòng rương (từ tâm miệng rương) tới chỗ, nhãn +n bung sau
+                rw.forEach(function (q, i) {
+                    var ic = p.art(q[0], q[1], M(252), N(1060), 7), s1 = ic.getScale();
+                    rics.push(ic); ic._s1 = s1;
+                    ic.setScale(s1 * 0.2);
+                    ic.runAction(cc.sequence(cc.delayTime(0.05 + i * 0.08), cc.spawn(cc.bezierTo(0.45, [cc.p(M(252) + (q[2] - M(252)) * 0.2, N(1060) + 170 * K), cc.p(q[2], q[3] + 150 * K), cc.p(q[2], q[3])]), cc.scaleTo(0.45, s1).easing(cc.easeBackOut()))));
+                    var tl = lab(q[4], 30, CREAM, { font: 'round', outline: C.shadow });
+                    p.add(tl, q[5], q[6], 8);
+                    tls.push(tl);
+                    tl.setVisible(false);
+                    tl.runAction(cc.sequence(cc.delayTime(0.5 + i * 0.08), cc.callFunc(function () { tl.setVisible(true); })));
+                    MNUi.Fx.popIn(tl, 0.5 + i * 0.08);
+                });
+                MNUi.Fx.sparkle(p.box, M(252), N(1050), 300, 12, 30, 0.35);
+                if (CH) { sl.removeFromParent(true); sl = lab(T.chestChGot, 30, CREAM, { outline: C.shadow }); sl.setAnchorPoint(0, 0.5); p.add(sl, M(222), N(1257), 6); }
+                hud(owner);
+            }), cc.delayTime(wait), cc.callFunc(then)));
+        };
+        /**
+         * Nhân đôi quà sau video (anh 15/12 "effect x2 không ấn tượng, sửa cho đẹp"). Trước: nhãn +n đổi +2n tại chỗ + vài lấp lánh.
+         * Giờ 4 nhịp, ~2,4 s rồi tự đóng:
+         *   0,00  rương nảy + tia sáng phồng to, loé trắng mờ cả khung
+         *   0,10  chữ "x2" vàng to rơi từ trên xuống ĐẬP vào giữa rương (3,2x -> 1x), khung giật, loé tròn fx_burst, kèn
+         *   0,55  đợt quà thứ hai: mỗi món 3 bản sao vọt ra khỏi miệng rương bay vòng cung vào đúng món đang hiện, tới nơi món đó nảy + ting
+         *   0,75  nhãn +n đếm lên +2n (vàng, phồng to rồi về), lấp lánh vòng lớn; chữ x2 bay lên mờ đi
+         */
+        var x2Fx = function (then) {
+            p._chest.x2fx = true;
+            var cx = M(252), cy = N(1060), D0 = 0.1;
+            // nhịp 1: rương nảy + tia phồng + loé khung
+            opened.stopAllActions();
+            var ox = opened.getScaleX(), oy = opened.getScaleY();
+            opened.runAction(cc.sequence(cc.scaleTo(0.1, ox * 1.12, oy * 0.9), cc.scaleTo(0.25, ox, oy).easing(cc.easeBackOut())));
+            rays.stopActionByTag(91);
+            var ra = cc.sequence(cc.scaleTo(0.25, r0 * 1.35).easing(cc.easeSineOut()), cc.scaleTo(0.9, r0 * 1.1).easing(cc.easeSineInOut()));
+            ra.setTag(91); rays.runAction(ra);
+            var fw = p.art('fx_burst', 560 * K, cx, N(1000), 5);      // loé tròn SAU quà / nhãn (không phủ trắng món quà)
+            if (fw.setBlendFunc) fw.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            fw.setOpacity(0);
+            fw.runAction(cc.sequence(cc.delayTime(D0 + 0.22), cc.fadeTo(0.06, 170), cc.spawn(cc.fadeOut(0.45), cc.scaleTo(0.45, fw.getScale() * 1.3)), cc.removeSelf()));
+            MNSound.play2('chime', 'select');
+            // nhịp 2: chữ x2 đập xuống
+            var bx_ = M(418), by_ = N(985);      // góc trên phải rương mở: không đè dải tiêu đề, không che 2 món quà
+            var big = lab('x2', 96, cc.color(255, 222, 90), { outline: cc.color(110, 40, 0) }), bs = big.getScale();
+            p.add(big, bx_, by_, 12);
+            big.setScale(bs * 3.2); big.setOpacity(0); big.setRotation(4);
+            big.runAction(cc.sequence(cc.delayTime(D0), cc.spawn(cc.fadeIn(0.1), cc.scaleTo(0.22, bs).easing(cc.easeIn(3)), cc.rotateTo(0.22, 12)),
+                cc.callFunc(function () {
+                    MNUi.Fx.shake(p.box);
+                    MNSound.play2('fanfare', 'win');
+                    MNUi.Fx.sparkle(p.box, bx_, by_, 120, 8, 13, 0);
+                }),
+                cc.scaleTo(0.08, bs * 1.18), cc.scaleTo(0.14, bs).easing(cc.easeBackOut()),
+                cc.delayTime(1.25), cc.spawn(cc.moveBy(0.4, cc.p(0, 90 * K)), cc.fadeOut(0.4)), cc.removeSelf()));
+            // nhịp 3: đợt quà thứ hai bay từ miệng rương vào từng món
+            rw.forEach(function (q, i) {
+                var tgt = rics[i];
+                if (!tgt) return;
+                for (var j = 0; j < 3; j++) (function (j) {
+                    var cp = p.art(q[0], q[1] * 0.7, cx, cy, 11), s1 = cp.getScale(), dl = 0.55 + i * 0.12 + j * 0.1;
+                    var side = q[2] < cx ? -1 : 1;
+                    cp.setScale(0.01);
+                    cp.runAction(cc.sequence(cc.delayTime(dl), cc.spawn(cc.scaleTo(0.12, s1),
+                        cc.bezierTo(0.42, [cc.p(cx + side * (40 + j * 30) * K, cy + (210 + j * 40) * K), cc.p(q[2] + side * 30 * K, q[3] + 170 * K), cc.p(q[2], q[3])]).easing(cc.easeSineIn())),
+                        cc.callFunc(function () {
+                            var t1 = tgt._s1 || tgt.getScale();
+                            tgt.stopAllActions(); tgt.setScale(t1 * 1.3);
+                            tgt.runAction(cc.scaleTo(0.2, t1).easing(cc.easeBackOut()));
+                            MNSound.play('coin');
+                        }), cc.removeSelf()));
+                })(j);
+            });
+            // nhịp 4: nhãn đếm +n -> +2n, vàng, phồng
+            tls.forEach(function (t, i) {
+                var q = rw[i], v0 = i ? g.h : g.s;
+                var nt = lab('+' + v0, 30, cc.color(255, 226, 110), { font: 'round', outline: C.shadow }), ns = nt.getScale();
+                p.add(nt, q[5], q[6], 8); t.removeFromParent(true);
+                MNUi.Fx.countUp(nt, nt, v0, 2 * v0, 0.5, function (v) { return '+' + v; }, 0.75 + i * 0.12);
+                nt.runAction(cc.sequence(cc.delayTime(0.75 + i * 0.12), cc.scaleTo(0.25, ns * 1.6).easing(cc.easeSineOut()),
+                    cc.delayTime(0.3), cc.scaleTo(0.25, ns * 1.15).easing(cc.easeBackOut())));
+            });
+            MNUi.Fx.sparkle(p.box, cx, cy - 10 * K, 330, 16, 30, 1.2);
+            p.layer.runAction(cc.sequence(cc.delayTime(2.5), cc.callFunc(then)));
+        };
+        if (CH && ready) {
+            // anh 15/12 "mở xong mới hiện nút x2 xem video - rương chưa mở thì không ai biết quà gì để bấm x2; đóng app vẫn phải lưu rương
+            // chưa mở" + "popup hiện ra, delay xíu rồi rương tự mở, đừng bắt bấm thêm": popup mở -> 0,7 s -> tự mở (nhận quà gốc, lưu ngay,
+            // bật nắp); sau đó NHẬN x2 (video, thêm 1 lần quà) | NHẬN. Đóng popup trước khi tự mở = rương vẫn chưa mở
+            var fin = function () { if (onDone) onDone(); };
+            var autoOpen = function () {
+                if (busy || p.closed || p._closing) return;
+                var r = MNProgress.claimChapChest(c, false);
+                if (!r) return;
+                busy = true;
+                openAnim(0.9, function () {
+                    var bx2 = sbtn(p, 'c_sv_btn_gold', 125, 418, 90, M(256), N(1350), 'c_tx_claim', 217, function () {
+                        MNAds.rewarded('chest', function (ok) {
+                            if (!ok) { MNPopups.toast(owner, T.noVideo); return; }
+                            if (!MNProgress.chapChestX2(c)) return;
+                            bx2.on = false; bk.on = false; bx2.node.runAction(cc.fadeOut(0.15)); bk.node.runAction(cc.fadeOut(0.15));
+                            hud(owner);
+                            x2Fx(function () { p.closeFx(fin); });
+                        });
+                    }, 45);
+                    var vd = MNArt.sprite('c_nq_video', 64 * K);
+                    vd.setPosition(bx2.node.getContentSize().width / 2 + (143 - 256) * K, bx2.node.getContentSize().height / 2);
+                    bx2.node.addChild(vd, 4);
+                    var bk = sbtn(p, 'c_btn_green', 150, 255, 62, M(257), N(1450), 'g_tx_claim', 130, function () { p.closeFx(fin); });
+                    MNUi.Fx.popIn(bx2.node, 0); MNUi.Fx.popIn(bk.node, 0.1);
+                    p._chest.x2 = bx2; p._chest.keep = bk;
+                });
+            };
+            p.layer.runAction(cc.sequence(cc.delayTime(0.7), cc.callFunc(autoOpen)));
+            outClose(p, fb, fin);
+            p.onBack = function () { p.closeFx(fin); };
+            p.place(fb.top, fb.bot); p.centerVis();
+            p.open();
+            p._chest = { auto: true, shut: shut, opened: opened, rays: rays, shutC: shutC };
+            return p;
+        }
         if (ready) {
             var bx = sbtn(p, 'c_sv_btn_gold', 125, 418, 90, M(256), N(1350), 'c_tx_claim', 217, function () {
                 MNAds.rewarded('chest', function (ok) { if (ok) done(true); else MNPopups.toast(owner, T.noVideo); });
@@ -417,15 +574,16 @@ var MNMeta = (function () {
             var vd = MNArt.sprite('c_nq_video', 64 * K);
             vd.setPosition(bx.node.getContentSize().width / 2 + (143 - 256) * K, bx.node.getContentSize().height / 2);
             bx.node.addChild(vd, 4);
-            sbtn(p, 'c_btn_green', 150, 255, 62, M(257), N(1450), 'g_tx_claim', 130, function () { done(false); });
+            btns.push(bx, sbtn(p, 'c_btn_green', 150, 255, 62, M(257), N(1450), 'g_tx_claim', 130, function () { done(false); }));
         } else {
-            var more = lab(MNText.fmt(T.chestMore, ch.need - have), 22, CREAM, { font: 'bold', outline: C.shadow });
+            var more = lab(CH ? (ch.claimed ? T.chestChGot : MNText.fmt(T.chestChMore, ch.need - ch.have)) : MNText.fmt(T.chestMore, ch.need - have), 22, CREAM, { font: 'bold', outline: C.shadow });
             MNArt.fit(more, 400 * K);
             p.add(more, M(256), N(1350), 6);
         }
         outClose(p, fb);
         p.place(fb.top, fb.bot); p.centerVis();          // anh 03/12: khối THẬT giữa vùng an toàn (cũ + 40 đv đỉnh -> thấp 37 đv)
         p.open();
+        p._chest = { done: done, shut: shut, opened: opened };
         return p;
     }
 

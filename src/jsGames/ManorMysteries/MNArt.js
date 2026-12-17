@@ -12,7 +12,8 @@
  */
 var MNArt = (function () {
     var DIR = 'res/ManorMysteries/ui/', FONT = { bold: 'res/ManorMysteries/fonts/Merriweather-Bold.ttf', reg: 'res/ManorMysteries/fonts/Merriweather-Regular.ttf',
-        black: 'res/ManorMysteries/fonts/Merriweather-Black.ttf', round: 'res/ManorMysteries/fonts/Nunito-ExtraBold.ttf' };
+        black: 'res/ManorMysteries/fonts/Merriweather-Black.ttf', round: 'res/ManorMysteries/fonts/Nunito-ExtraBold.ttf',
+        hand: 'res/ManorMysteries/fonts/DancingScript-Bold.ttf' };      // chữ viết tay (di chúc, thư, chữ ký) - OFL 1.1, đủ dấu tiếng Việt (13/12)
     var C = {
         cream: cc.color(255, 244, 222), gold: cc.color(255, 214, 102), navy: cc.color(24, 38, 66),
         burgundy: cc.color(124, 22, 36), green: cc.color(26, 92, 58), dim: cc.color(120, 120, 120), white: cc.color(255, 255, 255),
@@ -45,6 +46,7 @@ var MNArt = (function () {
         }
         s = new cc.Sprite(path(name));
         s._mn = name;           // tên ảnh: Pop.visBounds bỏ hiệu ứng toả (quầng / tia / pháo) khi đo khối popup
+        if (name === 'c_rays') s.setAnchorPoint(412 / 860, 1 - 428 / 860);      // tâm hình tia lệch tâm ảnh: xoay quanh tâm hình
         size(s, w, h);
         return s;
     }
@@ -92,7 +94,11 @@ var MNArt = (function () {
         var main = mk(col || C.cream), cs = main.getContentSize(), W = cs.width / Q, H = cs.height / Q;
         node.setContentSize(cc.size(W, H));
         var offs = [];
-        if (o.outline) offs = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5], [0, -3.5]];
+        if (o.outline) {      // o.ow: nhân độ dày viền (mặc định 1); dày thì thêm vòng trong cho viền liền
+            var ow = o.ow || 1;
+            offs = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5], [0, -3.5]].map(function (p) { return [p[0] * ow, p[1] * ow]; });
+            if (ow > 1.4) offs = offs.concat([[-1, 0], [1, 0], [0, -1], [0, 1], [-1.3, 0.8], [1.3, 0.8], [-1.3, -0.8], [1.3, -0.8]].map(function (p) { return [p[0] * ow, p[1] * ow]; }));
+        }
         else if (o.shadow) offs = [[0, -3]];
         else if (o.thick) {        // nét dày hơn font (mockup vẽ đậm hơn Merriweather Black): 8 bản cùng màu lệch o.thick
             var t = o.thick, d = t * 0.7;
@@ -141,7 +147,8 @@ var MNArt = (function () {
         for (i = 0; i < runs.length; i++) {
             // o.keep: đoạn đậm (tên người 2 chữ, tên phòng) không bị xuống dòng giữa chừng; o.cols[k] = màu đoạn đậm thứ k
             var bc = runs[i].b ? (o.cols && o.cols[bi++]) || o.bcol : null;
-            if (runs[i].b && o.keep) {
+            // anh 14/12: đoạn đậm DÀI (> 3 chữ, vd "hộp trang sức phu nhân Violet") vẫn được xuống dòng - giữ liền thì cả câu co nhỏ lọt thỏm
+            if (runs[i].b && o.keep && runs[i].t.trim().split(' ').length <= 3) {
                 var tt = runs[i].t;
                 if (/^ /.test(tt) && cur.length) { groups.push(cur); cur = []; }
                 if (tt.trim()) cur.push({ t: tt.trim(), b: true, c: bc });
@@ -160,7 +167,7 @@ var MNArt = (function () {
             var gw = 0, g = groups[i];
             for (j = 0; j < g.length; j++) {
                 // anh 01/12: chữ thường Merriweather Regular, từ khoá Black + màu nhấn (teal đậm mặc định; tên người theo màu người)
-                g[j].f = g[j].b ? 'black' : (o.font || 'reg');
+                g[j].f = g[j].b ? (o.bfont || 'black') : (o.font || 'reg');      // o.bfont: font từ khoá (truyện mở đầu: Nunito cả câu)
                 g[j].col = g[j].b ? g[j].c || (o.outline ? col : C.teal) : col;
                 g[j].w = wordW(g[j].t, g[j].f) * sz;
                 gw += g[j].w;
@@ -376,6 +383,7 @@ var MNArt = (function () {
     }
 
     function portrait(ch) {
+        if (ch.pic) return 'p_' + ch.pic;          // nạn nhân vụ lẻ (12/12, tools/mn/story-cast.js): chân dung người đó, thẻ vẫn chữ V
         var base = 'p_' + ch.L;
         var cast = MNData.CAST[ch.L], gi = 0;
         for (var i = 0; i < cast.length; i++) if (cast[i].name === ch.name) gi = i;
@@ -426,6 +434,8 @@ var MNArt = (function () {
             };
             try {
                 if (tc.getTextureForKey && tc.getTextureForKey(f)) { cb(); return; }     // đã có trong cache
+                // file chưa có (nhóm chương chưa tải, 12/12): addImageAsync của JSB im lặng không gọi lại -> bỏ qua, không treo
+                if (typeof jsb !== 'undefined' && jsb.fileUtils && !jsb.fileUtils.isFileExist(f)) { cb(); return; }
                 tc.addImageAsync(f, cb, null);
             } catch (e) { cb(); }
         };

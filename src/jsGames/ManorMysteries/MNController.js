@@ -64,15 +64,24 @@ var MNDiag = (function () {
 /**
  * Màn LOADING (B): nền dinh thự đêm ld_bg phủ màn (cover), logo ld_logo, Hale ngồi soi kính (3 khung: thường / chớp mắt /
  * kính nhích), thanh 3 lớp (rãnh ld_groove < ruột ld_fill qua cc.ProgressTimer < viền ld_rim), 6 dấu chân ld_foot hiện dần trên
- * ruột, chữ "Loading... n%" (Merriweather Black) + dải giấy ld_tip với mẹo xoay vòng (Merriweather Bold). Toạ độ = px mockup
+ * ruột, chữ "Loading... n%" (Merriweather Black) + dải mẹo (bảng da xanh + huy hiệu icon + nhãn TIP, anh 15/12) xoay vòng. Toạ độ = px mockup
  * ld_B 1024 x 1536 (đo: tools/mn/cut_loading.py + quét điểm ảnh thanh), đổi sang stage theo nền (cover); khối dưới (Hale, chữ,
  * thanh, dải) neo theo nền, co cho thanh vừa bề ngang; logo dưới tai thỏ. Không banner.
  */
 var MNLoading = (function () {
     var LD = {
         logo: [526, 238, 816], hale: [381, 911, 510], text: [520, 1189, 400], rim: [518, 1289, 956], groove: [518, 1289, 783],
-        tip: [506, 1428, 806], tipText: [506, 1423, 700], foot: 62, feet: [0.083, 0.246, 0.408, 0.571, 0.733, 0.896]
+        foot: 62, feet: [0.083, 0.246, 0.408, 0.571, 0.733, 0.896],
+        // dải mẹo mới (anh 15/12 "mẹo hấp dẫn, dễ hiểu, có icon, chữ nổi"; mockup B duyệt manor-art/tipmk/tip_full.png): đo theo bề rộng
+        // viền thanh R (853 px trên tờ): [tâm x lệch / R, tâm y DƯỚI tâm thanh / R, rộng / R (, cao / R)]
+        // anh 15/12 lần 2 "không chạm thanh loading như demo, 2 dòng, không cao quá": đáy viền thanh = 0,066 R dưới tâm thanh; huy hiệu cách
+        // đáy viền ~ 0,02 R (như demo) -> tâm cụm 0,189 R; bảng cao 0,15 R, huy hiệu 0,21 R, nhãn TIP ngồi mép trên bảng
+        // anh 15/12 lần 3 "ô tròn sát hơn, tổng thể vào giữa": huy hiệu đè đầu trái bảng 0,045 R (che hẳn khấc trái), cả cụm từ mép trái
+        // huy hiệu (-0,38) tới mép phải bảng (+0,38) đối xứng quanh tâm thanh; chữ giữa phần bảng còn lại (sau huy hiệu -> mép phải)
+        tPlate: [0.03, 0.189, 0.70, 0.15], tMedal: [-0.275, 0.189, 0.21], tTag: [-0.08, 0.116, 0.17], tText: [0.0975, 0.192, 0.49, 0.102]
     };
+    // icon từng mẹo (cùng thứ tự MNText.T.ldTips): dấu TRUE, lưới hàng / cột, nạn nhân một mình, dấu X (ảnh bàn chơi), bóng đèn gợi ý
+    var TIP_IC = [['ld_ti_true', 0.66], ['ld_ti_grid', 0.56], ['ld_ti_alone', 0.74], ['b_mark_xr', 0.5], ['g_bulb', 0.42]];
     var BROWN = cc.color(58, 30, 14);
 
     function setStr(lb, s) {
@@ -93,7 +102,8 @@ var MNLoading = (function () {
         var su = Math.min(sb, (W - 40) / LD.rim[2]);          // mảnh giao diện: không tràn ngang (thanh rộng nhất)
         // khối dưới (Hale, chữ, thanh, dải mẹo) neo theo nền; màn thấp hơn 2:3 (tablet) cắt đáy nền -> đẩy cả khối lên cho dải
         // mẹo cách đáy >= 24 đv
-        var tcs = MNArt.sprite('ld_tip').getContentSize(), tipB = Y(LD.tip[1]) - LD.tip[2] * su * tcs.height / tcs.width / 2;
+        var RW = LD.rim[2] * su, rimY = Y(LD.rim[1]);      // bề rộng viền thanh cả hoa văn 2 đầu (= 853 px đo trên tờ mockup mẹo)
+        var tipB = rimY - (LD.tMedal[1] + LD.tMedal[2] / 2) * RW;       // đáy huy hiệu (thấp nhất của cụm mẹo)
         var dyB = Math.max(0, 24 - tipB);
         var all = [];
         var put = function (name, a, z, k) {
@@ -145,26 +155,57 @@ var MNLoading = (function () {
             all.push(ft);
         }
         put('ld_rim', LD.rim, 11);
-        put('ld_tip', LD.tip, 12);
-        // mẹo xoay vòng
-        // cỡ chữ mẹo: câu mẫu của mockup rộng đúng 665 px mockup; câu dài hơn thì thu cho vừa mặt dải
-        var o_tip = null, tips = MNText.T.ldTips, ti = Math.floor(Math.random() * tips.length), tipLb = null;
-        var tipFs = Math.round(38 * Math.min(1.6, 665 * su / Math.max(1, MNArt.label('Tip: Nobody lies - every clue is true!', 38, MNArt.C.navy, { font: 'bold' }).getContentSize().width)));
+        // ---- dải mẹo (mockup B): bảng da xanh viền vàng ld_tplate, huy hiệu tròn ld_tmedal (icon từng mẹo), nhãn TIP ld_ttag, câu mẹo chữ
+        // kem đậm, từ khoá vàng (*...*). Thứ tự lớp: bảng < huy hiệu < icon; nhãn TIP đè mép trên bảng
+        var rcx = X(LD.rim[0]), tY = function (a) { return rimY - a[1] * RW + dyB; }, tX = function (a) { return rcx + a[0] * RW; };
+        var tpl = MNPopups._slice3('ld_tplate', LD.tPlate[2] * RW, LD.tPlate[3] * RW, 150);
+        tpl.setPosition(tX(LD.tPlate), tY(LD.tPlate)); st.addChild(tpl, 12); all.push(tpl);
+        var tmd = MNArt.sprite('ld_tmedal', LD.tMedal[2] * RW);
+        tmd.setPosition(tX(LD.tMedal), tY(LD.tMedal)); st.addChild(tmd, 13); all.push(tmd);
+        var ttg = MNArt.sprite('ld_ttag', LD.tTag[2] * RW);
+        ttg.setPosition(tX(LD.tTag), tY(LD.tTag)); st.addChild(ttg, 14); all.push(ttg);
+        // mẹo xoay vòng: đổi mẹo = icon nảy vào + chữ hiện dần
+        var o_tip = null, tips = MNText.T.ldTips, ti = Math.floor(Math.random() * tips.length), tipLb = null, tipIc = null;
+        var TW = LD.tText[2] * RW, TH = LD.tText[3] * RW, RO = { center: true, keep: true, font: 'black', bfont: 'black', bcol: cc.color(255, 198, 40), outline: cc.color(10, 40, 22) };
+        // cỡ chữ lớn nhất mà câu gọn <= 2 dòng trong mặt bảng; 2 dòng thì chia đều (dòng dưới không lẻ 1 chữ)
+        var fitTip = function (str) {
+            for (var fs = Math.round(TH * 0.5); fs > 16; fs -= 1) {
+                var m = MNArt.richMeasure(str, fs, TW, 1.12, RO);
+                if (m.lines <= 2 && m.h <= TH) {
+                    fs = Math.round(fs * 0.9);      // anh 15/12 "chữ mẹo hơi to, giảm nhẹ": 90 % cỡ lớn nhất vừa bảng
+                    m = MNArt.richMeasure(str, fs, TW, 1.12, RO);
+                    var w = TW;
+                    if (m.lines === 2) { var m1 = MNArt.richMeasure(str, fs, 1e5, 1.12, RO); w = Math.min(TW, m1.w / 2 + fs * 2.2); if (MNArt.richMeasure(str, fs, w, 1.12, RO).lines > 2) w = TW; }
+                    return { fs: fs, w: w };
+                }
+            }
+            return { fs: 16, w: TW };
+        };
         var showTip = function () {
+            var k = ti % tips.length;
             if (tipLb && tipLb.getParent()) tipLb.removeFromParent(true);
-            tipLb = MNArt.label(tips[ti % tips.length], tipFs, MNArt.C.navy, { font: 'bold' });
-            MNArt.fit(tipLb, LD.tipText[2] * su);
-            tipLb.setPosition(X(LD.tipText[0]), Y(LD.tipText[1]) + dyB);
+            if (tipIc && tipIc.getParent()) tipIc.removeFromParent(true);
+            var ft = fitTip(tips[k]);
+            tipLb = MNArt.rich(tips[k], ft.fs, cc.color(255, 244, 214), ft.w, 1.12, RO);
+            MNArt.fit(tipLb, TW, TH);
+            tipLb.setPosition(tX(LD.tText), tY(LD.tText));
             tipLb.setOpacity(0);
             st.addChild(tipLb, 13);
             tipLb.runAction(cc.fadeIn(0.25));
+            var ic = TIP_IC[k % TIP_IC.length];
+            tipIc = MNArt.sprite(ic[0]);
+            var ics = tipIc.getContentSize(), ik = LD.tMedal[2] * RW * ic[1] / Math.max(ics.width, ics.height);
+            tipIc.setPosition(tmd.getPositionX(), tmd.getPositionY());
+            tipIc.setScale(ik * 0.3);
+            st.addChild(tipIc, 14);
+            tipIc.runAction(cc.scaleTo(0.3, ik).easing(cc.easeBackOut()));
             ti++;
         };
         showTip();
         var tipNode = new cc.Node();
         o_tip = function (i) { ti = i; showTip(); };
         st.addChild(tipNode);
-        tipNode.runAction(cc.repeatForever(cc.sequence(cc.delayTime(2.6), cc.callFunc(function () { if (!o.ending) showTip(); }))));
+        tipNode.runAction(cc.repeatForever(cc.sequence(cc.delayTime(4.0), cc.callFunc(function () { if (!o.ending) showTip(); }))));      // > MIN_LOAD: 1 mẹo trọn lượt
         // Hale động: kính nhích qua lại, chớp mắt
         var hn = new cc.Node();
         st.addChild(hn);
@@ -242,6 +283,7 @@ var MNLoading = (function () {
                 // thanh ProgressTimer: opacity không chắc ăn qua action (sprite trong không nằm trên cây) -> tự mờ trong update
                 for (q = 0; q < hale.length; q++) down(hale[q]);
                 if (tipLb) down(tipLb);
+                if (tipIc) down(tipIc);
                 // logo sảnh ẩn tới lúc logo loading nằm khít trên nó; đầu sảnh + sảnh để nguyên (đặc) dưới tranh loading
                 if (L.logoS) L.logoS.setOpacity(0);
                 bg.setAnchorPoint(0.5, 0.5); bg.setPosition(W / 2, H / 2);
@@ -346,6 +388,21 @@ var MNTrans = (function () {
             return { g: g, lb: lb, dots: dots };
         };
         var txIn = mkTx(MNText.T.entering), txOut = mkTx(MNText.T.returning), sub = null;
+        // VỤ CHỐT (anh 14/12): tia vàng xoay sau hồ sơ + dấu sáp quạ đè dấu kính lúp + băng đỏ "VỤ CHỐT · CHƯƠNG n" trên trang mở
+        dc.setCascadeOpacityEnabled(true); dO.setCascadeOpacityEnabled(true);
+        var kRay = MNArt.sprite('c_rays', dcs.height * kD * 1.5);
+        kRay.setPosition(cx, cy); kRay.setVisible(false); st.addChild(kRay, 1);
+        if (kRay.setBlendFunc) kRay.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        var kSeal = MNArt.sprite('st_dot_key', dcs.width * 0.27);
+        kSeal.setPosition(dcs.width * 0.5, dcs.height * 0.535); kSeal.setVisible(false); dc.addChild(kSeal, 1);
+        // anh 15/12 "dấu đỏ xấu, như ghép tạm; cả hồ sơ phải thấy là key case": bộ hồ sơ riêng dos_closed_key / dos_open_key (Codex:
+        // bìa da đỏ thẫm, góc bọc vàng, ruy băng, dấu sáp đen quạ vàng - cùng khuôn hồ sơ thường) + chữ VỤ CHỐT là DẤU MỰC đóng lên giấy
+        // (k_stamp như trang khép hồ sơ), đập xuống lúc trang mở
+        var kTag = new cc.Node(), kTs = MNArt.sprite('k_stamp', dos.width * 0.44);
+        kTag.setCascadeOpacityEnabled(true); kTag.addChild(kTs); kTag.setPosition(dos.width * 0.5, dos.height * 0.285); kTag.setRotation(-6);      // anh 15/12: dấu ở khoảng trống dưới chữ (trên nhiều thứ)
+        kTag.setVisible(false); dO.addChild(kTag, 1);
+        var KEYART = MNArt.has('dos_closed_key') && MNArt.has('dos_open_key');
+        var kLb = null, isKey = 0;
         var HOLD = 900, tClear = 0, waiters = [];
         var gl = MNArt.sprite('ld_glass', 120);
         gl.setPosition(cx, cy + dos.height * kO * 0.12);
@@ -376,7 +433,8 @@ var MNTrans = (function () {
         var talk = function (t, on) {
             var all = [t.lb].concat(t.dots);
             t.g.setVisible(true);
-            if (on && sub) all.push(sub);
+            // dòng phụ bật / tắt CÙNG chữ chính: trước chỉ bật -> lúc đóng nó còn nguyên trên bàn ~0,3 s rồi mới mất (anh 12/12 tưởng lỗi)
+            if (sub) all.push(sub);
             all.forEach(function (n) { n.stopAllActions(); n.runAction(on ? cc.fadeIn(0.1) : cc.fadeOut(0.1)); });
             if (on) {
                 root.runAction(cc.sequence(cc.delayTime(0.1), cc.callFunc(function () { tClear = Date.now(); pf.clear = tClear - pf.t0; })));
@@ -397,9 +455,33 @@ var MNTrans = (function () {
         };
         var o = {
             pf: pf, lang: MNSave.get().lang,
+            /** Vụ chốt chương c (0 = vụ thường): bật trang trí riêng. Gọi sau reset, trước open. */
+            keyCase: function (c) {
+                isKey = c || 0;
+                if (KEYART) {
+                    dc.setTexture(MNArt.path(isKey ? 'dos_closed_key' : 'dos_closed'));
+                    dO.setTexture(MNArt.path(isKey ? 'dos_open_key' : 'dos_open'));
+                }
+                kSeal.setVisible(!!isKey && !KEYART); kTag.setVisible(!!isKey);
+                kRay.stopAllActions(); kRay.setVisible(false);
+                if (kLb) { kLb.removeFromParent(true); kLb = null; }
+                if (!isKey) return;
+                var ks = MNStory.T(), INK = cc.color(178, 24, 28), sw = MNArt.w(kTs), sh = MNArt.h(kTs);
+                kLb = new cc.Node();
+                var l1 = MNArt.label(String(ks.keyCase).toUpperCase(), 64, INK, { font: 'black' });
+                MNArt.fit(l1, sw * 0.8, sh * 0.42);
+                var l2 = MNArt.label(MNText.fmt(MNText.T.chapterShort || 'CHAPTER {0}', c).toUpperCase(), 34, INK, { font: 'black' });
+                MNArt.fit(l2, sw * 0.7, sh * 0.22);
+                l1.setPosition(0, sh * 0.1 - MNPopups.capDy('black', l1._fs * l1.getScaleY()));
+                l2.setPosition(0, -sh * 0.22 - MNPopups.capDy('black', l2._fs * l2.getScaleY()));
+                kLb.addChild(l1); kLb.addChild(l2);
+                kLb.setCascadeOpacityEnabled(true);
+                kTag.addChild(kLb, 1);
+            },
             /** Trạng thái đầu mỗi lần dùng: mọi mảnh ẩn, nền trong. */
             reset: function () {
                 stopAll();
+                o.keyCase(0);
                 root.setVisible(true);
                 bg.setOpacity(0); bg.setVisible(true);
                 dc.setVisible(false); dO.setVisible(false); dc.setOpacity(255); dO.setOpacity(255);
@@ -434,12 +516,23 @@ var MNTrans = (function () {
                 dc.setVisible(true);
                 dc.setPosition(fr.x, fr.y);
                 dc.setScale(Math.max(0.05, fr.h / dcs.height));
+                if (isKey) {
+                    kRay.setVisible(true); kRay.setOpacity(0);
+                    kRay.runAction(cc.sequence(cc.delayTime(0.15), cc.fadeTo(0.3, 200)));
+                    kRay.runAction(cc.repeatForever(cc.rotateBy(10, 360)));
+                    try { MNSound.play2('sting', 'select'); } catch (e) {}
+                }
                 bg.runAction(cc.sequence(cc.fadeTo(0.2, 255), cc.callFunc(function () { if (opaque) opaque(); })));
                 dc.runAction(cc.sequence(cc.spawn(cc.moveTo(0.22, cc.p(cx, cy)), cc.scaleTo(0.22, kD)).easing(cc.easeSineOut()),
                     cc.scaleTo(0.07, 0.02, kD).easing(cc.easeSineIn()), cc.callFunc(function () {
                         dc.setVisible(false);
                         dO.setVisible(true); dO.setPosition(cx, cy); dO.setScale(0.02, kO);
                         dO.runAction(cc.scaleTo(0.07, kO, kO).easing(cc.easeSineOut()));
+                        if (isKey) {      // dấu VỤ CHỐT đập xuống trang
+                            kTag.stopAllActions(); kTag.setScale(2.3); kTag.setOpacity(0);
+                            kTag.runAction(cc.sequence(cc.delayTime(0.22), cc.spawn(cc.fadeIn(0.08), cc.scaleTo(0.18, 1).easing(cc.easeIn(3))),
+                                cc.callFunc(function () { try { MNSound.play('mark'); } catch (e) {} })));
+                        }
                         talk(txIn, true);
                     })));
                 root.runAction(cc.sequence(cc.delayTime(0.38), cc.callFunc(function () { covered(); })));
@@ -447,6 +540,7 @@ var MNTrans = (function () {
             /** Bàn đã dựng: trang hồ sơ phóng nhẹ + mờ, nền mờ -> lộ bàn (0,3 s). */
             close: function (done) {
                 talk(txIn, false);
+                if (kRay.isVisible()) kRay.runAction(cc.fadeOut(0.2));
                 dO.stopAllActions();
                 dO.runAction(cc.spawn(cc.scaleTo(0.24, kO * 1.2).easing(cc.easeSineIn()), cc.fadeOut(0.24)));
                 bg.runAction(cc.sequence(cc.delayTime(0.03), cc.fadeOut(0.22)));
@@ -508,7 +602,7 @@ var ManorMysteriesGameScene = cc.Scene.extend({
                 if (code !== cc.KEY.back && code !== cc.KEY.escape && code !== cc.KEY.backspace) return;
                 if (self._tr || self._ld) return;          // đang chuyển hồ sơ / loading: bỏ qua
                 if (ev && ev.stopPropagation) ev.stopPropagation();
-                var c = self._content;
+                var c = self._epi && self._epi.getParent() ? self._epi : self._content;      // màn kết phủ trên bàn (MNEpilogue)
                 if (c && c.onBack) c.onBack();
                 else if (self._failed) self.exitGame();
             }
@@ -519,7 +613,10 @@ var ManorMysteriesGameScene = cc.Scene.extend({
         } catch (e) { MNDiag.error('cache', e); }
         try {
             MNSave.load();
-            if (!MNSave.get().tut) { this.startTutorial(); this._preloadGame(); }    // lần đầu: vụ hướng dẫn tương tác
+            // lần đầu: truyện tranh mở đầu (MNIntro) -> giới thiệu chương 1 -> vụ 1 có hướng dẫn tương tác (anh 11/12)
+            var S0 = MNSave.get();
+            if (!S0.intro) { this.startIntro(); this._preloadGame(); }
+            else if (!S0.tut) { this.startTutorial(); this._preloadGame(); }
             else this._loadThenLobby();
         } catch (e) {
             this._fail('enter', e);
@@ -532,9 +629,19 @@ var ManorMysteriesGameScene = cc.Scene.extend({
      * dựng sảnh dưới màn loading -> logo thu nhẹ, mọi thứ mờ dần 0,45 s (sảnh bung lần lượt như cũ). Ảnh sảnh đã có trong cache
      * (mở lại game trong phiên) -> vào thẳng sảnh: không bắt chờ giả, hiệu ứng bung của sảnh là chuyển cảnh.
      */
-    _loadThenLobby: function () {
-        var self = this, t0 = Date.now(), MIN_LOAD = 0.8;
-        if (MNArt.preloadCached('lobby')) { this.toLobby(true); this._preloadGame(); return; }
+    /** Cheat XEM LẠI LOADING (anh 15/12): chạy lại đúng màn loading đầu game 1 lần (bỏ qua "ảnh sảnh đã có -> vào thẳng"), xong về sảnh mới. */
+    replayLoading: function () {
+        if (this._ld || this._tr) return;
+        var old = this._content;
+        this._dropLobby();
+        this._loadThenLobby(true, old);
+    },
+
+    _loadThenLobby: function (force, old) {
+        // anh 15/12 "thanh loading chạy chậm một chút để đọc được mẹo, trong lúc đó load sẵn resource cho mượt": tối thiểu 2,6 s (đọc
+        // trọn 1 mẹo, mẹo không đổi giữa chừng); ảnh sảnh nạp xong là nạp luôn ảnh bàn + popup (nhóm 'game') ngay dưới màn loading
+        var self = this, t0 = Date.now(), MIN_LOAD = 2.6, gameKick = false;
+        if (!force && MNArt.preloadCached('lobby')) { this.toLobby(true); this._preloadGame(); return; }
         var ld = MNLoading.make(this);
         this.addChild(ld.node, 50);
         this._ld = ld;
@@ -548,6 +655,7 @@ var ManorMysteriesGameScene = cc.Scene.extend({
         // thanh = min(thời gian / MIN_LOAD, 75 % nạp ảnh + 25 % dựng sảnh). Dựng sảnh RẢI sau khi ảnh nạp xong (sprite không nạp
         // đồng bộ), mỗi khung <= ~6 ms dưới màn loading, hiệu ứng vào sảnh giữ (Fx.hold) tới lúc chuyển cảnh
         ld.tick(function () {
+            if (real >= 1 && !gameKick) { gameKick = true; self._preloadGame(0); }
             if (real >= 1 && !L && !self._failed) {
                 MNUi.Fx.hold();
                 MNDiag.stage('build lobby (rai)');
@@ -555,6 +663,7 @@ var ManorMysteriesGameScene = cc.Scene.extend({
                 try { L = new MNLobby(self, true, true); } catch (e) { MNUi.Fx.release(); self._fail('build lobby', e); return; }
                 nAll = L._steps.length || 1;
                 ld.ctorMs = Date.now() - tc;
+                if (old && old !== L && old.getParent()) old.removeFromParent(true);      // xem lại (cheat): gỡ màn cũ dưới loading
                 self.addChild(L, 1);
                 self._content = L;
             }
@@ -580,16 +689,17 @@ var ManorMysteriesGameScene = cc.Scene.extend({
                     if (ld.node.getParent()) ld.node.removeFromParent(true);
                     self._ld = null;
                     MNDiag.clear();
-                    self._preloadGame();
                 });
             }
         });
     },
 
     /** Nạp nền ảnh bàn + popup sau khi sảnh hiện (sảnh bung xong ~0,8 s): 2 luồng, nghỉ 0,02 s giữa 2 ảnh; ảnh bàn (b_*) trước, popup sau. */
-    _preloadGame: function () {
+    _preloadGame: function (delay) {
         var self = this;
-        MNDiag.later(this, 0.8, function () {
+        if (this._pl2) return;      // đã nạp (loading đầu game nạp sẵn)
+        MNDiag.later(this, delay === undefined ? 0.8 : delay, function () {
+            if (self._pl2) return;
             self._pl2 = MNArt.preload('game', { par: 2, gap: 0.02, host: self, done: function (n, ms) {
                 MNDiag.send('mn_perf', 'preload game ' + n + ' anh ' + ms + 'ms');
                 // dựng sẵn màn hồ sơ (giữ sống, ẩn) lúc sảnh rảnh: lúc chạm thẻ không còn tạo ảnh / chữ
@@ -715,6 +825,8 @@ var ManorMysteriesGameScene = cc.Scene.extend({
         var self = this;
         lv = MNData.LEVELS[lv] || /^daily\/\d{6}$/.test(lv) || /^event\/\w+$/.test(lv) ? lv : 'veryeasy';      // daily/YYYYMM = vụ hôm nay, event/<id> = sự kiện
         idx = Math.max(1, Math.min(MNLevels.count(lv) || 1, idx | 0));
+        // nhạc: vụ sự kiện = nhạc Noel bàn (anh 15/12), vụ khác = nhạc bàn thường; màn sự kiện (nếu còn) đã đóng -> nhạc sảnh thường
+        try { MNSound.event('lobby', false); MNSound.event('game', /^event\//.test(lv)); } catch (e) { /* im */ }
         if (this.TRANS && this._content && !this._tr) { this._goBoard(lv, idx, from); return; }
         this._dropLobby();
         this._swap(function () { return new MNBoard(self, lv, idx); }, 'case ' + lv + ' ' + idx);
@@ -736,6 +848,7 @@ var ManorMysteriesGameScene = cc.Scene.extend({
         T.reset();
         var inf = MNLevels.info(lv, idx), lvN = (MNText.T.lvName || {})[lv];
         T.subtitle(inf ? MNText.title(inf.title) + ' · ' + inf.n + 'x' + inf.n + (lvN ? ' · ' + lvN : '') : '');
+        try { T.keyCase(MNProgress.keyCaseOf(lv, idx)); } catch (e) { MNDiag.error('key case', e); }
         var node = null, built = false, main = false, covered = false, opaque = false, read = false, nDone = 0;
         var log = function () {
             if (++nDone < 2) return;
@@ -831,13 +944,32 @@ var ManorMysteriesGameScene = cc.Scene.extend({
         r.scheduleUpdate();
     },
 
-    /** Vụ hướng dẫn tương tác (levels/tutorial.json). */
+    /**
+     * Cheat RESET NHƯ NGƯỜI MỚI (anh 12/12 "reset profile user để tôi ko phải xoá app cài lại mỗi lần test từ đầu"): hồ sơ vừa xoá
+     * (MNSave.reset) -> đi đúng đường onEnter lần đầu: truyện tranh mở đầu -> lời dẫn chương 1 -> vụ 1 có hướng dẫn.
+     */
+    restartFresh: function () {
+        this._dropLobby();
+        if (!MNSave.get().intro) this.startIntro();
+        else if (!MNSave.get().tut) this.startTutorial();
+        else this.toLobby();
+        this._preloadGame();
+    },
+
+    /** Truyện tranh mở đầu (MNIntro). */
+    startIntro: function () {
+        MNIntro.replay(this);
+        try { MNSound.music(true, 'lobby'); } catch (e) { MNDiag.error('music', e); }
+    },
+
+    /** Vụ hướng dẫn tương tác = vụ 1 chương 1 (veryeasy 1, anh 11/12; trước là vụ riêng levels/tutorial.json). */
     startTutorial: function () {
         var self = this;
         // sảnh giữ sống (_lobby) bị _swap gỡ khi nó là màn hiện tại: bỏ tham chiếu trước, không thì về sảnh gọi getParent
         // trên node đã nhả -> SKIP / BACK của tutorial chạy lại bằng cheat kẹt bàn (Rvc64 03/12)
         this._dropLobby();
-        this._swap(function () { return new MNBoard(self, 'tutorial', 1); }, 'tutorial');
+        MNSave.get().tut = false;           // MNBoard bật hướng dẫn ở vụ 1 khi chưa học
+        this._swap(function () { return new MNBoard(self, 'veryeasy', 1); }, 'tutorial');
         try { MNSound.music(true, 'game'); } catch (e) { MNDiag.error('music', e); }
     },
 

@@ -2,14 +2,15 @@
 /**
  * Quảng cáo Manor Mysteries trên hạ tầng portal (CasualAds + MyGameAds, cùng khung ASAds đã chạy máy), chỉ quảng cáo
  * (anh duyệt 30/11):
- *   - INTERSTITIAL chỉ ở chỗ nghỉ sau CASE SOLVED (bấm NEXT CASE / ALL CASES), từ vụ thứ INTER_FROM (5) trở đi (đếm mọi vụ
+ *   - INTERSTITIAL chỉ ở chỗ nghỉ sau CASE SOLVED (bấm NEXT CASE / ALL CASES), từ vụ thứ INTER_FROM (2; anh 12/12 "sau 2 case đầu
+ *     thì trước khi sang case mới có interstitial", trước là 5) trở đi (đếm mọi vụ
  *     đã xong), cách lần quảng cáo trước (chèn hoặc rewarded vừa xem) >= GAP_SEC (60) giây; van giãn cách Java vẫn chặn thêm.
  *   - REWARDED khi người chơi tự bấm: thêm gợi ý (mỗi vụ 3 lượt miễn phí, hết thì xem video +1), x2 xu ở CASE SOLVED.
  *   - BANNER neo đáy CHỈ trong bàn chơi (sảnh, hướng dẫn không banner); MNBoard chừa đáy theo bannerReserve().
  * Mọi đường gọi lại ĐÚNG MỘT lần, kể cả không có quảng cáo / quá hạn 15 s; về game qua CasualAds.afterAd.
  */
 var MNAds = (function () {
-    var CFG = { INTER_FROM: 5, GAP_SEC: 60 };
+    var CFG = { INTER_FROM: 2, GAP_SEC: 60 };
     var FALLBACK_MS = 15000, PLACE = 'ManorMysteries';
     var _last = 0;              // ms lúc quảng cáo gần nhất (chèn hoặc rewarded xem xong) trong phiên
 
