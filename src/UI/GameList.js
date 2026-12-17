@@ -913,7 +913,7 @@ if (!NativeUtils.hasWebGame()) {
 }
 // Game đang dev chỉ có phần CDN <Tên>_dev, mà chỉ 2 app test (CdnUpdater.DEV_PKGS) tải bản _dev: bản app khác (store dựng
 // từ nhánh này) không được thấy ô, chạm vào là tải hụt cdn/games/<Tên>/ (404). Lên bản live thì gỡ tên khỏi DEV_ONLY.
-var DEV_ONLY_SCENES = ["HopBoxGameScene", "SweetDashGameScene"];   // Manor Mysteries live CDN v6 (17/12) -> RC 1.2 hien o
+var DEV_ONLY_SCENES = ["HopBoxGameScene", "SweetDashGameScene", "AtticStashGameScene", "JokerArcadeGameScene"];   // anh 17/12: Attic Stash / Joker Arcade / Gummy Rush dang dev; Manor live CDN v6 -> hien o
 if (["com.app.test", "com.app.test.portrait"].indexOf(NativeUtils.getPackageNameJS()) < 0) {
     CasualGames = CasualGames.filter(function (g) { return DEV_ONLY_SCENES.indexOf(g.scene) < 0; });
 }
