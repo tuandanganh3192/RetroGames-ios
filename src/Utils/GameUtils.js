@@ -1,9 +1,9 @@
 var GameUtils = {};
 
-GameUtils.DATE_PUBLISH = new Date(2026, 11, 17, 0, 0, 0, 0); // 17-12-2026 (thang dem tu 0). Retro Console iOS 1.2 (anh 17/12: tu 17/12, 14 ngay; 1.1 la 11/12):
+GameUtils.DATE_PUBLISH = new Date(2026, 11, 17, 0, 0, 0, 0); // 17-12-2026 (thang dem tu 0). Retro Console iOS 1.2 (anh 17/12: tu 17/12, 21 ngay; 1.1 la 11/12):
 // moc = ngay build gui duyet -> trong DATE_REVIEW ngay, config chua ve kip (may cai moi) thi isReviewOffline() = true -> Thu vien,
 // khong lo portal cho reviewer. Ban lite 1.0 khong ghi DATE_INSTALLED nen user len 1.1 khong bi tinh "nguoi dung cu".
-GameUtils.DATE_REVIEW = 14; //days (RC 1.2, anh 17/12)
+GameUtils.DATE_REVIEW = 21; //days (RC 1.2, anh 17/12)
 
 // Bật/tắt nhánh "người dùng cũ" trong isUserPlayedOldVersion(). ĐANG BẬT.
 //
